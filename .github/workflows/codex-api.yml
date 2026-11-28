@@ -1,0 +1,129 @@
+# Codex on the owner's OpenAI API credit.
+# Claude (the conductor) writes the task into .github/codex/task.md and pushes it to its branch;
+# this run starts Codex on a copy of that commit and pushes Codex's result to a NEW branch
+# chatgpt/api-<run number>. Nothing is merged automatically: Claude reviews and merges.
+# The key lives only in the repository secret OPENAI_API_KEY (added by the owner in Settings).
+name: codex-api
+
+on:
+  push:
+    branches: [claude/vibrant-darwin-yyjj48]
+    paths: [.github/codex/task.md]
+  workflow_dispatch: {}
+
+concurrency:
+  group: codex-api
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+env:
+  # Empty = Codex picks its default model / effort. Claude changes these per task when needed.
+  CODEX_MODEL: ''
+  CODEX_EFFORT: 'high'
+
+jobs:
+  codex:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - name: Check the key and the task
+        id: gate
+        env:
+          KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          if [ -z "$KEY" ]; then
+            echo "::notice::Секрет OPENAI_API_KEY не добавлен — Codex не запускаю."
+            echo "run=no" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          echo "run=yes" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.run == 'yes'
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Skip an idle task file
+        id: task
+        if: steps.gate.outputs.run == 'yes'
+        run: |
+          if head -n 5 .github/codex/task.md | grep -q '^status: idle'; then
+            echo "::notice::В task.md стоит status: idle — задания нет."
+            echo "run=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=yes" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v4
+        if: steps.task.outputs.run == 'yes'
+        with:
+          node-version: 22
+
+      - name: Install the workshop dependencies (Codex itself runs without network)
+        if: steps.task.outputs.run == 'yes'
+        working-directory: tools/creatures
+        run: npm ci
+
+      - name: Install StyLua, Rojo, Lune (best effort)
+        id: lua
+        if: steps.task.outputs.run == 'yes'
+        continue-on-error: true
+        run: |
+          curl -sSf https://raw.githubusercontent.com/rojo-rbx/rokit/main/scripts/install.sh | bash
+          export PATH="$HOME/.rokit/bin:$PATH"
+          rokit install --no-trust-check
+          echo "$HOME/.rokit/bin" >> "$GITHUB_PATH"
+
+      - name: Build the prompt
+        if: steps.task.outputs.run == 'yes'
+        run: |
+          {
+            cat .github/codex/preamble.md
+            echo
+            if [ "${{ steps.lua.outcome }}" = "success" ]; then
+              echo "Lua tools: StyLua, Rojo and Lune are installed on PATH."
+            else
+              echo "Lua tools: StyLua/Rojo/Lune could NOT be installed in this run. If your task touches src/ or tests/, stop and report it; for tools/creatures and docs only, say in the report that they were not run."
+            fi
+            echo
+            echo "---- TASK ----"
+            cat .github/codex/task.md
+          } > "$RUNNER_TEMP/prompt.md"
+
+      - name: Run Codex
+        id: codex
+        if: steps.task.outputs.run == 'yes'
+        uses: openai/codex-action@v1
+        with:
+          openai-api-key: ${{ secrets.OPENAI_API_KEY }}
+          prompt-file: ${{ runner.temp }}/prompt.md
+          output-file: ${{ runner.temp }}/final.md
+          permission-profile: ':workspace'
+          model: ${{ env.CODEX_MODEL }}
+          effort: ${{ env.CODEX_EFFORT }}
+
+      - name: Commit and push Codex's result to its own branch
+        if: always() && steps.task.outputs.run == 'yes'
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          BR="chatgpt/api-${{ github.run_number }}"
+          mkdir -p docs/research/codex-api
+          REPORT="docs/research/codex-api/run-${{ github.run_number }}.md"
+          {
+            echo "# Codex API, запуск ${{ github.run_number }}"
+            echo
+            echo "Задание из коммита \`${GITHUB_SHA::8}\`. Итог шага Codex: \`${{ steps.codex.outcome }}\`."
+            echo
+            cat "$RUNNER_TEMP/final.md" 2>/dev/null || echo "(Codex не оставил итогового сообщения)"
+          } > "$REPORT"
+          cat "$REPORT" >> "$GITHUB_STEP_SUMMARY"
+          git config user.name "codex-api"
+          git config user.email "codex-api@users.noreply.github.com"
+          git checkout -b "$BR"
+          git add -A
+          git commit -q -m "codex-api: запуск ${{ github.run_number }}" || true
+          git push "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}.git" "HEAD:refs/heads/$BR"
+          echo "::notice::Результат Codex в ветке $BR"
