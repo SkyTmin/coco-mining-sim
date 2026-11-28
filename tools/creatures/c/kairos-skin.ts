@@ -84,11 +84,20 @@ function plate(r: Rig, B: F3, z: number, rf: number, rs: number, ru: number) {
   }
 }
 function gear(r: Rig, H: F3, spin: number, glow: number, j: Record<string, V3>) {
-  // A halo: whichever way the head turns, the gear faces the viewer (never seen edge-on as a plank), sitting behind the
-  // head and a little towards the nape. Twelve teeth, four spokes, a turquoise hub.
+  // Fixed to the back of the head: it turns, nods and tilts with the head, but its turn away from the viewer is limited
+  // to ~55°, so in profile it reads as an ellipse, never as a plank seen edge-on. Twelve teeth, four spokes, a hub.
   const k = vlen(H.u);
+  const f = vnorm(H.f);
+  const toViewer = Math.PI / 2;
+  let turn = Math.atan2(f[1], f[0]) - toViewer;
+  turn = Math.atan2(Math.sin(turn), Math.cos(turn));
+  const LIMIT = 0.95;
+  turn = Math.max(-LIMIT, Math.min(LIMIT, turn));
+  const nod = Math.asin(Math.max(-1, Math.min(1, -f[2])));
+  const side = vnorm(H.s);
+  const tilt = Math.asin(Math.max(-1, Math.min(1, -side[2])));
   const back = H.p(-1.6, 0, 1.2);
-  const G = F3.yaw(Math.PI / 2, back).scale(k).at(-6.0, 0, 0);
+  const G = F3.yaw(toViewer + turn, back).pitch(nod).roll(tilt).scale(k).at(-6.0, 0, 0);
   r.tag = 'gear';
   const ring = 7.6,
     w = 1.1;
