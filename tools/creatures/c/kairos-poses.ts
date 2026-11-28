@@ -45,13 +45,16 @@ export const beats = {
 };
 
 /** How far he runs to stand under the fork, field pixels. */
-export const RUN_DX = 44,
+export const RUN_DX = 30,
   RUN_DY = -6;
-/** Hands: palms together in front of the chest; arms wide and up (conducting time); up to the fork. */
+/** Hands: palms together in front of the chest; arms wide and up (conducting time). */
 const palms = (lift = 0) => ({ hLf: 4.4, hLs: -6.0, hLu: 5.2 + lift, hRf: 4.4, hRs: -6.0, hRu: 5.2 + lift });
 const wide = (k = 1) => ({ hLf: 0.4 * k, hLs: 3.2 * k, hLu: 15 * k, hRf: 0.4 * k, hRs: 3.2 * k, hRu: 15 * k });
-const reachUp = (press = 0) => ({ hLf: 5.4, hLs: -4.6, hLu: 18.4 - 1.2 * press, hRf: 5.4, hRs: -4.0, hRu: 18.0 - 1.2 * press });
 const toTree = { yaw: -1.15 };
+/** At the fork: three-quarter view, so the face shows over the nest he holds. */
+const toNest = { yaw: -0.6, gaze: 0.25 };
+/** Both paws forward at shoulder height, on the rim of the nest. */
+const reachFwd = (press = 0) => ({ hLf: 8.4 + 0.5 * press, hLs: -3.4, hLu: 9.6, hRf: 8.4 + 0.5 * press, hRs: -2.8, hRu: 9.0 });
 /** Turned towards the tree but still showing the face. */
 const lunge = { yaw: -0.55 };
 const t = beats.trick;
@@ -102,12 +105,12 @@ const tracks: Record<string, Track> = {
     [t.rewindEnd + 14, { spent: 1, squat: 1.6, nod: 0.3, roll: -0.1, earL: 0.5, earR: 0.5 }],
     [t.runStart - 2, { spent: 1, yaw: -0.8, nod: -0.2, earL: -0.3, earR: -0.3, gaze: -0.3 }],
     [t.runEnd, { spent: 1, ...toTree, dx: RUN_DX, dy: RUN_DY, nod: -0.4, earL: -0.3, earR: -0.3 }],
-    [t.press - 4, { spent: 1, ...toTree, dx: RUN_DX, dy: RUN_DY, rise: 2.6, nod: -0.55, ...reachUp() }],
-    [t.press + 6, { spent: 1, ...toTree, dx: RUN_DX, dy: RUN_DY, rise: 2.2, nod: -0.5, ...reachUp(1), smile: 0.3 }],
+    [t.press - 4, { spent: 1, ...toNest, dx: RUN_DX, dy: RUN_DY, rise: 0.4, nod: 0.1, ...reachFwd() }],
+    [t.press + 6, { spent: 1, ...toNest, dx: RUN_DX, dy: RUN_DY, rise: 0.2, lean: 0.4, nod: 0.2, ...reachFwd(1), smile: 0.3 }],
     // The gust again: he leans into it and keeps both paws on the nest.
-    [t.gust2, { spent: 1, ...toTree, dx: RUN_DX, dy: RUN_DY, rise: 2.0, lean: 0.8, nod: -0.5, ...reachUp(1), blink: 1, earL: 0.7, earR: 0.7, tailSway: -0.6 }],
-    [t.gust2 + 16, { spent: 1, ...toTree, dx: RUN_DX, dy: RUN_DY, rise: 2.0, lean: 1.0, nod: -0.5, ...reachUp(1), blink: 1, earL: 0.8, earR: 0.8, tailSway: -0.7 }],
-    [t.calm, { spent: 1, ...toTree, dx: RUN_DX, dy: RUN_DY, rise: 1.4, nod: -0.5, ...reachUp(0.6), smile: 0.6 }],
+    [t.gust2, { spent: 1, ...toNest, dx: RUN_DX, dy: RUN_DY, lean: 0.9, nod: 0.25, ...reachFwd(1), blink: 1, earL: 0.7, earR: 0.7, tailSway: -0.6 }],
+    [t.gust2 + 16, { spent: 1, ...toNest, dx: RUN_DX, dy: RUN_DY, lean: 1.1, nod: 0.25, ...reachFwd(1), blink: 1, earL: 0.8, earR: 0.8, tailSway: -0.7 }],
+    [t.calm, { spent: 1, ...toNest, dx: RUN_DX, dy: RUN_DY, nod: 0.15, ...reachFwd(0.4), smile: 0.6 }],
     [t.crouch, { spent: 1, yaw: -0.6, dx: RUN_DX - 4, dy: RUN_DY, nod: 0, smile: 0.4 }],
     // The flip refills the chest: upside down, the sand falls back up into it.
     [t.flipAt + 5, { spent: 0.95, pour: 1, tuck: 1, earL: 0.9, earR: 0.9, yaw: -0.6, dx: RUN_DX - 6, dy: RUN_DY, glow: 0.4 }],

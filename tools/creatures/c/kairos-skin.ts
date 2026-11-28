@@ -9,7 +9,7 @@
 // Bones never change length: every reach is an IK goal clamped by the same two segments.
 import { readCreatureCard } from '../bodies/card-data';
 import { hx, ik, TAU } from '../kit/f11-mobkit';
-import { F3, Rig, vadd, vlerp, vmul, vnorm, vsub, type Mat, type RGBA, type V3 } from '../rig/f15-rig';
+import { F3, Rig, vadd, vlen, vlerp, vmul, vnorm, vsub, type Mat, type RGBA, type V3 } from '../rig/f15-rig';
 import { projectFigure, scaleFigure } from '../rig/figure';
 import type { Creature } from '../types';
 import { finishSurfaces } from './surface-work';
@@ -84,8 +84,11 @@ function plate(r: Rig, B: F3, z: number, rf: number, rs: number, ru: number) {
   }
 }
 function gear(r: Rig, H: F3, spin: number, glow: number, j: Record<string, V3>) {
-  // Behind the head, facing the viewer the same way as the face; twelve teeth, four spokes, a turquoise hub.
-  const G = H.at(-3.4, 0, 1.2);
+  // A halo: whichever way the head turns, the gear faces the viewer (never seen edge-on as a plank), sitting behind the
+  // head and a little towards the nape. Twelve teeth, four spokes, a turquoise hub.
+  const k = vlen(H.u);
+  const back = H.p(-1.6, 0, 1.2);
+  const G = F3.yaw(Math.PI / 2, back).scale(k).at(-6.0, 0, 0);
   r.tag = 'gear';
   const ring = 7.6,
     w = 1.1;

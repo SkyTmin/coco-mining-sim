@@ -182,14 +182,21 @@ function drawLeaves(f: FxInput, tau: number, gustStart: number) {
 function drawWind(f: FxInput, tau: number) {
   const g = gustAt(tau);
   if (g < 0.02) return;
-  for (let i = 0; i < 9; i++) {
-    const y = 60 + hash(i, 31) * 110,
+  // Bold enough to read at ×1: fourteen streaks, each ending in a small curl, brighter in the middle of the gust.
+  for (let i = 0; i < 14; i++) {
+    const y = 56 + hash(i, 31) * 118,
       speed = 7 + hash(i, 32) * 4;
     const x = 270 - ((tau * speed + hash(i, 33) * 300) % 320);
-    const len = 10 + hash(i, 34) * 18;
-    f.backdrop.col('#f8f4e6', 0.45 * g);
+    const len = 12 + hash(i, 34) * 22;
+    f.backdrop.col('#fbf8ee', 0.7 * g);
     f.backdrop.line(x, y, x + len, y - 1);
-    f.backdrop.line(x + len * 0.4, y + 1, x + len, y);
+    f.backdrop.col('#fbf8ee', 0.45 * g);
+    f.backdrop.line(x + len * 0.3, y + 1, x + len * 0.9, y);
+    // the curl at the head of the streak
+    f.backdrop.col('#ffffff', 0.6 * g);
+    f.backdrop.dot(x - 1, y - 2);
+    f.backdrop.dot(x - 2, y - 1);
+    f.backdrop.dot(x - 1, y);
   }
 }
 // ---- the rewind look: a teal world, a great dial in the sky turning anticlockwise, sand motes rising.
@@ -260,13 +267,28 @@ export function kairosEffects(f: FxInput) {
       f.backdrop.col('#ffffff');
       f.backdrop.img(nestSprite(s.tilt, s.onGround ? 0 : 1, 0), s.x - 21, s.y - 19);
       if (s.onGround) drawEggsOut(f, tau, s);
+      // Whatever time carries back glows turquoise and leaves a short trail behind it, so the return reads at ×1.
+      const back = ease(T.snap + 2, T.snap + 8, n) * (1 - ease(T.rewindEnd - 6, T.rewindEnd, n));
+      const moved = Math.hypot(s.x - FORK[0], s.y - FORK[1]) > 1.5;
+      if (back > 0.02 && moved) {
+        for (let k = 1; k <= 5; k++) {
+          const q = nestFree(worldTime(n - 2 * k));
+          f.light.col('#8cf4ee', 0.5 * back * (1 - k / 6));
+          for (let i = 0; i < 5; i++) f.light.dot(q.x - 8 + i * 4, q.y - 2 + ((i * 3) % 4));
+        }
+        f.light.col('#b8fff8', 0.55 * back);
+        for (let i = 0; i < 28; i++) {
+          const a = (i / 28) * TAU + n * 0.2;
+          f.light.dot(s.x + 22 * Math.cos(a), s.y - 4 + 14 * Math.sin(a));
+        }
+      }
     } else {
       // Pressed into the fork: the second gust only rocks it a little; the leaves still go.
       drawLeaves(f, tau, T.gust);
       const g = gustAt(tau);
       const chick = ease(T.chick, T.chick + 8, n);
       f.backdrop.col('#ffffff');
-      f.backdrop.img(nestSprite(0.05 * Math.sin(n * 0.9) * g, 1, chick), FORK[0] - 21, FORK[1] - 19 + (n < T.calm ? 1 : 0));
+      f.backdrop.img(nestSprite(0.12 * Math.sin(n * 0.9) * g, 1, chick), FORK[0] - 21, FORK[1] - 19 + (n < T.calm ? 1 : 0));
       if (n >= T.chick && n < T.chick + 14) {
         f.light.col('#fff2a0', 0.6 * (1 - (n - T.chick) / 14));
         for (let i = 0; i < 6; i++) {
@@ -287,7 +309,7 @@ export function kairosEffects(f: FxInput) {
     // One leaf falls from the tip of the branch to his feet; one grain drops; the leaf jumps back up.
     const b = beats.fidget_a;
     const x0 = 138,
-      y0 = 72,
+      y0 = 90,
       x1 = 112,
       y1 = HOME_FLOOR - 1;
     let u = 0;

@@ -8,7 +8,7 @@ import type { Scene } from '../types';
 import { face, type Point } from './relief';
 
 /** Where the branch fork holds the nest, field pixels (the effects draw the nest here). */
-export const FORK: [number, number] = [158, 81];
+export const FORK: [number, number] = [158, 99];
 /** Floor row under the branch: the depth of the trunk base. */
 export const TREE_FLOOR = 170;
 /** Floor row of the painting's front path, where Кайрос stands. */
@@ -133,16 +133,16 @@ function paintStill(p: Px) {
   bark(p, [[198, TREE_FLOOR + 3], [206, TREE_FLOOR - 4], [212, TREE_FLOOR + 2], [190, TREE_FLOOR + 5]], 44);
   bark(p, [[222, TREE_FLOOR + 1], [232, TREE_FLOOR - 3], [244, TREE_FLOOR + 4], [226, TREE_FLOOR + 4]], 45);
   // The low branch, thick at the trunk and thin at the tip, with the fork where the nest sits.
-  bark(p, [[210, 100], [208, 92], [190, 84], [FORK[0] + 2, FORK[1] - 1], [136, 74], [134, 77], [FORK[0], FORK[1] + 2],
-    [186, 91]], 46);
+  bark(p, [[210, 118], [208, 108], [190, 101], [FORK[0] + 2, FORK[1] - 1], [136, 92], [134, 95], [FORK[0], FORK[1] + 2],
+    [186, 109]], 46);
   bark(p, [[FORK[0] + 6, FORK[1] - 1], [FORK[0] + 9, FORK[1] - 2], [FORK[0] + 2, FORK[1] - 12], [FORK[0], FORK[1] - 11]], 47);
-  leafCluster(p, 139, 70, 11, 7, 51, 0.05);
+  leafCluster(p, 139, 88, 11, 7, 51, 0.05);
   leafCluster(p, FORK[0] + 3, FORK[1] - 15, 8, 6, 52, 0.08);
-  leafCluster(p, 192, 80, 10, 6, 53, 0);
+  leafCluster(p, 192, 98, 10, 6, 53, 0);
   // Front crown hiding the top of the trunk; apples.
   leafCluster(p, 208, 44, 26, 16, 34, 0.05);
   leafCluster(p, 238, 46, 20, 14, 35, -0.05);
-  for (const [x, y] of [[196, 40], [214, 52], [236, 38], [244, 56], [226, 22], [186, 30], [141, 72]]) apple(p, x, y);
+  for (const [x, y] of [[196, 40], [214, 52], [236, 38], [244, 56], [226, 22], [186, 30], [141, 90]]) apple(p, x, y);
   // Meadow flowers and tufts.
   for (let i = 0; i < 40; i++) {
     const x = hash(i, 61) * p.w,
