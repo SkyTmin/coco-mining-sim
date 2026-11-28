@@ -1,0 +1,76 @@
+{
+  "draftReleaseId": 461736899,
+  "boundary": {
+    "run": "https://github.com/SkyTmin/coco-mining-sim/actions/runs/46181641928",
+    "asset": "b23-f3-boundary-e5600f8.zip",
+    "sha256": "13bb36e9e0cdd7f9b750414e5ed780cca00f481986c74591734895daee4682a7",
+    "files": {
+      "gallery.png": {
+        "sha256": "1023b254a85e37a9f808c1ded1a544ec9a7b7d9e8fd43114a3f7e21acb2430b3",
+        "width": 1168,
+        "height": 264,
+        "localSameFile": false
+      },
+      "artifact.png": {
+        "sha256": "802d89a06bc0f7cb60526f1ea4576c661756dcd23db3a62a344216cb2d09135d",
+        "width": 1168,
+        "height": 264,
+        "localSameFile": false
+      },
+      "controls.png": {
+        "sha256": "7aef4786c811cbf504655f13777457cba4096d0fb6fdf858ab5a34c1a52702b5",
+        "width": 876,
+        "height": 692,
+        "localSameFile": true
+      }
+    }
+  },
+  "platform": {
+    "run": "https://github.com/SkyTmin/coco-mining-sim/actions/runs/46181641891",
+    "asset": "b23-platform-e5600f8-46181641891-1.json",
+    "sha256": "0fe1a0e7ae8af7fdbdc3a916a9ccdd88b513053436632c6342d4ab10bd109d47",
+    "threePairComparisons": [
+      {
+        "runners": [
+          "linux",
+          "macos"
+        ],
+        "compared": 287,
+        "matching": 287
+      },
+      {
+        "runners": [
+          "linux",
+          "windows"
+        ],
+        "compared": 287,
+        "matching": 287
+      },
+      {
+        "runners": [
+          "macos",
+          "windows"
+        ],
+        "compared": 287,
+        "matching": 287
+      }
+    ]
+  },
+  "nativeKing": {
+    "run": "https://github.com/SkyTmin/coco-mining-sim/actions/runs/46181641924",
+    "assets": [
+      {
+        "name": "b25-bone-f1-native-rest.json.gz",
+        "compressedBytes": 715,
+        "sha256": "23ba7b7116ec65411da7d945513500a9d9af3e772efc838ddbadb741413b560f",
+        "decodedSha256": "1db47b4ed2bb0e62d7129447c1be575dcaf5f2369e478a58cb21d6c6da0ae637"
+      },
+      {
+        "name": "b25-bone-f1-native-rows.jsonl.gz",
+        "compressedBytes": 148609,
+        "sha256": "a8a481a4c244996ed9d53f24f4878f03842cfcdbcc73039903d8995efdfc0662",
+        "decodedSha256": "9840293f76e4aa57162d322a83b621848dbcc708f688959f625d4d8a75407257"
+      }
+    ]
+  }
+}
