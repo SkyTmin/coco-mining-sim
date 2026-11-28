@@ -282,6 +282,10 @@
         "fly": {
           "type": "boolean"
         },
+        "story": {
+          "type": "boolean",
+          "description": "A story painting: the life may last up to 40 s instead of 12–20 s."
+        },
         "beats": {
           "type": "array",
           "items": {

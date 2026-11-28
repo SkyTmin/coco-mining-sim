@@ -139,8 +139,10 @@ export function attachMotion(c: Creature, plan: MotionPlan): Creature {
     start += beat.seconds;
     return times;
   });
-  if (seconds < 12 - 1e-8 || seconds > 20 + 1e-8)
-    throw Error(c.id + ' life must last 12–20 seconds');
+  // An ordinary life lasts 12–20 s; a story painting may run up to 40 s, as long as its story needs.
+  const longest = plan.story ? 40 : 20;
+  if (seconds < 12 - 1e-8 || seconds > longest + 1e-8)
+    throw Error(c.id + (plan.story ? ' story life must last 12–40 seconds' : ' life must last 12–20 seconds'));
   for (const beat of plan.beats) {
     if (
       !(beat.seconds > 0) ||

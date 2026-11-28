@@ -5,7 +5,7 @@
 // After he presses the nest into the fork, the second gust finds it held.
 import { hash, hx, TAU } from '../kit/f11-mobkit';
 import { Px } from '../rig/px';
-import { FORK, HOME_FLOOR, TREE_FLOOR } from '../scenes/kairos_orchard';
+import { FORK, HOME_FLOOR, seasonStill, TREE_FLOOR } from '../scenes/kairos_orchard';
 import type { FxInput } from '../types';
 import { beats } from './kairos-poses';
 
@@ -250,6 +250,169 @@ function drawTick(f: FxInput, n: number, at: number, strength: number) {
   }
 }
 
+// ---- the year on his sand
+function seasonAt(n: number) {
+  const gold = ease(T.autumn, T.autumn + 36, n) * (1 - ease(T.spring, T.spring + 26, n));
+  const snow = ease(T.winter, T.winter + 26, n) * (1 - ease(T.spring, T.spring + 30, n));
+  const bloom = ease(T.spring + 10, T.spring + 40, n) * (1 - ease(T.summer + 14, T.summer + 44, n));
+  return { gold, snow, bloom };
+}
+const canvases = new Map<Px, ReturnType<Px['canvas']>>();
+function drawSeasonStill(f: FxInput, n: number) {
+  if (n < T.autumn || n > T.summer + 46) return;
+  const still = seasonStill(f.w, f.h, seasonAt(n));
+  let c = canvases.get(still);
+  if (!c) canvases.set(still, (c = still.canvas()));
+  f.backdrop.col('#ffffff');
+  f.backdrop.img(c, 0, 0);
+}
+/** Autumn: gold leaves let go of the crown one after another and drift down, some over him. */
+const AUTUMN = Array.from({ length: 26 }, (_, i) => ({
+  start: T.autumn + 6 + hash(i, 201) * 70,
+  x0: 150 + hash(i, 202) * 110,
+  y0: 18 + hash(i, 203) * 70,
+  k: hash(i, 204),
+}));
+function drawAutumnLeaves(f: FxInput, n: number) {
+  for (const L of AUTUMN) {
+    const age = n - L.start;
+    // Fallen leaves lie on the grass until the snow covers them.
+    if (age < 0 || n > T.winter + 16) continue;
+    const a = Math.min(age, 70);
+    const y = Math.min(TREE_FLOOR + 4 + L.k * 10, L.y0 + a * (1.3 + L.k * 0.6));
+    const x = L.x0 - a * 0.35 + 5 * Math.sin(a * 0.18 + L.k * 6);
+    leaf(f, x, y, age > 70 ? L.k * 3 : a * 0.22 + L.k * 3, L.k, 1, true);
+  }
+}
+/** Winter: snow falls in two depths; it settles on him (drawn over the figure). */
+function drawSnow(f: FxInput, n: number, snow: number) {
+  if (snow < 0.02) return;
+  for (let i = 0; i < 70; i++) {
+    const near = i % 3 === 0;
+    const speed = near ? 1.1 : 0.6;
+    const y = (hash(i, 211) * f.h + n * speed) % f.h;
+    const x = (hash(i, 212) * f.w + 6 * Math.sin(n * 0.05 + i)) % f.w;
+    const pen = near ? f.above : f.backdrop;
+    pen.col('#ffffff', (near ? 0.9 : 0.6) * snow);
+    pen.dot(x, y);
+    if (near) pen.dot(x + 1, y);
+  }
+}
+function drawSnowOnHim(f: FxInput, n: number) {
+  const k = ease(T.winter + 10, T.winter + 50, n) * (1 - ease(T.spring, T.spring + 18, n));
+  if (k < 0.05) return;
+  const P = f.points;
+  const cap = (c: [number, number] | undefined, rx: number, ry: number) => {
+    if (!c) return;
+    f.above.col('#f4f8fa', 0.95 * k);
+    const w = Math.round(rx * k);
+    for (let i = -w; i <= w; i++) {
+      const top = Math.round(ry * Math.sqrt(Math.max(0, 1 - (i / (rx + 0.5)) ** 2)));
+      f.above.dot(c[0] + i, c[1] - top);
+      if (k > 0.5) f.above.dot(c[0] + i, c[1] - top + 1);
+    }
+  };
+  const head = P.head as [number, number] | undefined;
+  cap(head ? [head[0], head[1] + 2] : undefined, 9, 12);
+  cap(P.earL as [number, number] | undefined, 2, 2);
+  cap(P.earR as [number, number] | undefined, 2, 2);
+  cap(P.gear as [number, number] | undefined, 12, 18);
+}
+/** Spring: blossom petals fall onto his glass and turn into sand as they reach it. */
+const PETALS = Array.from({ length: 22 }, (_, i) => ({
+  start: T.spring + 12 + hash(i, 221) * 46,
+  x0: 165 + hash(i, 222) * 80,
+  y0: 20 + hash(i, 223) * 50,
+}));
+function drawPetals(f: FxInput, n: number) {
+  const chest = f.points.chest as [number, number] | undefined;
+  if (!chest) return;
+  for (const P of PETALS) {
+    const u = (n - P.start) / 26;
+    if (u < 0 || u > 1) continue;
+    const e = smooth(u);
+    const x = P.x0 + (chest[0] - P.x0) * e + 4 * Math.sin(u * 7),
+      y = P.y0 + (chest[1] - P.y0) * e;
+    const sand = u > 0.7;
+    f.backdrop.col(sand ? '#f4dfbc' : hash(P.start, 3) > 0.5 ? '#f6c8d4' : '#fff2f6');
+    f.above.col(sand ? '#ffe7a8' : '#f6c8d4', 0.95);
+    const pen = u > 0.55 ? f.above : f.backdrop;
+    pen.dot(x, y);
+    pen.dot(x + 1, y);
+    if (!sand) pen.dot(x, y + 1);
+    if (sand) {
+      f.light.col('#ffe7a8', 0.5 * (1 - u) * 3);
+      f.light.dot(x, y - 1);
+    }
+  }
+}
+/** Autumn–winter: the sand that runs out of him makes a small heap at his feet; in spring it sinks into the roots. */
+function drawHeap(f: FxInput, n: number) {
+  const k = ease(T.autumn, T.winter + 40, n) * (1 - ease(T.spring - 6, T.spring + 24, n));
+  if (k < 0.04) return;
+  const seat = f.points.seat as [number, number] | undefined;
+  if (!seat) return;
+  const x = seat[0],
+    y = seat[1] + 1;
+  const w = 3 + 7 * k,
+    hgt = 1 + 3 * k;
+  for (let i = -w; i <= w; i++) {
+    const top = hgt * (1 - (i / (w + 0.5)) ** 2);
+    for (let j = 0; j <= top; j++) {
+      f.under.col(j >= top - 1 ? '#f4dfbc' : '#dcbc94');
+      f.under.dot(x + i, y - j);
+    }
+  }
+}
+/** The bird: a chick at the hatch, a fledgling by winter, grown by summer; then it circles once and flies away. */
+function drawBird(f: FxInput, x: number, y: number, g: number, wing: number, flying: boolean) {
+  const pen = flying ? f.above : f.backdrop;
+  const fluff = 1 - g;
+  const rx = 2 + 2.6 * g,
+    ry = 1.8 + 1.6 * g;
+  const back = fluff > 0.5 ? '#c8b46a' : '#3c5a78',
+    belly = fluff > 0.5 ? '#f0dc8a' : '#f2e8d0';
+  pen.col(back);
+  for (let i = -rx; i <= rx; i++) for (let j = -ry; j <= ry; j++) if ((i / rx) ** 2 + (j / ry) ** 2 <= 1) pen.dot(x + i, y + j);
+  pen.col(belly);
+  for (let i = -rx * 0.6; i <= rx * 0.6; i++) pen.dot(x + i, y + ry * 0.5);
+  // head
+  const hx0 = x - rx * 0.8,
+    hy0 = y - ry - 0.5;
+  pen.col(back);
+  for (let i = -1.5; i <= 1.5; i++) for (let j = -1.5; j <= 1.2; j++) pen.dot(hx0 + i, hy0 + j);
+  pen.col('#101418');
+  pen.dot(hx0 - 0.5, hy0 - 0.5);
+  pen.col('#e8902c');
+  pen.dot(hx0 - 2.5, hy0);
+  // wing (or a fluffy stub on the chick)
+  pen.col(fluff > 0.5 ? '#a8944e' : '#22384e');
+  const span = 1 + 4 * g;
+  for (let i = 0; i <= span; i++) pen.dot(x + 1 + i * 0.7, y - 1 - wing * i * 0.8);
+  if (g > 0.6 && !flying) {
+    // tail
+    pen.col('#22384e');
+    pen.dot(x + rx + 1, y - 1);
+    pen.dot(x + rx + 2, y - 1);
+  }
+}
+const BIRD_PATH: [number, number][] = [[FORK[0] + 2, FORK[1] - 12], [196, 70], [214, 40], [170, 26], [120, 34], [70, 22], [10, 8], [-30, -4]];
+function birdPathAt(u: number): [number, number] {
+  const s = clamp(u) * (BIRD_PATH.length - 1);
+  const i = Math.min(BIRD_PATH.length - 2, Math.floor(s)),
+    k = smooth(s - i);
+  const a = BIRD_PATH[i],
+    b = BIRD_PATH[i + 1];
+  return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
+}
+function drawYear(f: FxInput, n: number) {
+  const { snow } = seasonAt(n);
+  drawAutumnLeaves(f, n);
+  drawSnow(f, n, snow);
+  drawPetals(f, n);
+  drawHeap(f, n);
+  drawSnowOnHim(f, n);
+}
 function nestAtRest(f: FxInput, chick = 0) {
   f.backdrop.col('#ffffff');
   f.backdrop.img(nestSprite(0, 1, chick), FORK[0] - 21, FORK[1] - 19);
@@ -257,6 +420,7 @@ function nestAtRest(f: FxInput, chick = 0) {
 export function kairosEffects(f: FxInput) {
   const n = Math.round(f.t * 24);
   if (f.anim === 'trick') {
+    drawSeasonStill(f, n);
     const tau = worldTime(n);
     const held = n >= T.press;
     // The wind blows in world time, so in the rewind it blows backwards; the second gust is the same wind.
@@ -283,12 +447,26 @@ export function kairosEffects(f: FxInput) {
         }
       }
     } else {
-      // Pressed into the fork: the second gust only rocks it a little; the leaves still go.
-      drawLeaves(f, tau, T.gust);
+      // Pressed into the fork: the second gust only rocks it a little; the leaves still go (until snow covers them).
+      if (n < T.winter + 16) drawLeaves(f, tau, T.gust);
       const g = gustAt(tau);
       const chick = ease(T.chick, T.chick + 8, n);
       f.backdrop.col('#ffffff');
-      f.backdrop.img(nestSprite(0.12 * Math.sin(n * 0.9) * g, 1, chick), FORK[0] - 21, FORK[1] - 19 + (n < T.calm ? 1 : 0));
+      if (n < T.autumn) f.backdrop.img(nestSprite(0.12 * Math.sin(n * 0.9) * g, 1, chick), FORK[0] - 21, FORK[1] - 19 + (n < T.calm ? 1 : 0));
+      else {
+        f.backdrop.img(nestSprite(0, 0, 0), FORK[0] - 21, FORK[1] - 19);
+        // The chick grows through the year; in summer it hops up, flaps and goes.
+        const grow = 0.15 + 0.85 * ease(T.autumn, T.summer, n);
+        const [bx, by] = BIRD_PATH[0];
+        if (n < T.fly) {
+          const hop = n > T.fly - 14 ? Math.abs(Math.sin((n - T.fly) * 0.7)) * 2 : 0;
+          const flap = n > T.fly - 10 ? Math.sin(n * 1.6) : 0;
+          drawBird(f, bx, by + 6 - 6 * grow - hop, grow, flap, false);
+        } else if (n < T.fly + 44) {
+          const [x, y] = birdPathAt((n - T.fly) / 44);
+          drawBird(f, x, y, 1, Math.sin(n * 1.3), true);
+        }
+      }
       if (n >= T.chick && n < T.chick + 14) {
         f.light.col('#fff2a0', 0.6 * (1 - (n - T.chick) / 14));
         for (let i = 0; i < 6; i++) {
@@ -301,7 +479,8 @@ export function kairosEffects(f: FxInput) {
     drawRewind(f, n);
     drawTick(f, n, T.snap, 1);
     drawTick(f, n, T.rewindEnd, 0.6);
-    drawTick(f, n, T.flipAt + T.flipAir, 0.8);
+    drawTick(f, n, T.summer, 0.8);
+    drawYear(f, n);
     return;
   }
   nestAtRest(f);

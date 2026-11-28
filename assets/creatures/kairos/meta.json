@@ -33,6 +33,10 @@
       73.56714915519731,
       154.26088427478
     ],
+    "seat": [
+      82.16120922347255,
+      152.01953036353896
+    ],
     "gear": [
       68.5563971617128,
       46.178586725061265
@@ -104,6 +108,10 @@
     "footRGround": [
       73.56714915519731,
       154.26088427478
+    ],
+    "seatGround": [
+      82.16120922347255,
+      152.01953036353896
     ],
     "gearGround": [
       68.5563971617128,
@@ -198,11 +206,12 @@
             0.36,
             0.856
           ],
-          "seconds": 15,
+          "seconds": 30,
           "anim": "trick",
           "side": 0
         }
-      ]
+      ],
+      "story": true
     },
     "track": "frames/<anim>/motion.json",
     "directions": {
@@ -392,16 +401,16 @@
       "stop": 0
     },
     "trick": {
-      "seconds": 15,
-      "frames": 360,
+      "seconds": 30,
+      "frames": 720,
       "loop": false,
       "hit": [],
       "shake": 0,
       "stop": 0
     },
     "life": {
-      "seconds": 20,
-      "frames": 480,
+      "seconds": 35,
+      "frames": 840,
       "loop": true,
       "hit": [],
       "shake": 0,

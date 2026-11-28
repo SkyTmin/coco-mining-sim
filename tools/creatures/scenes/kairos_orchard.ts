@@ -153,6 +153,69 @@ function paintStill(p: Px) {
   for (const [x, y, w, h, s] of [[30, 100, 16, 6, 71], [120, 96, 14, 5, 72], [70, 130, 18, 7, 73], [176, 140, 14, 6, 74]])
     tuft(p, x, y, w, h, s);
 }
+/** How far the year has turned: autumn gold, winter snow, spring blossom (each 0..1). */
+export interface Season {
+  gold: number;
+  snow: number;
+  bloom: number;
+}
+const LEAF = ['#243c2c', '#34573a', '#4d7440', '#6f9348', '#9bb25a', '#d0c86c'];
+const LEAF_GOLD = ['#3c2418', '#6e3420', '#a24e26', '#cc7a30', '#e6aa44', '#f4d47a'];
+const LEAF_SNOW = ['#3a4250', '#5a6676', '#8a98a6', '#e2ecf0', '#f4f8fa', '#ffffff'];
+const BARK = ['#4a3428', '#86664a', '#2e2018', '#33241b', '#6a4e38', '#5c4331'];
+const HILLS = ['#8fa898', '#7d9a7c'];
+const key = (c: readonly number[]) => (c[0] << 16) | (c[1] << 8) | c[2];
+const leafIndex = new Map(LEAF.map((c, i) => [key(hx(c)), i]));
+const barkSet = new Set(BARK.map((c) => key(hx(c))));
+const hillSet = new Set(HILLS.map((c) => key(hx(c))));
+const stills = new Map<string, Px>();
+/**
+ * The orchard at a turn of the year, for the effects of Кайрос (the year runs on his sand). Every pixel of the still is
+ * re-coloured by what it is — leaf (by its light step), bark, hill, grass or sky — so the crown keeps its exact shape.
+ */
+export function seasonStill(w: number, h: number, s: Season): Px {
+  const q = (x: number) => Math.round(Math.max(0, Math.min(1, x)) * 10) / 10;
+  const id = `${w}x${h}:${q(s.gold)}:${q(s.snow)}:${q(s.bloom)}`;
+  const hit = stills.get(id);
+  if (hit) return hit;
+  const base = new Px(w, h);
+  paintStill(base);
+  const gold = q(s.gold),
+    snow = q(s.snow),
+    bloom = q(s.bloom);
+  const out = new Px(w, h);
+  const white = hx('#f2f6f8'),
+    grassGold = hx('#b8904a'),
+    hillSnow = hx('#cfdadd'),
+    skySnow = hx('#c3cfd2');
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      let c = base.get(x, y);
+      const k = key(c);
+      const li = leafIndex.get(k);
+      if (li !== undefined) {
+        c = mixc(c, hx(LEAF_GOLD[li]), gold);
+        c = mixc(c, hx(LEAF_SNOW[li]), snow * (li >= 3 ? 1 : 0.8));
+        if (bloom > 0 && hash(x, y, 91) > 0.78) c = mixc(c, hx(hash(x, y, 92) > 0.5 ? '#f6c8d4' : '#fff2f6'), bloom);
+      } else if (barkSet.has(k)) {
+        // Snow lies on the lit left edges and on every top edge of the bark.
+        const above = key(base.get(x, Math.max(0, y - 1)));
+        const top = !barkSet.has(above) || key(c) === key(hx('#86664a'));
+        if (top) c = mixc(c, white, snow * 0.9);
+      } else if (hillSet.has(k)) {
+        c = mixc(mixc(c, hx('#a89a6a'), gold * 0.35), hillSnow, snow * 0.75);
+      } else if (y >= 62) {
+        c = mixc(c, grassGold, gold * 0.5);
+        c = mixc(c, white, snow * (0.78 + 0.2 * hash(x >> 1, y, 93)));
+        if (bloom > 0 && y > 80 && hash(x, y, 94) > 0.985) c = mixc(c, hx('#f8e8f0'), bloom);
+      } else {
+        c = mixc(c, skySnow, snow * 0.45);
+      }
+      out.set(x, y, c);
+    }
+  stills.set(id, out);
+  return out;
+}
 let cached: Px | undefined;
 const orchard: Scene = (p, t) => {
   if (!cached || cached.w !== p.w || cached.h !== p.h) {

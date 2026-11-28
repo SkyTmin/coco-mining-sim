@@ -210,10 +210,11 @@
      0.36,
      0.856
     ],
-    "seconds": 15,
+    "seconds": 30,
     "anim": "trick",
     "side": 0
    }
-  ]
+  ],
+  "story": true
  }
 }

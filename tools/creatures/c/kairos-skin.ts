@@ -97,7 +97,7 @@ function gear(r: Rig, H: F3, spin: number, glow: number, j: Record<string, V3>) 
   const side = vnorm(H.s);
   const tilt = Math.asin(Math.max(-1, Math.min(1, -side[2])));
   const back = H.p(-1.6, 0, 1.2);
-  const G = F3.yaw(toViewer + turn, back).pitch(nod).roll(tilt).scale(k).at(-6.0, 0, 0);
+  const G = F3.yaw(toViewer + turn, back).pitch(0.35 * nod).roll(tilt).scale(k).at(-6.0, 0, 0);
   r.tag = 'gear';
   const ring = 7.6,
     w = 1.1;
@@ -324,7 +324,20 @@ export const kairosFigure: Creature['frame'] = (anim, t, side, _variant, motion)
   // Upside down the sand falls back to the chest: the heaps are drawn in the frame of gravity, not of the body.
   const flipUp = Math.cos(get('pitch')) < 0;
   plate(r, B, 1.0, 4.5, 5.7, 1.0);
-  bulb(r, B, 6.6, [4.3, 5.3, 5.0], 0.75 * (flipUp ? 0 : 1 - sandTop), 0.25, 'belly');
+  // `drain`: the belly sand runs out through the bottom plate into the ground (the year under the tree).
+  const drain = clamp(get('drain')),
+    trickle = clamp(get('trickle'));
+  bulb(r, B, 6.6, [4.3, 5.3, 5.0], 0.75 * (flipUp ? 0 : 1 - sandTop) * (1 - drain), 0.25, 'belly');
+  j.seat = F.p(1.6, 0, 0);
+  if (trickle > 0.02) {
+    r.tag = 'sand';
+    const from = B.p(0.6, 0, 0.2),
+      to = F.p(1.6, 0, 0);
+    for (let i = 0; i < 6; i++) {
+      const k = (t * 2.2 + i / 6) % 1;
+      r.dot(vlerp(from, to, k), i % 2 ? SAND_SPARK : sandLit.T[3], 0.35 + 0.25 * trickle, 1, 0.8);
+    }
+  }
   r.tag = 'hourglass';
   r.ell(B, [0, 0, 11.8], [1.9, 2.25, 1.05], brass);
   r.ell(B, [0, 0, 11.8], [1.2, 1.5, 1.4], brassDeep);

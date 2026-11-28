@@ -3,7 +3,7 @@
 // is simply not reached. `spent` is how much of the chest sand has poured into the belly (0 = chest full).
 // The story beats in `beats` are shared with the effects (kairos-fx.ts): the nest, the eggs, the wind and the
 // backwards world read the same numbers, so moving a beat moves the body and the world together.
-import { keyframer, somersault, type Lane, type Track } from '../kit/pet-moves';
+import { keyframer, type Lane, type Track } from '../kit/pet-moves';
 import { everyday } from '../rig/figure';
 import type { Animation } from '../types';
 
@@ -14,10 +14,13 @@ export const clips: Record<string, Animation> = {
   look: { seconds: 1.5 },
   fidget_a: { seconds: 3 },
   happy: { seconds: 2 },
-  trick: { seconds: 15 },
+  trick: { seconds: 30 },
 };
 
-/** «Миг назад»: the gust knocks the nest down; he turns the world back with his sand; he saves it by hand. */
+/** «Миг назад»: the gust knocks the nest down; he turns the world back with his sand; he saves it by hand. Then he
+ * sits down under the tree, empty: the sand left in his belly runs out into the roots, and on it the orchard lives a
+ * whole year in a few breaths. In spring the blossom falls on him and turns back into sand, filling his chest; in
+ * summer the chick, grown, flies away, and he walks home. */
 export const beats = {
   trick: {
     notice: 20, // he looks up at the nest
@@ -33,20 +36,29 @@ export const beats = {
     press: 236, // paws on the nest, pressing it into the fork
     gust2: 262, // the gust again — the nest holds
     calm: 292,
-    crouch: 300,
-    flipAt: 306,
-    flipAir: 16,
-    chick: 330, // a chick pokes its head out of an egg
-    homeStart: 338,
-    homeEnd: 358,
+    release: 300, // he lets go of the nest
+    chick: 310, // a chick pokes its head out of an egg
+    walkStart: 320, // tired, he walks to the trunk
+    walkEnd: 368,
+    sit: 382, // sat down with his back to the trunk
+    autumn: 388, // the year on his sand: autumn, winter, spring, summer
+    winter: 456,
+    spring: 524,
+    summer: 592,
+    fly: 616, // the grown bird leaves the nest
+    stand: 660,
+    homeStart: 672,
+    homeEnd: 716,
   },
   // A pinch of time: a leaf falls, one grain of sand drops, the leaf jumps back up to its twig.
   fidget_a: { leafFall: 6, grain: 30, leafBack: 34, leafHome: 52 },
 };
 
-/** How far he runs to stand under the fork, field pixels. */
+/** How far he runs to stand under the fork, field pixels; where he sits against the trunk. */
 export const RUN_DX = 30,
-  RUN_DY = -6;
+  RUN_DY = -6,
+  SIT_DX = 98,
+  SIT_DY = -8;
 /** Hands: palms together in front of the chest; arms wide and up (conducting time). */
 const palms = (lift = 0) => ({ hLf: 4.4, hLs: -6.0, hLu: 5.2 + lift, hRf: 4.4, hRs: -6.0, hRu: 5.2 + lift });
 const wide = (k = 1) => ({ hLf: 0.4 * k, hLs: 3.2 * k, hLu: 15 * k, hRf: 0.4 * k, hRs: 3.2 * k, hRu: 15 * k });
@@ -58,6 +70,10 @@ const reachFwd = (press = 0) => ({ hLf: 8.4 + 0.5 * press, hLs: -3.4, hLu: 9.6, 
 /** Turned towards the tree but still showing the face. */
 const lunge = { yaw: -0.55 };
 const t = beats.trick;
+/** Sitting against the trunk: knees up, paws resting on them. */
+const sitHands = { hLf: 3.6, hLs: -4.4, hLu: 1.0, hRf: 3.6, hRs: -4.4, hRu: 0.8 };
+/** Seen from the side, facing the nest on his left: legs out on the grass, knees up, back leaning on the trunk. */
+const sitting = { spent: 1, yaw: 1.6, dx: SIT_DX, dy: SIT_DY, squat: 11, stepL: 8.5, stepR: 7.5, pitch: -0.08, ...sitHands };
 const rewindFrames = t.rewindEnd - t.snap;
 
 function rewindTrack(): Track {
@@ -111,16 +127,36 @@ const tracks: Record<string, Track> = {
     [t.gust2, { spent: 1, ...toNest, dx: RUN_DX, dy: RUN_DY, lean: 0.9, nod: 0.25, ...reachFwd(1), blink: 1, earL: 0.7, earR: 0.7, tailSway: -0.6 }],
     [t.gust2 + 16, { spent: 1, ...toNest, dx: RUN_DX, dy: RUN_DY, lean: 1.1, nod: 0.25, ...reachFwd(1), blink: 1, earL: 0.8, earR: 0.8, tailSway: -0.7 }],
     [t.calm, { spent: 1, ...toNest, dx: RUN_DX, dy: RUN_DY, nod: 0.15, ...reachFwd(0.4), smile: 0.6 }],
-    [t.crouch, { spent: 1, yaw: -0.6, dx: RUN_DX - 4, dy: RUN_DY, nod: 0, smile: 0.4 }],
-    // The flip refills the chest: upside down, the sand falls back up into it.
-    [t.flipAt + 5, { spent: 0.95, pour: 1, tuck: 1, earL: 0.9, earR: 0.9, yaw: -0.6, dx: RUN_DX - 6, dy: RUN_DY, glow: 0.4 }],
-    [t.flipAt + 11, { spent: 0.05, pour: 1, tuck: 1, earL: 0.9, earR: 0.9, yaw: -0.6, dx: RUN_DX - 8, dy: RUN_DY, glow: 0.8 }],
-    [t.flipAt + t.flipAir, { spent: 0, pour: 0, tuck: 0, yaw: -0.6, dx: RUN_DX - 9, dy: RUN_DY, glow: 1, gearSpin: 0.52 }],
-    [t.chick - 2, { yaw: -0.9, dx: RUN_DX - 9, dy: RUN_DY, gaze: -0.4, nod: -0.4, glow: 0.2, gearSpin: 0.52 }],
-    [t.chick + 6, { yaw: -0.9, dx: RUN_DX - 9, dy: RUN_DY, gaze: -0.4, nod: -0.45, smile: 1, mouth: 0.4, earL: -0.4, earR: -0.4, gearSpin: 0.52 }],
-    [t.homeStart, { yaw: 0.6, dx: RUN_DX - 9, dy: RUN_DY, smile: 1, gearSpin: 0.52 }],
-    [t.homeEnd, { smile: 0.6, gearSpin: 0.52 }],
-    [360, { gearSpin: 0.52 }],
+    [t.release, { spent: 1, ...toNest, dx: RUN_DX, dy: RUN_DY, lean: -0.3, nod: 0.1, smile: 0.5 }],
+    // The chick: he sees it, and for a moment forgets how empty he is.
+    [t.chick - 2, { spent: 1, ...toNest, dx: RUN_DX, dy: RUN_DY, nod: -0.05, smile: 0.6 }],
+    [t.chick + 8, { spent: 1, ...toNest, dx: RUN_DX, dy: RUN_DY, nod: -0.1, smile: 1, mouth: 0.4, earL: -0.4, earR: -0.4 }],
+    // Tired: heavy steps, head low, ears down, a small sway.
+    [t.walkStart, { spent: 1, yaw: -0.25, dx: RUN_DX, dy: RUN_DY, squat: 1.0, nod: 0.35, roll: 0.06, earL: 0.6, earR: 0.6, smile: 0.3 }],
+    [t.walkStart + 24, { spent: 1, yaw: -0.25, dx: (RUN_DX + SIT_DX) / 2, dy: (RUN_DY + SIT_DY) / 2, squat: 1.2, nod: 0.4, roll: -0.06, earL: 0.7, earR: 0.7 }],
+    [t.walkEnd, { spent: 1, yaw: 0.2, dx: SIT_DX, dy: SIT_DY, squat: 1.0, nod: 0.35, roll: 0.04, earL: 0.7, earR: 0.7 }],
+    // Down with his back to the trunk: knees up, paws on the knees.
+    [t.sit - 6, { spent: 1, yaw: 1.2, dx: SIT_DX, dy: SIT_DY, squat: 6.5, stepL: 4, stepR: 3, pitch: -0.1, nod: 0.3, ...sitHands, earL: 0.7, earR: 0.7 }],
+    [t.sit, { ...sitting, nod: 0.25, earL: 0.7, earR: 0.7, blink: 0.5 }],
+    // Autumn and winter: he dozes while the sand runs out of him into the roots.
+    [t.autumn, { ...sitting, drain: 0, trickle: 1, nod: 0.35, blink: 0.6 }],
+    [t.autumn + 34, { ...sitting, drain: 0.45, trickle: 1, nod: 0.5, blink: 1 }],
+    [t.winter, { ...sitting, drain: 0.7, trickle: 1, nod: 0.55, blink: 1, earL: 0.9, earR: 0.9 }],
+    [t.winter + 40, { ...sitting, drain: 1, trickle: 0.6, nod: 0.6, blink: 1, earL: 0.9, earR: 0.9, roll: 0.05 }],
+    // Spring: the blossom falls on his glass and runs in as sand; he fills up and wakes.
+    [t.spring, { ...sitting, drain: 1, trickle: 0, nod: 0.55, blink: 1, earL: 0.8, earR: 0.8 }],
+    [t.spring + 20, { ...sitting, spent: 0.8, drain: 1, glow: 0.5, nod: 0.45, blink: 1, earL: 0.6, earR: 0.6 }],
+    [t.summer - 14, { ...sitting, spent: 0.1, drain: 1, glow: 0.7, nod: 0.1, blink: 0, earL: -0.2, earR: -0.2, smile: 0.4 }],
+    [t.summer, { ...sitting, spent: 0, drain: 0, glow: 0.3, nod: -0.25, gaze: -0.15, smile: 0.7, earL: -0.4, earR: -0.4 }],
+    // Summer: he watches the grown bird circle over him and fly away to the left.
+    [t.fly, { ...sitting, spent: 0, nod: -0.45, gaze: -0.1, smile: 0.8, earL: -0.5, earR: -0.5 }],
+    [t.fly + 22, { ...sitting, spent: 0, nod: -0.55, gaze: 0.25, smile: 1, mouth: 0.4, earL: -0.5, earR: -0.5 }],
+    [t.stand - 6, { ...sitting, spent: 0, nod: -0.3, gaze: -0.5, smile: 0.8 }],
+    [t.stand, { spent: 0, yaw: 1.4, dx: SIT_DX, dy: SIT_DY, squat: 1.2, lean: 0.3, smile: 0.7 }],
+    [t.homeStart, { spent: 0, yaw: 1.5, dx: SIT_DX, dy: SIT_DY, smile: 0.7 }],
+    [t.homeEnd - 6, { yaw: 1.2, smile: 0.6 }],
+    [t.homeEnd + 4, { smile: 0.5 }],
+    [720, { smile: 0.4 }],
   ],
 };
 /** Lanes: the rewind spins the gear backwards; the run and the walk home step the legs; the somersault. */
@@ -145,19 +181,18 @@ function steps(from: number, to: number, count: number): Record<string, Lane> {
   return { gaitL: L, gaitR: R, gliftL: LL, gliftR: RL, hop: bob };
 }
 const run = steps(t.runStart, t.runEnd, 4),
-  home = steps(t.homeStart, t.homeEnd, 4);
-const flip = somersault({ at: t.flipAt, air: t.flipAir, dir: -1, turns: 1, height: 15, crouch: 2.4 });
+  tired = steps(t.walkStart, t.walkEnd, 5),
+  home = steps(t.homeStart, t.homeEnd, 6);
 const merge = (...lanes: Lane[]): Lane => lanes.flat().sort((a, b) => a[0] - b[0]);
 const lanes: Record<string, Record<string, Lane>> = {
   trick: {
-    gearSpin: [[0, 0], [t.snap, 0], [t.snap + 4, 0.6], [t.rewindEnd - 6, 14.1], [t.rewindEnd, 14.66], [t.flipAt + t.flipAir, 14.66], [t.flipAt + t.flipAir + 2, 15.18], [360, 15.18]],
-    gaitL: merge(run.gaitL, home.gaitL),
-    gaitR: merge(run.gaitR, home.gaitR),
-    gliftL: merge(run.gliftL, home.gliftL),
-    gliftR: merge(run.gliftR, home.gliftR),
-    hop: merge(run.hop, flip.jump, home.hop.slice(1)),
-    pitch: flip.pitch,
-    crouch: [[0, 0], ...flip.crouch],
+    // 28 teeth back in the rewind, 2 forward as the spring sand fills him: 30 teeth in all, so the spokes meet the loop.
+    gearSpin: [[0, 0], [t.snap, 0], [t.snap + 4, 0.6], [t.rewindEnd - 6, 14.1], [t.rewindEnd, 14.66], [t.spring + 30, 14.66], [t.summer, 15.708], [720, 15.708]],
+    gaitL: merge(run.gaitL, tired.gaitL.slice(1), home.gaitL.slice(1)),
+    gaitR: merge(run.gaitR, tired.gaitR.slice(1), home.gaitR.slice(1)),
+    gliftL: merge(run.gliftL, tired.gliftL.slice(1), home.gliftL.slice(1)),
+    gliftR: merge(run.gliftR, tired.gliftR.slice(1), home.gliftR.slice(1)),
+    hop: merge(run.hop, tired.hop.slice(1), home.hop.slice(1)),
   },
 };
-export const gesture = keyframer({ tracks, lanes, linear: new Set(['gearSpin', 'pitch']) });
+export const gesture = keyframer({ tracks, lanes, linear: new Set(['gearSpin']) });
