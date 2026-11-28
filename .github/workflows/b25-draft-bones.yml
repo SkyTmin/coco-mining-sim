@@ -1,0 +1,47 @@
+name: Б25 — суставы Крысиного короля F1
+on:
+  push:
+    branches: [chatgpt/b25-research]
+    paths:
+      - '.github/workflows/b25-draft-bones.yml'
+      - 'docs/research/b23/measurements/bone-length/f1-native/table/**'
+      - 'docs/research/b23/measurements/bone-length/f1-native/restore.py'
+permissions:
+  contents: write
+concurrency:
+  group: b25-draft-bones
+  cancel-in-progress: false
+jobs:
+  restore:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: docs/research/b23/measurements/bone-length/f1-native
+      - name: Restore measured JSON from the versioned tables
+        run: python3 docs/research/b23/measurements/bone-length/f1-native/restore.py "$RUNNER_TEMP/bones"
+      - name: Add missing assets and verify downloads from the existing draft
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY/releases"
+          draft=461736899
+          mkdir -p "$RUNNER_TEMP/received"
+          for name in b25-bone-f1-native-rows.jsonl.gz b25-bone-f1-native-rest.json.gz; do
+            test "$(gh api "$api/$draft" --jq '[.draft,.tag_name]|@tsv')" = "$(printf 'true\tb25-research-evidence')"
+            id=$(gh api --paginate "$api/$draft/assets?per_page=100" --jq ".[] | select(.name == \"$name\") | .id")
+            if [[ -z "$id" ]]; then
+              id=$(curl --silent --show-error --fail-with-body --request POST \
+                -H "Authorization: Bearer $GH_TOKEN" -H 'Content-Type: application/gzip' \
+                --data-binary "@$RUNNER_TEMP/bones/$name" \
+                "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$draft/assets?name=$name" | jq -er '.id')
+            fi
+            [[ "$id" =~ ^[0-9]+$ ]]
+            gh api -H 'Accept: application/octet-stream' "$api/assets/$id" > "$RUNNER_TEMP/received/$name"
+            echo "$name https://api.github.com/$api/assets/$id"
+          done
+          python3 docs/research/b23/measurements/bone-length/f1-native/restore.py "$RUNNER_TEMP/received" --verify-existing

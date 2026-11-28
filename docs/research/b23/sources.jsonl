@@ -29,3 +29,4 @@
 {"kind":"source-shard","question":11,"date":"2026-11-28","file":"sources/rq-11.jsonl","entries":11,"sha256":"03b17fa538713dff2debaeb3e5c6a3e127a6926c56190ffb381707eca002ca28","query_log":"search/rq-11.jsonl","report":"rq-11-creature-data.md"}
 {"kind":"source-shard","question":13,"date":"2026-11-28","file":"sources/rq-13.jsonl","entries":15,"sha256":"7e655db24c05912cc83185a1775b633b73b3e6a025405f14eb07051626a6bce0","query_log":"search/rq-13.jsonl","report":"rq-13-performance.md"}
 {"kind":"source-shard","question":14,"date":"2026-11-28","file":"sources/rq-14.jsonl","entries":11,"sha256":"94f6cad3b28d1ee4fc9d3836d84827af4a913058dfe18d9f5165f039fef90044","query_log":"search/rq-14.jsonl","report":"rq-14-inbetween.md"}
+{"kind":"source-shard","stage":"Ф4","date":"2026-11-28","file":"sources/f4-defaults.jsonl","entries":9,"sha256":"a6229e5509d5e037c181f816e848eb57c2c67731ebff6d560f952aaab0e01c85","report":"pilot-defaults.md"}

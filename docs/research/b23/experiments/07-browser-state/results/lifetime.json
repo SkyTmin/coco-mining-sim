@@ -1,0 +1,571 @@
+{
+  "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36",
+  "sha256World": "3e6048bc2a30eaeca78cf40cbe5249d356894a8d77d1ee318c18861ab0b5494e",
+  "scopeOrder": [
+    "page",
+    "sessionStorage",
+    "localStorage"
+  ],
+  "runs": [
+    {
+      "initial": [
+        null,
+        null,
+        null
+      ],
+      "insidePage": [
+        {
+          "version": 1,
+          "painting": "pocket_magnet",
+          "charge": 0,
+          "changed": [
+            "star-socket"
+          ],
+          "applied": [
+            13
+          ]
+        },
+        {
+          "version": 1,
+          "painting": "pocket_magnet",
+          "charge": 0,
+          "changed": [
+            "star-socket"
+          ],
+          "applied": [
+            13
+          ]
+        },
+        {
+          "version": 1,
+          "painting": "pocket_magnet",
+          "charge": 0,
+          "changed": [
+            "star-socket"
+          ],
+          "applied": [
+            13
+          ]
+        }
+      ],
+      "reload": [
+        null,
+        {
+          "version": 1,
+          "painting": "pocket_magnet",
+          "charge": 0,
+          "changed": [
+            "star-socket"
+          ],
+          "applied": [
+            13
+          ]
+        },
+        {
+          "version": 1,
+          "painting": "pocket_magnet",
+          "charge": 0,
+          "changed": [
+            "star-socket"
+          ],
+          "applied": [
+            13
+          ]
+        }
+      ],
+      "newTab": [
+        null,
+        null,
+        {
+          "version": 1,
+          "painting": "pocket_magnet",
+          "charge": 0,
+          "changed": [
+            "star-socket"
+          ],
+          "applied": [
+            13
+          ]
+        }
+      ],
+      "sameProfileRestart": [
+        null,
+        null,
+        {
+          "version": 1,
+          "painting": "pocket_magnet",
+          "charge": 0,
+          "changed": [
+            "star-socket"
+          ],
+          "applied": [
+            13
+          ]
+        }
+      ],
+      "newProfile": [
+        null,
+        null,
+        null
+      ],
+      "opaqueFrame": [
+        {
+          "api": "sessionStorage",
+          "error": "SecurityError"
+        },
+        {
+          "api": "localStorage",
+          "error": "SecurityError"
+        }
+      ]
+    },
+    {
+      "initial": [
+        null,
+        null,
+        null
+      ],
+      "insidePage": [
+        {
+          "version": 1,
+          "painting": "pocket_magnet",
+          "charge": 0,
+          "changed": [
+            "star-socket"
+          ],
+          "applied": [
+            13
+          ]
+        },
+        {
+          "version": 1,
+          "painting": "pocket_magnet",
+          "charge": 0,
+          "changed": [
+            "star-socket"
+          ],
+          "applied": [
+            13
+          ]
+        },
+        {
+          "version": 1,
+          "painting": "pocket_magnet",
+          "charge": 0,
+          "changed": [
+            "star-socket"
+          ],
+          "applied": [
+            13
+          ]
+        }
+      ],
+      "reload": [
+        null,
+        {
+          "version": 1,
+          "painting": "pocket_magnet",
+          "charge": 0,
+          "changed": [
+            "star-socket"
+          ],
+          "applied": [
+            13
+          ]
+        },
+        {
+          "version": 1,
+          "painting": "pocket_magnet",
+          "charge": 0,
+          "changed": [
+            "star-socket"
+          ],
+          "applied": [
+            13
+          ]
+        }
+      ],
+      "newTab": [
+        null,
+        null,
+        {
+          "version": 1,
+          "painting": "pocket_magnet",
+          "charge": 0,
+          "changed": [
+            "star-socket"
+          ],
+          "applied": [
+            13
+          ]
+        }
+      ],
+      "sameProfileRestart": [
+        null,
+        null,
+        {
+          "version": 1,
+          "painting": "pocket_magnet",
+          "charge": 0,
+          "changed": [
+            "star-socket"
+          ],
+          "applied": [
+            13
+          ]
+        }
+      ],
+      "newProfile": [
+        null,
+        null,
+        null
+      ],
+      "opaqueFrame": [
+        {
+          "api": "sessionStorage",
+          "error": "SecurityError"
+        },
+        {
+          "api": "localStorage",
+          "error": "SecurityError"
+        }
+      ]
+    },
+    {
+      "initial": [
+        null,
+        null,
+        null
+      ],
+      "insidePage": [
+        {
+          "version": 1,
+          "painting": "pocket_magnet",
+          "charge": 0,
+          "changed": [
+            "star-socket"
+          ],
+          "applied": [
+            13
+          ]
+        },
+        {
+          "version": 1,
+          "painting": "pocket_magnet",
+          "charge": 0,
+          "changed": [
+            "star-socket"
+          ],
+          "applied": [
+            13
+          ]
+        },
+        {
+          "version": 1,
+          "painting": "pocket_magnet",
+          "charge": 0,
+          "changed": [
+            "star-socket"
+          ],
+          "applied": [
+            13
+          ]
+        }
+      ],
+      "reload": [
+        null,
+        {
+          "version": 1,
+          "painting": "pocket_magnet",
+          "charge": 0,
+          "changed": [
+            "star-socket"
+          ],
+          "applied": [
+            13
+          ]
+        },
+        {
+          "version": 1,
+          "painting": "pocket_magnet",
+          "charge": 0,
+          "changed": [
+            "star-socket"
+          ],
+          "applied": [
+            13
+          ]
+        }
+      ],
+      "newTab": [
+        null,
+        null,
+        {
+          "version": 1,
+          "painting": "pocket_magnet",
+          "charge": 0,
+          "changed": [
+            "star-socket"
+          ],
+          "applied": [
+            13
+          ]
+        }
+      ],
+      "sameProfileRestart": [
+        null,
+        null,
+        {
+          "version": 1,
+          "painting": "pocket_magnet",
+          "charge": 0,
+          "changed": [
+            "star-socket"
+          ],
+          "applied": [
+            13
+          ]
+        }
+      ],
+      "newProfile": [
+        null,
+        null,
+        null
+      ],
+      "opaqueFrame": [
+        {
+          "api": "sessionStorage",
+          "error": "SecurityError"
+        },
+        {
+          "api": "localStorage",
+          "error": "SecurityError"
+        }
+      ]
+    },
+    {
+      "initial": [
+        null,
+        null,
+        null
+      ],
+      "insidePage": [
+        {
+          "version": 1,
+          "painting": "pocket_magnet",
+          "charge": 0,
+          "changed": [
+            "star-socket"
+          ],
+          "applied": [
+            13
+          ]
+        },
+        {
+          "version": 1,
+          "painting": "pocket_magnet",
+          "charge": 0,
+          "changed": [
+            "star-socket"
+          ],
+          "applied": [
+            13
+          ]
+        },
+        {
+          "version": 1,
+          "painting": "pocket_magnet",
+          "charge": 0,
+          "changed": [
+            "star-socket"
+          ],
+          "applied": [
+            13
+          ]
+        }
+      ],
+      "reload": [
+        null,
+        {
+          "version": 1,
+          "painting": "pocket_magnet",
+          "charge": 0,
+          "changed": [
+            "star-socket"
+          ],
+          "applied": [
+            13
+          ]
+        },
+        {
+          "version": 1,
+          "painting": "pocket_magnet",
+          "charge": 0,
+          "changed": [
+            "star-socket"
+          ],
+          "applied": [
+            13
+          ]
+        }
+      ],
+      "newTab": [
+        null,
+        null,
+        {
+          "version": 1,
+          "painting": "pocket_magnet",
+          "charge": 0,
+          "changed": [
+            "star-socket"
+          ],
+          "applied": [
+            13
+          ]
+        }
+      ],
+      "sameProfileRestart": [
+        null,
+        null,
+        {
+          "version": 1,
+          "painting": "pocket_magnet",
+          "charge": 0,
+          "changed": [
+            "star-socket"
+          ],
+          "applied": [
+            13
+          ]
+        }
+      ],
+      "newProfile": [
+        null,
+        null,
+        null
+      ],
+      "opaqueFrame": [
+        {
+          "api": "sessionStorage",
+          "error": "SecurityError"
+        },
+        {
+          "api": "localStorage",
+          "error": "SecurityError"
+        }
+      ]
+    },
+    {
+      "initial": [
+        null,
+        null,
+        null
+      ],
+      "insidePage": [
+        {
+          "version": 1,
+          "painting": "pocket_magnet",
+          "charge": 0,
+          "changed": [
+            "star-socket"
+          ],
+          "applied": [
+            13
+          ]
+        },
+        {
+          "version": 1,
+          "painting": "pocket_magnet",
+          "charge": 0,
+          "changed": [
+            "star-socket"
+          ],
+          "applied": [
+            13
+          ]
+        },
+        {
+          "version": 1,
+          "painting": "pocket_magnet",
+          "charge": 0,
+          "changed": [
+            "star-socket"
+          ],
+          "applied": [
+            13
+          ]
+        }
+      ],
+      "reload": [
+        null,
+        {
+          "version": 1,
+          "painting": "pocket_magnet",
+          "charge": 0,
+          "changed": [
+            "star-socket"
+          ],
+          "applied": [
+            13
+          ]
+        },
+        {
+          "version": 1,
+          "painting": "pocket_magnet",
+          "charge": 0,
+          "changed": [
+            "star-socket"
+          ],
+          "applied": [
+            13
+          ]
+        }
+      ],
+      "newTab": [
+        null,
+        null,
+        {
+          "version": 1,
+          "painting": "pocket_magnet",
+          "charge": 0,
+          "changed": [
+            "star-socket"
+          ],
+          "applied": [
+            13
+          ]
+        }
+      ],
+      "sameProfileRestart": [
+        null,
+        null,
+        {
+          "version": 1,
+          "painting": "pocket_magnet",
+          "charge": 0,
+          "changed": [
+            "star-socket"
+          ],
+          "applied": [
+            13
+          ]
+        }
+      ],
+      "newProfile": [
+        null,
+        null,
+        null
+      ],
+      "opaqueFrame": [
+        {
+          "api": "sessionStorage",
+          "error": "SecurityError"
+        },
+        {
+          "api": "localStorage",
+          "error": "SecurityError"
+        }
+      ]
+    }
+  ]
+}

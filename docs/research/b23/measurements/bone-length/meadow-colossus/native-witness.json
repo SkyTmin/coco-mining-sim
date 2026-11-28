@@ -1,0 +1,117 @@
+{
+  "maxPointError": 0,
+  "tested": [
+    {
+      "tag": "foreL",
+      "segment": "upper-middle",
+      "variant": "normal",
+      "clip": "tech_heelwave",
+      "f": 24
+    },
+    {
+      "tag": "foreL",
+      "segment": "middle-base",
+      "variant": "normal",
+      "clip": "tech_heelwave",
+      "f": 18
+    },
+    {
+      "tag": "foreR",
+      "segment": "upper-middle",
+      "variant": "normal",
+      "clip": "tech_heelwave",
+      "f": 20
+    },
+    {
+      "tag": "foreR",
+      "segment": "middle-base",
+      "variant": "normal",
+      "clip": "tech_forefall",
+      "f": 21
+    },
+    {
+      "tag": "hindL",
+      "segment": "upper-middle",
+      "variant": "normal",
+      "clip": "walk_sw",
+      "f": 3
+    },
+    {
+      "tag": "hindL",
+      "segment": "middle-base",
+      "variant": "normal",
+      "clip": "walk_sw",
+      "f": 3
+    },
+    {
+      "tag": "hindR",
+      "segment": "upper-middle",
+      "variant": "normal",
+      "clip": "tech_heelwave",
+      "f": 11
+    },
+    {
+      "tag": "hindR",
+      "segment": "middle-base",
+      "variant": "normal",
+      "clip": "tech_heelwave",
+      "f": 11
+    },
+    {
+      "tag": "foreL",
+      "segment": "upper-middle",
+      "variant": "gold",
+      "clip": "tech_forefall",
+      "f": 21
+    },
+    {
+      "tag": "foreL",
+      "segment": "middle-base",
+      "variant": "gold",
+      "clip": "tech_forefall",
+      "f": 21
+    },
+    {
+      "tag": "foreR",
+      "segment": "upper-middle",
+      "variant": "gold",
+      "clip": "tech_forefall",
+      "f": 21
+    },
+    {
+      "tag": "foreR",
+      "segment": "middle-base",
+      "variant": "gold",
+      "clip": "tech_forefall",
+      "f": 21
+    },
+    {
+      "tag": "hindL",
+      "segment": "upper-middle",
+      "variant": "gold",
+      "clip": "tech_forefall",
+      "f": 24
+    },
+    {
+      "tag": "hindL",
+      "segment": "middle-base",
+      "variant": "gold",
+      "clip": "tech_forefall",
+      "f": 16
+    },
+    {
+      "tag": "hindR",
+      "segment": "upper-middle",
+      "variant": "gold",
+      "clip": "tech_forefall",
+      "f": 24
+    },
+    {
+      "tag": "hindR",
+      "segment": "middle-base",
+      "variant": "gold",
+      "clip": "tech_forefall",
+      "f": 24
+    }
+  ]
+}

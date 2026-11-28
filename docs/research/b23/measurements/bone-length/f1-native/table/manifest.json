@@ -1,0 +1,46 @@
+{
+  "order": "direction-zero pass, then remaining directions; within pass by stage, direction and catalog clip index",
+  "catalog": [
+    "life",
+    "idle",
+    "roar",
+    "chase",
+    "rollAim",
+    "roll",
+    "whipAim",
+    "cleaveAim",
+    "summon",
+    "swap",
+    "sweepAim",
+    "leapAim",
+    "leap",
+    "dizzy",
+    "stun",
+    "recover",
+    "dying",
+    "fidget_a",
+    "fidget_b",
+    "look",
+    "happy",
+    "trick",
+    "sleep_in",
+    "sleep",
+    "sleep_out",
+    "wake_startled",
+    "hatch",
+    "turn",
+    "tired"
+  ],
+  "streams": {
+    "rows.jsonl": {
+      "bytes": 1065648,
+      "rawSha256": "9840293f76e4aa57162d322a83b621848dbcc708f688959f625d4d8a75407257",
+      "asset": "b25-bone-f1-native-rows.jsonl.gz"
+    },
+    "rest.json": {
+      "bytes": 28657,
+      "rawSha256": "1db47b4ed2bb0e62d7129447c1be575dcaf5f2369e478a58cb21d6c6da0ae637",
+      "asset": "b25-bone-f1-native-rest.json.gz"
+    }
+  }
+}

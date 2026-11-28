@@ -1,0 +1,159 @@
+{
+  "kind": "rat_king",
+  "runtime": "f1-native.mjs",
+  "bundleSha256": "27605e40230afee3cbb31f5787af0efa55beb9b3abe6b6d7c1ba2585e22d3314",
+  "instrumentedSha256": "9013fe123feba7a9fdff3bec21638fce4168f2089adc7f751eea7ca006768626",
+  "catalog": [
+    {
+      "id": "life",
+      "name": "Жизнь"
+    },
+    {
+      "id": "idle",
+      "name": "Покой",
+      "frames": 58
+    },
+    {
+      "id": "roar",
+      "name": "Рёв",
+      "frames": 30
+    },
+    {
+      "id": "chase",
+      "name": "Ходьба",
+      "frames": 34
+    },
+    {
+      "id": "rollAim",
+      "name": "Прицеливание перед перекатом",
+      "frames": 21
+    },
+    {
+      "id": "roll",
+      "name": "Перекат",
+      "frames": 53
+    },
+    {
+      "id": "whipAim",
+      "name": "Хлыст хвостом",
+      "frames": 48
+    },
+    {
+      "id": "cleaveAim",
+      "name": "Рубка тесаком",
+      "frames": 59
+    },
+    {
+      "id": "summon",
+      "name": "Призыв стражи",
+      "frames": 63
+    },
+    {
+      "id": "swap",
+      "name": "Смена оружия",
+      "frames": 39
+    },
+    {
+      "id": "sweepAim",
+      "name": "Тройной взмах рельсом",
+      "frames": 68
+    },
+    {
+      "id": "leapAim",
+      "name": "Подготовка прыжка",
+      "frames": 21
+    },
+    {
+      "id": "leap",
+      "name": "Прыжок и ударная волна",
+      "frames": 80
+    },
+    {
+      "id": "dizzy",
+      "name": "Головокружение",
+      "frames": 32
+    },
+    {
+      "id": "stun",
+      "name": "Оглушение",
+      "frames": 11
+    },
+    {
+      "id": "recover",
+      "name": "Передышка",
+      "frames": 21
+    },
+    {
+      "id": "dying",
+      "name": "Гибель",
+      "frames": 36
+    },
+    {
+      "id": "fidget_a",
+      "name": "Осматривает крышку",
+      "frames": 48
+    },
+    {
+      "id": "fidget_b",
+      "name": "Принюхивается",
+      "frames": 48
+    },
+    {
+      "id": "look",
+      "name": "Осматривается",
+      "frames": 36
+    },
+    {
+      "id": "happy",
+      "name": "Радость",
+      "frames": 48
+    },
+    {
+      "id": "trick",
+      "name": "Трюк",
+      "frames": 60
+    },
+    {
+      "id": "sleep_in",
+      "name": "Засыпает",
+      "frames": 30
+    },
+    {
+      "id": "sleep",
+      "name": "Сон",
+      "frames": 84
+    },
+    {
+      "id": "sleep_out",
+      "name": "Пробуждение",
+      "frames": 30
+    },
+    {
+      "id": "wake_startled",
+      "name": "Резкое пробуждение",
+      "frames": 24
+    },
+    {
+      "id": "hatch",
+      "name": "Появление",
+      "frames": 36
+    },
+    {
+      "id": "turn",
+      "name": "Поворот",
+      "frames": 24
+    },
+    {
+      "id": "tired",
+      "name": "Усталость",
+      "frames": 60
+    }
+  ],
+  "control": {
+    "idle/0/1/0": "e815c426f21badfc62709c554336c8302b423cdf543d3d2c3f3c725b40767b5b",
+    "cleaveAim/19/1/0": "72afd1d03c64620c547d49231bf8a49cef95965136f7776d48d7319d886a9436",
+    "trick/31/2/4": "58fdc613ea3c2922a0acc886295bbcb68921f93d141a7cc8b6d80f13355d4ba0",
+    "roll/20/3/0": "5eb33a9fb5cceac00837d7e0eb1c54488316a70b118cecf559737891e8947573"
+  },
+  "browser": "156.0.8078.79"
+}

@@ -1,0 +1,518 @@
+{
+  "naive": {
+    "TP": 1,
+    "FP": 6,
+    "TN": 2,
+    "FN": 0
+  },
+  "proposed": {
+    "TP": 1,
+    "FP": 0,
+    "TN": 8,
+    "FN": 0
+  },
+  "tolerance": 12,
+  "cases": [
+    {
+      "id": "last",
+      "start": [
+        "trick",
+        131
+      ],
+      "end": [
+        "turn",
+        39
+      ],
+      "before": {
+        "visible": 360,
+        "box": [
+          144,
+          26,
+          174,
+          47
+        ],
+        "issued": true,
+        "layer": 360,
+        "distance": 52.356150144925195
+      },
+      "after": {
+        "visible": 0,
+        "box": null,
+        "issued": false,
+        "layer": 0,
+        "distance": null
+      },
+      "truth": "review",
+      "naive": true,
+      "proposed": "review",
+      "authoredReceiver": null
+    },
+    {
+      "id": "flock/0",
+      "start": [
+        "trick",
+        114
+      ],
+      "end": [
+        "trick",
+        115
+      ],
+      "before": {
+        "visible": 33,
+        "box": [
+          169,
+          106,
+          177,
+          111
+        ],
+        "issued": true,
+        "layer": 69,
+        "distance": 36.1153483694977
+      },
+      "after": {
+        "visible": 0,
+        "box": null,
+        "issued": true,
+        "layer": 95,
+        "distance": 22.927351602210717
+      },
+      "truth": "allowed",
+      "naive": true,
+      "proposed": "occluded",
+      "authoredReceiver": null
+    },
+    {
+      "id": "flock/4",
+      "start": [
+        "trick",
+        114
+      ],
+      "end": [
+        "trick",
+        115
+      ],
+      "before": {
+        "visible": 74,
+        "box": [
+          113,
+          95,
+          128,
+          106
+        ],
+        "issued": true,
+        "layer": 114,
+        "distance": 48.43817061875495
+      },
+      "after": {
+        "visible": 0,
+        "box": null,
+        "issued": true,
+        "layer": 91,
+        "distance": 30.561210597596332
+      },
+      "truth": "allowed",
+      "naive": true,
+      "proposed": "occluded",
+      "authoredReceiver": null
+    },
+    {
+      "id": "flock/0",
+      "start": [
+        "trick",
+        117
+      ],
+      "end": [
+        "trick",
+        118
+      ],
+      "before": {
+        "visible": 0,
+        "box": null,
+        "issued": true,
+        "layer": 18,
+        "distance": 3.132111987920223
+      },
+      "after": {
+        "visible": 0,
+        "box": null,
+        "issued": false,
+        "layer": 0,
+        "distance": null
+      },
+      "truth": "allowed",
+      "naive": false,
+      "proposed": "received",
+      "authoredReceiver": "hatOpening"
+    },
+    {
+      "id": "flock/1",
+      "start": [
+        "trick",
+        117
+      ],
+      "end": [
+        "trick",
+        118
+      ],
+      "before": {
+        "visible": 44,
+        "box": [
+          152,
+          140,
+          165,
+          148
+        ],
+        "issued": true,
+        "layer": 44,
+        "distance": 3.281284037769591
+      },
+      "after": {
+        "visible": 0,
+        "box": null,
+        "issued": false,
+        "layer": 0,
+        "distance": null
+      },
+      "truth": "allowed",
+      "naive": true,
+      "proposed": "received",
+      "authoredReceiver": "hatOpening"
+    },
+    {
+      "id": "flock/2",
+      "start": [
+        "trick",
+        117
+      ],
+      "end": [
+        "trick",
+        118
+      ],
+      "before": {
+        "visible": 51,
+        "box": [
+          145,
+          135,
+          162,
+          145
+        ],
+        "issued": true,
+        "layer": 51,
+        "distance": 0.8303248916061232
+      },
+      "after": {
+        "visible": 0,
+        "box": null,
+        "issued": false,
+        "layer": 0,
+        "distance": null
+      },
+      "truth": "allowed",
+      "naive": true,
+      "proposed": "received",
+      "authoredReceiver": "hatOpening"
+    },
+    {
+      "id": "flock/3",
+      "start": [
+        "trick",
+        117
+      ],
+      "end": [
+        "trick",
+        118
+      ],
+      "before": {
+        "visible": 104,
+        "box": [
+          140,
+          134,
+          158,
+          144
+        ],
+        "issued": true,
+        "layer": 104,
+        "distance": 4.17748511460202
+      },
+      "after": {
+        "visible": 0,
+        "box": null,
+        "issued": false,
+        "layer": 0,
+        "distance": null
+      },
+      "truth": "allowed",
+      "naive": true,
+      "proposed": "received",
+      "authoredReceiver": "hatOpening"
+    },
+    {
+      "id": "flock/4",
+      "start": [
+        "trick",
+        117
+      ],
+      "end": [
+        "trick",
+        118
+      ],
+      "before": {
+        "visible": 0,
+        "box": null,
+        "issued": true,
+        "layer": 55,
+        "distance": 4.129182645615737
+      },
+      "after": {
+        "visible": 0,
+        "box": null,
+        "issued": false,
+        "layer": 0,
+        "distance": null
+      },
+      "truth": "allowed",
+      "naive": false,
+      "proposed": "received",
+      "authoredReceiver": "hatOpening"
+    },
+    {
+      "id": "crab:body+over",
+      "start": [
+        "trick",
+        56
+      ],
+      "end": [
+        "trick",
+        57
+      ],
+      "before": {
+        "visible": 448,
+        "box": [
+          70,
+          0,
+          89,
+          26
+        ],
+        "issued": true,
+        "layer": 448,
+        "distance": null
+      },
+      "after": {
+        "visible": 0,
+        "box": null,
+        "issued": false,
+        "layer": 0,
+        "distance": null
+      },
+      "truth": "allowed",
+      "naive": true,
+      "proposed": "field-exit"
+    }
+  ],
+  "withoutVerdict": [
+    {
+      "id": "exit/0",
+      "start": [
+        "show",
+        99
+      ],
+      "end": [
+        "show",
+        100
+      ],
+      "before": {
+        "visible": 283,
+        "box": [
+          25,
+          31,
+          55,
+          46
+        ],
+        "issued": true,
+        "layer": 283,
+        "distance": 122.90389412627914
+      },
+      "after": {
+        "visible": 0,
+        "box": null,
+        "issued": false,
+        "layer": 0,
+        "distance": null
+      },
+      "truth": "no-independent-verdict",
+      "naive": true,
+      "proposed": "review",
+      "authoredReceiver": null
+    },
+    {
+      "id": "exit/1",
+      "start": [
+        "show",
+        99
+      ],
+      "end": [
+        "show",
+        100
+      ],
+      "before": {
+        "visible": 303,
+        "box": [
+          149,
+          24,
+          178,
+          41
+        ],
+        "issued": true,
+        "layer": 303,
+        "distance": 60.54560745001331
+      },
+      "after": {
+        "visible": 0,
+        "box": null,
+        "issued": false,
+        "layer": 0,
+        "distance": null
+      },
+      "truth": "no-independent-verdict",
+      "naive": true,
+      "proposed": "review",
+      "authoredReceiver": null
+    },
+    {
+      "id": "exit/2",
+      "start": [
+        "show",
+        99
+      ],
+      "end": [
+        "show",
+        100
+      ],
+      "before": {
+        "visible": 306,
+        "box": [
+          236,
+          24,
+          266,
+          41
+        ],
+        "issued": true,
+        "layer": 306,
+        "distance": 120.69973012211611
+      },
+      "after": {
+        "visible": 0,
+        "box": null,
+        "issued": false,
+        "layer": 0,
+        "distance": null
+      },
+      "truth": "no-independent-verdict",
+      "naive": true,
+      "proposed": "review",
+      "authoredReceiver": null
+    }
+  ],
+  "repeat": [
+    {
+      "source": "browser-dove",
+      "page": "gallery",
+      "start": {
+        "clip": "trick",
+        "frame": 131,
+        "ms": 8939.6,
+        "bright": 244,
+        "id": "moon_magician",
+        "width": 292,
+        "height": 244
+      },
+      "end": {
+        "clip": "turn",
+        "frame": 39,
+        "ms": 8989.9,
+        "bright": 0,
+        "id": "moon_magician",
+        "width": 292,
+        "height": 244
+      },
+      "gapMs": 50.3,
+      "tracedNext": true,
+      "observation": "review"
+    },
+    {
+      "source": "browser-dove",
+      "page": "artifact",
+      "start": {
+        "clip": "trick",
+        "frame": 131,
+        "ms": 9419.6,
+        "bright": 244,
+        "id": "moon_magician",
+        "width": 292,
+        "height": 244
+      },
+      "end": {
+        "clip": "turn",
+        "frame": 46,
+        "ms": 9469.8,
+        "bright": 0,
+        "id": "moon_magician",
+        "width": 292,
+        "height": 244
+      },
+      "gapMs": 50.2,
+      "tracedNext": true,
+      "observation": "review"
+    },
+    {
+      "source": "browser-independent",
+      "page": "gallery",
+      "start": {
+        "clip": "trick",
+        "frame": 131,
+        "ms": 13897.8,
+        "bright": 244,
+        "id": "moon_magician",
+        "width": 292,
+        "height": 244
+      },
+      "end": {
+        "clip": "walk_nw",
+        "frame": 0,
+        "ms": 14270,
+        "bright": 0,
+        "id": "moon_magician",
+        "width": 292,
+        "height": 244
+      },
+      "gapMs": 372.2,
+      "tracedNext": true,
+      "observation": "review"
+    },
+    {
+      "source": "browser-independent",
+      "page": "artifact",
+      "start": {
+        "clip": "trick",
+        "frame": 131,
+        "ms": 12852.3,
+        "bright": 244,
+        "id": "moon_magician",
+        "width": 292,
+        "height": 244
+      },
+      "end": {
+        "clip": "walk_nw",
+        "frame": 0,
+        "ms": 13251.1,
+        "bright": 0,
+        "id": "moon_magician",
+        "width": 292,
+        "height": 244
+      },
+      "gapMs": 398.8,
+      "tracedNext": true,
+      "observation": "review"
+    }
+  ]
+}

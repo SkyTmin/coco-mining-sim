@@ -1,0 +1,76 @@
+[
+  {
+    "case": "rest",
+    "delta": 0.0,
+    "triggers": false
+  },
+  {
+    "case": "subpixel",
+    "delta": 0.75,
+    "triggers": false
+  },
+  {
+    "case": "inclusive exact tolerance",
+    "delta": 1.0,
+    "triggers": false
+  },
+  {
+    "case": "above tolerance",
+    "delta": 1.0099999999999998,
+    "triggers": true
+  },
+  {
+    "case": "contraction",
+    "delta": -1.0999999999999996,
+    "triggers": true
+  },
+  {
+    "case": "rotate away from screen",
+    "delta": 0.0,
+    "triggers": false
+  },
+  {
+    "case": "translate body to reach",
+    "delta": 0.0,
+    "triggers": false
+  },
+  {
+    "case": "reach by extending",
+    "delta": 2.5,
+    "triggers": true
+  },
+  {
+    "case": "constant under post-rig xy/z scale",
+    "delta": 0.0,
+    "triggers": false
+  },
+  {
+    "case": "rest-native calibration",
+    "delta": 1.35,
+    "triggers": true
+  },
+  {
+    "case": "own form rest",
+    "delta": 0.0,
+    "triggers": false
+  },
+  {
+    "case": "unknown without endpoint",
+    "delta": null,
+    "triggers": null
+  },
+  {
+    "case": "zero rest",
+    "delta": null,
+    "triggers": null
+  },
+  {
+    "case": "two fixed members and a non-bone chord",
+    "member1": 5.0,
+    "member2": 5.0,
+    "rest_chord": 10,
+    "frame_chord": 8.0,
+    "chord_triggers": true,
+    "members_trigger": false
+  }
+]

@@ -1,0 +1,22 @@
+{
+  "release": 461736899,
+  "name": "boundary41-evidence.zip",
+  "localSha256": "fdb05d274705e82a98e422114d6e9111df3b6d02345223697de2b6c952879bf8",
+  "uploadStatus": 401,
+  "server": "envoy",
+  "requestId": "D8FF:209F00:46BE12:6319CF:6B0B29B7",
+  "message": "Bad credentials",
+  "assetId": null,
+  "digest": null,
+  "bytes": null,
+  "draftBefore": true,
+  "matchingAssetBefore": 0,
+  "matchingAssetAfter": 0,
+  "apiUserSameCredential": 200,
+  "apiDraftSameCredential": 200,
+  "metadataPackage": {
+    "frames": 215,
+    "buildScript": "metadata-package.py",
+    "sha256": "84b29207034d67fb70754d3f5cd26ff37e0199c92db109eecfb07fc820726c26"
+  }
+}

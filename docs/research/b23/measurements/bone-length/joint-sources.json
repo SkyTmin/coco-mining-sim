@@ -1,0 +1,624 @@
+{
+  "verifiedRest": "41 принятых ID, реальные имена из BodyFrame.joints idle/0; каждая пара проверена на наличие у каждого ID.",
+  "coordinate": "Физическая длина в 3D и видимая пиксельная длина — отдельные показатели. Номиналы из авторских файлов относятся к модели до общего масштаба.",
+  "groups": [
+    {
+      "ids": [
+        "frost_fox",
+        "herald_griffin",
+        "root_stag"
+      ],
+      "kind": "rigid-ik-segments",
+      "pairs": [
+        [
+          "shoulderL",
+          "foreLKnee"
+        ],
+        [
+          "shoulderR",
+          "foreRKnee"
+        ],
+        [
+          "foreLKnee",
+          "foreLHock"
+        ],
+        [
+          "foreRKnee",
+          "foreRHock"
+        ],
+        [
+          "hindLKnee",
+          "hindLHock"
+        ],
+        [
+          "hindRKnee",
+          "hindRHock"
+        ]
+      ],
+      "source": [
+        "tools/creatures/bodies/light-quadruped.ts:154",
+        "tools/creatures/bodies/light-quadruped.ts:161",
+        "tools/creatures/bodies/light-quadruped.ts:242"
+      ],
+      "evidence": "Knee возвращает штатный двухсегментный IK hip→knee→hock. Номиналы верх/низ передней 11.8/11.2 × height, низ задней 11.4 × height (внутренние единицы). Экспорт shoulder — переднее hip, elbow — алиас foreKnee. Для сравнения абсолютных единиц учесть масштаб конечного BodyFrame. hand/foot являются дальней стопой, расположенной за hock; elbow→hand не является одной костью. Заднее hip не экспортировано."
+    },
+    {
+      "ids": [
+        "frost_fox",
+        "herald_griffin",
+        "root_stag"
+      ],
+      "kind": "intentionally-variable-reach",
+      "pairs": [
+        [
+          "foreLHock",
+          "foreL"
+        ],
+        [
+          "foreRHock",
+          "foreR"
+        ],
+        [
+          "hindLHock",
+          "hindL"
+        ],
+        [
+          "hindRHock",
+          "hindR"
+        ],
+        [
+          "neck",
+          "head"
+        ]
+      ],
+      "source": [
+        "tools/creatures/bodies/light-quadruped.ts:149",
+        "tools/creatures/bodies/light-quadruped.ts:175",
+        "tools/creatures/bodies/light-quadruped.ts:196",
+        "tools/creatures/bodies/light-quadruped.ts:203",
+        "tools/creatures/bodies/light-quadruped.ts:243",
+        "tools/creatures/bodies/light-quadruped.ts:251"
+      ],
+      "evidence": "Hock→foot — отдельная нарисованная капсула, её длина задана через tuck. Neck→head — отдельная ось шеи с reach и переносом головного пивота при контактном наведении. Изменение длины этих хорд не доказывает ошибку."
+    },
+    {
+      "ids": [
+        "eclipse_drake"
+      ],
+      "kind": "rigid-ik-segments",
+      "pairs": [
+        [
+          "wingRootL",
+          "wingElbowL"
+        ],
+        [
+          "wingRootR",
+          "wingElbowR"
+        ],
+        [
+          "wingElbowL",
+          "wingWristL"
+        ],
+        [
+          "wingElbowR",
+          "wingWristR"
+        ],
+        [
+          "kneeL",
+          "heelL"
+        ],
+        [
+          "kneeR",
+          "heelR"
+        ]
+      ],
+      "source": [
+        "tools/creatures/c/eclipse_drake-skin.ts:534",
+        "tools/creatures/c/eclipse_drake-skin.ts:541",
+        "tools/creatures/c/eclipse_drake-skin.ts:568",
+        "tools/creatures/c/eclipse_drake-skin.ts:667",
+        "tools/creatures/c/eclipse_drake-skin.ts:768",
+        "tools/creatures/c/eclipse_drake-skin.ts:889"
+      ],
+      "evidence": "Для крыльев явно задан отдельный двухсегментный IK HUM=12, FORE=16; штатные ключи wingRoot/wingElbow/wingWrist напрямую указывают shoulder/elbow/wrist. Задняя голень: IK hip→knee→hock, нижний номинал 7.0, экспорт heel=hock. Кончик перепонки/пера не включать в эту цепь."
+    },
+    {
+      "ids": [
+        "nebula_squid"
+      ],
+      "kind": "rigid-terminal-anatomical-span",
+      "pairs": [
+        [
+          "clubBaseL",
+          "clubL"
+        ],
+        [
+          "clubBaseR",
+          "clubR"
+        ]
+      ],
+      "source": [
+        "tools/creatures/c/nebula_squid-skin.ts:162",
+        "tools/creatures/c/nebula_squid-skin.ts:174",
+        "tools/creatures/c/nebula_squid-skin.ts:177",
+        "tools/creatures/c/nebula_squid-skin.ts:216"
+      ],
+      "evidence": "club — конец ловчей лопасти; clubBase=distal=tip−normalised(direction)×13. Номинальный размер концевого органа 13 единиц до общего масштаба. Предшествующая гибкая нить проходит через 15 опор; её хорда от tentacleBase до clubBase не является одной жёсткой костью."
+    },
+    {
+      "ids": [
+        "sand_scorpion"
+      ],
+      "kind": "rigid-terminal-anatomical-span",
+      "pairs": [
+        [
+          "palmL",
+          "clawL"
+        ],
+        [
+          "palmR",
+          "clawR"
+        ]
+      ],
+      "source": [
+        "tools/creatures/bodies/arachnid.ts:193",
+        "tools/creatures/bodies/arachnid.ts:195",
+        "tools/creatures/bodies/arachnid.ts:197",
+        "tools/creatures/bodies/arachnid.ts:201"
+      ],
+      "evidence": "claw — fixed кончик неподвижной клешни; palm — основание её локальной системы. fixed−palm = aim.v(18.8,∓2.8,−1.45). Отделить от finger, который зависит от раскрытия."
+    },
+    {
+      "ids": [
+        "ball_pangolin"
+      ],
+      "kind": "fixed-paw-socket",
+      "pairs": [
+        [
+          "pawL",
+          "clawL"
+        ],
+        [
+          "pawR",
+          "clawR"
+        ]
+      ],
+      "source": [
+        "tools/creatures/c/ball_pangolin-skin.ts:272",
+        "tools/creatures/c/ball_pangolin-skin.ts:278",
+        "tools/creatures/c/ball_pangolin-skin.ts:282",
+        "tools/creatures/c/ball_pangolin-skin.ts:284"
+      ],
+      "evidence": "paw — настоящий wrist, claw является локальным смещением (5.2,0,−1) на одной повёрнутой лапе. Сокеты shoulder/elbow здесь имеются внутри построения, но отсутствуют на выходе; отделить контроль расстояния внутри лапы от утверждения о сохранности верхнего предплечья. Fixed socket on paw; curved visible claws have their own tips."
+    },
+    {
+      "ids": [
+        "kettle_crab"
+      ],
+      "kind": "rigid-terminal-anatomical-span",
+      "pairs": [
+        [
+          "clawL",
+          "clawLTip"
+        ],
+        [
+          "clawR",
+          "clawRTip"
+        ]
+      ],
+      "source": [
+        "tools/creatures/c/kettle_crab-skin.ts:130",
+        "tools/creatures/c/kettle_crab-skin.ts:145",
+        "tools/creatures/c/kettle_crab-skin.ts:152",
+        "tools/creatures/c/kettle_crab-skin.ts:155"
+      ],
+      "evidence": "Источник явно назначает неподвижный палец fixedTip=palm.p(10.6*k,0,−1.2*k), центр той же клешни — claw. k=1.3 справа, 0.6 слева. Сокет finger — подвижный палец с другой зависимостью."
+    },
+    {
+      "ids": [
+        "sand_scorpion"
+      ],
+      "kind": "chain-adjacency-with-pose-specific-rest",
+      "pairs": [
+        [
+          "tail0",
+          "tail1"
+        ],
+        [
+          "tail1",
+          "tail2"
+        ],
+        [
+          "tail2",
+          "tail3"
+        ],
+        [
+          "tail3",
+          "tail4"
+        ],
+        [
+          "tail4",
+          "tail5"
+        ],
+        [
+          "tail5",
+          "tail6"
+        ],
+        [
+          "tail6",
+          "tail7"
+        ]
+      ],
+      "source": [
+        "tools/creatures/bodies/arachnid.ts:67",
+        "tools/creatures/bodies/arachnid.ts:72",
+        "tools/creatures/bodies/arachnid.ts:215",
+        "tools/creatures/bodies/arachnid.ts:225",
+        "tools/creatures/bodies/arachnid.ts:229",
+        "tools/creatures/bodies/arachnid.ts:235",
+        "tools/creatures/bodies/arachnid.ts:236",
+        "tools/creatures/c/sand_scorpion-skin.ts:154",
+        "tools/creatures/c/sand_scorpion-skin.ts:171"
+      ],
+      "evidence": "Все 8 элементов tail экспортируются из того же массива и в коже действительно соединяют соседей. Базовые координаты заранее модулированы tuck/curl/wave. solveChain выводит длины из текущего rest; в ветке непостижимой цели раскладывает точки пропорционально достижению цели. Межкадровое изменение против idle — диагностический повод; гарантия фиксированной длины требует сравнения с rest этого самого кадра."
+    },
+    {
+      "ids": [
+        "sky_whale"
+      ],
+      "kind": "flexible-span",
+      "pairs": [
+        [
+          "finRootL",
+          "finTipL"
+        ],
+        [
+          "finRootR",
+          "finTipR"
+        ],
+        [
+          "tailBase",
+          "tailFork"
+        ],
+        [
+          "tailFork",
+          "tailTip"
+        ],
+        [
+          "tailTip",
+          "flukeL"
+        ],
+        [
+          "tailTip",
+          "flukeR"
+        ]
+      ],
+      "source": [
+        "tools/creatures/bodies/sky-swimmer.ts:154",
+        "tools/creatures/bodies/sky-swimmer.ts:169",
+        "tools/creatures/bodies/sky-swimmer.ts:173",
+        "tools/creatures/bodies/sky-swimmer.ts:178",
+        "tools/creatures/bodies/sky-swimmer.ts:188"
+      ],
+      "evidence": "Плавник имеет внутренний knuckle и динамический spread, root→tip — хорда. tailBase/fork взяты из разных сечений корпуса, tip и flukes меняют координаты по tailBeat/tailSweep. Эти анатомические размахи можно измерить, равная длина по всем позам не задаётся."
+    },
+    {
+      "ids": [
+        "river_otter"
+      ],
+      "kind": "multi-link-chord",
+      "pairs": [
+        [
+          "tailBase",
+          "tailTip"
+        ]
+      ],
+      "source": [
+        "tools/creatures/c/river_otter-skin.ts:137",
+        "tools/creatures/c/river_otter-skin.ts:305",
+        "tools/creatures/c/river_otter-skin.ts:306"
+      ],
+      "evidence": "Рисуются капсулы от g.tail[i−1] до g.tail[i]. Экспортированы только g.tail[0] и последний узел; малая хорда при изгибе не значит, что одна из 11 секций укоротилась."
+    },
+    {
+      "ids": [
+        "prism_serpent"
+      ],
+      "kind": "multi-link-chord",
+      "pairs": [
+        [
+          "tailMid",
+          "tailTip"
+        ]
+      ],
+      "source": [
+        "tools/creatures/c/prism_serpent-skin.ts:354",
+        "tools/creatures/c/prism_serpent-skin.ts:355"
+      ],
+      "evidence": "Сокеты суть P[ROOT+6] и P[N] цепи, между ними несколько звеньев. Не считать их одним сегментом."
+    },
+    {
+      "ids": [
+        "puff_kit"
+      ],
+      "kind": "multi-link-chord",
+      "pairs": [
+        [
+          "tailMid",
+          "tailTip"
+        ]
+      ],
+      "source": [
+        "tools/creatures/c/puff_kit-skin.ts:276",
+        "tools/creatures/c/puff_kit-skin.ts:277",
+        "tools/creatures/c/puff_kit-skin.ts:426"
+      ],
+      "evidence": "Сокеты середины и конца относятся к tail[3] и tail[last], кожа рисует последовательность промежуточных капсул; расстояние между двумя опубликованными метками не задаёт длину каждой кости."
+    },
+    {
+      "ids": [
+        "herald_griffin"
+      ],
+      "kind": "feather-with-variable-endpoint",
+      "pairs": [
+        [
+          "wingWristL",
+          "wingTipL"
+        ],
+        [
+          "wingWristR",
+          "wingTipR"
+        ]
+      ],
+      "source": [
+        "tools/creatures/bodies/winged-dragon.ts:60",
+        "tools/creatures/bodies/winged-dragon.ts:75",
+        "tools/creatures/bodies/winged-dragon.ts:79",
+        "tools/creatures/bodies/winged-dragon.ts:85"
+      ],
+      "evidence": "wingTip = кончик последнего пера, а не следующий скелетный сустав за wrist. При pin его положение корректируется. У другой картины с ключами тех же имён (eclipse_drake) определена иная анатомия."
+    },
+    {
+      "ids": [
+        "sky_whale"
+      ],
+      "kind": "rigid-candidate-articulated-flipper",
+      "pairs": [
+        [
+          "finRootL",
+          "boneMeasuredKnuckleL"
+        ],
+        [
+          "boneMeasuredKnuckleL",
+          "finTipL"
+        ],
+        [
+          "finRootR",
+          "boneMeasuredKnuckleR"
+        ],
+        [
+          "boneMeasuredKnuckleR",
+          "finTipR"
+        ]
+      ],
+      "source": "bodies/sky-swimmer.ts:154–171; c/sky_whale-skin.ts:185–204",
+      "evidence": "Paddle carries root, knuckle, tip into visible fin construction. Read existing local knee as temporary joint. Elastic artistic geometry remains possible."
+    },
+    {
+      "ids": [
+        "astral_seer"
+      ],
+      "kind": "rigid-candidate-leg-articulation",
+      "pairs": [
+        [
+          "boneMeasuredHipL",
+          "kneeL"
+        ],
+        [
+          "boneMeasuredHipR",
+          "kneeR"
+        ],
+        [
+          "kneeL",
+          "footL"
+        ],
+        [
+          "kneeR",
+          "footR"
+        ]
+      ],
+      "source": "c/astral_seer-skin.ts:409–450",
+      "evidence": "Real local hip of the leg and existing joints used by the visible thigh, lower leg and where present articulated foot. Measurement-only sockets expose original local geometry."
+    },
+    {
+      "ids": [
+        "dream_sneak"
+      ],
+      "kind": "rigid-candidate-leg-articulation",
+      "pairs": [
+        [
+          "boneMeasuredHipL",
+          "kneeL"
+        ],
+        [
+          "boneMeasuredHipR",
+          "kneeR"
+        ],
+        [
+          "kneeL",
+          "heelL"
+        ],
+        [
+          "kneeR",
+          "heelR"
+        ],
+        [
+          "heelL",
+          "footL"
+        ],
+        [
+          "heelR",
+          "footR"
+        ]
+      ],
+      "source": "c/dream_sneak-skin.ts:504–545",
+      "evidence": "Real local hip of the leg and existing joints used by the visible thigh, lower leg and where present articulated foot. Measurement-only sockets expose original local geometry."
+    },
+    {
+      "ids": [
+        "storm_lord"
+      ],
+      "kind": "rigid-candidate-leg-articulation",
+      "pairs": [
+        [
+          "boneMeasuredHipL",
+          "kneeL"
+        ],
+        [
+          "boneMeasuredHipR",
+          "kneeR"
+        ],
+        [
+          "kneeL",
+          "heelL"
+        ],
+        [
+          "kneeR",
+          "heelR"
+        ],
+        [
+          "heelL",
+          "footL"
+        ],
+        [
+          "heelR",
+          "footR"
+        ]
+      ],
+      "source": "c/storm_lord-skin.ts:457–489",
+      "evidence": "Real local hip of the leg and existing joints used by the visible thigh, lower leg and where present articulated foot. Measurement-only sockets expose original local geometry."
+    },
+    {
+      "ids": [
+        "eclipse_drake"
+      ],
+      "kind": "rigid-candidate-leg-articulation",
+      "pairs": [
+        [
+          "boneMeasuredHipL",
+          "kneeL"
+        ],
+        [
+          "boneMeasuredHipR",
+          "kneeR"
+        ],
+        [
+          "kneeL",
+          "heelL"
+        ],
+        [
+          "kneeR",
+          "heelR"
+        ],
+        [
+          "heelL",
+          "footL"
+        ],
+        [
+          "heelR",
+          "footR"
+        ]
+      ],
+      "source": "c/eclipse_drake-skin.ts:531–570",
+      "evidence": "Real local hip of the leg and existing joints used by the visible thigh, lower leg and where present articulated foot. Measurement-only sockets expose original local geometry."
+    },
+    {
+      "ids": [
+        "moon_magician"
+      ],
+      "kind": "rigid-candidate-leg-articulation",
+      "pairs": [
+        [
+          "boneMeasuredHipL",
+          "kneeL"
+        ],
+        [
+          "boneMeasuredHipR",
+          "kneeR"
+        ],
+        [
+          "kneeL",
+          "boneMeasuredHockL"
+        ],
+        [
+          "kneeR",
+          "boneMeasuredHockR"
+        ],
+        [
+          "boneMeasuredHockL",
+          "footL"
+        ],
+        [
+          "boneMeasuredHockR",
+          "footR"
+        ]
+      ],
+      "source": "c/moon_magician-skin.ts:407–436",
+      "evidence": "Real local hip of the leg and existing joints used by the visible thigh, lower leg and where present articulated foot. Measurement-only sockets expose original local geometry."
+    },
+    {
+      "ids": [
+        "moon_warden"
+      ],
+      "kind": "rigid-candidate-leg-articulation",
+      "pairs": [
+        [
+          "boneMeasuredHipL",
+          "kneeL"
+        ],
+        [
+          "boneMeasuredHipR",
+          "kneeR"
+        ],
+        [
+          "kneeL",
+          "boneMeasuredHockL"
+        ],
+        [
+          "kneeR",
+          "boneMeasuredHockR"
+        ],
+        [
+          "boneMeasuredHockL",
+          "footL"
+        ],
+        [
+          "boneMeasuredHockR",
+          "footR"
+        ]
+      ],
+      "source": "c/moon_warden-skin.ts:265–303",
+      "evidence": "Real local hip of the leg and existing joints used by the visible thigh, lower leg and where present articulated foot. Measurement-only sockets expose original local geometry."
+    },
+    {
+      "ids": [
+        "frost_fox",
+        "root_stag",
+        "herald_griffin"
+      ],
+      "kind": "rigid-candidate-hind-leg",
+      "pairs": [
+        [
+          "hindLBoneMeasuredHip",
+          "hindLKnee"
+        ],
+        [
+          "hindRBoneMeasuredHip",
+          "hindRKnee"
+        ]
+      ],
+      "source": "bodies/light-quadruped.ts:135–168",
+      "evidence": "Existing hind hip is the proximal endpoint supplied to the knee IK."
+    }
+  ]
+}

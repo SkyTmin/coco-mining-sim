@@ -1,0 +1,17 @@
+{
+  "whipAim": {
+    "longer": 0,
+    "shorter": 128,
+    "both": 0
+  },
+  "leap": {
+    "longer": 32,
+    "shorter": 0,
+    "both": 0
+  },
+  "life": {
+    "longer": 0,
+    "shorter": 12,
+    "both": 0
+  }
+}

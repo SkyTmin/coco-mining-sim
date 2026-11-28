@@ -1,0 +1,3089 @@
+{
+  "pin": "60affec40c74f81e8ce886400ea3b07c0d8f5911",
+  "node": "v22.14.0",
+  "sourceSHA256": "9c75f3a65c1c0fda0d8a84b9b6195c7a26ec93e196c85b8ec853c9e0213f51ee",
+  "tracedFrames": 32,
+  "rows": [
+    {
+      "clip": "trick",
+      "frame": 123,
+      "id": "last",
+      "observed": null,
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 0,
+        "box": null
+      },
+      "layerDeltas": {},
+      "golden": "7ca7569a34"
+    },
+    {
+      "clip": "trick",
+      "frame": 124,
+      "id": "last",
+      "observed": {
+        "id": "last",
+        "layer": "above",
+        "pos": [
+          146.12721754691523,
+          69.04045708016481
+        ],
+        "hat": [
+          141.97707056768405,
+          89.26746268093784
+        ],
+        "distanceToHat": 20.64837706753063
+      },
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 286,
+        "box": [
+          147,
+          80,
+          177,
+          96
+        ]
+      },
+      "layerDeltas": {
+        "fxo": {
+          "n": 286,
+          "box": [
+            147,
+            80,
+            177,
+            96
+          ]
+        }
+      },
+      "golden": "deb3710390"
+    },
+    {
+      "clip": "trick",
+      "frame": 127,
+      "id": "last",
+      "observed": {
+        "id": "last",
+        "layer": "above",
+        "pos": [
+          148.73879320377367,
+          53.429839920474365
+        ],
+        "hat": [
+          139.04761708923323,
+          85.87677342459529
+        ],
+        "distanceToHat": 33.86328968520164
+      },
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 306,
+        "box": [
+          150,
+          58,
+          179,
+          75
+        ]
+      },
+      "layerDeltas": {
+        "fxo": {
+          "n": 306,
+          "box": [
+            150,
+            58,
+            179,
+            75
+          ]
+        }
+      },
+      "golden": "12c3fe14ac"
+    },
+    {
+      "clip": "trick",
+      "frame": 128,
+      "id": "last",
+      "observed": {
+        "id": "last",
+        "layer": "above",
+        "pos": [
+          144.04095023401467,
+          43.10247978573064
+        ],
+        "hat": [
+          134.5078798184976,
+          81.24090022707809
+        ],
+        "distanceToHat": 39.311811778499795
+      },
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 228,
+        "box": [
+          145,
+          54,
+          175,
+          65
+        ]
+      },
+      "layerDeltas": {
+        "fxo": {
+          "n": 228,
+          "box": [
+            145,
+            54,
+            175,
+            65
+          ]
+        }
+      },
+      "golden": "be47faccfc"
+    },
+    {
+      "clip": "trick",
+      "frame": 129,
+      "id": "last",
+      "observed": {
+        "id": "last",
+        "layer": "above",
+        "pos": [
+          140.43559589571817,
+          34.79875689681231
+        ],
+        "hat": [
+          130.64729910558964,
+          77.85632668841356
+        ],
+        "distanceToHat": 44.15614419772466
+      },
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 279,
+        "box": [
+          142,
+          46,
+          171,
+          62
+        ]
+      },
+      "layerDeltas": {
+        "fxo": {
+          "n": 279,
+          "box": [
+            142,
+            46,
+            171,
+            62
+          ]
+        }
+      },
+      "golden": "dabb1440ab"
+    },
+    {
+      "clip": "trick",
+      "frame": 130,
+      "id": "last",
+      "observed": {
+        "id": "last",
+        "layer": "above",
+        "pos": [
+          140.32272684087243,
+          29.54957007492436
+        ],
+        "hat": [
+          129.02368218317454,
+          76.58176410471441
+        ],
+        "distanceToHat": 48.37040092280061
+      },
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 215,
+        "box": [
+          141,
+          41,
+          170,
+          51
+        ]
+      },
+      "layerDeltas": {
+        "fxo": {
+          "n": 215,
+          "box": [
+            141,
+            41,
+            170,
+            51
+          ]
+        }
+      },
+      "golden": "5aea4d491c"
+    },
+    {
+      "clip": "trick",
+      "frame": 131,
+      "id": "last",
+      "observed": {
+        "id": "last",
+        "layer": "above",
+        "pos": [
+          142.72272684087244,
+          26.04957007492436
+        ],
+        "hat": [
+          129.02368218317454,
+          76.58176410471441
+        ],
+        "distanceToHat": 52.356150144925195
+      },
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 360,
+        "box": [
+          144,
+          26,
+          174,
+          47
+        ]
+      },
+      "layerDeltas": {
+        "fxo": {
+          "n": 360,
+          "box": [
+            144,
+            26,
+            174,
+            47
+          ]
+        }
+      },
+      "golden": "7f147638fb"
+    },
+    {
+      "clip": "turn",
+      "frame": 0,
+      "id": "last",
+      "observed": null,
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 0,
+        "box": null
+      },
+      "layerDeltas": {},
+      "golden": "ed4fc99eff"
+    },
+    {
+      "clip": "turn",
+      "frame": 31,
+      "id": "last",
+      "observed": null,
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 0,
+        "box": null
+      },
+      "layerDeltas": {},
+      "golden": "c16dd2aa82"
+    },
+    {
+      "clip": "turn",
+      "frame": 39,
+      "id": "last",
+      "observed": null,
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 0,
+        "box": null
+      },
+      "layerDeltas": {},
+      "golden": "0d3abe0a3b"
+    },
+    {
+      "clip": "turn",
+      "frame": 46,
+      "id": "last",
+      "observed": null,
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 0,
+        "box": null
+      },
+      "layerDeltas": {},
+      "golden": "a6dace8fb7"
+    },
+    {
+      "clip": "walk_nw",
+      "frame": 0,
+      "id": "last",
+      "observed": null,
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 0,
+        "box": null
+      },
+      "layerDeltas": {},
+      "golden": "f4fcda90fd"
+    },
+    {
+      "clip": "trick",
+      "frame": 84,
+      "id": "flock/0",
+      "observed": {
+        "id": "flock/0",
+        "layer": "under",
+        "pos": [
+          165.5380613389649,
+          52.12810143421541
+        ],
+        "hat": [
+          136.1309869535769,
+          125.47648803820726
+        ],
+        "distanceToHat": 79.0238055355245
+      },
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 0,
+        "box": null
+      },
+      "layerDeltas": {
+        "fxu": {
+          "n": 2,
+          "box": [
+            177,
+            67,
+            178,
+            67
+          ]
+        }
+      },
+      "golden": "d34d2225a1"
+    },
+    {
+      "clip": "trick",
+      "frame": 84,
+      "id": "flock/1",
+      "observed": {
+        "id": "flock/1",
+        "layer": "under",
+        "pos": [
+          165.5380613389649,
+          52.12810143421541
+        ],
+        "hat": [
+          136.1309869535769,
+          125.47648803820726
+        ],
+        "distanceToHat": 79.0238055355245
+      },
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 0,
+        "box": null
+      },
+      "layerDeltas": {},
+      "golden": "d34d2225a1"
+    },
+    {
+      "clip": "trick",
+      "frame": 84,
+      "id": "flock/2",
+      "observed": {
+        "id": "flock/2",
+        "layer": "above",
+        "pos": [
+          165.5380613389649,
+          52.12810143421541
+        ],
+        "hat": [
+          136.1309869535769,
+          125.47648803820726
+        ],
+        "distanceToHat": 79.0238055355245
+      },
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 0,
+        "box": null
+      },
+      "layerDeltas": {},
+      "golden": "d34d2225a1"
+    },
+    {
+      "clip": "trick",
+      "frame": 84,
+      "id": "flock/3",
+      "observed": {
+        "id": "flock/3",
+        "layer": "above",
+        "pos": [
+          165.5380613389649,
+          52.12810143421541
+        ],
+        "hat": [
+          136.1309869535769,
+          125.47648803820726
+        ],
+        "distanceToHat": 79.0238055355245
+      },
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 0,
+        "box": null
+      },
+      "layerDeltas": {},
+      "golden": "d34d2225a1"
+    },
+    {
+      "clip": "trick",
+      "frame": 84,
+      "id": "flock/4",
+      "observed": {
+        "id": "flock/4",
+        "layer": "under",
+        "pos": [
+          165.5380613389649,
+          52.12810143421541
+        ],
+        "hat": [
+          136.1309869535769,
+          125.47648803820726
+        ],
+        "distanceToHat": 79.0238055355245
+      },
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 0,
+        "box": null
+      },
+      "layerDeltas": {},
+      "golden": "d34d2225a1"
+    },
+    {
+      "clip": "trick",
+      "frame": 89,
+      "id": "flock/0",
+      "observed": {
+        "id": "flock/0",
+        "layer": "under",
+        "pos": [
+          190.89461623968052,
+          62.1801314155563
+        ],
+        "hat": [
+          136.1309869535769,
+          125.47648803820726
+        ],
+        "distanceToHat": 83.69876853507223
+      },
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 148,
+        "box": [
+          197,
+          75,
+          218,
+          86
+        ]
+      },
+      "layerDeltas": {
+        "fxu": {
+          "n": 148,
+          "box": [
+            197,
+            75,
+            218,
+            86
+          ]
+        }
+      },
+      "golden": "ac15875734"
+    },
+    {
+      "clip": "trick",
+      "frame": 89,
+      "id": "flock/1",
+      "observed": {
+        "id": "flock/1",
+        "layer": "above",
+        "pos": [
+          167.6735590165492,
+          84.26483390919321
+        ],
+        "hat": [
+          136.1309869535769,
+          125.47648803820726
+        ],
+        "distanceToHat": 51.89734375088268
+      },
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 375,
+        "box": [
+          171,
+          86,
+          203,
+          106
+        ]
+      },
+      "layerDeltas": {
+        "fxo": {
+          "n": 375,
+          "box": [
+            171,
+            86,
+            203,
+            106
+          ]
+        }
+      },
+      "golden": "ac15875734"
+    },
+    {
+      "clip": "trick",
+      "frame": 89,
+      "id": "flock/2",
+      "observed": {
+        "id": "flock/2",
+        "layer": "above",
+        "pos": [
+          90.19212568618914,
+          84.40161874023133
+        ],
+        "hat": [
+          136.1309869535769,
+          125.47648803820726
+        ],
+        "distanceToHat": 61.624052628743144
+      },
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 321,
+        "box": [
+          93,
+          91,
+          125,
+          106
+        ]
+      },
+      "layerDeltas": {
+        "fxo": {
+          "n": 321,
+          "box": [
+            93,
+            91,
+            125,
+            106
+          ]
+        }
+      },
+      "golden": "ac15875734"
+    },
+    {
+      "clip": "trick",
+      "frame": 89,
+      "id": "flock/3",
+      "observed": {
+        "id": "flock/3",
+        "layer": "under",
+        "pos": [
+          66.33686929959053,
+          56.825968517213255
+        ],
+        "hat": [
+          136.1309869535769,
+          125.47648803820726
+        ],
+        "distanceToHat": 97.89848154900498
+      },
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 153,
+        "box": [
+          72,
+          70,
+          93,
+          82
+        ]
+      },
+      "layerDeltas": {
+        "fxu": {
+          "n": 153,
+          "box": [
+            72,
+            70,
+            93,
+            82
+          ]
+        }
+      },
+      "golden": "ac15875734"
+    },
+    {
+      "clip": "trick",
+      "frame": 89,
+      "id": "flock/4",
+      "observed": {
+        "id": "flock/4",
+        "layer": "under",
+        "pos": [
+          139.93040290249888,
+          38.308679352902615
+        ],
+        "hat": [
+          136.1309869535769,
+          125.47648803820726
+        ],
+        "distanceToHat": 87.25057267749477
+      },
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 129,
+        "box": [
+          146,
+          51,
+          167,
+          58
+        ]
+      },
+      "layerDeltas": {
+        "fxu": {
+          "n": 129,
+          "box": [
+            146,
+            51,
+            167,
+            58
+          ]
+        }
+      },
+      "golden": "ac15875734"
+    },
+    {
+      "clip": "trick",
+      "frame": 99,
+      "id": "flock/0",
+      "observed": {
+        "id": "flock/0",
+        "layer": "above",
+        "pos": [
+          75.60424762802293,
+          80.82116394188908
+        ],
+        "hat": [
+          136.1309869535769,
+          125.47648803820726
+        ],
+        "distanceToHat": 75.21691394580593
+      },
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 245,
+        "box": [
+          80,
+          92,
+          111,
+          102
+        ]
+      },
+      "layerDeltas": {
+        "fxo": {
+          "n": 245,
+          "box": [
+            80,
+            92,
+            111,
+            102
+          ]
+        }
+      },
+      "golden": "141b8b9eb1"
+    },
+    {
+      "clip": "trick",
+      "frame": 99,
+      "id": "flock/1",
+      "observed": {
+        "id": "flock/1",
+        "layer": "under",
+        "pos": [
+          62.49030531711625,
+          53.55846911525183
+        ],
+        "hat": [
+          136.1309869535769,
+          125.47648803820726
+        ],
+        "distanceToHat": 102.93275201647495
+      },
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 146,
+        "box": [
+          68,
+          67,
+          89,
+          78
+        ]
+      },
+      "layerDeltas": {
+        "fxu": {
+          "n": 146,
+          "box": [
+            68,
+            67,
+            89,
+            78
+          ]
+        }
+      },
+      "golden": "141b8b9eb1"
+    },
+    {
+      "clip": "trick",
+      "frame": 99,
+      "id": "flock/2",
+      "observed": {
+        "id": "flock/2",
+        "layer": "under",
+        "pos": [
+          145.69430413496008,
+          38.89211525337196
+        ],
+        "hat": [
+          136.1309869535769,
+          125.47648803820726
+        ],
+        "distanceToHat": 87.11091002885382
+      },
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 169,
+        "box": [
+          152,
+          47,
+          172,
+          59
+        ]
+      },
+      "layerDeltas": {
+        "fxu": {
+          "n": 169,
+          "box": [
+            152,
+            47,
+            172,
+            59
+          ]
+        }
+      },
+      "golden": "141b8b9eb1"
+    },
+    {
+      "clip": "trick",
+      "frame": 99,
+      "id": "flock/3",
+      "observed": {
+        "id": "flock/3",
+        "layer": "under",
+        "pos": [
+          215.58918385515307,
+          63.2405339122416
+        ],
+        "hat": [
+          136.1309869535769,
+          125.47648803820726
+        ],
+        "distanceToHat": 100.93026820938776
+      },
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 161,
+        "box": [
+          221,
+          72,
+          243,
+          83
+        ]
+      },
+      "layerDeltas": {
+        "fxu": {
+          "n": 161,
+          "box": [
+            221,
+            72,
+            243,
+            83
+          ]
+        }
+      },
+      "golden": "141b8b9eb1"
+    },
+    {
+      "clip": "trick",
+      "frame": 99,
+      "id": "flock/4",
+      "observed": {
+        "id": "flock/4",
+        "layer": "above",
+        "pos": [
+          165.54027085517544,
+          97.40340010135537
+        ],
+        "hat": [
+          136.1309869535769,
+          125.47648803820726
+        ],
+        "distanceToHat": 40.65715491663236
+      },
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 317,
+        "box": [
+          169,
+          108,
+          201,
+          125
+        ]
+      },
+      "layerDeltas": {
+        "fxo": {
+          "n": 317,
+          "box": [
+            169,
+            108,
+            201,
+            125
+          ]
+        }
+      },
+      "golden": "141b8b9eb1"
+    },
+    {
+      "clip": "trick",
+      "frame": 110,
+      "id": "flock/0",
+      "observed": {
+        "id": "flock/0",
+        "layer": "under",
+        "pos": [
+          169.14496766047316,
+          56.20162612375117
+        ],
+        "hat": [
+          136.1309869535769,
+          123.38398803820726
+        ],
+        "distanceToHat": 74.85581256335597
+      },
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 184,
+        "box": [
+          175,
+          62,
+          196,
+          76
+        ]
+      },
+      "layerDeltas": {
+        "fxu": {
+          "n": 184,
+          "box": [
+            175,
+            62,
+            196,
+            76
+          ]
+        }
+      },
+      "golden": "97956597be"
+    },
+    {
+      "clip": "trick",
+      "frame": 110,
+      "id": "flock/1",
+      "observed": {
+        "id": "flock/1",
+        "layer": "above",
+        "pos": [
+          200.28029523843168,
+          81.7254248593737
+        ],
+        "hat": [
+          136.1309869535769,
+          123.38398803820726
+        ],
+        "distanceToHat": 76.48901646347798
+      },
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 285,
+        "box": [
+          204,
+          93,
+          235,
+          106
+        ]
+      },
+      "layerDeltas": {
+        "fxo": {
+          "n": 285,
+          "box": [
+            204,
+            93,
+            235,
+            106
+          ]
+        }
+      },
+      "golden": "97956597be"
+    },
+    {
+      "clip": "trick",
+      "frame": 110,
+      "id": "flock/2",
+      "observed": {
+        "id": "flock/2",
+        "layer": "above",
+        "pos": [
+          127.99999999999996,
+          102
+        ],
+        "hat": [
+          136.1309869535769,
+          123.38398803820726
+        ],
+        "distanceToHat": 22.87767237411686
+      },
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 233,
+        "box": [
+          131,
+          113,
+          163,
+          123
+        ]
+      },
+      "layerDeltas": {
+        "fxo": {
+          "n": 233,
+          "box": [
+            131,
+            113,
+            163,
+            123
+          ]
+        }
+      },
+      "golden": "97956597be"
+    },
+    {
+      "clip": "trick",
+      "frame": 110,
+      "id": "flock/3",
+      "observed": {
+        "id": "flock/3",
+        "layer": "above",
+        "pos": [
+          44.30702656602645,
+          83.57952682562333
+        ],
+        "hat": [
+          136.1309869535769,
+          123.38398803820726
+        ],
+        "distanceToHat": 100.08014205464805
+      },
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 416,
+        "box": [
+          48,
+          81,
+          79,
+          105
+        ]
+      },
+      "layerDeltas": {
+        "fxo": {
+          "n": 416,
+          "box": [
+            48,
+            81,
+            79,
+            105
+          ]
+        }
+      },
+      "golden": "97956597be"
+    },
+    {
+      "clip": "trick",
+      "frame": 110,
+      "id": "flock/4",
+      "observed": {
+        "id": "flock/4",
+        "layer": "under",
+        "pos": [
+          72.74818628450763,
+          46.49342219125176
+        ],
+        "hat": [
+          136.1309869535769,
+          123.38398803820726
+        ],
+        "distanceToHat": 99.64706988627397
+      },
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 101,
+        "box": [
+          79,
+          60,
+          100,
+          66
+        ]
+      },
+      "layerDeltas": {
+        "fxu": {
+          "n": 101,
+          "box": [
+            79,
+            60,
+            100,
+            66
+          ]
+        }
+      },
+      "golden": "97956597be"
+    },
+    {
+      "clip": "trick",
+      "frame": 114,
+      "id": "flock/0",
+      "observed": {
+        "id": "flock/0",
+        "layer": "under",
+        "pos": [
+          152.38818219014587,
+          91.91204391057373
+        ],
+        "hat": [
+          135.6313967198186,
+          123.90467632104614
+        ],
+        "distanceToHat": 36.1153483694977
+      },
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 33,
+        "box": [
+          169,
+          106,
+          177,
+          111
+        ]
+      },
+      "layerDeltas": {
+        "fxu": {
+          "n": 69,
+          "box": [
+            161,
+            106,
+            177,
+            111
+          ]
+        }
+      },
+      "golden": "2caeaa5275"
+    },
+    {
+      "clip": "trick",
+      "frame": 114,
+      "id": "flock/1",
+      "observed": {
+        "id": "flock/1",
+        "layer": "above",
+        "pos": [
+          167.95584597912514,
+          104.673943278385
+        ],
+        "hat": [
+          135.6313967198186,
+          123.90467632104614
+        ],
+        "distanceToHat": 37.612379787452724
+      },
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 250,
+        "box": [
+          174,
+          107,
+          199,
+          125
+        ]
+      },
+      "layerDeltas": {
+        "fxo": {
+          "n": 250,
+          "box": [
+            174,
+            107,
+            199,
+            125
+          ]
+        }
+      },
+      "golden": "2caeaa5275"
+    },
+    {
+      "clip": "trick",
+      "frame": 114,
+      "id": "flock/2",
+      "observed": {
+        "id": "flock/2",
+        "layer": "above",
+        "pos": [
+          131.81569835990928,
+          114.81123084869814
+        ],
+        "hat": [
+          135.6313967198186,
+          123.90467632104614
+        ],
+        "distanceToHat": 9.861556902050559
+      },
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 155,
+        "box": [
+          139,
+          127,
+          163,
+          136
+        ]
+      },
+      "layerDeltas": {
+        "fxo": {
+          "n": 156,
+          "box": [
+            139,
+            127,
+            163,
+            136
+          ]
+        }
+      },
+      "golden": "2caeaa5275"
+    },
+    {
+      "clip": "trick",
+      "frame": 114,
+      "id": "flock/3",
+      "observed": {
+        "id": "flock/3",
+        "layer": "above",
+        "pos": [
+          89.96921164292253,
+          105.60099426150981
+        ],
+        "hat": [
+          135.6313967198186,
+          123.90467632104614
+        ],
+        "distanceToHat": 49.19410455464458
+      },
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 161,
+        "box": [
+          96,
+          118,
+          121,
+          127
+        ]
+      },
+      "layerDeltas": {
+        "fxo": {
+          "n": 161,
+          "box": [
+            96,
+            118,
+            121,
+            127
+          ]
+        }
+      },
+      "golden": "2caeaa5275"
+    },
+    {
+      "clip": "trick",
+      "frame": 114,
+      "id": "flock/4",
+      "observed": {
+        "id": "flock/4",
+        "layer": "under",
+        "pos": [
+          104.18979150216312,
+          87.05794194432403
+        ],
+        "hat": [
+          135.6313967198186,
+          123.90467632104614
+        ],
+        "distanceToHat": 48.43817061875495
+      },
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 74,
+        "box": [
+          113,
+          95,
+          128,
+          106
+        ]
+      },
+      "layerDeltas": {
+        "fxu": {
+          "n": 114,
+          "box": [
+            113,
+            95,
+            129,
+            106
+          ]
+        }
+      },
+      "golden": "2caeaa5275"
+    },
+    {
+      "clip": "trick",
+      "frame": 115,
+      "id": "flock/0",
+      "observed": {
+        "id": "flock/0",
+        "layer": "under",
+        "pos": [
+          145.91817731828462,
+          104.49740868769544
+        ],
+        "hat": [
+          135.16749150275734,
+          124.74799401225371
+        ],
+        "distanceToHat": 22.927351602210717
+      },
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 0,
+        "box": null
+      },
+      "layerDeltas": {
+        "fxu": {
+          "n": 95,
+          "box": [
+            155,
+            114,
+            169,
+            124
+          ]
+        }
+      },
+      "golden": "418e57d09d"
+    },
+    {
+      "clip": "trick",
+      "frame": 115,
+      "id": "flock/1",
+      "observed": {
+        "id": "flock/1",
+        "layer": "above",
+        "pos": [
+          155.76958955974806,
+          112.57329813138851
+        ],
+        "hat": [
+          135.16749150275734,
+          124.74799401225371
+        ],
+        "distanceToHat": 23.930517423186163
+      },
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 148,
+        "box": [
+          163,
+          125,
+          186,
+          133
+        ]
+      },
+      "layerDeltas": {
+        "fxo": {
+          "n": 148,
+          "box": [
+            163,
+            125,
+            186,
+            133
+          ]
+        }
+      },
+      "golden": "418e57d09d"
+    },
+    {
+      "clip": "trick",
+      "frame": 115,
+      "id": "flock/2",
+      "observed": {
+        "id": "flock/2",
+        "layer": "above",
+        "pos": [
+          132.899652394463,
+          118.9883004219773
+        ],
+        "hat": [
+          135.16749150275734,
+          124.74799401225371
+        ],
+        "distanceToHat": 6.1900859828422785
+      },
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 171,
+        "box": [
+          141,
+          132,
+          163,
+          144
+        ]
+      },
+      "layerDeltas": {
+        "fxo": {
+          "n": 173,
+          "box": [
+            141,
+            132,
+            163,
+            144
+          ]
+        }
+      },
+      "golden": "418e57d09d"
+    },
+    {
+      "clip": "trick",
+      "frame": 115,
+      "id": "flock/3",
+      "observed": {
+        "id": "flock/3",
+        "layer": "above",
+        "pos": [
+          106.41867251886984,
+          113.15994758164717
+        ],
+        "hat": [
+          135.16749150275734,
+          124.74799401225371
+        ],
+        "distanceToHat": 30.996409679932665
+      },
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 164,
+        "box": [
+          114,
+          123,
+          136,
+          133
+        ]
+      },
+      "layerDeltas": {
+        "fxo": {
+          "n": 164,
+          "box": [
+            114,
+            123,
+            136,
+            133
+          ]
+        }
+      },
+      "golden": "418e57d09d"
+    },
+    {
+      "clip": "trick",
+      "frame": 115,
+      "id": "flock/4",
+      "observed": {
+        "id": "flock/4",
+        "layer": "under",
+        "pos": [
+          115.41763321104551,
+          101.42567228717806
+        ],
+        "hat": [
+          135.16749150275734,
+          124.74799401225371
+        ],
+        "distanceToHat": 30.561210597596332
+      },
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 0,
+        "box": null
+      },
+      "layerDeltas": {
+        "fxu": {
+          "n": 91,
+          "box": [
+            125,
+            111,
+            139,
+            121
+          ]
+        }
+      },
+      "golden": "418e57d09d"
+    },
+    {
+      "clip": "trick",
+      "frame": 116,
+      "id": "flock/0",
+      "observed": {
+        "id": "flock/0",
+        "layer": "under",
+        "pos": [
+          140.085052125505,
+          115.57807665443254
+        ],
+        "hat": [
+          134.70358628569608,
+          125.59131170346124
+        ],
+        "distanceToHat": 11.367719680398851
+      },
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 0,
+        "box": null
+      },
+      "layerDeltas": {
+        "fxu": {
+          "n": 82,
+          "box": [
+            150,
+            125,
+            163,
+            135
+          ]
+        }
+      },
+      "golden": "7b4007e8bb"
+    },
+    {
+      "clip": "trick",
+      "frame": 116,
+      "id": "flock/1",
+      "observed": {
+        "id": "flock/1",
+        "layer": "above",
+        "pos": [
+          144.949947059561,
+          119.56617020687355
+        ],
+        "hat": [
+          134.70358628569608,
+          125.59131170346124
+        ],
+        "distanceToHat": 11.886557077728638
+      },
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 109,
+        "box": [
+          154,
+          133,
+          174,
+          142
+        ]
+      },
+      "layerDeltas": {
+        "fxo": {
+          "n": 109,
+          "box": [
+            154,
+            133,
+            174,
+            142
+          ]
+        }
+      },
+      "golden": "7b4007e8bb"
+    },
+    {
+      "clip": "trick",
+      "frame": 116,
+      "id": "flock/2",
+      "observed": {
+        "id": "flock/2",
+        "layer": "above",
+        "pos": [
+          133.65615092855606,
+          122.73407257259642
+        ],
+        "hat": [
+          134.70358628569608,
+          125.59131170346124
+        ],
+        "distanceToHat": 3.043178647127412
+      },
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 79,
+        "box": [
+          145,
+          136,
+          163,
+          143
+        ]
+      },
+      "layerDeltas": {
+        "fxo": {
+          "n": 79,
+          "box": [
+            145,
+            136,
+            163,
+            143
+          ]
+        }
+      },
+      "golden": "7b4007e8bb"
+    },
+    {
+      "clip": "trick",
+      "frame": 116,
+      "id": "flock/3",
+      "observed": {
+        "id": "flock/3",
+        "layer": "above",
+        "pos": [
+          120.5791238294977,
+          119.85587363910007
+        ],
+        "hat": [
+          134.70358628569608,
+          125.59131170346124
+        ],
+        "distanceToHat": 15.244529821108962
+      },
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 181,
+        "box": [
+          130,
+          124,
+          149,
+          140
+        ]
+      },
+      "layerDeltas": {
+        "fxo": {
+          "n": 181,
+          "box": [
+            130,
+            124,
+            149,
+            140
+          ]
+        }
+      },
+      "golden": "7b4007e8bb"
+    },
+    {
+      "clip": "trick",
+      "frame": 116,
+      "id": "flock/4",
+      "observed": {
+        "id": "flock/4",
+        "layer": "under",
+        "pos": [
+          125.02305503551038,
+          114.06116978997952
+        ],
+        "hat": [
+          134.70358628569608,
+          125.59131170346124
+        ],
+        "distanceToHat": 15.055127293744476
+      },
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 0,
+        "box": null
+      },
+      "layerDeltas": {
+        "fxu": {
+          "n": 51,
+          "box": [
+            135,
+            129,
+            148,
+            133
+          ]
+        }
+      },
+      "golden": "7b4007e8bb"
+    },
+    {
+      "clip": "trick",
+      "frame": 117,
+      "id": "flock/0",
+      "observed": {
+        "id": "flock/0",
+        "layer": "under",
+        "pos": [
+          135.84197263028537,
+          123.48785605486378
+        ],
+        "hat": [
+          134.34673611872591,
+          126.24001761977473
+        ],
+        "distanceToHat": 3.132111987920223
+      },
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 0,
+        "box": null
+      },
+      "layerDeltas": {
+        "fxu": {
+          "n": 18,
+          "box": [
+            153,
+            139,
+            159,
+            142
+          ]
+        }
+      },
+      "golden": "43f41afd59"
+    },
+    {
+      "clip": "trick",
+      "frame": 117,
+      "id": "flock/1",
+      "observed": {
+        "id": "flock/1",
+        "layer": "above",
+        "pos": [
+          137.17981873715075,
+          124.58458178178506
+        ],
+        "hat": [
+          134.34673611872591,
+          126.24001761977473
+        ],
+        "distanceToHat": 3.281284037769591
+      },
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 44,
+        "box": [
+          152,
+          140,
+          165,
+          148
+        ]
+      },
+      "layerDeltas": {
+        "fxo": {
+          "n": 44,
+          "box": [
+            152,
+            140,
+            165,
+            148
+          ]
+        }
+      },
+      "golden": "43f41afd59"
+    },
+    {
+      "clip": "trick",
+      "frame": 117,
+      "id": "flock/2",
+      "observed": {
+        "id": "flock/2",
+        "layer": "above",
+        "pos": [
+          134.0740248011244,
+          125.45575493235886
+        ],
+        "hat": [
+          134.34673611872591,
+          126.24001761977473
+        ],
+        "distanceToHat": 0.8303248916061232
+      },
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 51,
+        "box": [
+          145,
+          135,
+          162,
+          145
+        ]
+      },
+      "layerDeltas": {
+        "fxo": {
+          "n": 51,
+          "box": [
+            145,
+            135,
+            162,
+            145
+          ]
+        }
+      },
+      "golden": "43f41afd59"
+    },
+    {
+      "clip": "trick",
+      "frame": 117,
+      "id": "flock/3",
+      "observed": {
+        "id": "flock/3",
+        "layer": "above",
+        "pos": [
+          130.47784234888337,
+          124.66425022564735
+        ],
+        "hat": [
+          134.34673611872591,
+          126.24001761977473
+        ],
+        "distanceToHat": 4.17748511460202
+      },
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 104,
+        "box": [
+          140,
+          134,
+          158,
+          144
+        ]
+      },
+      "layerDeltas": {
+        "fxo": {
+          "n": 104,
+          "box": [
+            140,
+            134,
+            158,
+            144
+          ]
+        }
+      },
+      "golden": "43f41afd59"
+    },
+    {
+      "clip": "trick",
+      "frame": 117,
+      "id": "flock/4",
+      "observed": {
+        "id": "flock/4",
+        "layer": "under",
+        "pos": [
+          131.69992343053684,
+          123.0707066671392
+        ],
+        "hat": [
+          134.34673611872591,
+          126.24001761977473
+        ],
+        "distanceToHat": 4.129182645615737
+      },
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 0,
+        "box": null
+      },
+      "layerDeltas": {
+        "fxu": {
+          "n": 55,
+          "box": [
+            142,
+            138,
+            154,
+            145
+          ]
+        }
+      },
+      "golden": "43f41afd59"
+    },
+    {
+      "clip": "trick",
+      "frame": 118,
+      "id": "flock/0",
+      "observed": null,
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 0,
+        "box": null
+      },
+      "layerDeltas": {},
+      "golden": "1041d1ae09"
+    },
+    {
+      "clip": "trick",
+      "frame": 118,
+      "id": "flock/1",
+      "observed": null,
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 0,
+        "box": null
+      },
+      "layerDeltas": {},
+      "golden": "1041d1ae09"
+    },
+    {
+      "clip": "trick",
+      "frame": 118,
+      "id": "flock/2",
+      "observed": null,
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 0,
+        "box": null
+      },
+      "layerDeltas": {},
+      "golden": "1041d1ae09"
+    },
+    {
+      "clip": "trick",
+      "frame": 118,
+      "id": "flock/3",
+      "observed": null,
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 0,
+        "box": null
+      },
+      "layerDeltas": {},
+      "golden": "1041d1ae09"
+    },
+    {
+      "clip": "trick",
+      "frame": 118,
+      "id": "flock/4",
+      "observed": null,
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 0,
+        "box": null
+      },
+      "layerDeltas": {},
+      "golden": "1041d1ae09"
+    },
+    {
+      "clip": "trick",
+      "frame": 120,
+      "id": "flock/0",
+      "observed": null,
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 0,
+        "box": null
+      },
+      "layerDeltas": {},
+      "golden": "cb9cdaefa9"
+    },
+    {
+      "clip": "trick",
+      "frame": 120,
+      "id": "flock/1",
+      "observed": null,
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 0,
+        "box": null
+      },
+      "layerDeltas": {},
+      "golden": "cb9cdaefa9"
+    },
+    {
+      "clip": "trick",
+      "frame": 120,
+      "id": "flock/2",
+      "observed": null,
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 0,
+        "box": null
+      },
+      "layerDeltas": {},
+      "golden": "cb9cdaefa9"
+    },
+    {
+      "clip": "trick",
+      "frame": 120,
+      "id": "flock/3",
+      "observed": null,
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 0,
+        "box": null
+      },
+      "layerDeltas": {},
+      "golden": "cb9cdaefa9"
+    },
+    {
+      "clip": "trick",
+      "frame": 120,
+      "id": "flock/4",
+      "observed": null,
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 0,
+        "box": null
+      },
+      "layerDeltas": {},
+      "golden": "cb9cdaefa9"
+    },
+    {
+      "clip": "show",
+      "frame": 60,
+      "id": "exit/0",
+      "observed": {
+        "id": "exit/0",
+        "layer": "above",
+        "pos": [
+          128,
+          136.4
+        ],
+        "distanceToHat": null
+      },
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 70,
+        "box": [
+          133,
+          148,
+          162,
+          157
+        ]
+      },
+      "layerDeltas": {
+        "fxo": {
+          "n": 70,
+          "box": [
+            133,
+            148,
+            162,
+            157
+          ]
+        }
+      },
+      "golden": "431ccc4e04"
+    },
+    {
+      "clip": "show",
+      "frame": 60,
+      "id": "exit/1",
+      "observed": {
+        "id": "exit/1",
+        "layer": "above",
+        "pos": [
+          128,
+          136.4
+        ],
+        "distanceToHat": null
+      },
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 150,
+        "box": [
+          136,
+          136,
+          151,
+          149
+        ]
+      },
+      "layerDeltas": {
+        "fxo": {
+          "n": 150,
+          "box": [
+            136,
+            136,
+            151,
+            149
+          ]
+        }
+      },
+      "golden": "431ccc4e04"
+    },
+    {
+      "clip": "show",
+      "frame": 60,
+      "id": "exit/2",
+      "observed": {
+        "id": "exit/2",
+        "layer": "above",
+        "pos": [
+          128,
+          136.4
+        ],
+        "distanceToHat": null
+      },
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 79,
+        "box": [
+          137,
+          150,
+          151,
+          158
+        ]
+      },
+      "layerDeltas": {
+        "fxo": {
+          "n": 79,
+          "box": [
+            137,
+            150,
+            151,
+            158
+          ]
+        }
+      },
+      "golden": "431ccc4e04"
+    },
+    {
+      "clip": "show",
+      "frame": 80,
+      "id": "exit/0",
+      "observed": {
+        "id": "exit/0",
+        "layer": "above",
+        "pos": [
+          73,
+          76.4
+        ],
+        "distanceToHat": null
+      },
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 212,
+        "box": [
+          78,
+          88,
+          107,
+          98
+        ]
+      },
+      "layerDeltas": {
+        "fxo": {
+          "n": 212,
+          "box": [
+            78,
+            88,
+            107,
+            98
+          ]
+        }
+      },
+      "golden": "f3a874eb89"
+    },
+    {
+      "clip": "show",
+      "frame": 80,
+      "id": "exit/1",
+      "observed": {
+        "id": "exit/1",
+        "layer": "above",
+        "pos": [
+          138,
+          76.4
+        ],
+        "distanceToHat": null
+      },
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 356,
+        "box": [
+          139,
+          76,
+          168,
+          98
+        ]
+      },
+      "layerDeltas": {
+        "fxo": {
+          "n": 356,
+          "box": [
+            139,
+            76,
+            168,
+            98
+          ]
+        }
+      },
+      "golden": "f3a874eb89"
+    },
+    {
+      "clip": "show",
+      "frame": 80,
+      "id": "exit/2",
+      "observed": {
+        "id": "exit/2",
+        "layer": "above",
+        "pos": [
+          183,
+          76.4
+        ],
+        "distanceToHat": null
+      },
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 219,
+        "box": [
+          184,
+          88,
+          213,
+          98
+        ]
+      },
+      "layerDeltas": {
+        "fxo": {
+          "n": 219,
+          "box": [
+            184,
+            88,
+            213,
+            98
+          ]
+        }
+      },
+      "golden": "f3a874eb89"
+    },
+    {
+      "clip": "show",
+      "frame": 90,
+      "id": "exit/0",
+      "observed": {
+        "id": "exit/0",
+        "layer": "above",
+        "pos": [
+          45.5,
+          46.400000000000006
+        ],
+        "hat": [
+          128.9412458512175,
+          76.62314882388594
+        ],
+        "distanceToHat": 88.74615616483949
+      },
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 212,
+        "box": [
+          50,
+          58,
+          79,
+          68
+        ]
+      },
+      "layerDeltas": {
+        "fxo": {
+          "n": 212,
+          "box": [
+            50,
+            58,
+            79,
+            68
+          ]
+        }
+      },
+      "golden": "9c0e335aa9"
+    },
+    {
+      "clip": "show",
+      "frame": 90,
+      "id": "exit/1",
+      "observed": {
+        "id": "exit/1",
+        "layer": "above",
+        "pos": [
+          143,
+          46.400000000000006
+        ],
+        "hat": [
+          128.9412458512175,
+          76.62314882388594
+        ],
+        "distanceToHat": 33.33297606045201
+      },
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 356,
+        "box": [
+          144,
+          46,
+          173,
+          68
+        ]
+      },
+      "layerDeltas": {
+        "fxo": {
+          "n": 356,
+          "box": [
+            144,
+            46,
+            173,
+            68
+          ]
+        }
+      },
+      "golden": "9c0e335aa9"
+    },
+    {
+      "clip": "show",
+      "frame": 90,
+      "id": "exit/2",
+      "observed": {
+        "id": "exit/2",
+        "layer": "above",
+        "pos": [
+          210.5,
+          46.400000000000006
+        ],
+        "hat": [
+          128.9412458512175,
+          76.62314882388594
+        ],
+        "distanceToHat": 86.97855542104793
+      },
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 218,
+        "box": [
+          212,
+          58,
+          241,
+          68
+        ]
+      },
+      "layerDeltas": {
+        "fxo": {
+          "n": 218,
+          "box": [
+            212,
+            58,
+            241,
+            68
+          ]
+        }
+      },
+      "golden": "9c0e335aa9"
+    },
+    {
+      "clip": "show",
+      "frame": 97,
+      "id": "exit/0",
+      "observed": {
+        "id": "exit/0",
+        "layer": "above",
+        "pos": [
+          26.25,
+          25.400000000000006
+        ],
+        "hat": [
+          128.7320045825372,
+          76.75106516224983
+        ],
+        "distanceToHat": 114.62762824272691
+      },
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 303,
+        "box": [
+          31,
+          30,
+          60,
+          47
+        ]
+      },
+      "layerDeltas": {
+        "fxo": {
+          "n": 303,
+          "box": [
+            31,
+            30,
+            60,
+            47
+          ]
+        }
+      },
+      "golden": "e8ec54b542"
+    },
+    {
+      "clip": "show",
+      "frame": 97,
+      "id": "exit/1",
+      "observed": {
+        "id": "exit/1",
+        "layer": "above",
+        "pos": [
+          146.5,
+          25.400000000000006
+        ],
+        "hat": [
+          128.7320045825372,
+          76.75106516224983
+        ],
+        "distanceToHat": 54.33814088145275
+      },
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 278,
+        "box": [
+          148,
+          37,
+          177,
+          52
+        ]
+      },
+      "layerDeltas": {
+        "fxo": {
+          "n": 278,
+          "box": [
+            148,
+            37,
+            177,
+            52
+          ]
+        }
+      },
+      "golden": "e8ec54b542"
+    },
+    {
+      "clip": "show",
+      "frame": 97,
+      "id": "exit/2",
+      "observed": {
+        "id": "exit/2",
+        "layer": "above",
+        "pos": [
+          229.75,
+          25.400000000000006
+        ],
+        "hat": [
+          128.7320045825372,
+          76.75106516224983
+        ],
+        "distanceToHat": 113.32063930043883
+      },
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 213,
+        "box": [
+          231,
+          37,
+          260,
+          47
+        ]
+      },
+      "layerDeltas": {
+        "fxo": {
+          "n": 213,
+          "box": [
+            231,
+            37,
+            260,
+            47
+          ]
+        }
+      },
+      "golden": "e8ec54b542"
+    },
+    {
+      "clip": "show",
+      "frame": 98,
+      "id": "exit/0",
+      "observed": {
+        "id": "exit/0",
+        "layer": "above",
+        "pos": [
+          23.5,
+          22.400000000000006
+        ],
+        "hat": [
+          128.72673657709623,
+          76.75480284964775
+        ],
+        "distanceToHat": 118.43610380069785
+      },
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 218,
+        "box": [
+          28,
+          34,
+          57,
+          44
+        ]
+      },
+      "layerDeltas": {
+        "fxo": {
+          "n": 218,
+          "box": [
+            28,
+            34,
+            57,
+            44
+          ]
+        }
+      },
+      "golden": "e57bf06508"
+    },
+    {
+      "clip": "show",
+      "frame": 98,
+      "id": "exit/1",
+      "observed": {
+        "id": "exit/1",
+        "layer": "above",
+        "pos": [
+          147,
+          22.400000000000006
+        ],
+        "hat": [
+          128.72673657709623,
+          76.75480284964775
+        ],
+        "distanceToHat": 57.34419542505508
+      },
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 219,
+        "box": [
+          148,
+          34,
+          177,
+          44
+        ]
+      },
+      "layerDeltas": {
+        "fxo": {
+          "n": 219,
+          "box": [
+            148,
+            34,
+            177,
+            44
+          ]
+        }
+      },
+      "golden": "e57bf06508"
+    },
+    {
+      "clip": "show",
+      "frame": 98,
+      "id": "exit/2",
+      "observed": {
+        "id": "exit/2",
+        "layer": "above",
+        "pos": [
+          232.5,
+          22.400000000000006
+        ],
+        "hat": [
+          128.72673657709623,
+          76.75480284964775
+        ],
+        "distanceToHat": 117.14663799812374
+      },
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 356,
+        "box": [
+          234,
+          22,
+          263,
+          44
+        ]
+      },
+      "layerDeltas": {
+        "fxo": {
+          "n": 356,
+          "box": [
+            234,
+            22,
+            263,
+            44
+          ]
+        }
+      },
+      "golden": "e57bf06508"
+    },
+    {
+      "clip": "show",
+      "frame": 99,
+      "id": "exit/0",
+      "observed": {
+        "id": "exit/0",
+        "layer": "above",
+        "pos": [
+          20.75,
+          19.400000000000006
+        ],
+        "hat": [
+          129.25161384580878,
+          77.13012198374977
+        ],
+        "distanceToHat": 122.90389412627914
+      },
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 283,
+        "box": [
+          25,
+          31,
+          55,
+          46
+        ]
+      },
+      "layerDeltas": {
+        "fxo": {
+          "n": 283,
+          "box": [
+            25,
+            31,
+            55,
+            46
+          ]
+        }
+      },
+      "golden": "3485d5e0e4"
+    },
+    {
+      "clip": "show",
+      "frame": 99,
+      "id": "exit/1",
+      "observed": {
+        "id": "exit/1",
+        "layer": "above",
+        "pos": [
+          147.5,
+          19.400000000000006
+        ],
+        "hat": [
+          129.25161384580878,
+          77.13012198374977
+        ],
+        "distanceToHat": 60.54560745001331
+      },
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 303,
+        "box": [
+          149,
+          24,
+          178,
+          41
+        ]
+      },
+      "layerDeltas": {
+        "fxo": {
+          "n": 303,
+          "box": [
+            149,
+            24,
+            178,
+            41
+          ]
+        }
+      },
+      "golden": "3485d5e0e4"
+    },
+    {
+      "clip": "show",
+      "frame": 99,
+      "id": "exit/2",
+      "observed": {
+        "id": "exit/2",
+        "layer": "above",
+        "pos": [
+          235.25,
+          19.400000000000006
+        ],
+        "hat": [
+          129.25161384580878,
+          77.13012198374977
+        ],
+        "distanceToHat": 120.69973012211611
+      },
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 306,
+        "box": [
+          236,
+          24,
+          266,
+          41
+        ]
+      },
+      "layerDeltas": {
+        "fxo": {
+          "n": 306,
+          "box": [
+            236,
+            24,
+            266,
+            41
+          ]
+        }
+      },
+      "golden": "3485d5e0e4"
+    },
+    {
+      "clip": "show",
+      "frame": 100,
+      "id": "exit/0",
+      "observed": null,
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 0,
+        "box": null
+      },
+      "layerDeltas": {},
+      "golden": "e72b0846d0"
+    },
+    {
+      "clip": "show",
+      "frame": 100,
+      "id": "exit/1",
+      "observed": null,
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 0,
+        "box": null
+      },
+      "layerDeltas": {},
+      "golden": "e72b0846d0"
+    },
+    {
+      "clip": "show",
+      "frame": 100,
+      "id": "exit/2",
+      "observed": null,
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 0,
+        "box": null
+      },
+      "layerDeltas": {},
+      "golden": "e72b0846d0"
+    },
+    {
+      "clip": "show",
+      "frame": 101,
+      "id": "exit/0",
+      "observed": null,
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 0,
+        "box": null
+      },
+      "layerDeltas": {},
+      "golden": "0880902253"
+    },
+    {
+      "clip": "show",
+      "frame": 101,
+      "id": "exit/1",
+      "observed": null,
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 0,
+        "box": null
+      },
+      "layerDeltas": {},
+      "golden": "0880902253"
+    },
+    {
+      "clip": "show",
+      "frame": 101,
+      "id": "exit/2",
+      "observed": null,
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 0,
+        "box": null
+      },
+      "layerDeltas": {},
+      "golden": "0880902253"
+    },
+    {
+      "clip": "show",
+      "frame": 130,
+      "id": "exit/0",
+      "observed": null,
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 0,
+        "box": null
+      },
+      "layerDeltas": {},
+      "golden": "3d45b95257"
+    },
+    {
+      "clip": "show",
+      "frame": 130,
+      "id": "exit/1",
+      "observed": null,
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 0,
+        "box": null
+      },
+      "layerDeltas": {},
+      "golden": "3d45b95257"
+    },
+    {
+      "clip": "show",
+      "frame": 130,
+      "id": "exit/2",
+      "observed": null,
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 0,
+        "box": null
+      },
+      "layerDeltas": {},
+      "golden": "3d45b95257"
+    },
+    {
+      "clip": "show",
+      "frame": 131,
+      "id": "exit/0",
+      "observed": null,
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 0,
+        "box": null
+      },
+      "layerDeltas": {},
+      "golden": "45605f8be7"
+    },
+    {
+      "clip": "show",
+      "frame": 131,
+      "id": "exit/1",
+      "observed": null,
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 0,
+        "box": null
+      },
+      "layerDeltas": {},
+      "golden": "45605f8be7"
+    },
+    {
+      "clip": "show",
+      "frame": 131,
+      "id": "exit/2",
+      "observed": null,
+      "native": [
+        292,
+        244
+      ],
+      "fullDelta": {
+        "n": 0,
+        "box": null
+      },
+      "layerDeltas": {},
+      "golden": "45605f8be7"
+    }
+  ]
+}

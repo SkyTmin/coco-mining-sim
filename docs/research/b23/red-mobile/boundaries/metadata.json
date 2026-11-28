@@ -1,0 +1,27 @@
+{
+  "observed": {
+    "browser": "156.0.8078.79",
+    "viewport": [
+      390,
+      844
+    ],
+    "DPR": 2,
+    "touch": true,
+    "revision": "b1a48986193dee181c4c98054ba4c280ce4b8d49",
+    "viewerSha256": "e1ecbfd6d0ea8a2dbba44211bedc0aed035c17b8d51c0074c4256748e834c95d",
+    "eligible": 41
+  },
+  "manual": {
+    "browser": "156.0.8078.79",
+    "viewport": [
+      390,
+      844
+    ],
+    "DPR": 2,
+    "touch": true,
+    "revision": "b1a48986193dee181c4c98054ba4c280ce4b8d49",
+    "viewerSha256": "e1ecbfd6d0ea8a2dbba44211bedc0aed035c17b8d51c0074c4256748e834c95d",
+    "eligible": 22,
+    "manual": true
+  }
+}

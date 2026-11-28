@@ -1,0 +1,177 @@
+{
+  "pin": "60affec40c74f81e8ce886400ea3b07c0d8f5911",
+  "browser": "156.0.8078.79",
+  "results": [
+    {
+      "page": "gallery",
+      "id": "moon_magician",
+      "mode": "dove",
+      "css": {
+        "x": 41.5625,
+        "y": 161.1875,
+        "width": 306.859375,
+        "height": 256.40625
+      },
+      "native": [
+        {
+          "clip": "trick",
+          "frame": 123,
+          "ms": 13561.9,
+          "bright": 0,
+          "id": "moon_magician",
+          "width": 292,
+          "height": 244
+        },
+        {
+          "clip": "trick",
+          "frame": 124,
+          "ms": 13608.9,
+          "bright": 0,
+          "id": "moon_magician",
+          "width": 292,
+          "height": 244
+        },
+        {
+          "clip": "trick",
+          "frame": 126,
+          "ms": 13709.7,
+          "bright": 0,
+          "id": "moon_magician",
+          "width": 292,
+          "height": 244
+        },
+        {
+          "clip": "trick",
+          "frame": 131,
+          "ms": 13897.8,
+          "bright": 244,
+          "id": "moon_magician",
+          "width": 292,
+          "height": 244
+        },
+        {
+          "clip": "walk_nw",
+          "frame": 0,
+          "ms": 14270,
+          "bright": 0,
+          "id": "moon_magician",
+          "width": 292,
+          "height": 244
+        }
+      ],
+      "declared": [
+        "hat"
+      ],
+      "pngSHA256": {
+        "trick/131": "12b0e2fad84c0ae7e8eeb81d0cd2f2b94e02874ab529dbf442648a809bb4c45f",
+        "walk_nw/0": "8beffc8dc7272eaa4c84258a89576a888746a9ae0ab0ff9b07d13ce421714819"
+      },
+      "httpError": [],
+      "errors": []
+    },
+    {
+      "page": "artifact",
+      "id": "moon_magician",
+      "mode": "dove",
+      "css": {
+        "x": 65.671875,
+        "y": 214.09373474121094,
+        "width": 495.85931396484375,
+        "height": 414.34376525878906
+      },
+      "native": [
+        {
+          "clip": "trick",
+          "frame": 123,
+          "ms": 12508,
+          "bright": 0,
+          "id": "moon_magician",
+          "width": 292,
+          "height": 244
+        },
+        {
+          "clip": "trick",
+          "frame": 124,
+          "ms": 12544.3,
+          "bright": 0,
+          "id": "moon_magician",
+          "width": 292,
+          "height": 244
+        },
+        {
+          "clip": "trick",
+          "frame": 125,
+          "ms": 12596.5,
+          "bright": 0,
+          "id": "moon_magician",
+          "width": 292,
+          "height": 244
+        },
+        {
+          "clip": "trick",
+          "frame": 126,
+          "ms": 12641.3,
+          "bright": 0,
+          "id": "moon_magician",
+          "width": 292,
+          "height": 244
+        },
+        {
+          "clip": "trick",
+          "frame": 127,
+          "ms": 12668.5,
+          "bright": 0,
+          "id": "moon_magician",
+          "width": 292,
+          "height": 244
+        },
+        {
+          "clip": "trick",
+          "frame": 128,
+          "ms": 12697.6,
+          "bright": 0,
+          "id": "moon_magician",
+          "width": 292,
+          "height": 244
+        },
+        {
+          "clip": "trick",
+          "frame": 130,
+          "ms": 12828.8,
+          "bright": 84,
+          "id": "moon_magician",
+          "width": 292,
+          "height": 244
+        },
+        {
+          "clip": "trick",
+          "frame": 131,
+          "ms": 12852.3,
+          "bright": 244,
+          "id": "moon_magician",
+          "width": 292,
+          "height": 244
+        },
+        {
+          "clip": "walk_nw",
+          "frame": 0,
+          "ms": 13251.1,
+          "bright": 0,
+          "id": "moon_magician",
+          "width": 292,
+          "height": 244
+        }
+      ],
+      "declared": [
+        "hat"
+      ],
+      "pngSHA256": {
+        "trick/130": "6cbd232c2c5fad67c645b910672cbfd1e37f4253aa0bb50d5ccbea2edf3c6084",
+        "trick/131": "12b0e2fad84c0ae7e8eeb81d0cd2f2b94e02874ab529dbf442648a809bb4c45f",
+        "walk_nw/0": "8beffc8dc7272eaa4c84258a89576a888746a9ae0ab0ff9b07d13ce421714819"
+      },
+      "httpError": [],
+      "errors": []
+    }
+  ]
+}

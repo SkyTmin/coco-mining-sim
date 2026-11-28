@@ -1,0 +1,53 @@
+name: Б25 — голу́бь Мурлена и контрольные стыки
+on:
+  push:
+    branches: [chatgpt/b25-research]
+    paths:
+      - '.github/workflows/b25-draft-boundary.yml'
+permissions:
+  contents: write
+jobs:
+  evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: a0345bf3d082c4d6277c5568072904a5f1dddf8f
+          path: experiment
+          persist-credentials: false
+          sparse-checkout: docs/research/b23/experiments/08-object-boundary
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 60affec40c74f81e8ce886400ea3b07c0d8f5911
+          path: control
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.14.0'
+      - name: Reproduce the two live viewers and the native controls
+        shell: bash
+        run: |
+          set -eu
+          npm ci --prefix control/tools/creatures --no-fund --no-audit
+          python3 -m venv "$RUNNER_TEMP/py"
+          py="$RUNNER_TEMP/py/bin/python"
+          "$py" -m pip install Pillow==13.0.0 playwright==1.62.0
+          export CHROMIUM="$(command -v google-chrome)"
+          src="$GITHUB_WORKSPACE/experiment/docs/research/b23/experiments/08-object-boundary/src"
+          "$py" "$src/release-evidence.py" --repo "$GITHUB_WORKSPACE/control" --out "$RUNNER_TEMP/boundary"
+          cd "$RUNNER_TEMP/boundary"
+          test -s gallery.png && test -s artifact.png && test -s controls.png
+          sha256sum gallery.png artifact.png controls.png > sha256.txt
+          zip -q "$RUNNER_TEMP/b23-f3-boundary-${GITHUB_SHA:0:7}.zip" gallery.png artifact.png controls.png sha256.txt
+      - name: Save into the existing research draft
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          zip="$RUNNER_TEMP/b23-f3-boundary-${GITHUB_SHA:0:7}.zip"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/461736899" --jq '[.draft,.tag_name]|@tsv')" = "$(printf 'true\tb25-research-evidence')"
+          if gh api "repos/$GITHUB_REPOSITORY/releases/461736899/assets?per_page=100" --jq '.[].name' | grep -Fxq "$(basename "$zip")"; then exit 0; fi
+          gh release upload b25-research-evidence "$zip" --repo "$GITHUB_REPOSITORY"

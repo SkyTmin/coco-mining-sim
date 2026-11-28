@@ -1,0 +1,326 @@
+{
+  "sourceSha256": "a326c1be605d41422ff7507df9b831df407145c8a2ca5e822f351f2def308d9e",
+  "aggregatorSha256": "b4de8fa1d721ac87e8e4e4a9707f8942ff62b2a75cde36169a7d6870c46b5a62",
+  "pairOrder": [
+    [
+      "linux",
+      "macos"
+    ],
+    [
+      "linux",
+      "windows"
+    ],
+    [
+      "macos",
+      "windows"
+    ]
+  ],
+  "cases": [
+    {
+      "case": "original",
+      "pairs": [
+        [
+          "identical",
+          287,
+          0
+        ],
+        [
+          "identical",
+          287,
+          0
+        ],
+        [
+          "identical",
+          287,
+          0
+        ]
+      ],
+      "host": "linux",
+      "verifiedCoverage": {
+        "complete": true,
+        "usable": 287,
+        "matchesGolden": 287
+      }
+    },
+    {
+      "case": "identical-duplicate-replaces-second-slot",
+      "pairs": [
+        [
+          "partial",
+          286,
+          0
+        ],
+        [
+          "partial",
+          286,
+          0
+        ],
+        [
+          "identical",
+          287,
+          0
+        ]
+      ],
+      "host": "linux",
+      "verifiedCoverage": {
+        "uniquePlanned": 286,
+        "missing": 1,
+        "duplicates": 1,
+        "conflicts": 0,
+        "usable": 286
+      }
+    },
+    {
+      "case": "conflicting-duplicate-removes-address",
+      "pairs": [
+        [
+          "partial",
+          285,
+          0
+        ],
+        [
+          "partial",
+          285,
+          0
+        ],
+        [
+          "identical",
+          287,
+          0
+        ]
+      ],
+      "host": "linux",
+      "verifiedCoverage": {
+        "uniquePlanned": 286,
+        "missing": 1,
+        "duplicates": 1,
+        "conflicts": 1,
+        "usable": 285
+      }
+    },
+    {
+      "case": "outside-address-with-all-real-slots",
+      "pairs": [
+        [
+          "partial",
+          287,
+          0
+        ],
+        [
+          "partial",
+          287,
+          0
+        ],
+        [
+          "identical",
+          287,
+          0
+        ]
+      ],
+      "host": "linux",
+      "verifiedCoverage": {
+        "outside": 1,
+        "usable": 287,
+        "complete": false
+      }
+    },
+    {
+      "case": "self-consistent-forged-golden-plan-on-all",
+      "pairs": [
+        [
+          "not-comparable",
+          0,
+          0
+        ],
+        [
+          "not-comparable",
+          0,
+          0
+        ],
+        [
+          "not-comparable",
+          0,
+          0
+        ]
+      ],
+      "host": "linux",
+      "verifiedCoverage": {
+        "trustedPlan": false,
+        "validInputs": false,
+        "usable": 0
+      }
+    },
+    {
+      "case": "missing-windows-file",
+      "pairs": [
+        [
+          "identical",
+          287,
+          0
+        ],
+        [
+          "not-comparable",
+          0,
+          0
+        ],
+        [
+          "not-comparable",
+          0,
+          0
+        ]
+      ],
+      "host": "windows",
+      "verifiedCoverage": {
+        "validInputs": false
+      }
+    },
+    {
+      "case": "reverse-actual-order-all",
+      "pairs": [
+        [
+          "identical",
+          287,
+          0
+        ],
+        [
+          "identical",
+          287,
+          0
+        ],
+        [
+          "identical",
+          287,
+          0
+        ]
+      ],
+      "host": "linux",
+      "verifiedCoverage": {}
+    },
+    {
+      "case": "one-real-hash-difference-on-macos",
+      "pairs": [
+        [
+          "different",
+          287,
+          1
+        ],
+        [
+          "identical",
+          287,
+          0
+        ],
+        [
+          "different",
+          287,
+          1
+        ]
+      ],
+      "host": "macos",
+      "verifiedCoverage": {
+        "matchesGolden": 286,
+        "complete": true
+      }
+    },
+    {
+      "case": "duplicate-on-right-hand-host",
+      "pairs": [
+        [
+          "identical",
+          287,
+          0
+        ],
+        [
+          "partial",
+          286,
+          0
+        ],
+        [
+          "partial",
+          286,
+          0
+        ]
+      ],
+      "host": "windows",
+      "verifiedCoverage": {
+        "missing": 1,
+        "usable": 286
+      }
+    },
+    {
+      "case": "empty-actual-only-windows",
+      "pairs": [
+        [
+          "identical",
+          287,
+          0
+        ],
+        [
+          "not-comparable",
+          0,
+          0
+        ],
+        [
+          "not-comparable",
+          0,
+          0
+        ]
+      ],
+      "host": "windows",
+      "verifiedCoverage": {
+        "usable": 0,
+        "missing": 287
+      }
+    },
+    {
+      "case": "malformed-digest-replaces-slot",
+      "pairs": [
+        [
+          "partial",
+          286,
+          0
+        ],
+        [
+          "partial",
+          286,
+          0
+        ],
+        [
+          "identical",
+          287,
+          0
+        ]
+      ],
+      "host": "linux",
+      "verifiedCoverage": {
+        "malformed": 1,
+        "missing": 1,
+        "usable": 286
+      }
+    },
+    {
+      "case": "same-mismatch-on-all-three-hosts",
+      "pairs": [
+        [
+          "identical",
+          287,
+          0
+        ],
+        [
+          "identical",
+          287,
+          0
+        ],
+        [
+          "identical",
+          287,
+          0
+        ]
+      ],
+      "allMatchesGolden": {
+        "linux": 286,
+        "macos": 286,
+        "windows": 286
+      }
+    }
+  ]
+}

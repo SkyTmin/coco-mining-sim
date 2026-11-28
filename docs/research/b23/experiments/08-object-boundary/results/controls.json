@@ -1,0 +1,859 @@
+{
+  "pin": "60affec40c74f81e8ce886400ea3b07c0d8f5911",
+  "node": "v22.14.0",
+  "hat": {
+    "id": "hat",
+    "frames": 132,
+    "ranges": [
+      [
+        "off",
+        0,
+        85
+      ],
+      [
+        "onHead",
+        86,
+        131
+      ]
+    ],
+    "marked": 86,
+    "around": [
+      {
+        "n": 0,
+        "state": "off",
+        "world": [
+          128,
+          16.400000000000006
+        ],
+        "socket": null
+      },
+      {
+        "n": 1,
+        "state": "off",
+        "world": [
+          128,
+          16.775000000000006
+        ],
+        "socket": null
+      },
+      {
+        "n": 84,
+        "state": "off",
+        "world": [
+          128.26357828790955,
+          78.48570040255596
+        ],
+        "socket": null
+      },
+      {
+        "n": 85,
+        "state": "off",
+        "world": [
+          128.2989661136011,
+          65.36381527141764
+        ],
+        "socket": null
+      },
+      {
+        "n": 86,
+        "state": "onHead",
+        "world": null,
+        "socket": [
+          129.02368218317454,
+          76.58176410471441
+        ]
+      }
+    ],
+    "issues": [
+      {
+        "level": "info",
+        "kind": "prop_handoff",
+        "note": "hat: world→body at 86 (11.2 px)"
+      }
+    ],
+    "mutants": [
+      {
+        "removed": 1,
+        "issues": [
+          {
+            "level": "info",
+            "kind": "prop_handoff",
+            "note": "hat: world→body at 86 (11.2 px)"
+          }
+        ]
+      },
+      {
+        "removed": 84,
+        "issues": [
+          {
+            "level": "warn",
+            "kind": "prop_gap",
+            "frame": 84,
+            "note": "hat: off the body and not drawn anywhere in frames 84"
+          },
+          {
+            "level": "info",
+            "kind": "prop_handoff",
+            "note": "hat: world→body at 86 (11.2 px)"
+          }
+        ]
+      }
+    ]
+  },
+  "galleryHat": [
+    {
+      "clip": "idle",
+      "frame": 3,
+      "state": "onHead",
+      "world": null,
+      "socket": [
+        128.94203464427827,
+        76.53417349697379
+      ],
+      "golden": "effcb9918c"
+    },
+    {
+      "clip": "idle",
+      "frame": 4,
+      "state": "onHead",
+      "world": null,
+      "socket": [
+        128.8866479816221,
+        76.50239383876121
+      ],
+      "golden": "860215cd85"
+    },
+    {
+      "clip": "idle",
+      "frame": 5,
+      "state": "onHead",
+      "world": null,
+      "socket": [
+        128.82225469729906,
+        76.4659600801803
+      ],
+      "golden": "3539637312"
+    },
+    {
+      "clip": "walk",
+      "frame": 0,
+      "state": "onHead",
+      "world": null,
+      "socket": [
+        119.97209222688976,
+        70.99101853167588
+      ],
+      "golden": "f6ab522b49"
+    }
+  ],
+  "crab": {
+    "size": [
+      160,
+      128,
+      96,
+      8
+    ],
+    "rows": [
+      {
+        "frame": 49,
+        "native": [
+          176,
+          144
+        ],
+        "body": {
+          "n": 2306,
+          "box": [
+            53,
+            64,
+            110,
+            120
+          ]
+        },
+        "over": {
+          "n": 0,
+          "box": null
+        },
+        "either": {
+          "n": 2306,
+          "box": [
+            53,
+            64,
+            110,
+            120
+          ]
+        },
+        "golden": "89c1139140"
+      },
+      {
+        "frame": 50,
+        "native": [
+          176,
+          144
+        ],
+        "body": {
+          "n": 2375,
+          "box": [
+            48,
+            61,
+            105,
+            122
+          ]
+        },
+        "over": {
+          "n": 0,
+          "box": null
+        },
+        "either": {
+          "n": 2375,
+          "box": [
+            48,
+            61,
+            105,
+            122
+          ]
+        },
+        "golden": "c2d186ca74"
+      },
+      {
+        "frame": 51,
+        "native": [
+          176,
+          144
+        ],
+        "body": {
+          "n": 2369,
+          "box": [
+            51,
+            64,
+            109,
+            123
+          ]
+        },
+        "over": {
+          "n": 0,
+          "box": null
+        },
+        "either": {
+          "n": 2369,
+          "box": [
+            51,
+            64,
+            109,
+            123
+          ]
+        },
+        "golden": "092a8dc3fd"
+      },
+      {
+        "frame": 52,
+        "native": [
+          176,
+          144
+        ],
+        "body": {
+          "n": 0,
+          "box": null
+        },
+        "over": {
+          "n": 3282,
+          "box": [
+            60,
+            17,
+            102,
+            137
+          ]
+        },
+        "either": {
+          "n": 3282,
+          "box": [
+            60,
+            17,
+            102,
+            137
+          ]
+        },
+        "golden": "77bde99084"
+      },
+      {
+        "frame": 53,
+        "native": [
+          176,
+          144
+        ],
+        "body": {
+          "n": 0,
+          "box": null
+        },
+        "over": {
+          "n": 3174,
+          "box": [
+            60,
+            0,
+            102,
+            111
+          ]
+        },
+        "either": {
+          "n": 3174,
+          "box": [
+            60,
+            0,
+            102,
+            111
+          ]
+        },
+        "golden": "048be7d4a5"
+      },
+      {
+        "frame": 54,
+        "native": [
+          176,
+          144
+        ],
+        "body": {
+          "n": 0,
+          "box": null
+        },
+        "over": {
+          "n": 2427,
+          "box": [
+            61,
+            0,
+            102,
+            91
+          ]
+        },
+        "either": {
+          "n": 2427,
+          "box": [
+            61,
+            0,
+            102,
+            91
+          ]
+        },
+        "golden": "edf99659f7"
+      },
+      {
+        "frame": 55,
+        "native": [
+          176,
+          144
+        ],
+        "body": {
+          "n": 0,
+          "box": null
+        },
+        "over": {
+          "n": 1364,
+          "box": [
+            61,
+            0,
+            102,
+            61
+          ]
+        },
+        "either": {
+          "n": 1364,
+          "box": [
+            61,
+            0,
+            102,
+            61
+          ]
+        },
+        "golden": "fd7dd26595"
+      },
+      {
+        "frame": 56,
+        "native": [
+          176,
+          144
+        ],
+        "body": {
+          "n": 0,
+          "box": null
+        },
+        "over": {
+          "n": 448,
+          "box": [
+            70,
+            0,
+            89,
+            26
+          ]
+        },
+        "either": {
+          "n": 448,
+          "box": [
+            70,
+            0,
+            89,
+            26
+          ]
+        },
+        "golden": "6a79d06ed1"
+      },
+      {
+        "frame": 57,
+        "native": [
+          176,
+          144
+        ],
+        "body": {
+          "n": 0,
+          "box": null
+        },
+        "over": {
+          "n": 0,
+          "box": null
+        },
+        "either": {
+          "n": 0,
+          "box": null
+        },
+        "golden": "f5897fc95f"
+      },
+      {
+        "frame": 58,
+        "native": [
+          176,
+          144
+        ],
+        "body": {
+          "n": 0,
+          "box": null
+        },
+        "over": {
+          "n": 0,
+          "box": null
+        },
+        "either": {
+          "n": 0,
+          "box": null
+        },
+        "golden": "9f8276b3b7"
+      },
+      {
+        "frame": 59,
+        "native": [
+          176,
+          144
+        ],
+        "body": {
+          "n": 0,
+          "box": null
+        },
+        "over": {
+          "n": 0,
+          "box": null
+        },
+        "either": {
+          "n": 0,
+          "box": null
+        },
+        "golden": "f19278375a"
+      },
+      {
+        "frame": 60,
+        "native": [
+          176,
+          144
+        ],
+        "body": {
+          "n": 0,
+          "box": null
+        },
+        "over": {
+          "n": 0,
+          "box": null
+        },
+        "either": {
+          "n": 0,
+          "box": null
+        },
+        "golden": "3279cd6814"
+      },
+      {
+        "frame": 61,
+        "native": [
+          176,
+          144
+        ],
+        "body": {
+          "n": 0,
+          "box": null
+        },
+        "over": {
+          "n": 0,
+          "box": null
+        },
+        "either": {
+          "n": 0,
+          "box": null
+        },
+        "golden": "435fe89d01"
+      },
+      {
+        "frame": 62,
+        "native": [
+          176,
+          144
+        ],
+        "body": {
+          "n": 0,
+          "box": null
+        },
+        "over": {
+          "n": 0,
+          "box": null
+        },
+        "either": {
+          "n": 0,
+          "box": null
+        },
+        "golden": "d4ee3468c0"
+      },
+      {
+        "frame": 63,
+        "native": [
+          176,
+          144
+        ],
+        "body": {
+          "n": 0,
+          "box": null
+        },
+        "over": {
+          "n": 0,
+          "box": null
+        },
+        "either": {
+          "n": 0,
+          "box": null
+        },
+        "golden": "84458e9eae"
+      },
+      {
+        "frame": 64,
+        "native": [
+          176,
+          144
+        ],
+        "body": {
+          "n": 0,
+          "box": null
+        },
+        "over": {
+          "n": 0,
+          "box": null
+        },
+        "either": {
+          "n": 0,
+          "box": null
+        },
+        "golden": "2e03553580"
+      },
+      {
+        "frame": 65,
+        "native": [
+          176,
+          144
+        ],
+        "body": {
+          "n": 0,
+          "box": null
+        },
+        "over": {
+          "n": 0,
+          "box": null
+        },
+        "either": {
+          "n": 0,
+          "box": null
+        },
+        "golden": "2a043aeeb8"
+      },
+      {
+        "frame": 66,
+        "native": [
+          176,
+          144
+        ],
+        "body": {
+          "n": 0,
+          "box": null
+        },
+        "over": {
+          "n": 0,
+          "box": null
+        },
+        "either": {
+          "n": 0,
+          "box": null
+        },
+        "golden": "23a2eb6651"
+      },
+      {
+        "frame": 67,
+        "native": [
+          176,
+          144
+        ],
+        "body": {
+          "n": 0,
+          "box": null
+        },
+        "over": {
+          "n": 0,
+          "box": null
+        },
+        "either": {
+          "n": 0,
+          "box": null
+        },
+        "golden": "2c9c9d2638"
+      },
+      {
+        "frame": 68,
+        "native": [
+          176,
+          144
+        ],
+        "body": {
+          "n": 0,
+          "box": null
+        },
+        "over": {
+          "n": 0,
+          "box": null
+        },
+        "either": {
+          "n": 0,
+          "box": null
+        },
+        "golden": "64cbd2ccd2"
+      },
+      {
+        "frame": 69,
+        "native": [
+          176,
+          144
+        ],
+        "body": {
+          "n": 0,
+          "box": null
+        },
+        "over": {
+          "n": 0,
+          "box": null
+        },
+        "either": {
+          "n": 0,
+          "box": null
+        },
+        "golden": "5d95febcc7"
+      },
+      {
+        "frame": 70,
+        "native": [
+          176,
+          144
+        ],
+        "body": {
+          "n": 0,
+          "box": null
+        },
+        "over": {
+          "n": 0,
+          "box": null
+        },
+        "either": {
+          "n": 0,
+          "box": null
+        },
+        "golden": "a46c1e259d"
+      },
+      {
+        "frame": 71,
+        "native": [
+          176,
+          144
+        ],
+        "body": {
+          "n": 0,
+          "box": null
+        },
+        "over": {
+          "n": 24,
+          "box": [
+            91,
+            0,
+            103,
+            2
+          ]
+        },
+        "either": {
+          "n": 24,
+          "box": [
+            91,
+            0,
+            103,
+            2
+          ]
+        },
+        "golden": "deb6cc6ae5"
+      },
+      {
+        "frame": 72,
+        "native": [
+          176,
+          144
+        ],
+        "body": {
+          "n": 0,
+          "box": null
+        },
+        "over": {
+          "n": 2250,
+          "box": [
+            75,
+            0,
+            139,
+            52
+          ]
+        },
+        "either": {
+          "n": 2250,
+          "box": [
+            75,
+            0,
+            139,
+            52
+          ]
+        },
+        "golden": "095fc1b141"
+      },
+      {
+        "frame": 73,
+        "native": [
+          176,
+          144
+        ],
+        "body": {
+          "n": 0,
+          "box": null
+        },
+        "over": {
+          "n": 2356,
+          "box": [
+            74,
+            0,
+            134,
+            60
+          ]
+        },
+        "either": {
+          "n": 2356,
+          "box": [
+            74,
+            0,
+            134,
+            60
+          ]
+        },
+        "golden": "c7190a769c"
+      },
+      {
+        "frame": 74,
+        "native": [
+          176,
+          144
+        ],
+        "body": {
+          "n": 0,
+          "box": null
+        },
+        "over": {
+          "n": 2348,
+          "box": [
+            59,
+            29,
+            111,
+            99
+          ]
+        },
+        "either": {
+          "n": 2348,
+          "box": [
+            59,
+            29,
+            111,
+            99
+          ]
+        },
+        "golden": "b9259fd4bb"
+      },
+      {
+        "frame": 75,
+        "native": [
+          176,
+          144
+        ],
+        "body": {
+          "n": 0,
+          "box": null
+        },
+        "over": {
+          "n": 2376,
+          "box": [
+            58,
+            42,
+            104,
+            113
+          ]
+        },
+        "either": {
+          "n": 2376,
+          "box": [
+            58,
+            42,
+            104,
+            113
+          ]
+        },
+        "golden": "56719c8228"
+      },
+      {
+        "frame": 76,
+        "native": [
+          176,
+          144
+        ],
+        "body": {
+          "n": 2248,
+          "box": [
+            47,
+            69,
+            109,
+            119
+          ]
+        },
+        "over": {
+          "n": 0,
+          "box": null
+        },
+        "either": {
+          "n": 2248,
+          "box": [
+            47,
+            69,
+            109,
+            119
+          ]
+        },
+        "golden": "91022ca866"
+      }
+    ]
+  }
+}

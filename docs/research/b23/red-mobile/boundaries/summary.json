@@ -1,0 +1,60 @@
+{
+  "runs": {
+    "observed": {
+      "works": 41,
+      "changedClip": 41,
+      "twoPlusTwo": 19,
+      "observedPatterns": {
+        "1+2": 21,
+        "2+2": 19,
+        "2+1": 1
+      },
+      "errors": 0,
+      "httpErrors": 0,
+      "thirdBeforeTwo": 1,
+      "visuallyUnchangedAtBoundary": 0
+    },
+    "manual": {
+      "works": 22,
+      "changedClip": 22,
+      "twoPlusTwo": 7,
+      "observedPatterns": {
+        "2+2": 7,
+        "2+1": 15
+      },
+      "errors": 0,
+      "httpErrors": 0,
+      "thirdBeforeTwo": 15,
+      "visuallyUnchangedAtBoundary": 0
+    }
+  },
+  "worksWithAnyComplete": 26,
+  "firstCompleteById": {
+    "bramble_warden": "observed",
+    "coin_dragon": "observed",
+    "crater_titan": "observed",
+    "frost_fox": "observed",
+    "frost_yeti": "observed",
+    "gem_beetle": "observed",
+    "grove_lord": "observed",
+    "herald_griffin": "observed",
+    "ink_admiral": "observed",
+    "meadow_colossus": "observed",
+    "moon_warden": "observed",
+    "nebula_squid": "observed",
+    "penguin_marshal": "observed",
+    "rat_king": "observed",
+    "root_stag": "observed",
+    "sand_scorpion": "observed",
+    "silk_dragon": "observed",
+    "storm_ram": "observed",
+    "toad_shaman": "observed",
+    "apricot_bubbler": "manual",
+    "garden_chameleon": "manual",
+    "lunar_plush": "manual",
+    "pocket_magnet": "manual",
+    "river_otter": "manual",
+    "sky_whale": "manual",
+    "threshold_keeper": "manual"
+  }
+}

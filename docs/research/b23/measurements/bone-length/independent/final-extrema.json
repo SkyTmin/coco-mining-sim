@@ -1,0 +1,866 @@
+{
+  "summary": {
+    "ids": 41,
+    "normal": 164975,
+    "gold": 4018,
+    "fullScanExtrema": 1021,
+    "maxArithmeticError": 2.0428103653102883e-14,
+    "nativeConfirmed": 39,
+    "nativeWorldError": 0,
+    "nativeLocalError": 0,
+    "nativeCapCount": 23,
+    "nativeJointCount": 16,
+    "withoutNativeMeasurements": [
+      "ink_admiral",
+      "silk_dragon"
+    ]
+  },
+  "rows": [
+    {
+      "id": "apricot_bubbler",
+      "extrema": 8,
+      "normal": 4004,
+      "gold": 72,
+      "native": {
+        "id": "apricot_bubbler",
+        "key": "cap c/apricot_bubbler-skin.ts:139 legFR body-foot",
+        "physical": true,
+        "clip": "trick",
+        "frame": 101,
+        "form": "idle",
+        "strategy": "own rig",
+        "storedDelta": -9.28121365904584,
+        "computedDelta": -9.28121365904584,
+        "worldError": 0,
+        "localError": 0,
+        "failures": []
+      }
+    },
+    {
+      "id": "astral_seer",
+      "extrema": 24,
+      "normal": 4878,
+      "gold": 72,
+      "native": {
+        "id": "astral_seer",
+        "key": "joint elbowR→handR",
+        "physical": true,
+        "clip": "trick_b",
+        "frame": 58,
+        "form": "idle",
+        "strategy": "named points",
+        "storedDelta": 0.9625690888397656,
+        "computedDelta": null,
+        "worldError": 0,
+        "localError": null,
+        "failures": []
+      }
+    },
+    {
+      "id": "ball_pangolin",
+      "extrema": 16,
+      "normal": 3600,
+      "gold": 72,
+      "native": {
+        "id": "ball_pangolin",
+        "key": "cap c/ball_pangolin-skin.ts:597 legL knee-ankle",
+        "physical": true,
+        "clip": "trick",
+        "frame": 80,
+        "form": "idle",
+        "strategy": "own rig",
+        "storedDelta": -4.920000000000004,
+        "computedDelta": -4.920000000000004,
+        "worldError": 0,
+        "localError": 0,
+        "failures": []
+      }
+    },
+    {
+      "id": "bell_magpie",
+      "extrema": 8,
+      "normal": 3805,
+      "gold": 72,
+      "native": {
+        "id": "bell_magpie",
+        "key": "cap c/bell_magpie-skin.ts:302 legR hip-heel",
+        "physical": true,
+        "clip": "trick_b",
+        "frame": 84,
+        "form": "idle",
+        "strategy": "own rig",
+        "storedDelta": -14.112871889779166,
+        "computedDelta": -14.112871889779164,
+        "worldError": 0,
+        "localError": 0,
+        "failures": []
+      }
+    },
+    {
+      "id": "bramble_warden",
+      "extrema": 16,
+      "normal": 1134,
+      "gold": 120,
+      "native": {
+        "id": "bramble_warden",
+        "key": "cap c/bramble_warden.ts:55 hindR hip-foot",
+        "physical": true,
+        "clip": "hatch",
+        "frame": 5,
+        "form": "idle",
+        "strategy": "own rig",
+        "storedDelta": -10.577210724851676,
+        "computedDelta": -10.577210724851676,
+        "worldError": 0,
+        "localError": 0,
+        "failures": []
+      }
+    },
+    {
+      "id": "bun_panda",
+      "extrema": 36,
+      "normal": 10852,
+      "gold": 72,
+      "native": {
+        "id": "bun_panda",
+        "key": "cap c/bun_panda-skin.ts:820 mArmL companion.elbow-hand",
+        "physical": true,
+        "clip": "phase",
+        "frame": 96,
+        "form": "idle",
+        "strategy": "own rig",
+        "storedDelta": 4.372199481475763,
+        "computedDelta": 4.372199481475763,
+        "worldError": 0,
+        "localError": 0,
+        "failures": []
+      }
+    },
+    {
+      "id": "coin_dragon",
+      "extrema": 48,
+      "normal": 1844,
+      "gold": 115,
+      "native": {
+        "id": "coin_dragon",
+        "key": "joint elbowL→handL",
+        "physical": true,
+        "clip": "tech_chest",
+        "frame": 17,
+        "form": "idle",
+        "strategy": "named points",
+        "storedDelta": 24.54109969169474,
+        "computedDelta": null,
+        "worldError": 0,
+        "localError": null,
+        "failures": []
+      }
+    },
+    {
+      "id": "crater_titan",
+      "extrema": 36,
+      "normal": 1889,
+      "gold": 130,
+      "native": {
+        "id": "crater_titan",
+        "key": "joint elbowR→handR",
+        "physical": true,
+        "clip": "tech_sweep",
+        "frame": 23,
+        "form": "idle",
+        "strategy": "named points",
+        "storedDelta": 35.856897665051,
+        "computedDelta": null,
+        "worldError": 0,
+        "localError": null,
+        "failures": []
+      }
+    },
+    {
+      "id": "dream_sneak",
+      "extrema": 30,
+      "normal": 7672,
+      "gold": 72,
+      "native": {
+        "id": "dream_sneak",
+        "key": "joint elbowL→handL",
+        "physical": true,
+        "clip": "trick_b",
+        "frame": 154,
+        "form": "idle",
+        "strategy": "named points",
+        "storedDelta": 16.577459580750695,
+        "computedDelta": null,
+        "worldError": 0,
+        "localError": null,
+        "failures": []
+      }
+    },
+    {
+      "id": "eclipse_drake",
+      "extrema": 54,
+      "normal": 10828,
+      "gold": 72,
+      "native": {
+        "id": "eclipse_drake",
+        "key": "joint elbowR→handR",
+        "physical": true,
+        "clip": "trick_b",
+        "frame": 124,
+        "form": "idle",
+        "strategy": "named points",
+        "storedDelta": 2.0333344027689164,
+        "computedDelta": null,
+        "worldError": 0,
+        "localError": null,
+        "failures": []
+      }
+    },
+    {
+      "id": "ember_panda",
+      "extrema": 8,
+      "normal": 4626,
+      "gold": 72,
+      "native": {
+        "id": "ember_panda",
+        "key": "cap c/ember_panda-skin.ts:455 legLF knee-ankle",
+        "physical": true,
+        "clip": "trick",
+        "frame": 54,
+        "form": "idle",
+        "strategy": "own rig",
+        "storedDelta": 9.236800821602657,
+        "computedDelta": 9.236800821602658,
+        "worldError": 0,
+        "localError": 0,
+        "failures": []
+      }
+    },
+    {
+      "id": "frost_fox",
+      "extrema": 42,
+      "normal": 2916,
+      "gold": 120,
+      "native": {
+        "id": "frost_fox",
+        "key": "joint hindRKnee→hindRHock",
+        "physical": true,
+        "clip": "tech_aurora",
+        "frame": 31,
+        "form": "idle",
+        "strategy": "named points",
+        "storedDelta": 27.91972940794702,
+        "computedDelta": null,
+        "worldError": 0,
+        "localError": null,
+        "failures": []
+      }
+    },
+    {
+      "id": "frost_yeti",
+      "extrema": 24,
+      "normal": 1381,
+      "gold": 130,
+      "native": {
+        "id": "frost_yeti",
+        "key": "cap bodies/armed-biped.ts:202 legR knee-heel",
+        "physical": true,
+        "clip": "tech_snowball",
+        "frame": 24,
+        "form": "idle",
+        "strategy": "own rig",
+        "storedDelta": 23.651519569550615,
+        "computedDelta": 23.65151956955061,
+        "worldError": 0,
+        "localError": 0,
+        "failures": []
+      }
+    },
+    {
+      "id": "garden_chameleon",
+      "extrema": 16,
+      "normal": 3782,
+      "gold": 72,
+      "native": {
+        "id": "garden_chameleon",
+        "key": "cap c/garden_chameleon-skin.ts:325 pawL joint-pad",
+        "physical": true,
+        "clip": "trick_b",
+        "frame": 72,
+        "form": "idle",
+        "strategy": "own rig",
+        "storedDelta": -12.187292280222183,
+        "computedDelta": -12.18729228022218,
+        "worldError": 0,
+        "localError": 0,
+        "failures": []
+      }
+    },
+    {
+      "id": "gem_beetle",
+      "extrema": 32,
+      "normal": 1082,
+      "gold": 110,
+      "native": {
+        "id": "gem_beetle",
+        "key": "cap c/gem_beetle.ts:150 legL2 knee-toe",
+        "physical": true,
+        "clip": "life",
+        "frame": 313,
+        "form": "idle",
+        "strategy": "own rig",
+        "storedDelta": 2.61862385805945e-14,
+        "computedDelta": 2.6349902571723203e-14,
+        "worldError": 0,
+        "localError": 0,
+        "failures": []
+      }
+    },
+    {
+      "id": "grove_lord",
+      "extrema": 36,
+      "normal": 3952,
+      "gold": 120,
+      "native": {
+        "id": "grove_lord",
+        "key": "cap bodies/kits/bark-moss.ts:35 legL knee-ankle",
+        "physical": true,
+        "clip": "tech_root_step",
+        "frame": 18,
+        "form": "idle",
+        "strategy": "own rig",
+        "storedDelta": 9.52209383223103,
+        "computedDelta": 9.522093832231029,
+        "worldError": 0,
+        "localError": 0,
+        "failures": []
+      }
+    },
+    {
+      "id": "herald_griffin",
+      "extrema": 62,
+      "normal": 3042,
+      "gold": 132,
+      "native": {
+        "id": "herald_griffin",
+        "key": "joint foreRKnee→foreRHock",
+        "physical": true,
+        "clip": "tech_great_seal",
+        "frame": 29,
+        "form": "idle",
+        "strategy": "named points",
+        "storedDelta": 23.301146790422074,
+        "computedDelta": null,
+        "worldError": 0,
+        "localError": null,
+        "failures": []
+      }
+    },
+    {
+      "id": "ink_admiral",
+      "extrema": 0,
+      "normal": 3066,
+      "gold": 144,
+      "native": {
+        "id": "ink_admiral",
+        "reason": "no comparable segment in full scan"
+      }
+    },
+    {
+      "id": "kettle_crab",
+      "extrema": 48,
+      "normal": 3600,
+      "gold": 72,
+      "native": {
+        "id": "kettle_crab",
+        "key": "cap c/kettle_crab-skin.ts:537 clawR elbow-wrist",
+        "physical": true,
+        "clip": "fidget_b",
+        "frame": 9,
+        "form": "idle",
+        "strategy": "own rig",
+        "storedDelta": 20.600790882580096,
+        "computedDelta": 20.600790882580096,
+        "worldError": 0,
+        "localError": 0,
+        "failures": []
+      }
+    },
+    {
+      "id": "lunar_plush",
+      "extrema": 12,
+      "normal": 4070,
+      "gold": 72,
+      "native": {
+        "id": "lunar_plush",
+        "key": "cap c/lunar_plush-skin.ts:298 legR body-toe",
+        "physical": true,
+        "clip": "sleep",
+        "frame": 54,
+        "form": "idle",
+        "strategy": "own rig",
+        "storedDelta": -9.252736956840113,
+        "computedDelta": -9.252736956840113,
+        "worldError": 0,
+        "localError": 0,
+        "failures": []
+      }
+    },
+    {
+      "id": "meadow_colossus",
+      "extrema": 8,
+      "normal": 2752,
+      "gold": 126,
+      "native": {
+        "id": "meadow_colossus",
+        "key": "joint elbowL→handL",
+        "physical": false,
+        "clip": "tech_heelwave",
+        "frame": 21,
+        "form": "idle",
+        "strategy": "named points",
+        "storedDelta": -7.923898648360255,
+        "computedDelta": null,
+        "worldError": 0,
+        "localError": null,
+        "failures": []
+      }
+    },
+    {
+      "id": "moon_magician",
+      "extrema": 36,
+      "normal": 4974,
+      "gold": 72,
+      "native": {
+        "id": "moon_magician",
+        "key": "cap c/moon_magician-skin.ts:451 armL shoulder-elbow",
+        "physical": true,
+        "clip": "peek",
+        "frame": 36,
+        "form": "idle",
+        "strategy": "captured direct call",
+        "storedDelta": 24.764984866109454,
+        "computedDelta": 24.76498486610945,
+        "worldError": 0,
+        "localError": 0,
+        "failures": []
+      }
+    },
+    {
+      "id": "moon_warden",
+      "extrema": 28,
+      "normal": 2814,
+      "gold": 120,
+      "native": {
+        "id": "moon_warden",
+        "key": "joint shoulderR→elbowR",
+        "physical": true,
+        "clip": "tech_crescent",
+        "frame": 40,
+        "form": "idle",
+        "strategy": "named points",
+        "storedDelta": 4.385666706289152,
+        "computedDelta": null,
+        "worldError": 0,
+        "localError": null,
+        "failures": [
+          [
+            "joint boneMeasuredHipR→kneeR",
+            "geometry inaccessible or multiple occurrences"
+          ],
+          [
+            "joint boneMeasuredHipL→kneeL",
+            "geometry inaccessible or multiple occurrences"
+          ],
+          [
+            "joint boneMeasuredHockR→footR",
+            "geometry inaccessible or multiple occurrences"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "nebula_squid",
+      "extrema": 6,
+      "normal": 3960,
+      "gold": 150,
+      "native": {
+        "id": "nebula_squid",
+        "key": "joint clubBaseR→clubR",
+        "physical": true,
+        "clip": "tech_tidal_club",
+        "frame": 2,
+        "form": "idle",
+        "strategy": "named points",
+        "storedDelta": -2.5934809855243656e-14,
+        "computedDelta": null,
+        "worldError": 0,
+        "localError": null,
+        "failures": []
+      }
+    },
+    {
+      "id": "opal_skater",
+      "extrema": 8,
+      "normal": 3858,
+      "gold": 72,
+      "native": {
+        "id": "opal_skater",
+        "key": "cap c/opal_skater-skin.ts:220 legL body-boot",
+        "physical": true,
+        "clip": "sleep_in",
+        "frame": 17,
+        "form": "idle",
+        "strategy": "own rig",
+        "storedDelta": -6.407122780818651,
+        "computedDelta": -6.407122780818652,
+        "worldError": 0,
+        "localError": 0,
+        "failures": []
+      }
+    },
+    {
+      "id": "penguin_marshal",
+      "extrema": 16,
+      "normal": 2766,
+      "gold": 126,
+      "native": {
+        "id": "penguin_marshal",
+        "key": "joint elbowR→handR",
+        "physical": true,
+        "clip": "tech_slide",
+        "frame": 16,
+        "form": "idle",
+        "strategy": "named points",
+        "storedDelta": -13.8397066508958,
+        "computedDelta": null,
+        "worldError": 0,
+        "localError": null,
+        "failures": []
+      }
+    },
+    {
+      "id": "pocket_magnet",
+      "extrema": 4,
+      "normal": 4083,
+      "gold": 72,
+      "native": {
+        "id": "pocket_magnet",
+        "key": "cap c/pocket_magnet-skin.ts:244 pawL shoulder-paw",
+        "physical": true,
+        "clip": "fidget_a",
+        "frame": 45,
+        "form": "idle",
+        "strategy": "own rig",
+        "storedDelta": 6.6540331251281195,
+        "computedDelta": 6.65403312512812,
+        "worldError": 0,
+        "localError": 0,
+        "failures": []
+      }
+    },
+    {
+      "id": "prism_serpent",
+      "extrema": 10,
+      "normal": 5806,
+      "gold": 72,
+      "native": {
+        "id": "prism_serpent",
+        "key": "cap c/prism_serpent-skin.ts:583 wingL elbow-wrist",
+        "physical": true,
+        "clip": "hatch",
+        "frame": 18,
+        "form": "idle",
+        "strategy": "own rig",
+        "storedDelta": -8.25,
+        "computedDelta": -8.249999999999998,
+        "worldError": 0,
+        "localError": 0,
+        "failures": []
+      }
+    },
+    {
+      "id": "puff_kit",
+      "extrema": 10,
+      "normal": 5758,
+      "gold": 72,
+      "native": {
+        "id": "puff_kit",
+        "key": "cap c/puff_kit-skin.ts:456 legRF knee-ankle",
+        "physical": true,
+        "clip": "fidget_a",
+        "frame": 20,
+        "form": "idle",
+        "strategy": "own rig",
+        "storedDelta": 5.610380911025535,
+        "computedDelta": 5.610380911025534,
+        "worldError": 0,
+        "localError": 0,
+        "failures": []
+      }
+    },
+    {
+      "id": "rat_king",
+      "extrema": 36,
+      "normal": 3562,
+      "gold": 103,
+      "native": {
+        "id": "rat_king",
+        "key": "joint elbowL→handL",
+        "physical": true,
+        "clip": "show",
+        "frame": 62,
+        "form": "idle",
+        "strategy": "named points",
+        "storedDelta": 26.81806021317306,
+        "computedDelta": null,
+        "worldError": 0,
+        "localError": null,
+        "failures": []
+      }
+    },
+    {
+      "id": "river_otter",
+      "extrema": 10,
+      "normal": 3788,
+      "gold": 72,
+      "native": {
+        "id": "river_otter",
+        "key": "cap c/river_otter-skin.ts:227 pawL elbow-paw",
+        "physical": true,
+        "clip": "fidget_a",
+        "frame": 61,
+        "form": "idle",
+        "strategy": "own rig",
+        "storedDelta": 8.63172985310258,
+        "computedDelta": 8.631729853102582,
+        "worldError": 0,
+        "localError": 0,
+        "failures": []
+      }
+    },
+    {
+      "id": "root_stag",
+      "extrema": 50,
+      "normal": 2916,
+      "gold": 120,
+      "native": {
+        "id": "root_stag",
+        "key": "joint foreLKnee→foreLHock",
+        "physical": true,
+        "clip": "tech_firefly",
+        "frame": 31,
+        "form": "idle",
+        "strategy": "named points",
+        "storedDelta": 5.456721666473627,
+        "computedDelta": null,
+        "worldError": 0,
+        "localError": null,
+        "failures": []
+      }
+    },
+    {
+      "id": "sand_scorpion",
+      "extrema": 99,
+      "normal": 3468,
+      "gold": 144,
+      "native": {
+        "id": "sand_scorpion",
+        "key": "joint palmR→clawR",
+        "physical": true,
+        "clip": "turn",
+        "frame": 11,
+        "form": "idle",
+        "strategy": "named points",
+        "storedDelta": 2.5579538487363614e-14,
+        "computedDelta": null,
+        "worldError": 0,
+        "localError": null,
+        "failures": []
+      }
+    },
+    {
+      "id": "silk_dragon",
+      "extrema": 0,
+      "normal": 1201,
+      "gold": 120,
+      "native": {
+        "id": "silk_dragon",
+        "reason": "no comparable segment in full scan"
+      }
+    },
+    {
+      "id": "sky_whale",
+      "extrema": 30,
+      "normal": 3940,
+      "gold": 146,
+      "native": {
+        "id": "sky_whale",
+        "key": "joint finRootL→finTipL",
+        "physical": false,
+        "clip": "trick",
+        "frame": 96,
+        "form": "idle",
+        "strategy": "named points",
+        "storedDelta": -44.71530391263167,
+        "computedDelta": null,
+        "worldError": 0,
+        "localError": null,
+        "failures": [
+          [
+            "joint boneMeasuredKnuckleR→finTipR",
+            "geometry inaccessible or multiple occurrences"
+          ],
+          [
+            "joint boneMeasuredKnuckleL→finTipL",
+            "geometry inaccessible or multiple occurrences"
+          ],
+          [
+            "joint finRootR→boneMeasuredKnuckleR",
+            "geometry inaccessible or multiple occurrences"
+          ],
+          [
+            "joint finRootL→boneMeasuredKnuckleL",
+            "geometry inaccessible or multiple occurrences"
+          ],
+          [
+            "joint boneMeasuredKnuckleL→finTipL",
+            "geometry inaccessible or multiple occurrences"
+          ],
+          [
+            "joint finRootL→boneMeasuredKnuckleL",
+            "geometry inaccessible or multiple occurrences"
+          ],
+          [
+            "joint finRootR→boneMeasuredKnuckleR",
+            "geometry inaccessible or multiple occurrences"
+          ],
+          [
+            "joint boneMeasuredKnuckleR→finTipR",
+            "geometry inaccessible or multiple occurrences"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "storm_lord",
+      "extrema": 30,
+      "normal": 10732,
+      "gold": 72,
+      "native": {
+        "id": "storm_lord",
+        "key": "joint elbowR→handR",
+        "physical": true,
+        "clip": "trick_c-f2",
+        "frame": 124,
+        "form": "idle-f2",
+        "strategy": "named points",
+        "storedDelta": 17.653475204962536,
+        "computedDelta": null,
+        "worldError": 0,
+        "localError": null,
+        "failures": []
+      }
+    },
+    {
+      "id": "storm_ram",
+      "extrema": 24,
+      "normal": 1238,
+      "gold": 110,
+      "native": {
+        "id": "storm_ram",
+        "key": "cap c/storm_ram-skin.ts:82 hindL knee-foot",
+        "physical": true,
+        "clip": "hatch",
+        "frame": 0,
+        "form": "idle",
+        "strategy": "own rig",
+        "storedDelta": -15.479244841885576,
+        "computedDelta": -15.479244841885576,
+        "worldError": 0,
+        "localError": 0,
+        "failures": []
+      }
+    },
+    {
+      "id": "threshold_keeper",
+      "extrema": 12,
+      "normal": 6310,
+      "gold": 72,
+      "native": {
+        "id": "threshold_keeper",
+        "key": "cap c/threshold_keeper-beast.ts:302 armL elbow-palm",
+        "physical": true,
+        "clip": "fidget_a",
+        "frame": 35,
+        "form": "idle",
+        "strategy": "own rig",
+        "storedDelta": 10.115053398242814,
+        "computedDelta": 10.115053398242813,
+        "worldError": 0,
+        "localError": 0,
+        "failures": []
+      }
+    },
+    {
+      "id": "toad_shaman",
+      "extrema": 24,
+      "normal": 1632,
+      "gold": 120,
+      "native": {
+        "id": "toad_shaman",
+        "key": "cap c/toad_shaman.ts:456 armR elbow-hand",
+        "physical": true,
+        "clip": "hatch",
+        "frame": 5,
+        "form": "idle",
+        "strategy": "own rig",
+        "storedDelta": 37.82222870130752,
+        "computedDelta": 37.82222870130752,
+        "worldError": 0,
+        "localError": 0,
+        "failures": []
+      }
+    },
+    {
+      "id": "tuft_owlet",
+      "extrema": 12,
+      "normal": 3600,
+      "gold": 72,
+      "native": {
+        "id": "tuft_owlet",
+        "key": "cap c/tuft_owlet-skin.ts:521 legL knee-ankle",
+        "physical": true,
+        "clip": "trick",
+        "frame": 44,
+        "form": "idle",
+        "strategy": "captured direct call",
+        "storedDelta": 4.699385162556572,
+        "computedDelta": 4.699385162556572,
+        "worldError": 0,
+        "localError": 0,
+        "failures": []
+      }
+    },
+    {
+      "id": "zephyr_whorl",
+      "extrema": 12,
+      "normal": 3794,
+      "gold": 72,
+      "native": {
+        "id": "zephyr_whorl",
+        "key": "cap c/zephyr_whorl-skin.ts:306 armL elbow-palm",
+        "physical": true,
+        "clip": "trick_b",
+        "frame": 107,
+        "form": "idle",
+        "strategy": "own rig",
+        "storedDelta": 17.487252243609984,
+        "computedDelta": 17.487252243609987,
+        "worldError": 0,
+        "localError": 0,
+        "failures": []
+      }
+    }
+  ]
+}

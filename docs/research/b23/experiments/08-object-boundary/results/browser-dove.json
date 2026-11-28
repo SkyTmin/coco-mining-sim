@@ -1,0 +1,234 @@
+{
+  "pin": "60affec40c74f81e8ce886400ea3b07c0d8f5911",
+  "browser": "156.0.8078.79",
+  "results": [
+    {
+      "page": "gallery",
+      "id": "moon_magician",
+      "mode": "dove",
+      "css": {
+        "x": 41.5625,
+        "y": 161.1875,
+        "width": 306.859375,
+        "height": 256.40625
+      },
+      "native": [
+        {
+          "clip": "trick",
+          "frame": 123,
+          "ms": 8605.9,
+          "bright": 0,
+          "id": "moon_magician",
+          "width": 292,
+          "height": 244
+        },
+        {
+          "clip": "trick",
+          "frame": 124,
+          "ms": 8656.8,
+          "bright": 0,
+          "id": "moon_magician",
+          "width": 292,
+          "height": 244
+        },
+        {
+          "clip": "trick",
+          "frame": 125,
+          "ms": 8688.9,
+          "bright": 0,
+          "id": "moon_magician",
+          "width": 292,
+          "height": 244
+        },
+        {
+          "clip": "trick",
+          "frame": 126,
+          "ms": 8738.7,
+          "bright": 0,
+          "id": "moon_magician",
+          "width": 292,
+          "height": 244
+        },
+        {
+          "clip": "trick",
+          "frame": 127,
+          "ms": 8771.5,
+          "bright": 0,
+          "id": "moon_magician",
+          "width": 292,
+          "height": 244
+        },
+        {
+          "clip": "trick",
+          "frame": 128,
+          "ms": 8821.4,
+          "bright": 0,
+          "id": "moon_magician",
+          "width": 292,
+          "height": 244
+        },
+        {
+          "clip": "trick",
+          "frame": 129,
+          "ms": 8854.5,
+          "bright": 3,
+          "id": "moon_magician",
+          "width": 292,
+          "height": 244
+        },
+        {
+          "clip": "trick",
+          "frame": 130,
+          "ms": 8906,
+          "bright": 84,
+          "id": "moon_magician",
+          "width": 292,
+          "height": 244
+        },
+        {
+          "clip": "trick",
+          "frame": 131,
+          "ms": 8939.6,
+          "bright": 244,
+          "id": "moon_magician",
+          "width": 292,
+          "height": 244
+        },
+        {
+          "clip": "turn",
+          "frame": 39,
+          "ms": 8989.9,
+          "bright": 0,
+          "id": "moon_magician",
+          "width": 292,
+          "height": 244
+        }
+      ],
+      "declared": [
+        "hat"
+      ],
+      "pngSHA256": {
+        "trick/129": "36e32e30ba68f84f7c32cbd8c705b614ad71e37104c6ca0ffb0f1496d4759716",
+        "trick/130": "c9c66c4d92c9b9cc741021f7dc3e155f58a29947eba1701508f57cb6ffd69bdb",
+        "trick/131": "8274da5f33bb2f334c25cbe990829207fdd198f596b8ad2ee055e36729a78017",
+        "turn/39": "673dac3c833d8dc399ca994d4b899d00023a374ed596c933a577b356f9764936"
+      },
+      "httpError": [],
+      "errors": []
+    },
+    {
+      "page": "artifact",
+      "id": "moon_magician",
+      "mode": "dove",
+      "css": {
+        "x": 65.671875,
+        "y": 214.09373474121094,
+        "width": 495.85931396484375,
+        "height": 414.34376525878906
+      },
+      "native": [
+        {
+          "clip": "trick",
+          "frame": 123,
+          "ms": 9086,
+          "bright": 0,
+          "id": "moon_magician",
+          "width": 292,
+          "height": 244
+        },
+        {
+          "clip": "trick",
+          "frame": 124,
+          "ms": 9136.3,
+          "bright": 0,
+          "id": "moon_magician",
+          "width": 292,
+          "height": 244
+        },
+        {
+          "clip": "trick",
+          "frame": 125,
+          "ms": 9169.7,
+          "bright": 0,
+          "id": "moon_magician",
+          "width": 292,
+          "height": 244
+        },
+        {
+          "clip": "trick",
+          "frame": 126,
+          "ms": 9218.9,
+          "bright": 0,
+          "id": "moon_magician",
+          "width": 292,
+          "height": 244
+        },
+        {
+          "clip": "trick",
+          "frame": 127,
+          "ms": 9252.9,
+          "bright": 0,
+          "id": "moon_magician",
+          "width": 292,
+          "height": 244
+        },
+        {
+          "clip": "trick",
+          "frame": 128,
+          "ms": 9302.9,
+          "bright": 0,
+          "id": "moon_magician",
+          "width": 292,
+          "height": 244
+        },
+        {
+          "clip": "trick",
+          "frame": 129,
+          "ms": 9336,
+          "bright": 3,
+          "id": "moon_magician",
+          "width": 292,
+          "height": 244
+        },
+        {
+          "clip": "trick",
+          "frame": 130,
+          "ms": 9386.5,
+          "bright": 84,
+          "id": "moon_magician",
+          "width": 292,
+          "height": 244
+        },
+        {
+          "clip": "trick",
+          "frame": 131,
+          "ms": 9419.6,
+          "bright": 244,
+          "id": "moon_magician",
+          "width": 292,
+          "height": 244
+        },
+        {
+          "clip": "turn",
+          "frame": 46,
+          "ms": 9469.8,
+          "bright": 0,
+          "id": "moon_magician",
+          "width": 292,
+          "height": 244
+        }
+      ],
+      "declared": [
+        "hat"
+      ],
+      "pngSHA256": {
+        "trick/129": "85d860635f3ff1c7e6f3917e193063bb6614e461e8a291a95b19791d8bfc2f41",
+        "trick/130": "9d1a05d121b62c311367124c52de8d0921bcfb4201a0ceef163dd909013a73f2",
+        "trick/131": "cab864794175c9feb09beb81862d78d6b747ddb53c6560f036c63146038cab02",
+        "turn/46": "02a0c68face724b91068d5b5f1b1ae0a84ed451314049afdc3930d814bd0def5"
+      },
+      "httpError": [],
+      "errors": []
+    }
+  ]
+}

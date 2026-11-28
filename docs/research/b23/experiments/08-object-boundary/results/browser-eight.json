@@ -1,0 +1,714 @@
+{
+  "pin": "60affec40c74f81e8ce886400ea3b07c0d8f5911",
+  "browser": "156.0.8078.79",
+  "results": [
+    {
+      "page": "gallery",
+      "id": "astral_seer",
+      "mode": "corpus",
+      "css": {
+        "x": 41.5625,
+        "y": 161.1875,
+        "width": 306.859375,
+        "height": 256.40625
+      },
+      "native": [
+        {
+          "clip": "idle",
+          "frame": 2,
+          "ms": 3698.8,
+          "bright": 0,
+          "id": "astral_seer",
+          "width": 292,
+          "height": 244
+        },
+        {
+          "clip": "idle",
+          "frame": 3,
+          "ms": 3734.7,
+          "bright": 0,
+          "id": "astral_seer",
+          "width": 292,
+          "height": 244
+        },
+        {
+          "clip": "walk",
+          "frame": 0,
+          "ms": 4519.9,
+          "bright": 0,
+          "id": "astral_seer",
+          "width": 292,
+          "height": 244
+        }
+      ],
+      "declared": [],
+      "pngSHA256": {},
+      "httpError": [],
+      "errors": []
+    },
+    {
+      "page": "gallery",
+      "id": "pocket_magnet",
+      "mode": "corpus",
+      "css": {
+        "x": 41.5625,
+        "y": 161.1875,
+        "width": 306.859375,
+        "height": 251.0625
+      },
+      "native": [
+        {
+          "clip": "idle",
+          "frame": 1,
+          "ms": 1287.5,
+          "bright": 0,
+          "id": "pocket_magnet",
+          "width": 176,
+          "height": 144
+        },
+        {
+          "clip": "idle",
+          "frame": 2,
+          "ms": 1335,
+          "bright": 0,
+          "id": "pocket_magnet",
+          "width": 176,
+          "height": 144
+        },
+        {
+          "clip": "walk",
+          "frame": 0,
+          "ms": 1368.2,
+          "bright": 0,
+          "id": "pocket_magnet",
+          "width": 176,
+          "height": 144
+        }
+      ],
+      "declared": [],
+      "pngSHA256": {},
+      "httpError": [],
+      "errors": []
+    },
+    {
+      "page": "gallery",
+      "id": "eclipse_drake",
+      "mode": "corpus",
+      "css": {
+        "x": 41.5625,
+        "y": 161.1875,
+        "width": 306.859375,
+        "height": 256.40625
+      },
+      "native": [
+        {
+          "clip": "idle",
+          "frame": 9,
+          "ms": 2647.9,
+          "bright": 0,
+          "id": "eclipse_drake",
+          "width": 438,
+          "height": 366
+        },
+        {
+          "clip": "idle",
+          "frame": 10,
+          "ms": 2671.7,
+          "bright": 0,
+          "id": "eclipse_drake",
+          "width": 438,
+          "height": 366
+        },
+        {
+          "clip": "walk",
+          "frame": 0,
+          "ms": 2973.5,
+          "bright": 0,
+          "id": "eclipse_drake",
+          "width": 438,
+          "height": 366
+        }
+      ],
+      "declared": [],
+      "pngSHA256": {},
+      "httpError": [],
+      "errors": []
+    },
+    {
+      "page": "gallery",
+      "id": "ember_panda",
+      "mode": "corpus",
+      "css": {
+        "x": 41.5625,
+        "y": 161.1875,
+        "width": 306.859375,
+        "height": 243.359375
+      },
+      "native": [
+        {
+          "clip": "idle",
+          "frame": 1,
+          "ms": 988.5,
+          "bright": 0,
+          "id": "ember_panda",
+          "width": 232,
+          "height": 184
+        },
+        {
+          "clip": "idle",
+          "frame": 2,
+          "ms": 1021.5,
+          "bright": 0,
+          "id": "ember_panda",
+          "width": 232,
+          "height": 184
+        },
+        {
+          "clip": "walk",
+          "frame": 0,
+          "ms": 1176.2,
+          "bright": 0,
+          "id": "ember_panda",
+          "width": 232,
+          "height": 184
+        }
+      ],
+      "declared": [],
+      "pngSHA256": {},
+      "httpError": [],
+      "errors": []
+    },
+    {
+      "page": "gallery",
+      "id": "bun_panda",
+      "mode": "corpus",
+      "css": {
+        "x": 41.5625,
+        "y": 161.1875,
+        "width": 306.859375,
+        "height": 256.40625
+      },
+      "native": [
+        {
+          "clip": "idle",
+          "frame": 2,
+          "ms": 1165.2,
+          "bright": 0,
+          "id": "bun_panda",
+          "width": 438,
+          "height": 366
+        },
+        {
+          "clip": "idle",
+          "frame": 3,
+          "ms": 1196.6,
+          "bright": 0,
+          "id": "bun_panda",
+          "width": 438,
+          "height": 366
+        },
+        {
+          "clip": "walk",
+          "frame": 0,
+          "ms": 1315.6,
+          "bright": 0,
+          "id": "bun_panda",
+          "width": 438,
+          "height": 366
+        }
+      ],
+      "declared": [],
+      "pngSHA256": {},
+      "httpError": [],
+      "errors": []
+    },
+    {
+      "page": "gallery",
+      "id": "crater_titan",
+      "mode": "corpus",
+      "css": {
+        "x": 41.5625,
+        "y": 161.1875,
+        "width": 306.859375,
+        "height": 256.40625
+      },
+      "native": [
+        {
+          "clip": "idle",
+          "frame": 1,
+          "ms": 1241.2,
+          "bright": 0,
+          "id": "crater_titan",
+          "width": 292,
+          "height": 244
+        },
+        {
+          "clip": "idle",
+          "frame": 2,
+          "ms": 1290.5,
+          "bright": 0,
+          "id": "crater_titan",
+          "width": 292,
+          "height": 244
+        },
+        {
+          "clip": "walk",
+          "frame": 0,
+          "ms": 1309.5,
+          "bright": 0,
+          "id": "crater_titan",
+          "width": 292,
+          "height": 244
+        }
+      ],
+      "declared": [],
+      "pngSHA256": {},
+      "httpError": [],
+      "errors": []
+    },
+    {
+      "page": "gallery",
+      "id": "kettle_crab",
+      "mode": "corpus",
+      "css": {
+        "x": 41.5625,
+        "y": 161.1875,
+        "width": 306.859375,
+        "height": 251.0625
+      },
+      "native": [
+        {
+          "clip": "idle",
+          "frame": 1,
+          "ms": 998.7,
+          "bright": 0,
+          "id": "kettle_crab",
+          "width": 176,
+          "height": 144
+        },
+        {
+          "clip": "idle",
+          "frame": 2,
+          "ms": 1047.5,
+          "bright": 0,
+          "id": "kettle_crab",
+          "width": 176,
+          "height": 144
+        },
+        {
+          "clip": "walk",
+          "frame": 0,
+          "ms": 1061.8,
+          "bright": 0,
+          "id": "kettle_crab",
+          "width": 176,
+          "height": 144
+        }
+      ],
+      "declared": [],
+      "pngSHA256": {},
+      "httpError": [],
+      "errors": []
+    },
+    {
+      "page": "gallery",
+      "id": "moon_magician",
+      "mode": "corpus",
+      "css": {
+        "x": 41.5625,
+        "y": 161.1875,
+        "width": 306.859375,
+        "height": 256.40625
+      },
+      "native": [
+        {
+          "clip": "idle",
+          "frame": 4,
+          "ms": 1294.7,
+          "bright": 0,
+          "id": "moon_magician",
+          "width": 292,
+          "height": 244
+        },
+        {
+          "clip": "idle",
+          "frame": 5,
+          "ms": 1322.1,
+          "bright": 0,
+          "id": "moon_magician",
+          "width": 292,
+          "height": 244
+        },
+        {
+          "clip": "walk",
+          "frame": 0,
+          "ms": 1499.6,
+          "bright": 0,
+          "id": "moon_magician",
+          "width": 292,
+          "height": 244
+        }
+      ],
+      "declared": [
+        "hat"
+      ],
+      "pngSHA256": {},
+      "httpError": [],
+      "errors": []
+    },
+    {
+      "page": "artifact",
+      "id": "astral_seer",
+      "mode": "corpus",
+      "css": {
+        "x": 65.671875,
+        "y": 214.09373474121094,
+        "width": 495.85931396484375,
+        "height": 414.34376525878906
+      },
+      "native": [
+        {
+          "clip": "idle",
+          "frame": 3,
+          "ms": 3364.9,
+          "bright": 0,
+          "id": "astral_seer",
+          "width": 292,
+          "height": 244
+        },
+        {
+          "clip": "idle",
+          "frame": 4,
+          "ms": 3425.2,
+          "bright": 0,
+          "id": "astral_seer",
+          "width": 292,
+          "height": 244
+        },
+        {
+          "clip": "walk",
+          "frame": 0,
+          "ms": 3873.5,
+          "bright": 0,
+          "id": "astral_seer",
+          "width": 292,
+          "height": 244
+        }
+      ],
+      "declared": [],
+      "pngSHA256": {},
+      "httpError": [],
+      "errors": []
+    },
+    {
+      "page": "artifact",
+      "id": "pocket_magnet",
+      "mode": "corpus",
+      "css": {
+        "x": 65.671875,
+        "y": 214.09373474121094,
+        "width": 495.85931396484375,
+        "height": 405.70314025878906
+      },
+      "native": [
+        {
+          "clip": "idle",
+          "frame": 1,
+          "ms": 3042.2,
+          "bright": 0,
+          "id": "pocket_magnet",
+          "width": 176,
+          "height": 144
+        },
+        {
+          "clip": "idle",
+          "frame": 2,
+          "ms": 3090.5,
+          "bright": 0,
+          "id": "pocket_magnet",
+          "width": 176,
+          "height": 144
+        },
+        {
+          "clip": "walk",
+          "frame": 0,
+          "ms": 3111.3,
+          "bright": 0,
+          "id": "pocket_magnet",
+          "width": 176,
+          "height": 144
+        }
+      ],
+      "declared": [],
+      "pngSHA256": {},
+      "httpError": [],
+      "errors": []
+    },
+    {
+      "page": "artifact",
+      "id": "eclipse_drake",
+      "mode": "corpus",
+      "css": {
+        "x": 65.671875,
+        "y": 214.09373474121094,
+        "width": 495.85931396484375,
+        "height": 414.34376525878906
+      },
+      "native": [
+        {
+          "clip": "idle",
+          "frame": 9,
+          "ms": 4068.5,
+          "bright": 0,
+          "id": "eclipse_drake",
+          "width": 438,
+          "height": 366
+        },
+        {
+          "clip": "idle",
+          "frame": 10,
+          "ms": 4077.9,
+          "bright": 0,
+          "id": "eclipse_drake",
+          "width": 438,
+          "height": 366
+        },
+        {
+          "clip": "walk",
+          "frame": 0,
+          "ms": 4346.3,
+          "bright": 0,
+          "id": "eclipse_drake",
+          "width": 438,
+          "height": 366
+        }
+      ],
+      "declared": [],
+      "pngSHA256": {},
+      "httpError": [],
+      "errors": []
+    },
+    {
+      "page": "artifact",
+      "id": "ember_panda",
+      "mode": "corpus",
+      "css": {
+        "x": 65.671875,
+        "y": 214.09373474121094,
+        "width": 495.85931396484375,
+        "height": 393.26564025878906
+      },
+      "native": [
+        {
+          "clip": "idle",
+          "frame": 1,
+          "ms": 1757.3,
+          "bright": 0,
+          "id": "ember_panda",
+          "width": 232,
+          "height": 184
+        },
+        {
+          "clip": "idle",
+          "frame": 2,
+          "ms": 1807.1,
+          "bright": 0,
+          "id": "ember_panda",
+          "width": 232,
+          "height": 184
+        },
+        {
+          "clip": "walk",
+          "frame": 0,
+          "ms": 1947.4,
+          "bright": 0,
+          "id": "ember_panda",
+          "width": 232,
+          "height": 184
+        }
+      ],
+      "declared": [],
+      "pngSHA256": {},
+      "httpError": [],
+      "errors": []
+    },
+    {
+      "page": "artifact",
+      "id": "bun_panda",
+      "mode": "corpus",
+      "css": {
+        "x": 65.671875,
+        "y": 214.09373474121094,
+        "width": 495.85931396484375,
+        "height": 414.34376525878906
+      },
+      "native": [
+        {
+          "clip": "idle",
+          "frame": 2,
+          "ms": 3156.5,
+          "bright": 0,
+          "id": "bun_panda",
+          "width": 438,
+          "height": 366
+        },
+        {
+          "clip": "idle",
+          "frame": 3,
+          "ms": 3202.2,
+          "bright": 0,
+          "id": "bun_panda",
+          "width": 438,
+          "height": 366
+        },
+        {
+          "clip": "walk",
+          "frame": 0,
+          "ms": 3425.9,
+          "bright": 0,
+          "id": "bun_panda",
+          "width": 438,
+          "height": 366
+        }
+      ],
+      "declared": [],
+      "pngSHA256": {},
+      "httpError": [],
+      "errors": []
+    },
+    {
+      "page": "artifact",
+      "id": "crater_titan",
+      "mode": "corpus",
+      "css": {
+        "x": 65.671875,
+        "y": 214.09373474121094,
+        "width": 495.85931396484375,
+        "height": 414.34376525878906
+      },
+      "native": [
+        {
+          "clip": "idle",
+          "frame": 1,
+          "ms": 3131.9,
+          "bright": 0,
+          "id": "crater_titan",
+          "width": 292,
+          "height": 244
+        },
+        {
+          "clip": "idle",
+          "frame": 2,
+          "ms": 3161.4,
+          "bright": 0,
+          "id": "crater_titan",
+          "width": 292,
+          "height": 244
+        },
+        {
+          "clip": "walk",
+          "frame": 0,
+          "ms": 3190.4,
+          "bright": 0,
+          "id": "crater_titan",
+          "width": 292,
+          "height": 244
+        }
+      ],
+      "declared": [],
+      "pngSHA256": {},
+      "httpError": [],
+      "errors": []
+    },
+    {
+      "page": "artifact",
+      "id": "kettle_crab",
+      "mode": "corpus",
+      "css": {
+        "x": 65.671875,
+        "y": 214.09373474121094,
+        "width": 495.85931396484375,
+        "height": 405.70314025878906
+      },
+      "native": [
+        {
+          "clip": "idle",
+          "frame": 2,
+          "ms": 3397,
+          "bright": 0,
+          "id": "kettle_crab",
+          "width": 176,
+          "height": 144
+        },
+        {
+          "clip": "idle",
+          "frame": 3,
+          "ms": 3440.5,
+          "bright": 0,
+          "id": "kettle_crab",
+          "width": 176,
+          "height": 144
+        },
+        {
+          "clip": "walk",
+          "frame": 0,
+          "ms": 3464.6,
+          "bright": 0,
+          "id": "kettle_crab",
+          "width": 176,
+          "height": 144
+        }
+      ],
+      "declared": [],
+      "pngSHA256": {},
+      "httpError": [],
+      "errors": []
+    },
+    {
+      "page": "artifact",
+      "id": "moon_magician",
+      "mode": "corpus",
+      "css": {
+        "x": 65.671875,
+        "y": 214.09373474121094,
+        "width": 495.85931396484375,
+        "height": 414.34376525878906
+      },
+      "native": [
+        {
+          "clip": "idle",
+          "frame": 3,
+          "ms": 2795.8,
+          "bright": 0,
+          "id": "moon_magician",
+          "width": 292,
+          "height": 244
+        },
+        {
+          "clip": "idle",
+          "frame": 4,
+          "ms": 2824.7,
+          "bright": 0,
+          "id": "moon_magician",
+          "width": 292,
+          "height": 244
+        },
+        {
+          "clip": "walk",
+          "frame": 0,
+          "ms": 3068.2,
+          "bright": 0,
+          "id": "moon_magician",
+          "width": 292,
+          "height": 244
+        }
+      ],
+      "declared": [
+        "hat"
+      ],
+      "pngSHA256": {},
+      "httpError": [],
+      "errors": []
+    }
+  ]
+}
