@@ -1,0 +1,150 @@
+{
+  "node": "v24.22.3",
+  "results": [
+    {
+      "name": "computed-empty-plan",
+      "plan": {
+        "rows": [],
+        "issues": [
+          {
+            "kind": "empty-painting-set"
+          }
+        ]
+      },
+      "result": {
+        "ok": false,
+        "issues": [
+          {
+            "kind": "empty-painting-set"
+          }
+        ],
+        "completed": [],
+        "calls": 0
+      }
+    },
+    {
+      "name": "injected-empty-plan",
+      "plan": {
+        "rows": [],
+        "issues": []
+      },
+      "result": {
+        "ok": true,
+        "issues": [],
+        "completed": [],
+        "calls": 0
+      }
+    },
+    {
+      "name": "declared-zero",
+      "plan": {
+        "rows": [],
+        "issues": [
+          {
+            "kind": "invalid-frame-count",
+            "id": "z",
+            "clip": "idle",
+            "count": 0
+          }
+        ]
+      },
+      "result": {
+        "ok": false,
+        "issues": [
+          {
+            "kind": "invalid-frame-count",
+            "id": "z",
+            "clip": "idle",
+            "count": 0
+          }
+        ],
+        "completed": [],
+        "calls": 0
+      }
+    },
+    {
+      "name": "missing-worker-result",
+      "plan": {
+        "rows": [
+          {
+            "id": "a",
+            "clip": "idle",
+            "count": 2
+          }
+        ],
+        "issues": []
+      },
+      "result": {
+        "ok": false,
+        "issues": [
+          {
+            "kind": "missing-result",
+            "id": "a",
+            "clip": "idle",
+            "count": 2
+          }
+        ],
+        "completed": [],
+        "calls": 1
+      }
+    },
+    {
+      "name": "worker-zero",
+      "plan": {
+        "rows": [
+          {
+            "id": "a",
+            "clip": "idle",
+            "count": 2
+          }
+        ],
+        "issues": []
+      },
+      "result": {
+        "ok": false,
+        "issues": [
+          {
+            "kind": "incomplete-count",
+            "id": "a",
+            "clip": "idle",
+            "count": 0,
+            "want": 2
+          }
+        ],
+        "completed": [
+          {
+            "id": "a",
+            "clip": "idle",
+            "count": 0
+          }
+        ],
+        "calls": 1
+      }
+    },
+    {
+      "name": "valid-result",
+      "plan": {
+        "rows": [
+          {
+            "id": "a",
+            "clip": "idle",
+            "count": 2
+          }
+        ],
+        "issues": []
+      },
+      "result": {
+        "ok": true,
+        "issues": [],
+        "completed": [
+          {
+            "id": "a",
+            "clip": "idle",
+            "count": 2
+          }
+        ],
+        "calls": 1
+      }
+    }
+  ]
+}
