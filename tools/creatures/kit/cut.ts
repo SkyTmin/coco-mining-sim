@@ -212,3 +212,42 @@ export function nearLeaf(pen: Pen, x: number, y: number, L: number, a: number, c
     for (let i = 0; i < pts.length; i += 2) pen.dot(pts[i], pts[i + 1]);
   }
 }
+
+// ——— A leaf blown past the lens [owner 29.11: «без того что он прямо летит на камеру»]: no flight at the eye. One
+// leaf already right at the lens is carried across the picture by the wind: its tip comes in at one edge, the whole
+// blade fills the picture on the last frame before the jump, and after it the stem end goes out at the other edge.
+export interface LeafSweep {
+  cut: Cut;
+  /** −1 the wind blows to the left (the leaf comes in at the right edge), +1 to the right. */
+  wind: -1 | 1;
+  /** Frames from the first tip at the edge to the full cover (default 14), and to the stem leaving (default 12). */
+  enter?: number;
+  exit?: number;
+}
+
+/** Where the sweeping leaf is at a story frame: centre, half-length, angle, flat; null when it is not in the picture. */
+export function leafSweepAt(sw: LeafSweep, story: number, w: number, h: number) {
+  const enter = sw.enter ?? 14,
+    exit = sw.exit ?? 12;
+  const L = (1.05 * Math.hypot(w, h)) / 2 / 0.42; // half-width at the middle reaches every corner
+  const cover = sw.cut.at - 1;
+  // the tip leads with the wind; the centre runs from just outside one edge, through the middle, to past the other
+  const start = w / 2 - sw.wind * (w / 2 + L),
+    end = w / 2 + sw.wind * (w / 2 + L + 8);
+  let x: number, u: number;
+  if (story >= cover - enter && story <= cover) {
+    u = (story - (cover - enter)) / enter; // 0 … 1
+    x = start + (w / 2 - start) * u; // an even rush: the wind does not stop over the middle
+  } else if (story >= sw.cut.to && story < sw.cut.to + exit) {
+    u = (story - sw.cut.to + 1) / exit;
+    x = w / 2 + (end - w / 2) * u; // and on, at the same speed
+    u = 1 + u;
+  } else return null;
+  return {
+    x,
+    y: h / 2 + 5 * Math.sin(u * 3.1), // lifted and dropped by the gust
+    L,
+    a: (sw.wind < 0 ? Math.PI : 0) - sw.wind * 0.12 * Math.sin(u * 2.4), // tip forward, rocking a little
+    flat: 1,
+  };
+}

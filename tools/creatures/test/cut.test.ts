@@ -50,3 +50,17 @@ test('cut: the leaf flies with the wind, fills the picture on the last frame bef
   assert.ok(leafFlightAt(fl, 427, 208, 160)!.x < 104 - 208, 'gone to the left by the end of the exit');
   assert.equal(leafFlightAt(fl, 428, 208, 160), null);
 });
+
+test('cut: the swept leaf comes in at the windward edge, fills the picture at the jump, leaves at the other edge', async () => {
+  const { leafSweepAt } = await import('../kit/cut');
+  const sw = { cut: { at: 340, to: 420 }, wind: -1 as const };
+  assert.equal(leafSweepAt(sw, 324, 208, 160), null);
+  const first = leafSweepAt(sw, 325, 208, 160)!;
+  assert.ok(first.x - first.L >= 200, 'only its tip at the right edge');
+  const full = leafSweepAt(sw, 339, 208, 160)!;
+  assert.equal(full.x, 104);
+  assert.ok(full.L * 0.42 >= Math.hypot(208, 160) / 2);
+  const last = leafSweepAt(sw, 431, 208, 160)!;
+  assert.ok(last.x + last.L < 0, 'gone past the left edge');
+  assert.equal(leafSweepAt(sw, 432, 208, 160), null);
+});

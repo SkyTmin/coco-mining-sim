@@ -20,10 +20,10 @@ export const clips: Record<string, Animation> = {
   sleep_in: { seconds: 1.5 },
   sleep_out: { seconds: 1.5 },
   wake_startled: { seconds: 1 },
-  // A film cut [owner 29.11]: most of the walk to the trunk is left out — a leaf torn off by the second gust flies into
-  // the lens a few steps into the walk, and behind it he already sits against the trunk. The story keeps its 45 s of
-  // frames; 80 of them (340 → sit) are not shown.
-  trick: { seconds: (1080 - 80) / 24, cuts: [{ at: 340, to: 420 }] },
+  // A film cut [owner 29.11]: the second half of the walk to the trunk is left out — halfway there the wind blows a leaf
+  // past the lens, and behind it he already sits against the trunk. Not earlier: the nest and the chick are his to
+  // finish («мы прервали его, надо позже сделать склейку»). The story keeps its 45 s of frames; 48 (372 → sit) are cut.
+  trick: { seconds: (1080 - 48) / 24, cuts: [{ at: 372, to: 420 }] },
 };
 
 /** «Миг назад»: the gust knocks the nest down; he turns the world back with his sand; he saves it by hand. Then he
@@ -52,8 +52,9 @@ export const beats = {
     walkStart: 324, // tired, he walks to the trunk
     walkEnd: 404,
     sit: 420, // sat down with his back to the trunk
-    grip: 428, // paws on the pins of the glass
-    turn: 434, // the glass turns over (20 frames)
+    // half a second of only sitting after the cut lands on `sit` («пусть 0.5 секунд ничего не делает»)
+    grip: 432, // paws on the pins of the glass
+    turn: 436, // the glass turns over (20 frames)
     tap: 462, // one tap on the waist: the sand begins to run
     summer: 476, // about four seconds a season, days and nights flickering over; the mother feeds the chicks
     autumn: 578, // the mother and the young fly away for the winter

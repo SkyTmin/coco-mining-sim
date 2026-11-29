@@ -9,7 +9,7 @@ import { FORK, HOME_FLOOR, seasonStill, skyStill, SUN, TREE_FLOOR } from './kair
 import type { FxInput } from '../../tools/creatures/types';
 import { beats } from './kairos-poses';
 import { designFx, type DesignFx } from './kairos-space';
-import { leafFlightAt, nearLeaf } from '../../tools/creatures/kit/cut';
+import { leafSweepAt, nearLeaf } from '../../tools/creatures/kit/cut';
 import { clips } from './kairos-poses';
 
 const T = beats.trick;
@@ -614,11 +614,15 @@ function effects(f: DesignFx) {
   const n = Math.round(f.t * 24);
   if (f.anim === 'trick') {
     // the gust of leaves that hides the cut, over everything (field coordinates)
-    // The owner's idea (29.11): the second gust tears one leaf off the crown; it plays leftwards in the wind, and only
-    // then, as he sets off to the trunk, it comes at the lens, filling the picture on the last frame before the cut; after it the wind carries it off.
+    // The owner's idea (29.11): a gust blows one leaf across the lens, right to left with the wind, and it hides the
+    // cut; not a leaf flying at the eye («без того что он прямо летит на камеру»). The wind streaks blow with it.
     const cut = clips.trick.cuts?.[0];
-    const leaf = cut && leafFlightAt({ from: [176, 34], tear: T.gust2 + 4, cut, wind: -1 }, n, f.raw.w, f.raw.h);
-    if (leaf) nearLeaf(f.raw.lens, leaf.x, leaf.y, leaf.L, leaf.a, ['#2c4a30', '#5f8a3c', '#8fb24e', '#bcd06a', '#dfe39a'], f.raw.w, f.raw.h, leaf.flat);
+    if (cut) {
+      const blow = n >= cut.at - 30 && n < cut.at ? n - (cut.at - 30) : n >= cut.to && n < cut.to + 18 ? 30 + n - cut.to : -1;
+      if (blow >= 0) drawWind(f, T.gust + 8 + blow * 0.55); // the gust's own world time: strong while the leaf passes, easing after
+      const leaf = leafSweepAt({ cut, wind: -1 }, n, f.raw.w, f.raw.h);
+      if (leaf) nearLeaf(f.raw.lens, leaf.x, leaf.y, leaf.L, leaf.a, ['#2c4a30', '#5f8a3c', '#8fb24e', '#bcd06a', '#dfe39a'], f.raw.w, f.raw.h, leaf.flat);
+    }
     drawSeasonStill(f, n);
     const tau = worldTime(n);
     const held = n >= T.press;
