@@ -40,13 +40,13 @@ test('cut: coverage counts the figure pixels under opaque curtain', () => {
 
 test('cut: the leaf flies with the wind, fills the picture on the last frame before the jump, then leaves', async () => {
   const { leafFlightAt } = await import('../kit/cut');
-  const fl = { from: [176, 34] as [number, number], tear: 266, cut: { at: 324, to: 420 }, wind: -1 as const };
+  const fl = { from: [176, 34] as [number, number], tear: 266, cut: { at: 340, to: 420 }, wind: -1 as const };
   assert.equal(leafFlightAt(fl, 265, 208, 160), null);
   const early = leafFlightAt(fl, 280, 208, 160)!;
-  assert.ok(early.x < 176 && early.L < 5, 'small, blown to the left');
-  const full = leafFlightAt(fl, 323, 208, 160)!;
+  assert.ok(early.x < 176 && early.L < 6, 'small, blown to the left');
+  const full = leafFlightAt(fl, 339, 208, 160)!;
   assert.ok(full.L * 0.42 >= Math.hypot(208, 160) / 2, 'its half-width reaches every corner');
-  assert.equal(leafFlightAt(fl, 340, 208, 160), null, 'not drawn in the skipped story');
+  assert.equal(leafFlightAt(fl, 360, 208, 160), null, 'not drawn in the skipped story');
   assert.ok(leafFlightAt(fl, 427, 208, 160)!.x < 104 - 208, 'gone to the left by the end of the exit');
   assert.equal(leafFlightAt(fl, 428, 208, 160), null);
 });

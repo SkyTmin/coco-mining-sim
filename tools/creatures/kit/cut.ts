@@ -115,14 +115,18 @@ export interface LeafFlight {
   cut: Cut;
   /** −1 the wind blows to the left, +1 to the right. */
   wind: -1 | 1;
-  /** Frames of the approach to the eye (default 20) and of the exit after the jump (default 8). */
+  /** Frames of the approach to the eye (default 34) and of the exit after the jump (default 8). */
   approach?: number;
   exit?: number;
 }
 
-/** Where the leaf is at a story frame: centre, half-length `L` (px) and angle; null when it is not in the picture. */
+/** Where the leaf is at a story frame: centre, half-length `L` (px), angle `a` and `flat` (1 the blade faces the eye,
+ * small when it turns edge-on as it tumbles); null when it is not in the picture.
+ * Two acts [owner 29.11: «он не должен лететь прямо на экран сразу»]: first it plays in the wind across the picture,
+ * big enough to follow, tumbling; only then it comes at the eye, swaying, slowly at first — it grows fast only in the
+ * last moments, when it is already near. */
 export function leafFlightAt(fl: LeafFlight, story: number, w: number, h: number) {
-  const app = fl.approach ?? 20,
+  const app = fl.approach ?? 34,
     exit = fl.exit ?? 8;
   const cover = fl.cut.at - 1,
     near = cover - app;
@@ -130,39 +134,44 @@ export function leafFlightAt(fl: LeafFlight, story: number, w: number, h: number
   const drift = (f: number) => {
     const s = f - fl.tear;
     return {
-      x: fl.from[0] + fl.wind * (2.2 * s + 3 * Math.sin(s * 0.21)),
-      y: fl.from[1] + 0.35 * s + 6 * Math.sin(s * 0.17) - 4 * Math.sin(s * 0.05),
-      L: 3.6,
-      a: s * 0.33 + 1.2 * Math.sin(s * 0.11),
+      x: fl.from[0] + fl.wind * (2 * s + 5 * Math.sin(s * 0.19)),
+      // the wind lifts it a little: against the sky, above the figure, it can be followed
+      y: fl.from[1] - 0.3 * s + 6 * Math.sin(s * 0.15),
+      L: 5.2,
+      a: s * 0.24 + 1.3 * Math.sin(s * 0.11),
+      flat: 0.35 + 0.65 * Math.abs(Math.cos(s * 0.27)),
     };
   };
   if (story >= fl.tear && story <= cover) {
     if (story < near) return drift(story);
     const d = drift(near),
       u = (story - near) / app; // 0 … 1: towards the eye
-    const g = u ** 1.8; // it drifts to the middle of the picture as it comes
+    const g = smooth01(u); // it eases over to the middle of the picture, swaying on the way
+    const sway = (1 - u) * 22 * Math.sin(u * 7.5);
     return {
-      x: d.x + (w / 2 - d.x) * g,
-      y: d.y + (h / 2 - d.y) * g,
-      L: d.L * (coverL / d.L) ** (u ** 1.25), // about the same factor each frame: a steady rush at the eye
-      a: d.a + 1.4 * u, // it turns flat to the lens as it comes
+      x: d.x + (w / 2 - d.x) * g + fl.wind * sway,
+      y: d.y + (h / 2 - d.y) * g + 6 * (1 - u) * Math.sin(u * 11),
+      L: d.L * (coverL / d.L) ** (u ** 2.4), // ×2 by halfway, ×10 at four fifths, the picture at the end
+      a: d.a + 1.1 * g + 0.5 * (1 - u) * Math.sin(u * 9),
+      flat: d.flat + (1 - d.flat) * Math.min(1, u * 1.6) + 0.25 * (1 - u) * Math.sin(u * 13) * (u < 0.6 ? 1 : 0),
     };
   }
   if (story >= fl.cut.to && story < fl.cut.to + exit) {
     const u = (story - fl.cut.to + 1) / exit;
-    return { x: w / 2 + fl.wind * (w * 1.5) * u ** 1.4, y: h / 2 + 10 * u, L: coverL * (1 + 0.3 * u), a: 1.2 + 1.4 + 0.5 * u };
+    return { x: w / 2 + fl.wind * (w * 1.5) * u ** 1.4, y: h / 2 + 10 * u, L: coverL * (1 + 0.3 * u), a: 1.6 + 0.5 * u, flat: 1 };
   }
   return null;
 }
+const smooth01 = (u: number) => u * u * (3 - 2 * u);
 
 /** A leaf of any size, filled pixel by pixel inside the picture: a pointed blade widest near the stem, the dark edge,
  * a lit and a shaded half, the midrib and the side veins. Big enough, it is a curtain. `colors`: edge, shade, blade,
- * light, vein. */
-export function nearLeaf(pen: Pen, x: number, y: number, L: number, a: number, colors: string[], w: number, h: number) {
+ * light, vein. `flat` narrows the blade as it turns edge-on (tumbling). */
+export function nearLeaf(pen: Pen, x: number, y: number, L: number, a: number, colors: string[], w: number, h: number, flat = 1) {
   const [edge, shade, blade, light, vein] = colors;
   const ca = Math.cos(a),
     sa = Math.sin(a);
-  const hwMax = 0.42 * L;
+  const hwMax = 0.42 * L * Math.max(0.15, Math.min(1, flat)); // `flat` < 1: turned partly edge-on
   const R = Math.ceil(L + 1);
   const x0 = Math.max(0, Math.floor(x - R)),
     x1 = Math.min(w - 1, Math.ceil(x + R)),
