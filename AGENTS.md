@@ -15,6 +15,8 @@ from task specs (ТЗ) in `docs/tz/`; Claude writes the specs and reviews every 
    `docs/design/studio/*` are raw research behind the wiki — read only when the ТЗ points there.
 4. Для живых картин применяй [правило первой версии](.agents/skills/pixel-bosses/references/0-quick.md#поведение-в-первой-версии-картины)
    при постановке действий героя и перед показом картины владельцу.
+5. Новую картину сначала придумывай по навыку [painting-concept](.agents/skills/painting-concept/SKILL.md)
+   (список запрета, проверка «на стену», мастера, движение по реальным замерам), потом рисуй по `pixel-bosses`.
 
 ## Where things come from
 
