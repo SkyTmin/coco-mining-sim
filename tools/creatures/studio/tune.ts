@@ -1,10 +1,12 @@
 // ws tune <id> <knob=lo..hi> [<knob=lo..hi> …] [--from knob=v,…] [--anims walk_e,walk_s] [--checks gait,clip,pace]
-//         [--tries N]
+//         [--goal measure=lo..hi,…] [--tries N]
 // The computer turns the knobs instead of the author [owner 29.11: «чтобы работал компьютер в основном… так и лимиты
 // экономятся»]. A painting marks a number as tunable with `knob(name, value)` (kit/tune.ts); this command searches the
 // ranges for the values the checks like best and prints them in a few lines, for the author to write back.
 // The score is what the checks report, as numbers: every gait fault (`ws gait`) with its size, every clipping frame
-// with its depth, every joint jerk (`ws pace`); and a small pull back to the starting values, so knobs that do not
+// with its depth, every joint jerk (`ws pace`); taste goals (`--goal sway=4..8,bob=1.5..3` on the measures `ws gait`
+// prints: bob, passing, lift, sway, toward) by how far a measure falls outside its range — the checks only
+// forbid faults, goals say what the author wants; and a small pull back to the starting values, so knobs that do not
 // matter stay where the author put them. The search is a seeded (1+λ) evolution strategy with a step that grows on
 // success and shrinks on failure — derivative-free, like the CMA-ES used to tune creature gaits (Wampler & Popović)
 // and robot walks: the checks are not smooth, so no gradients. Same command, same answer.
@@ -58,6 +60,26 @@ export async function search(ranges: Range[], score: (v: Record<string, number>)
   return { best, score: bestScore, first, tries: used };
 }
 
+export type Goal = { name: string; lo: number; hi: number };
+export function parseGoals(arg: string | undefined): Goal[] {
+  return (arg ?? '').split(',').filter(Boolean).map((g) => {
+    const m = /^(\w+)=(-?[\d.]+)\.\.(-?[\d.]+)$/.exec(g);
+    if (!m) throw new Error('goal must read measure=lo..hi, got ' + g);
+    return { name: m[1], lo: Number(m[2]), hi: Number(m[3]) };
+  });
+}
+/** How far the measures fall outside the goals: 0 inside, 2 for each range-width outside (a narrow goal at least 0.5). */
+export function goalPenalty(goals: Goal[], measured: Record<string, number>) {
+  let sum = 0;
+  for (const goal of goals) {
+    const v = measured[goal.name];
+    if (v === undefined) throw new Error(`no measure ${goal.name}; ws gait prints: ${Object.keys(measured).join(', ')}`);
+    const off = v < goal.lo ? goal.lo - v : v > goal.hi ? v - goal.hi : 0;
+    sum += (2 * off) / Math.max(0.5, goal.hi - goal.lo);
+  }
+  return sum;
+}
+
 function parseRange(arg: string, from: Record<string, number>): Range {
   const m = /^([\w.-]+)=(-?[\d.]+)\.\.(-?[\d.]+)$/.exec(arg);
   if (!m) throw new Error('knob range must read name=lo..hi, got ' + arg);
@@ -71,11 +93,11 @@ export async function tuneCommand(args: string[]) {
     const i = args.indexOf(n);
     return i >= 0 ? args[i + 1] : undefined;
   };
-  const valued = new Set(['--from', '--anims', '--checks', '--tries']);
+  const valued = new Set(['--from', '--anims', '--checks', '--tries', '--goal']);
   const positional = args.filter((a, i) => !a.startsWith('--') && !valued.has(args[i - 1]));
   const [id, ...knobArgs] = positional;
   if (!id || !knobArgs.length)
-    throw new Error('usage: ws tune <id> <knob=lo..hi> … [--from knob=v,…] [--anims walk_e,walk_s] [--checks gait,clip,pace] [--tries 60]');
+    throw new Error('usage: ws tune <id> <knob=lo..hi> … [--from knob=v,…] [--anims walk_e,walk_s] [--checks gait,clip,pace] [--goal sway=4..8] [--tries 60]');
   const from = Object.fromEntries((opt('--from') ?? '').split(',').filter(Boolean).map((kv) => {
     const [k, v] = kv.split('=');
     return [k, Number(v)];
@@ -86,13 +108,20 @@ export async function tuneCommand(args: string[]) {
   const anims = (opt('--anims') ?? 'walk_e,walk_s').split(',').filter((a) => painting.c.animations[a]);
   const cfg = studioConfig(id);
   const tries = Number(opt('--tries') ?? 60);
-  const parts = { gait: 0, clip: 0, pace: 0 };
+  const goals = parseGoals(opt('--goal'));
+  const parts = { gait: 0, clip: 0, pace: 0, goal: 0 };
+  let measured: Record<string, number> = {};
 
   const evaluate = async (v: Record<string, number>) => {
     setKnobs(v);
     resetSprings();
-    parts.gait = parts.clip = parts.pace = 0;
-    if (checks.has('gait')) for (const f of (await gaitOf(id)).findings) parts.gait += 1 + f.amount;
+    parts.gait = parts.clip = parts.pace = parts.goal = 0;
+    if (checks.has('gait') || goals.length) {
+      const g = await gaitOf(id);
+      measured = g.measures;
+      if (checks.has('gait')) for (const f of g.findings) parts.gait += 1 + f.amount;
+      parts.goal = goalPenalty(goals, measured);
+    }
     for (const anim of anims) {
       const n = frameCount(painting.c.animations[anim].seconds);
       const bases = checks.has('clip') ? restBaselines(painting, anim, !!cfg.clipSurface) : [];
@@ -111,7 +140,7 @@ export async function tuneCommand(args: string[]) {
       if (checks.has('pace')) parts.pace += paceOf(tracks).jerks.length;
     }
     const pull = ranges.reduce((s, r) => s + ((v[r.name] - r.start) / (r.hi - r.lo)) ** 2, 0) * 0.05;
-    return parts.gait + parts.clip + parts.pace + pull;
+    return parts.gait + parts.clip + parts.pace + parts.goal + pull;
   };
 
   const t0 = Date.now();
@@ -121,7 +150,8 @@ export async function tuneCommand(args: string[]) {
   clearKnobs();
   const fmt = (x: number) => (Math.abs(x) >= 10 ? x.toFixed(1) : x.toFixed(3).replace(/0+$/, '').replace(/\.$/, ''));
   console.log(`${id} tune: ${r.tries} tries in ${((Date.now() - t0) / 1000).toFixed(0)} s; score ${r.first.toFixed(2)} → ${r.score.toFixed(2)}` +
-    ` (gait ${parts.gait.toFixed(1)}, clip ${parts.clip.toFixed(1)}, jerks ${parts.pace})`);
+    ` (gait ${parts.gait.toFixed(1)}, clip ${parts.clip.toFixed(1)}, jerks ${parts.pace}${goals.length ? `, goals ${parts.goal.toFixed(2)}` : ''})`);
+  if (goals.length) console.log('goals: ' + goals.map((g) => `${g.name} ${measured[g.name]?.toFixed(1)} in ${g.lo}..${g.hi}`).join(', '));
   console.log('best: ' + ranges.map((x) => `${x.name}=${fmt(r.best[x.name])}` + (Math.abs(r.best[x.name] - x.start) > 1e-9 ? ` (was ${fmt(x.start)})` : '')).join('  '));
   for (const f of left) console.log(`  still: ${f.fault}: ${f.note}`);
 }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { search } from '../studio/tune';
+import { goalPenalty, parseGoals, search } from '../studio/tune';
 import { clearKnobs, knob, setKnobs } from '../kit/tune';
 
 test('tune: knobs read their default unless the tuner sets them', () => {
@@ -26,4 +26,14 @@ test('tune: a clean start costs one try', async () => {
   const r = await search([{ name: 'x', lo: 0, hi: 1, start: 0.5 }], () => (calls++, 0), 50);
   assert.equal(r.tries, 1);
   assert.equal(calls, 1);
+});
+
+test('tune: taste goals cost nothing inside the range and grow with the distance outside', () => {
+  const goals = parseGoals('sway=4..8,bob=1.5..3');
+  assert.deepEqual(goals[0], { name: 'sway', lo: 4, hi: 8 });
+  assert.equal(goalPenalty(goals, { sway: 6, bob: 2 }), 0);
+  assert.equal(goalPenalty(goals, { sway: 10, bob: 2 }), 1); // 2 px over a 4 px range
+  assert.ok(goalPenalty(goals, { sway: 6, bob: 0 }) > goalPenalty(goals, { sway: 6, bob: 1 }));
+  assert.throws(() => goalPenalty(goals, { sway: 6 }), /no measure bob/);
+  assert.throws(() => parseGoals('sway>4'), /measure=lo\.\.hi/);
 });

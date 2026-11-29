@@ -118,6 +118,8 @@ export function profileGait(track: Track, standHeight?: number) {
   const travel = Math.sign(hx[n - 1] - hx[0] || 1);
   const span = Math.max(...hy) - Math.min(...hy);
   lines.push(`bob measured on the ${hips[0]!.from}: ${span.toFixed(1)} px top to bottom`);
+  // numbers for taste goals (`ws tune --goal bob=1.5..3,lift=2..4`): bob px, lowest passing height %, highest swing px
+  const measures: Record<string, number> = { bob: span, passing: Infinity, lift: 0 };
   const shift = cycleShift(track, track[0].hipL ? 'hipL' : track[0].hips ? 'hips' : 'head');
   for (const foot of feet) {
     const st = stanceOf(track, foot, shift);
@@ -146,6 +148,7 @@ export function profileGait(track: Track, standHeight?: number) {
       const head = track[mid].head;
       if (head && standHeight) {
         const ratio = (ground - head[1]) / standHeight;
+        measures.passing = Math.min(measures.passing, ratio * 100);
         lines.push(`  at passing (${mid}) the head is ${(ratio * 100).toFixed(0)}% of its standing height`);
         if (ratio < 0.92)
           findings.push({ fault: 'crouch', amount: (0.92 - ratio) * 100, note: `passing at ${mid}: head ${(ratio * 100).toFixed(0)}% of standing height — the whole walk is a half squat; straighten the standing leg (≥ 92%)` });
@@ -160,6 +163,10 @@ export function profileGait(track: Track, standHeight?: number) {
         const f = (c + k) % n;
         return (track[f][probe][0] - hx[f]) * travel;
       };
+      for (let k = 0; k < len; k++) {
+        const f = (c + k) % n;
+        measures.lift = Math.max(measures.lift, track[c][foot][1] - track[f][foot][1]);
+      }
       let back = 0,
         when = 0;
       for (let k = 1; k < len; k++)
@@ -207,7 +214,8 @@ export function profileGait(track: Track, standHeight?: number) {
     if (worst > limit && worst > -Infinity)
       findings.push({ fault: 'third-leg', amount: worst - limit, note: `${k} hangs behind ${worst.toFixed(1)} px below the ${hips[0]!.from === 'hips' ? 'hips' : 'head (60% of height)'} at frame ${wf} — in profile it reads as a third leg; raise it while walking or turn a flat part to face the viewer` });
   }
-  return { findings, lines };
+  if (!Number.isFinite(measures.passing)) delete measures.passing;
+  return { findings, lines, measures };
 }
 
 /** Front cycle → waddle direction: does the head shift toward the standing foot? */
@@ -237,7 +245,7 @@ export function frontGait(track: Track) {
   const lines = [`head sways ${amp.toFixed(1)} px side to side; ${lean >= 0 ? 'toward' : 'away from'} the standing foot by ${Math.abs(lean).toFixed(2)} px on average`];
   if (amp >= 1 && lean < -0.2)
     findings.push({ fault: 'waddle', amount: -lean, note: `the head sways away from the standing foot (${lean.toFixed(2)} px) — the body must roll over the foot that carries it; keep the head level against the roll` });
-  return { findings, lines };
+  return { findings, lines, measures: { sway: amp, toward: lean } };
 }
 
 function trackOf(painting: Awaited<ReturnType<typeof loadPainting>>, anim: string): Track {
@@ -259,6 +267,7 @@ export async function gaitOf(id: string) {
   const { c, s, b } = painting;
   const lines: string[] = [];
   const findings: GaitFinding[] = [];
+  const measures: Record<string, number> = {};
   let standHeight: number | undefined;
   if (c.animations.idle) {
     const rest = compose(c, s, b, 'idle', 0).points ?? {};
@@ -268,22 +277,25 @@ export async function gaitOf(id: string) {
     const r = profileGait(trackOf(painting, 'walk_e'), standHeight);
     lines.push(...r.lines.map((l) => 'walk_e ' + l));
     findings.push(...r.findings);
+    Object.assign(measures, 'measures' in r ? r.measures : {});
   }
   if (c.animations.walk_s) {
     const r = frontGait(trackOf(painting, 'walk_s'));
     lines.push(...r.lines.map((l) => 'walk_s ' + l));
     findings.push(...r.findings);
+    Object.assign(measures, 'measures' in r ? r.measures : {});
   }
   const biped = !lines.some((l) => l.includes('not a biped'));
-  return { biped, lines, findings };
+  return { biped, lines, findings, measures };
 }
 
 export async function gaitCommand(args: string[]) {
   const [id] = args;
   if (!id) throw new Error('usage: ws gait <id>');
-  const { biped, lines, findings } = await gaitOf(id);
+  const { biped, lines, findings, measures } = await gaitOf(id);
   for (const l of lines) console.log(l);
   if (!biped) return;
+  console.log('measures: ' + Object.entries(measures).map(([k, v]) => `${k} ${v.toFixed(1)}`).join(', ') + '  (goals for ws tune --goal)');
   if (!findings.length) console.log(`✓ ${id} gait: bob, kick, crouch, waddle and third leg read right`);
   for (const f of findings) console.log(`! ${f.fault}: ${f.note}`);
 }
