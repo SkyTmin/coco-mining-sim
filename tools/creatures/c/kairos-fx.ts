@@ -5,7 +5,7 @@
 // After he presses the nest into the fork, the second gust finds it held.
 import { hash, hx, TAU } from '../kit/f11-mobkit';
 import { Px } from '../rig/px';
-import { FORK, HOME_FLOOR, seasonStill, TREE_FLOOR } from '../scenes/kairos_orchard';
+import { FORK, HOME_FLOOR, seasonStill, skyStill, SUN, TREE_FLOOR } from '../scenes/kairos_orchard';
 import type { FxInput } from '../types';
 import { beats } from './kairos-poses';
 
@@ -258,17 +258,106 @@ function seasonAt(n: number) {
   return { gold, snow, bloom };
 }
 const canvases = new Map<Px, ReturnType<Px['canvas']>>();
+const canvasOf = (p: Px) => {
+  let c = canvases.get(p);
+  if (!c) canvases.set(p, (c = p.canvas()));
+  return c;
+};
+/** About a second a day: the sun crosses the sky, then the moon among the stars. A whole number of days between the
+ * tap and the waking, starting and ending with the sun where the still paints it, so the flicker has no seam. */
+const DAYS = 19,
+  DAY = (T.wake - T.tap) / DAYS,
+  TH0 = 1.0,
+  P0 = (TH0 / Math.PI) * 0.62;
+const dayPhase = (n: number) => ((((n - T.tap) / DAY + P0) % 1) + 1) % 1;
+const STARS = Array.from({ length: 34 }, (_, i) => [hash(i, 231) * 256, hash(i, 232) * 58, hash(i, 233)] as const);
 function drawSeasonStill(f: FxInput, n: number) {
-  if (n < T.autumn || n > T.stand + 62) return;
-  const still = seasonStill(f.w, f.h, seasonAt(n));
-  let c = canvases.get(still);
-  if (!c) canvases.set(still, (c = still.canvas()));
-  f.backdrop.col('#ffffff');
-  f.backdrop.img(c, 0, 0);
+  if (n < T.tap || n > T.stand + 62) return;
+  // How strongly the days flicker: in after the tap starts the sand, out as he wakes (back to the painted afternoon).
+  const k = ease(T.tap, T.tap + 24, n) * (1 - ease(T.wake - 30, T.wake, n));
+  const { snow } = seasonAt(n);
+  const pen = f.backdrop;
+  pen.col('#ffffff');
+  pen.img(canvasOf(skyStill(f.w, f.h)), 0, 0);
+  // the sun of the still, fading out while the days run
+  const p = dayPhase(n);
+  const isDay = p < 0.62;
+  const th = isDay ? (p / 0.62) * Math.PI : ((p - 0.62) / 0.38) * Math.PI;
+  const night = k * (isDay ? clamp(1 - Math.sin(th) * 3) : clamp(Math.sin(th) * 3));
+  const low = k * (isDay ? clamp(1 - Math.sin(th) * 2.2) : 0);
+  // the arc passes through the painted sun at angle TH0
+  const RX = (128 - SUN[0]) / Math.cos(TH0),
+    RY = (68 - SUN[1]) / Math.sin(TH0);
+  const arcAt = (t: number): [number, number] => [128 - RX * Math.cos(t), 68 - RY * Math.sin(t)];
+  if (k < 0.999) {
+    pen.col('#fbefc6', 1 - k);
+    for (let y = -9; y <= 9; y++) for (let x = -9; x <= 9; x++) if (x * x + y * y <= 81) pen.dot(SUN[0] + x, SUN[1] + y);
+    pen.col('#fff8de', 1 - k);
+    for (let y = -7; y <= 7; y++) for (let x = -7; x <= 7; x++) if (x * x + y * y <= 49) pen.dot(SUN[0] + x, SUN[1] + y);
+  }
+  // dawn and dusk: the horizon glows orange while the sun is low
+  if (low > 0.02) {
+    pen.col('#f0a060', 0.45 * low);
+    pen.rect(0, 30, f.w, 36);
+  }
+  // night: a deep blue sky, stars, the moon on the same arc
+  if (night > 0.02) {
+    pen.col('#16223c', 0.8 * night);
+    pen.rect(0, 0, f.w, 66);
+    for (const [x, y, b] of STARS) {
+      pen.col('#fff6d8', night * (0.5 + 0.5 * b));
+      pen.dot(x, y);
+    }
+  }
+  if (snow > 0.02) {
+    pen.col('#c3cfd2', 0.45 * snow * (1 - night));
+    pen.rect(0, 0, f.w, 66);
+  }
+  if (k > 0.02) {
+    const [x, y] = arcAt(th);
+    // a faint trail behind the running light shows that it runs
+    for (let i = 1; i <= 6; i++) {
+      const [tx, ty] = arcAt(th - i * 0.09);
+      pen.col(isDay ? '#fff3c4' : '#dfe8f0', 0.12 * k * (1 - i / 7));
+      for (let d = -2; d <= 2; d++) pen.dot(tx + d, ty);
+    }
+    if (isDay) {
+      pen.col('#fbefc6', k);
+      // the same disc as the painted sun (radius 9, bright core 7)
+      for (let yy = -9; yy <= 9; yy++) for (let xx = -9; xx <= 9; xx++) if (xx * xx + yy * yy <= 81) pen.dot(x + xx, y + yy);
+      pen.col('#fff8de', k);
+      for (let yy = -7; yy <= 7; yy++) for (let xx = -7; xx <= 7; xx++) if (xx * xx + yy * yy <= 49) pen.dot(x + xx, y + yy);
+    } else {
+      pen.col('#eef2e8', k);
+      for (let yy = -5; yy <= 5; yy++) for (let xx = -5; xx <= 5; xx++) if (xx * xx + yy * yy <= 25 && (xx - 2) ** 2 + (yy + 1) ** 2 > 14) pen.dot(x + xx, y + yy);
+    }
+  }
+  pen.col('#ffffff');
+  pen.img(canvasOf(seasonStill(f.w, f.h, seasonAt(n))), 0, 0);
+}
+/** The whole orchard (nest and birds too, drawn after) dims at night. */
+function drawNight(f: FxInput, n: number) {
+  if (n < T.tap || n > T.wake) return;
+  const k = ease(T.tap, T.tap + 24, n) * (1 - ease(T.wake - 30, T.wake, n));
+  const p = dayPhase(n);
+  if (p < 0.62) {
+    const th = (p / 0.62) * Math.PI;
+    const night = k * clamp(1 - Math.sin(th) * 3);
+    if (night > 0.02) {
+      f.backdrop.col('#101a30', 0.34 * night);
+      f.backdrop.rect(0, 0, f.w, f.h);
+    }
+    return;
+  }
+  const night = k * clamp(Math.sin(((p - 0.62) / 0.38) * Math.PI) * 3);
+  if (night > 0.02) {
+    f.backdrop.col('#101a30', 0.34 * night);
+    f.backdrop.rect(0, 0, f.w, f.h);
+  }
 }
 /** Autumn: gold leaves let go of the crown one after another and drift down, some over him. */
 const AUTUMN = Array.from({ length: 40 }, (_, i) => ({
-  start: T.autumn + 10 + hash(i, 201) * 100,
+  start: T.autumn + 8 + hash(i, 201) * 86,
   x0: 150 + hash(i, 202) * 110,
   y0: 18 + hash(i, 203) * 70,
   k: hash(i, 204),
@@ -320,7 +409,7 @@ function drawSnowOnHim(f: FxInput, n: number) {
 }
 /** Spring: blossom petals fall onto his glass and turn into sand as they reach it. */
 const PETALS = Array.from({ length: 36 }, (_, i) => ({
-  start: T.spring + 30 + hash(i, 221) * 150,
+  start: T.spring + 24 + hash(i, 221) * 110,
   x0: 160 + hash(i, 222) * 90,
   y0: 18 + hash(i, 223) * 56,
   pink: hash(i, 224) > 0.45,
@@ -561,6 +650,7 @@ export function kairosEffects(f: FxInput) {
         }
       }
     }
+    drawNight(f, n);
     drawRewind(f, n);
     drawTick(f, n, T.snap, 1);
     drawTick(f, n, T.rewindEnd, 0.6);

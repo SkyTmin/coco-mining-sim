@@ -214,7 +214,7 @@
             0.36,
             0.856
           ],
-          "seconds": 48,
+          "seconds": 45,
           "anim": "trick",
           "side": 0
         }
@@ -409,16 +409,16 @@
       "stop": 0
     },
     "trick": {
-      "seconds": 48,
-      "frames": 1152,
+      "seconds": 45,
+      "frames": 1080,
       "loop": false,
       "hit": [],
       "shake": 0,
       "stop": 0
     },
     "life": {
-      "seconds": 53,
-      "frames": 1272,
+      "seconds": 50,
+      "frames": 1200,
       "loop": true,
       "hit": [],
       "shake": 0,

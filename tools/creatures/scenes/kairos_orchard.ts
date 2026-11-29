@@ -87,15 +87,31 @@ function apple(p: Px, x: number, y: number) {
   p.set(x - 1, y, hx('#b83a2c'));
   p.set(x, y - 2, hx('#4a3428'));
 }
-function paintStill(p: Px) {
+/** Where the painted sun stands in the still (the effects move it only while the year runs). */
+export const SUN: [number, number] = [58, 24];
+function paintSky(p: Px, sun: boolean) {
   // Sky: teal at the top into a warm cream at the horizon, the same two time colours as the brass and the glass.
   for (let y = 0; y < 66; y++) p.rect(0, y, p.w - 1, y, mixc(skyTop, skyLow, Math.pow(y / 66, 0.85)));
-  p.ell(58, 24, 9, 9, hx('#fbefc6'));
-  p.ell(58, 24, 7, 7, hx('#fff8de'));
+  if (sun) {
+    p.ell(SUN[0], SUN[1], 9, 9, hx('#fbefc6'));
+    p.ell(SUN[0], SUN[1], 7, 7, hx('#fff8de'));
+  }
   for (const [x, y, w] of [[10, 14, 30], [22, 12, 18], [86, 9, 22], [96, 11, 30], [130, 18, 16]]) {
     p.line(x, y, x + w, y, hx('#d9e6d2'));
     p.line(x + 5, y + 1, x + w + 6, y + 1, hx('#c8dccd'));
   }
+}
+let skyCache: Px | undefined;
+/** The sky alone, without the sun, for the effects to run days and nights over. */
+export function skyStill(w: number, h: number): Px {
+  if (!skyCache || skyCache.w !== w || skyCache.h !== h) {
+    skyCache = new Px(w, h);
+    paintSky(skyCache, false);
+  }
+  return skyCache;
+}
+function paintStill(p: Px) {
+  paintSky(p, true);
   // Far hills in two blue-green bands, then the meadow slope.
   ridge(p, [[-1, 58], [20, 52], [44, 55], [70, 47], [98, 53], [126, 50], [150, 56], [180, 51], [210, 55], [257, 50]], '#8fa898');
   ridge(p, [[-1, 66], [30, 62], [62, 64], [96, 59], [134, 63], [170, 60], [206, 64], [257, 61]], '#7d9a7c');
@@ -168,6 +184,7 @@ const key = (c: readonly number[]) => (c[0] << 16) | (c[1] << 8) | c[2];
 const leafIndex = new Map(LEAF.map((c, i) => [key(hx(c)), i]));
 const barkSet = new Set(BARK.map((c) => key(hx(c))));
 const hillSet = new Set(HILLS.map((c) => key(hx(c))));
+const appleSet = new Set(['#8e2a24', '#d4523c', '#b83a2c'].map((c) => key(hx(c))));
 const stills = new Map<string, Px>();
 /**
  * The orchard at a turn of the year, for the effects of Кайрос (the year runs on his sand). Every pixel of the still is
@@ -186,8 +203,7 @@ export function seasonStill(w: number, h: number, s: Season): Px {
   const out = new Px(w, h);
   const white = hx('#f2f6f8'),
     grassGold = hx('#b8904a'),
-    hillSnow = hx('#cfdadd'),
-    skySnow = hx('#c3cfd2');
+    hillSnow = hx('#cfdadd');
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++) {
       let c = base.get(x, y);
@@ -197,6 +213,9 @@ export function seasonStill(w: number, h: number, s: Season): Px {
         c = mixc(c, hx(LEAF_GOLD[li]), gold);
         c = mixc(c, hx(LEAF_SNOW[li]), snow * (li >= 3 ? 1 : 0.8));
         if (bloom > 0 && hash(x, y, 91) > 0.78) c = mixc(c, hx(hash(x, y, 92) > 0.5 ? '#f6c8d4' : '#fff2f6'), bloom);
+      } else if (appleSet.has(k)) {
+        // Apples stay on the tree; snow dulls them.
+        c = mixc(c, hx('#e8e4e4'), snow * 0.3);
       } else if (barkSet.has(k)) {
         // Snow lies on the lit left edges and on every top edge of the bark.
         const above = key(base.get(x, Math.max(0, y - 1)));
@@ -209,7 +228,8 @@ export function seasonStill(w: number, h: number, s: Season): Px {
         c = mixc(c, white, snow * (0.78 + 0.2 * hash(x >> 1, y, 93)));
         if (bloom > 0 && y > 80 && hash(x, y, 94) > 0.985) c = mixc(c, hx('#f8e8f0'), bloom);
       } else {
-        c = mixc(c, skySnow, snow * 0.45);
+        // Sky stays transparent: the effects paint the sky under it (days and nights of the year run there).
+        continue;
       }
       out.set(x, y, c);
     }
