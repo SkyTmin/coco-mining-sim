@@ -1,0 +1,59 @@
+{
+  "$schema": "../../../tools/creatures/bodies/behavior.schema.json",
+  "seed": 1080,
+  "previewSeconds": 60,
+  "field": [
+    208,
+    160
+  ],
+  "stride": 18,
+  "yaw": 1.0,
+  "depthScale": 0.6,
+  "stops": [
+    [
+      0.3605769230769231,
+      0.8625
+    ]
+  ],
+  "walkShare": [
+    0,
+    0
+  ],
+  "tricks": {
+    "f1": [
+      "trick"
+    ]
+  },
+  "events": {
+    "tap": [
+      "happy"
+    ],
+    "tap_asleep": [
+      "wake_startled",
+      "happy"
+    ],
+    "like": [
+      "trick"
+    ],
+    "double_tap": [
+      "trick"
+    ],
+    "rare_find": [
+      "happy"
+    ],
+    "approach": [
+      "look"
+    ],
+    "idle_owner": [
+      "sleep_in",
+      "sleep"
+    ],
+    "owner_back": [
+      "sleep_out"
+    ]
+  },
+  "lifeProgram": [
+    "fidget_a",
+    "fidget_b"
+  ]
+}
