@@ -3541,7 +3541,7 @@
       {
         "id": "trick_b",
         "name": "Раскачивает и ловит звезду",
-        "frames": 178
+        "frames": 180
       },
       {
         "id": "walk_n",
@@ -3586,7 +3586,7 @@
       {
         "id": "showreel",
         "name": "Все анимации",
-        "frames": 1415
+        "frames": 1417
       }
     ]
   },
@@ -4690,6 +4690,135 @@
         "id": "showreel",
         "name": "Все анимации",
         "frames": 3191
+      }
+    ]
+  },
+  {
+    "id": "kairos",
+    "name": "Кайрос, хранитель мига",
+    "section": "ours",
+    "rarity": "epic",
+    "color": "#2c3352",
+    "clips": [
+      {
+        "id": "life",
+        "name": "Жизнь",
+        "frames": 1440
+      },
+      {
+        "id": "idle",
+        "name": "Покой",
+        "frames": 72
+      },
+      {
+        "id": "walk",
+        "name": "Ходьба",
+        "frames": 24
+      },
+      {
+        "id": "look",
+        "name": "Прислушивается к саду",
+        "frames": 36
+      },
+      {
+        "id": "sleep",
+        "name": "Сон",
+        "frames": 72
+      },
+      {
+        "id": "turn",
+        "name": "Разворот",
+        "frames": 96
+      },
+      {
+        "id": "happy",
+        "name": "Радость",
+        "frames": 48
+      },
+      {
+        "id": "tired",
+        "name": "Усталость",
+        "frames": 36
+      },
+      {
+        "id": "hatch",
+        "name": "Вылупление",
+        "frames": 36
+      },
+      {
+        "id": "fidget_a",
+        "name": "Щепотка времени",
+        "frames": 72
+      },
+      {
+        "id": "fidget_b",
+        "name": "Протирает стекло",
+        "frames": 72
+      },
+      {
+        "id": "sleep_in",
+        "name": "Засыпание",
+        "frames": 36
+      },
+      {
+        "id": "sleep_out",
+        "name": "Пробуждение",
+        "frames": 36
+      },
+      {
+        "id": "wake_startled",
+        "name": "Испуг во сне",
+        "frames": 24
+      },
+      {
+        "id": "trick",
+        "name": "Миг назад",
+        "frames": 1080
+      },
+      {
+        "id": "walk_n",
+        "name": "Шаг на север",
+        "frames": 24
+      },
+      {
+        "id": "walk_ne",
+        "name": "Шаг на северо-восток",
+        "frames": 24
+      },
+      {
+        "id": "walk_e",
+        "name": "Шаг на восток",
+        "frames": 24
+      },
+      {
+        "id": "walk_se",
+        "name": "Шаг на юго-восток",
+        "frames": 24
+      },
+      {
+        "id": "walk_s",
+        "name": "Шаг на юг",
+        "frames": 24
+      },
+      {
+        "id": "walk_sw",
+        "name": "Шаг на юго-запад",
+        "frames": 24
+      },
+      {
+        "id": "walk_w",
+        "name": "Шаг на запад",
+        "frames": 24
+      },
+      {
+        "id": "walk_nw",
+        "name": "Шаг на северо-запад",
+        "frames": 24
+      },
+      {
+        "id": "showreel",
+        "name": "Все анимации",
+        "frames": 2034
       }
     ]
   },
