@@ -22,3 +22,20 @@ test('prep: a slow rise is a float, not a jump', () => {
   const slow = Array.from({ length: 40 }, (_, f) => Math.min(6, Math.max(0, (f - 5) * 0.3)));
   assert.equal(prepOf('hover', slow, slow.map((l) => 60 - l)).jumps.length, 0);
 });
+
+test('prep: a deep slow absorb after the touch-down is a give', () => {
+  // touches at 18 at height 60, then sinks 8 px over 6 frames and comes back slowly after the looked-at frames
+  const body = lift.map((l, f) => 60 - 2 * l + (f >= 6 && f <= 10 ? 1.5 : 0) + (f >= 18 ? 8 * Math.min(1, (f - 18) / 6) : 0));
+  assert.deepEqual(prepOf('tech_leap', lift, body).findings, []);
+});
+
+test('prep: hops() from the pet kit always gather and give', async () => {
+  const { hops } = await import('../kit/pet-moves');
+  const { jump, crouch } = hops([{ at: 10, air: 8, height: 6 }, { at: 30, air: 7, height: 4 }]);
+  const val = (lane: [number, number][], f: number) => lane.find(([k]) => k === f)?.[1] ?? 0;
+  const n = 50, lift = Array.from({ length: n }, (_, f) => val(jump, f));
+  const body = lift.map((l, f) => 60 - l + val(crouch, f));
+  const r = prepOf('happy', lift, body);
+  assert.equal(r.jumps.length, 2);
+  assert.deepEqual(r.findings, []);
+});

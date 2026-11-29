@@ -104,7 +104,9 @@ export function lightSkeleton(
   const startle = anim === 'wake_startled' ? Math.sin(Math.PI * saturate((t - 0.09) / 0.48)) ** 2 : 0;
   l.hatch *= smooth((t * 24) / 5);
   const tuck = Math.max(sleep, l.hatch * 0.9);
-  const jump = (pose.lift ?? 0) + (pose.jump ?? 0) + 8 * startle + 5 * l.pop;
+  // softLanding (card proportions, set by ws new): the legs take the hatch hop's landing (ws prep).
+  const give = anim === 'hatch' && proportions.softLanding ? 2.4 * hump(t, 0.88, 1.32) : 0;
+  const jump = (pose.lift ?? 0) + (pose.jump ?? 0) + 8 * startle + 5 * l.pop - give;
   const gait = walking ? Math.sin(phase * TAU) : 0;
   const breathing = anim === 'sleep' ? Math.sin((t * TAU) / 3.5) * 0.55 : Math.sin(l.q) * 0.55 * (1 - tuck);
   const turnLead = anim === 'turn' ? 0.14 * Math.sin(t * TAU * 2) : 0;
@@ -327,4 +329,9 @@ export function lightFrame(
       groundShadow: { radius: (size * 0.21) / (1 + 0.025 * air), opacity: 1 / (1 + 0.035 * air) },
     };
   };
+}
+
+/** A soft bump, 0 outside [from, to] and 1 in its middle. */
+function hump(t: number, from: number, to: number) {
+  return t <= from || t >= to ? 0 : Math.sin((Math.PI * (t - from)) / (to - from)) ** 2;
 }

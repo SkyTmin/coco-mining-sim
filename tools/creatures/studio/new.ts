@@ -1,5 +1,5 @@
 // Generate the five files in a fixed order. Publish the entry point last, and never replace user work.
-import { importPainting, ownFile, paintingDir } from '../paths';
+import { importPainting, ownFile, paintingDir, sceneFile } from '../paths';
 import { closeSync, existsSync, mkdirSync, openSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -20,6 +20,8 @@ import {
 const tools = join(import.meta.dirname, '..');
 /** Bodies with a real walk behind `trueWalk: 1` (ws gait checks it). */
 const TRUE_WALK = new Set<string>(['armed-biped', 'light-quadruped', 'heavy-quadruped']);
+/** Bodies whose hatch gathers before the hop and gives after it behind `softLanding: 1` (ws prep checks it). */
+const SOFT_LANDING = new Set<string>(['armed-biped', 'light-quadruped']);
 const families: Record<
   BodyType,
   { parts: string[]; moves: TemplateId[]; effects: EffectId; tones: string[] }
@@ -192,14 +194,12 @@ export async function newCommand(args: string[]) {
   const body = listed(values.body, bodyIds, '--body'),
     rarity = listed(values.rarity, Object.keys(sizes) as Rarity[], '--rarity');
   const theme = values.theme;
-  if (
-    !theme ||
-    !/^[a-z][a-z0-9_]*$/.test(theme) ||
-    !existsSync(join(tools, 'scenes', theme + '.ts'))
-  )
-    throw Error('Укажи существующую сцену через --theme');
+  // the scene is the painting's own (paintings/<id>/<theme>.ts, written before ws new) or a shared one in scenes/
+  const scene = theme && /^[a-z][a-z0-9_]*$/.test(theme) ? sceneFile(id, theme) : '';
+  if (!scene || !existsSync(scene))
+    throw Error('Укажи существующую сцену через --theme (своя — paintings/' + id + '/<тема>.ts, или общая из scenes/)');
   // a file in scenes/ is not always a scene (relief.ts is a drawing helper): a draft on it does not draw at all [29.11]
-  if (typeof (await importPainting(join(tools, 'scenes', theme + '.ts'))).default !== 'function') {
+  if (typeof (await importPainting(scene)).default !== 'function') {
     const real: string[] = [];
     for (const f of readdirSync(join(tools, 'scenes')).filter((f) => f.endsWith('.ts')))
       if (typeof (await importPainting(join(tools, 'scenes', f))).default === 'function') real.push(f.slice(0, -3));
@@ -241,7 +241,8 @@ export async function newCommand(args: string[]) {
     rarity,
     // A new painting walks right from the start [29.11]: the bodies that know the real walk (kit/biped-gait,
     // kit/quad-gait) get `trueWalk`; accepted paintings keep the old step without it.
-    proportions: { length: 1, width: 1, height: 1, ...(TRUE_WALK.has(body) ? { trueWalk: 1 } : {}) },
+    proportions: { length: 1, width: 1, height: 1, ...(TRUE_WALK.has(body) ? { trueWalk: 1 } : {}),
+      ...(SOFT_LANDING.has(body) ? { softLanding: 1 } : {}) },
     parts: family.parts,
     materials: [
       { name: 'Основной материал', tones: family.tones, texture: 'Фактура исходного типа тела' },

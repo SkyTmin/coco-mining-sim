@@ -170,7 +170,11 @@ export function bodyFrame(
   // standing foot (kit/biped-gait, ws gait) instead of the old bounce; accepted paintings keep the old one.
   const trueWalk = anim === 'walk' && !!dimensions.trueWalk;
   const bounce = 0.75 * Math.sin(l.q) + (trueWalk ? 0.9 * bipedBob(t) + 0.9 : 1.8 * Math.abs(l.walk));
-  const drop = (A.crouch ?? 0) + 11 * l.sleep + 11 * l.tired + 25 * l.hatch;
+  // softLanding (card proportions, set by ws new): the hatch gathers before the hop and gives after it (ws prep);
+  // accepted paintings keep the stiff hop without it.
+  const soft = anim === 'hatch' && !!dimensions.softLanding;
+  const drop = (A.crouch ?? 0) + 11 * l.sleep + 11 * l.tired + 25 * l.hatch +
+    (soft ? 2.6 * hump(t, 0.04, 0.3) + 3.2 * hump(t, 0.9, 1.4) : 0);
   const torso = F.at(-2 + (A.hip ?? 0), (trueWalk ? 1.6 * bipedWeight(t) : 1.5 * l.walk) + (A.lean ?? 0), 47 + bounce - drop)
     .pitch(0.06 + 0.12 * l.tired + 0.14 * l.sleep + (A.pitch ?? 0))
     .turn(A.twist ?? 0);
@@ -585,4 +589,9 @@ export function armedFrame(
     const fr = bodyFrame(anim, t, side, variant, pose, motion?.headSide, card, route, appearance);
     return keyed ? fr : Object.assign(fr, appearance.presentation?.(anim, t));
   };
+}
+
+/** A soft bump, 0 outside [from, to] and 1 in its middle. */
+function hump(t: number, from: number, to: number) {
+  return t <= from || t >= to ? 0 : Math.sin((Math.PI * (t - from)) / (to - from)) ** 2;
 }

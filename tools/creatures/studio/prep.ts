@@ -39,11 +39,17 @@ export function prepOf(anim: string, lift: number[], body: number[]) {
     }
   }
   for (const [s, e] of jumps) {
-    const atTake = body[Math.max(0, s - LOOK)],
-      atLand = body[Math.min(body.length - 1, e + LOOK - 1)];
-    const dip = Math.max(...body.slice(Math.max(0, s - LOOK), s + 1).map((y) => y - atTake));
+    const atLand = body[Math.min(body.length - 1, e + LOOK - 1)];
+    // the dip: how far it sinks below its highest point before the push (a second hop starts while the first one's
+    // give is still coming back up, so the frame LOOK before is no fair zero)
+    const before = body.slice(Math.max(0, s - LOOK), s + 1);
+    let high = Infinity, dip = 0;
+    for (const y of before) { high = Math.min(high, y); dip = Math.max(dip, y - high); }
     const after = body.slice(e, Math.min(body.length, e + LOOK));
-    const give = after.length ? Math.max(...after.map((y) => y - atLand)) : 0; // below where it settles
+    // below the touch-down height or below where it settles, whichever is higher: a deep, slow absorb (the body still
+    // sinking 8 frames after the touch, as in the leap template) is a give too [29.11, tech_leap read as none]
+    const floor = Math.min(body[e], atLand);
+    const give = after.length ? Math.max(...after.map((y) => y - floor)) : 0;
     if (dip < DIP)
       findings.push({ anim, frame: s, fault: 'no-anticipation',
         note: `${anim}: the jump at frame ${s} leaves without sinking first (${dip.toFixed(1)} px down in the ${LOOK} frames before; a dip of ≥ ${DIP} px reads as gathering)` });

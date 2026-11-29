@@ -218,3 +218,41 @@ export function pivotLift(pitch: number, rest = 0, radius = 9): [number, number]
  * beat itself the feet have already left and the ring hangs in the air [Раскат peek].
  */
 export const takeoffFrame = (leapBeat: number) => leapBeat - 2;
+
+export interface HopSpec {
+  /** Frame the feet leave the ground. */
+  at: number;
+  /** Frames in the air. */
+  air: number;
+  /** Top of the hop, in the pose's `jump` units (up). */
+  height: number;
+  /** How deep the body sinks before the push (`crouch`, down); default a quarter of the height, at least 1. */
+  dip?: number;
+  /** How deep it sinks when the legs take the landing; default a third of the height, at least 1.2. */
+  give?: number;
+  /** Frames of gathering before the push. Default 5. */
+  gather?: number;
+  /** Frames from the touch-down until it stands again. Default 7. */
+  settle?: number;
+}
+
+/** Hops with their gathering and their give, as two dense lanes: `jump` (a ballistic arc: fast off the ground, slow at
+ * the top) and `crouch` (a dip before each push, a give after each landing). Lay them over a clip's track; `ws prep`
+ * checks exactly this [owner 29.11: «пружинка ставилась сама»]. Keys are on every frame, so the lane's easing does not
+ * matter. Hops must not overlap (a second one may start in the first one's settle). */
+export function hops(list: HopSpec[]): { jump: Lane; crouch: Lane } {
+  const jump = new Map<number, number>(), crouch = new Map<number, number>();
+  const add = (m: Map<number, number>, f: number, v: number) => m.set(f, Math.max(m.get(f) ?? 0, v));
+  for (const { at, air, height, dip = Math.max(1, height / 4), give = Math.max(1.2, height / 3), gather = 5, settle = 7 } of list) {
+    for (let f = at - gather - 1; f <= at + air + settle + 1; f++) {
+      add(jump, f, f > at && f < at + air ? height * 4 * ((f - at) / air) * (1 - (f - at) / air) : 0);
+      // the dip: down over the gathering, back up fast as the legs push
+      if (f >= at - gather && f <= at) add(crouch, f, dip * Math.sin((Math.PI / 2) * ((f - at + gather) / gather)) ** 2 * (f === at ? 0.35 : 1));
+      // the give: down at once after the touch, back up slowly
+      const g = f - at - air;
+      if (g >= 0 && g <= settle) add(crouch, f, give * Math.sin(Math.PI * Math.min(1, (g + 1) / (settle * 0.55)) * 0.5) ** 2 * (g <= settle * 0.45 ? 1 : (settle - g) / (settle * 0.55)));
+    }
+  }
+  const lane = (m: Map<number, number>): Lane => [...m.entries()].sort((a, b) => a[0] - b[0]);
+  return { jump: lane(jump), crouch: lane(crouch) };
+}
