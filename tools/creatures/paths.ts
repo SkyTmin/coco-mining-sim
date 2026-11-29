@@ -1,0 +1,35 @@
+// Where the paintings live. The tool (tools/creatures) and the paintings (paintings/<id>/ at the repository root) are
+// separate parts [owner 29.11: «Инструмент это отдельная часть. А картины это картины»]: the tool is the program,
+// a painting is a document made with it. Every tool command finds a painting's files through this module only.
+import { existsSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+export const TOOLS = import.meta.dirname;
+export const REPO = join(TOOLS, '..', '..');
+export const PAINTINGS = join(REPO, 'paintings');
+
+const ID = /^[a-z][a-z0-9_]*$/;
+export function paintingDir(id: string) {
+  if (!ID.test(id)) throw new Error('invalid painting id: ' + id);
+  return join(PAINTINGS, id);
+}
+/** A file of the painting by its name, e.g. paintingFile('kairos', 'kairos-poses.ts'). */
+export const paintingFile = (id: string, name: string) => join(paintingDir(id), name);
+/** The painting's own file `<id><suffix>`, e.g. ('kairos', '.studio.json') or ('kairos', '-poses.ts'). */
+export const ownFile = (id: string, suffix: string) => paintingFile(id, id + suffix);
+/** Dynamic import of a painting module by absolute path. */
+export const importPainting = (file: string) => import(pathToFileURL(file).href);
+
+/** Every painting: a folder holding `<id>.ts`. */
+export function paintingIds() {
+  if (!existsSync(PAINTINGS)) return [];
+  return readdirSync(PAINTINGS)
+    .filter((d) => ID.test(d) && existsSync(join(PAINTINGS, d, d + '.ts')))
+    .sort();
+}
+/** The files of one painting, names only. */
+export function paintingFiles(id: string) {
+  const dir = paintingDir(id);
+  return existsSync(dir) ? readdirSync(dir).sort() : [];
+}
