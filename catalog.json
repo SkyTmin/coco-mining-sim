@@ -6024,6 +6024,135 @@
     ]
   },
   {
+    "id": "acorn_squirrel",
+    "name": "Бельчонок Шустрик",
+    "section": "ours",
+    "rarity": "common",
+    "color": "#3c4a2c",
+    "clips": [
+      {
+        "id": "life",
+        "name": "Жизнь",
+        "frames": 1440
+      },
+      {
+        "id": "idle",
+        "name": "Покой",
+        "frames": 72
+      },
+      {
+        "id": "walk",
+        "name": "Ходьба",
+        "frames": 24
+      },
+      {
+        "id": "look",
+        "name": "Прислушивается",
+        "frames": 36
+      },
+      {
+        "id": "sleep",
+        "name": "Сон",
+        "frames": 72
+      },
+      {
+        "id": "turn",
+        "name": "Разворот",
+        "frames": 96
+      },
+      {
+        "id": "happy",
+        "name": "Прыжок с пируэтом",
+        "frames": 48
+      },
+      {
+        "id": "tired",
+        "name": "Усталость",
+        "frames": 36
+      },
+      {
+        "id": "hatch",
+        "name": "Спрыгивает с ветки",
+        "frames": 60
+      },
+      {
+        "id": "fidget_a",
+        "name": "Умывается",
+        "frames": 72
+      },
+      {
+        "id": "fidget_b",
+        "name": "Цокает на кусты",
+        "frames": 60
+      },
+      {
+        "id": "sleep_in",
+        "name": "Засыпание",
+        "frames": 36
+      },
+      {
+        "id": "sleep_out",
+        "name": "Пробуждение",
+        "frames": 36
+      },
+      {
+        "id": "wake_startled",
+        "name": "Испуг во сне",
+        "frames": 24
+      },
+      {
+        "id": "trick",
+        "name": "Клад на зиму",
+        "frames": 574
+      },
+      {
+        "id": "walk_n",
+        "name": "Шаг на север",
+        "frames": 24
+      },
+      {
+        "id": "walk_ne",
+        "name": "Шаг на северо-восток",
+        "frames": 24
+      },
+      {
+        "id": "walk_e",
+        "name": "Шаг на восток",
+        "frames": 24
+      },
+      {
+        "id": "walk_se",
+        "name": "Шаг на юго-восток",
+        "frames": 24
+      },
+      {
+        "id": "walk_s",
+        "name": "Шаг на юг",
+        "frames": 24
+      },
+      {
+        "id": "walk_sw",
+        "name": "Шаг на юго-запад",
+        "frames": 24
+      },
+      {
+        "id": "walk_w",
+        "name": "Шаг на запад",
+        "frames": 24
+      },
+      {
+        "id": "walk_nw",
+        "name": "Шаг на северо-запад",
+        "frames": 24
+      },
+      {
+        "id": "showreel",
+        "name": "Все анимации",
+        "frames": 1540
+      }
+    ]
+  },
+  {
     "id": "rat_king",
     "name": "Крысиный король",
     "section": "bosses",
