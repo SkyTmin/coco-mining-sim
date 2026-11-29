@@ -9,6 +9,7 @@
 // Bones never change length: every reach is an IK goal clamped by the same two segments.
 import { readCreatureCard } from '../../tools/creatures/bodies/card-data';
 import { bipedBob, bipedFoot, bipedWeight } from '../../tools/creatures/kit/biped-gait';
+import { knob } from '../../tools/creatures/kit/tune';
 import { hx, ik, TAU } from '../../tools/creatures/kit/f11-mobkit';
 import { F3, Rig, vadd, vcross, vlen, vlerp, vmul, vnorm, vsub, type Mat, type RGBA, type V3 } from '../../tools/creatures/rig/f15-rig';
 import { projectFigure, scaleFigure } from '../../tools/creatures/rig/figure';
@@ -380,10 +381,11 @@ export const kairosFigure: Creature['frame'] = (anim, t, side, _variant, motion)
       heelBack: HEEL_BACK - 0.9 * g.push - 1.1 * g.hang,
     };
   };
-  const bob = walking ? walkAmt * (0.75 * bipedBob(phase) + 0.9) : 0;
+  // knobs (kit/tune.ts): numbers `ws tune` may search; drawn normally they are the values written here
+  const bob = walking ? walkAmt * (knob('kairos.bob', 0.75) * bipedBob(phase) + knob('kairos.ride', 0.9)) : 0;
   const bounce = -bob;
-  const rollWalk = walking ? walkAmt * 0.07 * bipedWeight(phase) : 0;
-  const shiftWalk = walking ? walkAmt * 0.6 * bipedWeight(phase) : 0;
+  const rollWalk = walking ? walkAmt * knob('kairos.roll', 0.07) * bipedWeight(phase) : 0;
+  const shiftWalk = walking ? walkAmt * knob('kairos.shift', 0.6) * bipedWeight(phase) : 0;
   const twistWalk = walking ? walkAmt * 0.12 * Math.sin(phase * TAU) : 0;
   const tuck = clamp(get('tuck'));
   const hipZ = HIP - get('squat') - get('crouch') + get('rise') + get('jump') + get('hop') - bounce + 0.25 * breath;
@@ -511,7 +513,7 @@ export const kairosFigure: Creature['frame'] = (anim, t, side, _variant, motion)
   const swingRaw = osc(period ? 1 / period * 3 : 1);
   const swing = 0.42 * Math.sign(swingRaw) * Math.pow(Math.abs(swingRaw), 0.6) + get('tailSway');
   // Walking, the tail rides up behind him instead of hanging down like a third leg kicking back (owner 29.11).
-  tail(r, B, swing, get('tailCurl') + 3.2 * walkAmt, j, clamp((get('squat') - 3) / (SEAT_SQUAT - 3)), 0.35 * walkAmt);
+  tail(r, B, swing, get('tailCurl') + knob('kairos.tailLift', 3.2) * walkAmt, j, clamp((get('squat') - 3) / (SEAT_SQUAT - 3)), 0.35 * walkAmt);
   j.chest = B.p(0.5, 0, 17);
   j.belly = B.p(0.5, 0, 6.6);
   j.waist = B.p(0.4, 0, 11.8);
