@@ -150,6 +150,9 @@ async function hashParallel(id: string, chunks: { anim: string; from: number; to
  * `jobs` worker processes do the drawing; `inline` draws in this process (tests, small subsets). */
 export async function hashCreature(id: string, only: string[] = [], jobs = 1, inline = false): Promise<Golden> {
   const painting = await loadForHash(id);
+  // A clip name that does not exist must not turn into an empty, "identical" check [Б23 Ф3-03, Ф5 шаг 1].
+  const unknown = only.filter((anim) => !painting.c.animations[anim]);
+  if (unknown.length) throw new Error(`${id} has no animation ${unknown.join(', ')}`);
   const anims = Object.keys(painting.c.animations).filter((anim) => !only.length || only.includes(anim));
   const out: Golden = {};
   if (inline) {
@@ -213,10 +216,21 @@ export async function snapOne(id: string, check: boolean, only: string[], force 
     }
   }
   const t0 = Date.now();
-  const now = await hashCreature(id, only, jobs);
+  let now: Golden;
+  try {
+    now = await hashCreature(id, only, jobs);
+  } catch (e) {
+    console.log(`✗ ${id}: ${(e as Error).message}`);
+    return 1;
+  }
   const file = join(goldenDir, id + '.json');
   const sec = ((Date.now() - t0) / 1000).toFixed(0);
   const frames = Object.values(now).reduce((a, l) => a + l.length, 0);
+  // Nothing drawn is never a pass: a check or a write over zero frames says so and fails.
+  if (!frames) {
+    console.log(`✗ ${id}: 0 frames ${check ? 'checked' : 'written'} — nothing was compared`);
+    return 1;
+  }
   if (!check) {
     const old: Golden = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {};
     mkdirSync(goldenDir, { recursive: true });

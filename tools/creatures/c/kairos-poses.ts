@@ -218,4 +218,11 @@ const lanes: Record<string, Record<string, Lane>> = {
     walkStride: [[0, 1], ...merge(run.walkStride, tired.walkStride, home.walkStride)],
   },
 };
-export const gesture = keyframer({ tracks, lanes, linear: new Set(['gearSpin', 'walkPhase', 'walkStride', 'dx', 'dy']) });
+export const gesture = keyframer({
+  tracks,
+  lanes,
+  linear: new Set(['gearSpin', 'walkPhase', 'walkStride']),
+  // the travel of a walk is even, so the feet do not slide
+  linearTracks: new Set(['dx', 'dy']),
+  strict: true,
+});

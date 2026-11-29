@@ -28,10 +28,36 @@ export interface KeyframerSpec {
   linear?: ReadonlySet<string>;
   /** Clips with one fixed pose (e.g. sleep). */
   fixed?: Record<string, JointPose>;
+  /** Main-track keys interpolated linearly too (a walk's travel, so the feet do not slide on an eased dx). */
+  linearTracks?: ReadonlySet<string>;
+  /** New paintings (Ф5 step 1a): a channel keyed by both a track and a lane of the same clip, or a `linear` name that
+   * is no lane anywhere, is an error at load instead of a silent override. */
+  strict?: boolean;
+}
+
+/** Channels a lane silently overrides in its clip's track, and `linear` names no lane uses. */
+export function keyframerConflicts({ tracks, lanes = {}, linear = new Set() }: KeyframerSpec): string[] {
+  const out: string[] = [];
+  for (const [clip, clipLanes] of Object.entries(lanes)) {
+    const keyed = new Set((tracks[clip] ?? []).flatMap(([, pose]) => Object.keys(pose)));
+    for (const name of Object.keys(clipLanes))
+      if (keyed.has(name)) {
+        const at = (tracks[clip] ?? []).filter(([, pose]) => name in pose).map(([f]) => f);
+        out.push(`${clip}: channel ${name} is keyed by the track (frames ${at.join(', ')}) and by a lane — the lane wins`);
+      }
+  }
+  const laneNames = new Set(Object.values(lanes).flatMap((l) => Object.keys(l)));
+  for (const name of linear) if (!laneNames.has(name)) out.push(`linear: ${name} is no lane in any clip, so it changes nothing`);
+  return out;
 }
 
 /** The pose sampler `(anim, t) → JointPose` with exactly the behaviour of the copies in the pet files. */
-export function keyframer({ tracks, lanes = {}, switches = new Set(), linear = new Set(), fixed = {} }: KeyframerSpec) {
+export function keyframer(spec: KeyframerSpec) {
+  const { tracks, lanes = {}, switches = new Set(), linear = new Set(), fixed = {}, linearTracks = new Set(), strict = false } = spec;
+  if (strict) {
+    const problems = keyframerConflicts(spec);
+    if (problems.length) throw new Error('keyframer: ' + problems.join('; '));
+  }
   function laneValue(name: string, keys: Lane, f: number) {
     if (f <= keys[0][0]) return keys[0][1];
     const i = keys.findIndex(([time]) => time >= f);
@@ -54,10 +80,12 @@ export function keyframer({ tracks, lanes = {}, switches = new Set(), linear = n
     else {
       const [start, a] = keys[i - 1],
         [end, b] = keys[i];
-      const u = smooth((f - start) / (end - start));
+      const raw = (f - start) / (end - start),
+        u = smooth(raw);
       for (const name of new Set([...Object.keys(a), ...Object.keys(b)])) {
+        const w = linearTracks.has(name) ? raw : u;
         if (switches.has(name)) pose[name] = f >= end ? (b[name] ?? 0) : (a[name] ?? 0);
-        else pose[name] = (a[name] ?? 0) * (1 - u) + (b[name] ?? 0) * u;
+        else pose[name] = (a[name] ?? 0) * (1 - w) + (b[name] ?? 0) * w;
       }
     }
     for (const [name, lane] of Object.entries(lanes[anim] ?? {})) pose[name] = laneValue(name, lane, f);

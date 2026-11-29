@@ -61,3 +61,16 @@ test('pivotLift: no offset near rest, the hips rise in a flip', () => {
 });
 
 test('takeoffFrame is two frames before the leap', () => assert.equal(takeoffFrame(5), 3));
+
+test('strict keyframer: a channel keyed by a track and a lane, or a linear name with no lane, is an error', async () => {
+  const { keyframer, keyframerConflicts } = await import('../kit/pet-moves');
+  const tracks = { trick: [[0, { hLu: 0 }], [10, { hLu: 4 }]] as [number, Record<string, number>][] };
+  const lanes = { trick: { hLu: [[0, 0], [10, 9]] as [number, number][] } };
+  assert.equal(keyframerConflicts({ tracks, lanes }).length, 1);
+  assert.throws(() => keyframer({ tracks, lanes, strict: true }), /hLu is keyed by the track/);
+  assert.doesNotThrow(() => keyframer({ tracks, lanes }));
+  assert.throws(() => keyframer({ tracks, linear: new Set(['dx']), strict: true }), /dx is no lane/);
+  // linearTracks: an even travel between two track keys
+  const g = keyframer({ tracks: { walk: [[0, { dx: 0 }], [24, { dx: 24 }]] }, linearTracks: new Set(['dx']), strict: true });
+  assert.equal(g('walk', 0.25).dx, 6);
+});
