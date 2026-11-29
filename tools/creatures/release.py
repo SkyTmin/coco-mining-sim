@@ -45,7 +45,8 @@ def main():
         expected.update({"turn.gif", "painting-idle-gold.gif"})
         if main_move:
             expected.add(f"painting-{main_move}-gold.gif")
-        if (path.parent / "behavior.json").is_file():
+        ident = path.parent.name
+        if (path.parent / "behavior.json").is_file() or (ASSETS.parent.parent / "paintings" / ident / f"{ident}.behavior.json").is_file():
             expected.add("paintings.gif")
         actual = {f.name for f in (path.parent / "gif").glob("*.gif")}
         if actual != expected:

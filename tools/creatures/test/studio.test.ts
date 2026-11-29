@@ -1,6 +1,6 @@
 import test from 'node:test';
 import { relative, sep } from 'node:path';
-import { REPO } from '../paths';
+import { REPO, sceneFile } from '../paths';
 import assert from 'node:assert/strict';
 import { F3, Rig, type Mat } from '../rig/f15-rig';
 import { tn } from '../kit/f11-mobkit';
@@ -67,24 +67,27 @@ test('captureRig prefers the frame’s own body rig over a larger rig built by a
   assert.equal(rig?.prims.length, 1);
 });
 
-test('render cache inputs: own files and helpers in, other creatures out', async () => {
+test('render cache inputs: own files and the parts it imports in, other creatures and unused parts out', async () => {
   const ids = creatureIds();
   assert.ok(ids.includes('frost_yeti') && !ids.includes('engraving'));
   const { c } = await loadPainting('frost_yeti');
   const files = inputsOf('frost_yeti', c.theme, c.rarity).map((f) => relative(REPO, f).split(sep).join('/'));
   assert.ok(files.includes('paintings/frost_yeti/frost_yeti-keys.ts'));
-  assert.ok(files.includes('tools/creatures/kit/engraving.ts'));
-  assert.ok(files.includes('tools/creatures/scenes/' + c.theme + '.ts'));
+  // shared parts count only when the painting imports them: the yeti uses surface work, not the beetle's engraving
+  assert.ok(files.includes('tools/creatures/kit/surface-work.ts'));
+  assert.ok(!files.includes('tools/creatures/kit/engraving.ts'));
+  assert.ok(!files.includes('tools/creatures/kit/biped-gait.ts'));
+  assert.ok(files.includes(relative(REPO, sceneFile('frost_yeti', c.theme)).split(sep).join('/')));
   assert.ok(!files.some((f) => f.startsWith('paintings/toad_shaman')));
   assert.ok(!files.some((f) => f.startsWith('tools/creatures/test/') || f.startsWith('tools/creatures/studio/')));
 });
 
 test('a scene variant invalidates with its parent landscape and nested relief helpers', () => {
-  const files = inputsOf('frost_fox', 'polar_ice_lagoon', 'rare').map((f) => f.split('/tools/creatures/')[1]);
-  assert.ok(files.includes('scenes/polar_ice_lagoon.ts'));
-  assert.ok(files.includes('scenes/polar_night.ts'));
-  assert.ok(files.includes('scenes/relief.ts'));
-  assert.ok(!files.includes('scenes/sky_post.ts'));
+  const files = inputsOf('frost_fox', 'polar_ice_lagoon', 'rare').map((f) => relative(REPO, f).split(sep).join('/'));
+  assert.ok(files.includes('paintings/frost_fox/polar_ice_lagoon.ts'));
+  assert.ok(files.includes('tools/creatures/scenes/polar_night.ts'));
+  assert.ok(files.includes('tools/creatures/scenes/relief.ts'));
+  assert.ok(!files.some((f) => f.endsWith('/sky_post.ts')));
 });
 
 test('golden comparison names the changed frames and nothing else', async () => {

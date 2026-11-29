@@ -1,7 +1,7 @@
 import { hash, hx, TAU } from '../../tools/creatures/kit/f11-mobkit';
 import { Px } from '../../tools/creatures/rig/px';
 import { face } from '../../tools/creatures/scenes/relief';
-import { meadowSignals, signalTop, wheelAxle } from '../../tools/creatures/scenes/paper_updraft';
+import { meadowSignals, signalTop, wheelAxle } from './paper_updraft';
 import type { FxInput, XY } from '../../tools/creatures/types';
 import { footfalls, glider, wind } from './zephyr_whorl-keys';
 import { airTravel, breezeAt, turnsInBreeze } from './zephyr_whorl-wind';

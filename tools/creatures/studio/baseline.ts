@@ -99,7 +99,7 @@ export async function baselineCommand(args: string[], gateKey: (id: string) => P
       source: { revision, fingerprint: inputHash(inputs) },
       renderer: inputHash(shared),
       checker,
-      golden: digest(join(tools, 'golden', id + '.json')),
+      golden: digest(ownFile(id, '.golden.json')),
       gate: gate
         ? { key: gate.key, ok: gate.ok, at: gate.at, errors: gate.errors, warnings: gate.warnings, issues: gate.issues.slice(0, 12), more: gate.more + Math.max(0, gate.issues.length - 12) }
         : { ok: null, note: 'no gate result for the current inputs' },

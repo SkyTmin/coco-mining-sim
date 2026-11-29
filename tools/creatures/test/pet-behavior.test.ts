@@ -5,7 +5,7 @@ import Ajv from 'ajv';
 import { createPetBehavior, interruptFrames, petDirections, turnFramesFor, validateBehavior } from '../viewer/behavior.mjs';
 import { attachPetBehavior, placement, reelChapters } from '../motion';
 import { type Creature, type MotionPlan } from '../types';
-const config = JSON.parse(readFileSync(new URL('../../../assets/creatures/meadow_colossus/behavior.json', import.meta.url), 'utf8'));
+const config = JSON.parse(readFileSync(new URL('../../../paintings/meadow_colossus/meadow_colossus.behavior.json', import.meta.url), 'utf8'));
 const schema = JSON.parse(readFileSync(new URL('../bodies/behavior.schema.json', import.meta.url), 'utf8'));
 const clips = Object.fromEntries(Object.entries({
   idle: 3.5, fidget_a: 2, fidget_b: 2.5, look: 1.5, happy: 2, trick: 2.5,

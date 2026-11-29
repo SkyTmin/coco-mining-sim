@@ -39,3 +39,10 @@ export function sourceFile(id: string, suffix: string) {
   const own = ownFile(id, suffix);
   return existsSync(own) ? own : join(TOOLS, 'bodies', 'base', id + suffix);
 }
+
+/** The background of a painting: its own scene in its folder, or a shared one of the tool catalog (scenes/). */
+export function sceneFile(id: string, theme: string) {
+  if (!/^[a-z][a-z0-9_-]*$/.test(theme)) throw new Error('invalid theme: ' + theme);
+  const own = paintingFile(id, theme + '.ts');
+  return existsSync(own) ? own : join(TOOLS, 'scenes', theme + '.ts');
+}

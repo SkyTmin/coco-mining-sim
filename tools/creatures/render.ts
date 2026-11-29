@@ -34,7 +34,7 @@ import { withImpactTiming } from './kit/impact-clock';
 import { frameImage } from './frame-kit';
 import { Px } from './rig/px';
 import { cardPath, readCreatureCard } from './bodies/card-data';
-import { importPainting, ownFile } from './paths';
+import { importPainting, ownFile, sceneFile } from './paths';
 import { hx } from './kit/f11-mobkit';
 
 const tools = dirname(fileURLToPath(import.meta.url));
@@ -56,14 +56,14 @@ export async function loadPainting(id: string) {
   const card = /^[a-z][a-z0-9_]*$/.test(id) && existsSync(cardPath(id)) ? readCreatureCard(id) : undefined;
   const c = withImpactTiming(card?.fxRamp ? { ...source, fxRamp: card.fxRamp } : source);
   if (c.id !== id) throw new Error('Creature id mismatch');
-  const s: Scene = (await import('./scenes/' + safeID(c.theme) + '.ts'))
+  const s: Scene = (await importPainting(sceneFile(id, safeID(c.theme))))
     .default;
   const frame = hasCustomFrame(id) ? id : c.rarity;
   const b: Border = (await import('./frames/' + safeID(frame) + '.ts')).default;
   const lifeFile = ownFile(id, '-life.ts');
   if (existsSync(lifeFile)) {
     const plan = (await importPainting(lifeFile)).default;
-    const behaviorFile = join(root, id, 'behavior.json');
+    const behaviorFile = ownFile(id, '.behavior.json');
     if (existsSync(behaviorFile)) {
       const behavior = JSON.parse(readFileSync(behaviorFile, 'utf8'));
       return { c: attachPetBehavior(c, plan, behavior), s, b };
@@ -268,8 +268,8 @@ export async function render(
   const { c, s, b } = await loadPainting(id);
   const output = join(assetRoot, c.id);
   mkdirSync(output, { recursive: true });
-  if (c.behavior && resolve(assetRoot) !== root)
-    copyFileSync(join(root, id, 'behavior.json'), join(output, 'behavior.json'));
+  // the painting's behaviour is its own file; the output folder gets a copy for the gallery and the release
+  if (c.behavior) copyFileSync(ownFile(id, '.behavior.json'), join(output, 'behavior.json'));
   const names = name ? [name] : Object.keys(c.animations);
   const main = Object.keys(c.animations).find((a) => a.startsWith('tech_'));
   if (

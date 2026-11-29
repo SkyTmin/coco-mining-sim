@@ -169,3 +169,6 @@ export function benchToys(f: FxInput) {
   f.backdrop.dot(x, y - 1);
   f.propAt?.('star', star.center);
 }
+// Four pixels of the bench prop at its left swing (trick_b, frames 96–99) fall one column outside the frame; the owner
+// accepted the painting so, before B22. The effect gate reads this (studio/fx-gate.ts, `outsideAllowance`).
+benchToys.outsideAllowance = [{ anim: 'trick_b', layer: 'backdrop', x: -1, y: [60, 58, 59, 60], from: 96 }];

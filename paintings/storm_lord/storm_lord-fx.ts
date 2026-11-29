@@ -9,7 +9,7 @@ import { ellFill, oval, progress, shard } from '../../tools/creatures/fx/field';
 import { fillPoly, star, type Pen } from '../../tools/creatures/fx/pen';
 import type { FxInput, XY } from '../../tools/creatures/types';
 import { beats, DASHES, gesture } from './storm_lord-poses';
-import { EYE } from '../../tools/creatures/scenes/thunder_peak';
+import { EYE } from './thunder_peak';
 
 export const boltC = { core: '#ffffff', glow: '#a8e8ff', edge: '#8a7aff' };
 const C = { teal: '#46d4dc', tealD: '#1c9aa8', gold: '#ffd458', goldL: '#fff2b0', violet: '#b4a0ff', violetD: '#5a46c0' };

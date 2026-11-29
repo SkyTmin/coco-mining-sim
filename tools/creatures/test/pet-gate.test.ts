@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import Ajv from 'ajv';
-import legacyBehavior from '../../../assets/creatures/meadow_colossus/behavior.json' with { type: 'json' };
+import legacyBehavior from '../../../paintings/meadow_colossus/meadow_colossus.behavior.json' with { type: 'json' };
 import behaviorSchema from '../bodies/behavior.schema.json' with { type: 'json' };
 import { Px } from '../rig/px';
 import { joinsSleep, maskOverlap, petClipIssues } from '../studio/pet-gate';

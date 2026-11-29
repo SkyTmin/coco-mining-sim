@@ -1,4 +1,5 @@
 // The same schema serves the editor, the generator and the gate.
+import { sceneFile } from '../paths';
 import Ajv from 'ajv';
 import { resolveTechniqueBeats } from '../motion';
 import { existsSync } from 'node:fs';
@@ -61,8 +62,9 @@ export function checkCardFile(id: string, dir = source): string[] {
     const data = readCreatureCard(id, dir);
     const errors = cardIssues(data, id);
     // scenes are a tool catalog: beside the real paintings they are tools/creatures/scenes; a scratch folder keeps its own
-    const scenes = dir === source ? join(import.meta.dirname, '..', 'scenes') : join(dir, '../scenes');
-    if (!errors.length && !existsSync(join(scenes, data.theme + '.ts')))
+    // the scene is the painting's own or a shared one of the tool catalog; a scratch folder keeps its own scenes/
+    const scene = dir === source ? sceneFile(id, data.theme) : join(dir, '../scenes', data.theme + '.ts');
+    if (!errors.length && !existsSync(scene))
       errors.push('Нет сцены ' + data.theme);
     return errors;
   } catch (e) {

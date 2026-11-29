@@ -10,7 +10,7 @@ import type { Animation, Border, Creature, MotionPlan, Scene } from '../types';
 import { createPetBehavior, interruptFrames, petDirections, validateBehavior, type BehaviorConfig } from '../viewer/behavior.mjs';
 
 const schema = JSON.parse(readFileSync(new URL('../bodies/behavior.schema.json', import.meta.url), 'utf8'));
-const ordinary = JSON.parse(readFileSync(new URL('../../../assets/creatures/meadow_colossus/behavior.json', import.meta.url), 'utf8'));
+const ordinary = JSON.parse(readFileSync(new URL('../../../paintings/meadow_colossus/meadow_colossus.behavior.json', import.meta.url), 'utf8'));
 const names = ['tech_one', 'tech_two', 'tech_three', 'tech_four', 'tech_five'];
 const config: BehaviorConfig = {
   ...ordinary, field: [256, 208], stops: [[0.5, 0.75], [0.33, 0.82], [0.6, 0.8]],

@@ -12,6 +12,13 @@ from viewer_repack import repack
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_ASSETS = HERE.parent.parent / 'assets/creatures'
+PAINTINGS = HERE.parent.parent / 'paintings'
+
+
+def behavior_file(source, ident):
+    """The painting's own behaviour (paintings/<id>/<id>.behavior.json); a scratch export keeps its copy beside the frames."""
+    own = PAINTINGS / ident / f'{ident}.behavior.json'
+    return own if own.is_file() else source / 'behavior.json'
 LAYERS = ('fxu', 'body', 'lit', 'fxo')
 TILE = 24
 
@@ -107,7 +114,8 @@ def material(directory, paths, front=(), prefix='tiles'):
 
 
 def pack_actor(source, dest, ident, meta, scene, rarity, border=None):
-    has_behavior = (source / 'behavior.json').is_file()
+    behavior = behavior_file(source, ident)
+    has_behavior = behavior.is_file()
     names = list(meta['animations'])
     clips = {}
     delays = {}
@@ -155,7 +163,7 @@ def pack_actor(source, dest, ident, meta, scene, rarity, border=None):
         clips[name] = frames
     origin = list(clips['idle'][0][:2]) if has_behavior else None
     if has_behavior:
-        shutil.copyfile(source / 'behavior.json', dest / 'behavior.json')
+        shutil.copyfile(behavior, dest / 'behavior.json')
     save(dest / 'atlas.json', {
         'id': ident, 'rarity': rarity, 'fps': meta['fps'], 'canvas': meta['canvas'],
         'field': meta['field'], 'thickness': meta['thickness'], 'origin': origin, 'scene': scene,

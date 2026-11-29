@@ -2,7 +2,7 @@
 // The per-clip loop in one pass [research 23.11, VIII.10 stage 1, C02/C06–C09, R01/R04]. One walk over the clip composes
 // every frame once and serves what used to be separate commands: the critic of `ws check <id> <anim>`, a sheet of the
 // frames that matter, the seams with the rest pose and, for a refactor or the final pass, the frame hashes against
-// golden/<id>.json. The goal decides the coverage and the size of the answer:
+// paintings/<id>/<id>.golden.json. The goal decides the coverage and the size of the answer:
 //   overview  critic + seams + sheet (flagged runs, contacts, keys, even in-betweens)
 //   contact   critic + seams + sheet of the contacts and their neighbours
 //   timing    critic + seams + hold + sheet of key poses and even spacing
@@ -14,6 +14,7 @@
 // the sheet path. The whole result is kept in .studio/review/<id>-<anim>.json under a key of every input (creature
 // inputs, checker code, goal, frames, golden): the same key is answered from that file without composing, and a red
 // result stays red. Exit code 1 when any check failed.
+import { ownFile } from '../paths';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -103,7 +104,7 @@ export async function reviewCommand(args: string[]) {
   if (!spec) throw new Error(`${id} has no animation ${anim}`);
   const count = frameCount(spec.seconds);
   const cfg = studioConfig(id);
-  const goldenFile = join(tools, 'golden', id + '.json');
+  const goldenFile = ownFile(id, '.golden.json');
   const wantsGolden = goal === 'refactor' || goal === 'final';
   const golden: string[] | undefined = wantsGolden && existsSync(goldenFile) ? JSON.parse(readFileSync(goldenFile, 'utf8'))[anim] : undefined;
   const framesArg = option(args, '--frames');
@@ -177,7 +178,7 @@ export async function reviewCommand(args: string[]) {
   // ---- golden
   let changed: number[] = [];
   if (wantsGolden) {
-    if (!golden) coverage.push({ check: 'golden', status: 'incomplete', note: `no golden/${id}.json entry for ${anim}` });
+    if (!golden) coverage.push({ check: 'golden', status: 'incomplete', note: `no paintings/${id}/${id}.golden.json entry for ${anim}` });
     else {
       changed = hashes.map((h, n) => (h !== golden[n] ? n : -1)).filter((n) => n >= 0);
       if (golden.length !== count) coverage.push({ check: 'golden', status: 'failed', note: `golden has ${golden.length} frames, clip ${count}` });

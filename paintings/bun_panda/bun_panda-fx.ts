@@ -6,7 +6,7 @@
 import { hash } from '../../tools/creatures/kit/f11-mobkit';
 import { disc, fillPoly, fillSeg, star, type Pen } from '../../tools/creatures/fx/pen';
 import type { FxInput, XY } from '../../tools/creatures/types';
-import { DOOR } from '../../tools/creatures/scenes/tea_kitchen';
+import { DOOR } from './tea_kitchen';
 import { beats, CUP_AT, DOOR_LEAF, doorAngle, gesture, KITCHEN, PAN_FLOOR, PAN_HOOK, PX } from './bun_panda-poses';
 
 const TAU = Math.PI * 2;

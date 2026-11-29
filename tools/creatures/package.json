@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --import tsx --test test/*.test.ts",
+    "test": "node --import tsx --test test/*.test.ts ../../paintings/*/*.test.ts",
     "render": "tsx render.ts",
     "verify": "tsx verify.ts",
     "gallery": "tsx gallery.ts && tsx comparison.ts",

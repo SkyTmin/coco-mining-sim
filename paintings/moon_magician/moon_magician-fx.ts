@@ -5,7 +5,7 @@ import { ellFill, oval, progress } from '../../tools/creatures/fx/field';
 import { disc, fillPoly, flare, star, type Pen } from '../../tools/creatures/fx/pen';
 import type { FxInput, XY } from '../../tools/creatures/types';
 import { beats } from './moon_magician-poses';
-import { archHalf, drapeSpan, MOON } from '../../tools/creatures/scenes/magic_tent';
+import { archHalf, drapeSpan, MOON } from './magic_tent';
 
 const ink = '#1d1a2b';
 const dove = ['#3b3a58', '#bfc2dd', '#ecebfb', '#ffffff'];

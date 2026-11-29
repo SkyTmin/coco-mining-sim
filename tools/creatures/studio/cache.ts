@@ -1,6 +1,6 @@
 // Cached, parallel rendering. A creature is re-rendered only when one of its inputs changed:
 // shared pipeline code, its own c/<id>* files and helpers, its scene and its frame.
-import { ownFile, paintingFile, paintingFiles, paintingIds, PAINTINGS } from '../paths';
+import { ownFile, paintingFile, paintingFiles, paintingIds, PAINTINGS, sceneFile } from '../paths';
 import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync, mkdirSync } from 'node:fs';
@@ -28,17 +28,40 @@ export function creatureIds() {
 }
 
 // A glade, lagoon or station imports its parent landscape and may share drawing helpers.
-function sceneInputs(theme: string) {
-  const dir = join(tools, 'scenes');
-  const files = new Set([join(dir, theme + '.ts')]);
+/** Every .ts / .mjs / .json file reachable from the entries by static relative imports (and literal `import('./x')`),
+ * through the tool and the paintings; npm packages are left out (package-lock pins them). */
+export function importGraph(entries: string[]) {
+  const seen = new Set<string>();
+  const queue = entries.filter((f) => existsSync(f));
+  const spec = /(?:\bfrom\s*|\bimport\s*\(?\s*)['"](\.{1,2}\/[^'"]+)['"]/g;
+  while (queue.length) {
+    const file = queue.pop()!;
+    if (seen.has(file)) continue;
+    seen.add(file);
+    if (!/\.(ts|mjs)$/.test(file)) continue;
+    for (const m of readFileSync(file, 'utf8').matchAll(spec)) {
+      const base = resolve(dirname(file), m[1]);
+      const target = [base, base + '.ts', base + '.mjs', join(base, 'index.ts')].find((c) => existsSync(c) && statSync(c).isFile());
+      if (target && !seen.has(target)) queue.push(target);
+    }
+  }
+  return [...seen];
+}
+
+// The scene is the painting's own (in its folder) or a shared one of the catalog (scenes/); follow its imports either way.
+function sceneInputs(id: string, theme: string) {
+  const files = new Set([sceneFile(id, theme)]);
   for (const file of files) {
     if (!existsSync(file)) continue;
     if (!file.endsWith('.ts')) continue;
     const source = readFileSync(file, 'utf8');
-    for (const match of source.matchAll(/\bfrom\s*['"]\.\/([\w-]+)(?:\.ts)?['"]/g))
-      files.add(join(dir, match[1] + '.ts'));
-    for (const match of source.matchAll(/new URL\(\s*['"]\.\/([\w-]+\.png)['"]\s*,\s*import\.meta\.url/g))
-      files.add(join(dir, match[1]));
+    for (const match of source.matchAll(/\bfrom\s*['"](\.{1,2}\/[\w./-]+?)(?:\.ts)?['"]/g)) {
+      const target = resolve(dirname(file), match[1] + '.ts');
+      // only scene files: rig, kit and other tool code is counted with the shared code, paintings with the painting
+      if (/[\\/]scenes[\\/]/.test(target) || target.startsWith(PAINTINGS)) files.add(target);
+    }
+    for (const match of source.matchAll(/new URL\(\s*['"](\.{1,2}\/[\w./-]+\.png)['"]\s*,\s*import\.meta\.url/g))
+      files.add(resolve(dirname(file), match[1]));
   }
   return files;
 }
@@ -69,14 +92,19 @@ export function inputsOf(id: string, theme: string, rarity: string) {
     }
   }
   const files = [
-    ...walk(tools),
+    // Shared code only as far as this painting and the render pipeline import it: a change to a part the painting does
+    // not use (a checker, another painting's body type, a new kit part) leaves its pictures valid [owner 29.11: the
+    // computer, not the author, should do the work — and only the work that changed]. Data files stay all in.
+    ...importGraph([join(tools, 'render.ts'), ...own, ...imported, ...sceneInputs(id, theme), join(tools, 'frames', rarity + '.ts'),
+      join(tools, 'frames', id + '.ts'), join(tools, 'frame-kit.ts')]),
+    ...walk(tools).filter((f) => f.endsWith('.json')),
     ...own,
     ...imported,
     join(tools, 'viewer/behavior.mjs'),
     join(tools, 'viewer/scenery.mjs'),
     join(tools, 'viewer/water.mjs'),
-    join(assets, id, 'behavior.json'),
-    ...sceneInputs(theme),
+    ownFile(id, '.behavior.json'),
+    ...sceneInputs(id, theme),
     join(tools, 'frames', rarity + '.ts'),
     join(tools, 'frames', id + '.ts'),
     join(tools, 'frame-kit.ts'),

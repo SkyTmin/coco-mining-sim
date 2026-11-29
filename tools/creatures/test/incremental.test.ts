@@ -2,7 +2,7 @@
 // inputs and time, not on which frames were composed before it (a warm build equals a cold one), and the render stamp
 // can say what changed and which outputs were lost. Property checks without new dependencies: the order of composition
 // is drawn from a fixed-seed generator, every picture is compared with golden/<id>.json.
-import { paintingFile } from '../paths';
+import { ownFile, paintingFile } from '../paths';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createHash } from 'node:crypto';
@@ -16,7 +16,7 @@ import { checkerFingerprint } from '../studio/baseline';
 import { trackFingerprints } from '../studio/events';
 
 const tools = join(import.meta.dirname, '..');
-const golden = (id: string) => JSON.parse(readFileSync(join(tools, 'golden', id + '.json'), 'utf8')) as Record<string, string[]>;
+const golden = (id: string) => JSON.parse(readFileSync(ownFile(id, '.golden.json'), 'utf8')) as Record<string, string[]>;
 function lcg(seed: number) {
   let x = seed >>> 0;
   return () => ((x = (Math.imul(x, 1664525) + 1013904223) >>> 0) / 2 ** 32);

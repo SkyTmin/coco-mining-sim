@@ -5,7 +5,7 @@
 // After he presses the nest into the fork, the second gust finds it held.
 import { hash, hx, TAU } from '../../tools/creatures/kit/f11-mobkit';
 import { Px } from '../../tools/creatures/rig/px';
-import { FORK, HOME_FLOOR, seasonStill, skyStill, SUN, TREE_FLOOR } from '../../tools/creatures/scenes/kairos_orchard';
+import { FORK, HOME_FLOOR, seasonStill, skyStill, SUN, TREE_FLOOR } from './kairos_orchard';
 import type { FxInput } from '../../tools/creatures/types';
 import { beats } from './kairos-poses';
 import { designFx, type DesignFx } from './kairos-space';

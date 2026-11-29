@@ -1,7 +1,7 @@
 import { keyframer, type Lane, type Track } from '../../tools/creatures/kit/pet-moves';
 import { everyday } from '../../tools/creatures/rig/figure';
 import type { Animation, XY } from '../../tools/creatures/types';
-import { bellPivot } from '../../tools/creatures/scenes/bell_courtyard';
+import { bellPivot } from './bell_courtyard';
 
 export const home: XY = [70, 98];
 export const ring = { notice: 10, seize: 39, pull: 48, release: 61, clear: 69 };

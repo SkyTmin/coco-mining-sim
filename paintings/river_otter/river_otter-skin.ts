@@ -6,7 +6,7 @@ import { strideFoot } from '../../tools/creatures/motion';
 import { CE, F3, Rig, vadd, vdot, vlerp, vsub, type Mat, type Tones, type V3 } from '../../tools/creatures/rig/f15-rig';
 import { projectFigure, scaleFigure } from '../../tools/creatures/rig/figure';
 import { Px } from '../../tools/creatures/rig/px';
-import { slideSurface } from '../../tools/creatures/scenes/willow-terrain';
+import { slideSurface } from './willow-terrain';
 import { waterStyle } from '../../tools/creatures/viewer/water.mjs';
 import type { JointPose } from '../../tools/creatures/technique';
 import type { Creature, Variant } from '../../tools/creatures/types';

@@ -7,7 +7,7 @@ import { ellFill, oval, progress, shard } from '../../tools/creatures/fx/field';
 import { disc, fillPoly, flare, star, type Pen } from '../../tools/creatures/fx/pen';
 import type { FxInput, XY } from '../../tools/creatures/types';
 import { beats, gesture } from './astral_seer-poses';
-import { CREST } from '../../tools/creatures/scenes/star_meadow';
+import { CREST } from './star_meadow';
 
 const teal = ['#0e5a66', '#2ec4c8', '#8ef2ea', '#e8fffc'];
 const gold = ['#8a6020', '#d4a040', '#ffe08a', '#fff6d0'];

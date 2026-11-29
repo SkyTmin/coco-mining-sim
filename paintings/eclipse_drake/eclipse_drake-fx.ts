@@ -13,7 +13,7 @@ import { ellFill, oval, progress } from '../../tools/creatures/fx/field';
 import { fillPoly, star, type Pen } from '../../tools/creatures/fx/pen';
 import type { FxInput, XY } from '../../tools/creatures/types';
 import { beats, gesture, SIGN, signPoint, signProgress } from './eclipse_drake-poses';
-import { DIAL, GNOMON, HORIZON, SUN } from '../../tools/creatures/scenes/sun_observatory';
+import { DIAL, GNOMON, HORIZON, SUN } from './sun_observatory';
 import { MIRROR_POP } from './eclipse_drake-skin';
 
 const C = {

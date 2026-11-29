@@ -10,8 +10,10 @@ import type { Finding, Painting, StudioConfig } from './checks';
 import { readPoseRefs } from './ref';
 import { observeInk, outsidePixel, residualPixels } from './fx-ink';
 import { legacyFxWarnings } from './fx-sources';
-import { benchToys } from '../../../paintings/pocket_magnet/pocket_magnet-fx';
 
+/** Accepted outside-frame pixels a painting declares on a drawing function: on `anim`, layer, column x, the row
+ * y[frame − from] of the authored frame. */
+export type OutsideAllowance = { anim: string; layer: string; x: number; y: number[]; from: number };
 export type FxIssue = 'fx-end' | 'fx-bounds' | 'unseeded' | 'socket-teleport' | 'slow-frame';
 export const FRAME_BUDGET_MS = 1000 / 24;
 
@@ -106,10 +108,12 @@ export class FxFrameGate {
     const authored = Math.round(time * 24);
     for (const [draw, dirty] of [[c.props, this.propsInk], [c.effects, this.effectInk]] as const) {
       if (!f || !draw || !dirty.size) continue;
-      // The four pixels of the accepted bench prop at its left swing, measured on the pre-B22 painting.
-      // Its identity also covers the experimental copy reusing this prop, without exempting the new effects.
-      const outside = outsidePixel(f, draw, dirty, (layer, x, y) => draw === benchToys && this.anim === 'trick_b'
-        && layer === 'backdrop' && x === -1 && y === [60, 58, 59, 60][authored - 96]);
+      // A painting may carry pixels outside the frame that the owner accepted, on the drawing function itself
+      // (`outsideAllowance`, e.g. Magnet's bench prop at its left swing, measured on the pre-B22 painting). Tied to the
+      // function, it also covers an experimental copy reusing that prop without exempting the copy's new effects.
+      const allowed = (draw as { outsideAllowance?: OutsideAllowance[] }).outsideAllowance ?? [];
+      const outside = outsidePixel(f, draw, dirty, (layer, x, y) => allowed.some((a) => a.anim === this.anim
+        && a.layer === layer && a.x === x && y === a.y[authored - a.from]));
       if (outside) {
         this.outside.push(n);
         if (!this.outsideNote) this.outsideNote = n + ': ' + outside.name + ' at (' + outside.x + ', ' + outside.y + ')';

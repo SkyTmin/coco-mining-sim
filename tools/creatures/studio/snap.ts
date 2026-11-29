@@ -1,4 +1,4 @@
-// Golden frames: one short hash per frame of every animation, kept in git (tools/creatures/golden/<id>.json).
+// Golden frames: one short hash per frame of every animation, kept in git next to the painting (paintings/<id>/<id>.golden.json).
 // `snap --check` re-renders in memory and lists exactly which frames changed — the proof for a refactor
 // ("the library draws bramble_warden pixel for pixel like the pilot") in one command, without old checkouts.
 //   npm run ws -- snap <id|all> [anim…] [--jobs N]          write the golden hashes
@@ -13,14 +13,13 @@ import { createHash } from 'node:crypto';
 import { fork, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { cpus, totalmem } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { loadPainting } from '../render';
 import { compose, frameCount } from '../engine';
 import { lifeCycleCount } from '../motion';
 import type { BodyFrame, Creature } from '../types';
 
 const tools = join(import.meta.dirname, '..');
-const goldenDir = join(tools, 'golden');
 type Golden = Record<string, string[]>;
 
 const cacheBytes = (Number(process.env.SNAP_CACHE_MB) || 512) * 2 ** 20;
@@ -198,7 +197,7 @@ export function compareGolden(old: Golden, now: Golden, only: string[] = []) {
 async function snapKey(id: string) {
   const { inputsOf, inputHash } = await import('./cache');
   const { c } = await loadPainting(id);
-  return inputHash([...inputsOf(id, c.theme, c.rarity), join(goldenDir, id + '.json'), join(tools, 'studio', 'snap.ts')].filter((f) => existsSync(f)));
+  return inputHash([...inputsOf(id, c.theme, c.rarity), ownFile(id, '.golden.json'), join(tools, 'studio', 'snap.ts')].filter((f) => existsSync(f)));
 }
 const stampOf = (id: string) => join(tools, '.studio', 'snap-' + id + '.json');
 function remember(id: string, key: string) {
@@ -224,7 +223,7 @@ export async function snapOne(id: string, check: boolean, only: string[], force 
     console.log(`✗ ${id}: ${(e as Error).message}`);
     return 1;
   }
-  const file = join(goldenDir, id + '.json');
+  const file = ownFile(id, '.golden.json');
   const sec = ((Date.now() - t0) / 1000).toFixed(0);
   const frames = Object.values(now).reduce((a, l) => a + l.length, 0);
   // Nothing drawn is never a pass: a check or a write over zero frames says so and fails.
@@ -234,16 +233,16 @@ export async function snapOne(id: string, check: boolean, only: string[], force 
   }
   if (!check) {
     const old: Golden = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {};
-    mkdirSync(goldenDir, { recursive: true });
+    mkdirSync(dirname(file), { recursive: true });
     const merged = only.length ? { ...old, ...now } : now;
     const body = '{\n' + Object.entries(merged).map(([k, v]) => `  ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(',\n') + '\n}\n';
     writeFileSync(file, body);
     if (!only.length) remember(id, await snapKey(id));
-    console.log(`✓ ${id}: ${frames} frames written to golden/${id}.json (${sec} s${jobs > 1 ? `, ${jobs} jobs` : ''})`);
+    console.log(`✓ ${id}: ${frames} frames written to paintings/${id}/${id}.golden.json (${sec} s${jobs > 1 ? `, ${jobs} jobs` : ''})`);
     return 0;
   }
   if (!existsSync(file)) {
-    console.log(`✗ ${id}: no golden/${id}.json — run snap without --check first`);
+    console.log(`✗ ${id}: no paintings/${id}/${id}.golden.json — run snap without --check first`);
     return 1;
   }
   const diff = compareGolden(JSON.parse(readFileSync(file, 'utf8')), now, only);

@@ -1,6 +1,6 @@
 import { hx, mixc, TAU } from '../../tools/creatures/kit/f11-mobkit';
 import { Px } from '../../tools/creatures/rig/px';
-import { catchTop } from '../../tools/creatures/scenes/moon_nursery';
+import { catchTop } from './moon_nursery';
 import { heldPillow, pillowOnPouf } from './lunar_plush-pillow';
 import type { FxInput, XY } from '../../tools/creatures/types';
 import { cushionAt, visit } from './lunar_plush-keys';
