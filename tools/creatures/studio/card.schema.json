@@ -284,7 +284,7 @@
         },
         "story": {
           "type": "boolean",
-          "description": "A story painting: the life may last up to 40 s instead of 12–20 s."
+          "description": "A story painting: the life runs as long as its story needs (at least 12 s) instead of 12–20 s."
         },
         "beats": {
           "type": "array",

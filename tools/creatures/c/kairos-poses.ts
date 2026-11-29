@@ -1,6 +1,7 @@
 // Pose book of Кайрос. Times are frames at 24 fps. Hand goals (hLf/hLs/hLu, hRf/hRs/hRu) are offsets from the hanging
 // paw in the body frame (forward, outward, up); the IK keeps both arm bones at their length, so a goal out of reach
-// is simply not reached. `spent` is how much of the chest sand has poured into the belly (0 = chest full).
+// is simply not reached. `spent` is how much of the upper bulb's sand the rewind pours (0 = as the painting begins);
+// `glassTurn` turns the glass on its pins (π = turned over) and `year` runs the turned glass back to the start level.
 // The story beats in `beats` are shared with the effects (kairos-fx.ts): the nest, the eggs, the wind and the
 // backwards world read the same numbers, so moving a beat moves the body and the world together.
 import { keyframer, type Lane, type Track } from '../kit/pet-moves';
@@ -14,13 +15,15 @@ export const clips: Record<string, Animation> = {
   look: { seconds: 1.5 },
   fidget_a: { seconds: 3 },
   happy: { seconds: 2 },
-  trick: { seconds: 30 },
+  trick: { seconds: 48 },
 };
 
 /** «Миг назад»: the gust knocks the nest down; he turns the world back with his sand; he saves it by hand. Then he
- * sits down under the tree, empty: the sand left in his belly runs out into the roots, and on it the orchard lives a
- * whole year in a few breaths. In spring the blossom falls on him and turns back into sand, filling his chest; in
- * summer the chick, grown, flies away, and he walks home. */
+ * sits down under the tree, empty, turns the hourglass in his belly over and dozes while it measures out a whole year:
+ * in summer the mother bird feeds the chicks; in autumn she and the young fly away for the winter; in winter the
+ * nest is empty under snow; in spring one of those chicks, grown, comes back with a mate to the same nest, lays eggs,
+ * sits on them, flies off and sits again. Then, in late spring, the sand stands where it stood at the start, and he
+ * wakes and walks home; the bird flies off and the painting begins again with those eggs. */
 export const beats = {
   trick: {
     notice: 20, // he looks up at the nest
@@ -38,17 +41,26 @@ export const beats = {
     calm: 292,
     release: 300, // he lets go of the nest
     chick: 310, // a chick pokes its head out of an egg
-    walkStart: 320, // tired, he walks to the trunk
-    walkEnd: 368,
-    sit: 382, // sat down with his back to the trunk
-    autumn: 388, // the year on his sand: autumn, winter, spring, summer
-    winter: 456,
-    spring: 524,
-    summer: 592,
-    fly: 616, // the grown bird leaves the nest
-    stand: 660,
-    homeStart: 672,
-    homeEnd: 716,
+    walkStart: 324, // tired, he walks to the trunk
+    walkEnd: 404,
+    sit: 420, // sat down with his back to the trunk
+    grip: 428, // paws on the pins of the glass
+    turn: 434, // the glass turns over (20 frames)
+    tap: 462, // one tap on the waist: the sand begins to run
+    summer: 476, // five seconds a season; the mother feeds the chicks
+    autumn: 596, // the mother and the young fly away for the winter
+    leave: 664,
+    winter: 716,
+    spring: 836, // the grown chick comes back with a mate
+    back: 852,
+    sitEggs: 884, // she sits; the mate goes
+    up: 920, // she gets up: eggs; she flies off
+    again: 950, // and comes back to sit again
+    wake: 972, // late spring: the sand stands where it began
+    stand: 1004,
+    homeStart: 1016,
+    homeEnd: 1112,
+    away: 1118, // she flies off the eggs; the painting starts again
   },
   // A pinch of time: a leaf falls, one grain of sand drops, the leaf jumps back up to its twig.
   fidget_a: { leafFall: 6, grain: 30, leafBack: 34, leafHome: 52 },
@@ -57,7 +69,7 @@ export const beats = {
 /** How far he runs to stand under the fork, field pixels; where he sits against the trunk. */
 export const RUN_DX = 30,
   RUN_DY = -6,
-  SIT_DX = 98,
+  SIT_DX = 108,
   SIT_DY = -8;
 /** Hands: palms together in front of the chest; arms wide and up (conducting time). */
 const palms = (lift = 0) => ({ hLf: 4.4, hLs: -6.0, hLu: 5.2 + lift, hRf: 4.4, hRs: -6.0, hRu: 5.2 + lift });
@@ -73,6 +85,10 @@ const t = beats.trick;
 /** Sitting against the trunk: knees up, paws resting on them. */
 const sitHands = { hLf: 3.6, hLs: -4.4, hLu: 1.0, hRf: 3.6, hRs: -4.4, hRu: 0.8 };
 /** Seen from the side, facing the nest on his left: legs out on the grass, knees up, back leaning on the trunk. */
+/** Paws on the pins of the glass at the waist. */
+const pins = { hLf: -1.0, hLs: -0.6, hLu: 0, hRf: -1.0, hRs: -0.6, hRu: 0, curl: 1 };
+/** The glass stays turned over for the rest of the year (half a turn looks like none). */
+const turned = { glassTurn: Math.PI };
 const sitting = { spent: 1, yaw: 1.6, dx: SIT_DX, dy: SIT_DY, squat: 11, stepL: 8.5, stepR: 7.5, pitch: -0.08, ...sitHands };
 const rewindFrames = t.rewindEnd - t.snap;
 
@@ -131,68 +147,75 @@ const tracks: Record<string, Track> = {
     // The chick: he sees it, and for a moment forgets how empty he is.
     [t.chick - 2, { spent: 1, ...toNest, dx: RUN_DX, dy: RUN_DY, nod: -0.05, smile: 0.6 }],
     [t.chick + 8, { spent: 1, ...toNest, dx: RUN_DX, dy: RUN_DY, nod: -0.1, smile: 1, mouth: 0.4, earL: -0.4, earR: -0.4 }],
-    // Tired: heavy steps, head low, ears down, a small sway.
-    [t.walkStart, { spent: 1, yaw: -0.25, dx: RUN_DX, dy: RUN_DY, squat: 1.0, nod: 0.35, roll: 0.06, earL: 0.6, earR: 0.6, smile: 0.3 }],
-    [t.walkStart + 24, { spent: 1, yaw: -0.25, dx: (RUN_DX + SIT_DX) / 2, dy: (RUN_DY + SIT_DY) / 2, squat: 1.2, nod: 0.4, roll: -0.06, earL: 0.7, earR: 0.7 }],
-    [t.walkEnd, { spent: 1, yaw: 0.2, dx: SIT_DX, dy: SIT_DY, squat: 1.0, nod: 0.35, roll: 0.04, earL: 0.7, earR: 0.7 }],
-    // Down with his back to the trunk: knees up, paws on the knees.
-    [t.sit - 6, { spent: 1, yaw: 1.2, dx: SIT_DX, dy: SIT_DY, squat: 6.5, stepL: 4, stepR: 3, pitch: -0.1, nod: 0.3, ...sitHands, earL: 0.7, earR: 0.7 }],
-    [t.sit, { ...sitting, nod: 0.25, earL: 0.7, earR: 0.7, blink: 0.5 }],
-    // Autumn and winter: he dozes while the sand runs out of him into the roots.
-    [t.autumn, { ...sitting, drain: 0, trickle: 1, nod: 0.35, blink: 0.6 }],
-    [t.autumn + 34, { ...sitting, drain: 0.45, trickle: 1, nod: 0.5, blink: 1 }],
-    [t.winter, { ...sitting, drain: 0.7, trickle: 1, nod: 0.55, blink: 1, earL: 0.9, earR: 0.9 }],
-    [t.winter + 40, { ...sitting, drain: 1, trickle: 0.6, nod: 0.6, blink: 1, earL: 0.9, earR: 0.9, roll: 0.05 }],
-    // Spring: the blossom falls on his glass and runs in as sand; he fills up and wakes.
-    [t.spring, { ...sitting, drain: 1, trickle: 0, nod: 0.55, blink: 1, earL: 0.8, earR: 0.8 }],
-    [t.spring + 20, { ...sitting, spent: 0.8, drain: 1, glow: 0.5, nod: 0.45, blink: 1, earL: 0.6, earR: 0.6 }],
-    [t.summer - 14, { ...sitting, spent: 0.1, drain: 1, glow: 0.7, nod: 0.1, blink: 0, earL: -0.2, earR: -0.2, smile: 0.4 }],
-    [t.summer, { ...sitting, spent: 0, drain: 0, glow: 0.3, nod: -0.25, gaze: -0.15, smile: 0.7, earL: -0.4, earR: -0.4 }],
-    // Summer: he watches the grown bird circle over him and fly away to the left.
-    [t.fly, { ...sitting, spent: 0, nod: -0.45, gaze: -0.1, smile: 0.8, earL: -0.5, earR: -0.5 }],
-    [t.fly + 22, { ...sitting, spent: 0, nod: -0.55, gaze: 0.25, smile: 1, mouth: 0.4, earL: -0.5, earR: -0.5 }],
-    [t.stand - 6, { ...sitting, spent: 0, nod: -0.3, gaze: -0.5, smile: 0.8 }],
-    [t.stand, { spent: 0, yaw: 1.4, dx: SIT_DX, dy: SIT_DY, squat: 1.2, lean: 0.3, smile: 0.7 }],
-    [t.homeStart, { spent: 0, yaw: 1.5, dx: SIT_DX, dy: SIT_DY, smile: 0.7 }],
-    [t.homeEnd - 6, { yaw: 1.2, smile: 0.6 }],
-    [t.homeEnd + 4, { smile: 0.5 }],
-    [720, { smile: 0.4 }],
+    // Tired: profile to the right, heavy slow steps, head low, ears down.
+    [t.walkStart - 6, { spent: 1, yaw: -1.05, dx: RUN_DX, dy: RUN_DY, squat: 0.8, nod: 0.3, earL: 0.6, earR: 0.6, smile: 0.3 }],
+    [t.walkStart, { spent: 1, yaw: -1.05, dx: RUN_DX, dy: RUN_DY, squat: 1.0, lean: 0.4, nod: 0.35, earL: 0.6, earR: 0.6 }],
+    [t.walkEnd, { spent: 1, yaw: -1.05, dx: SIT_DX, dy: SIT_DY, squat: 1.0, lean: 0.4, nod: 0.35, earL: 0.7, earR: 0.7 }],
+    // He turns, and slides down with his back to the trunk: legs out.
+    [t.walkEnd + 8, { spent: 1, yaw: 1.2, dx: SIT_DX, dy: SIT_DY, squat: 2.0, nod: 0.3, earL: 0.7, earR: 0.7 }],
+    [t.sit - 6, { spent: 1, yaw: 1.5, dx: SIT_DX, dy: SIT_DY, squat: 7, stepL: 4.5, stepR: 3.5, pitch: -0.05, nod: 0.3, ...sitHands, earL: 0.7, earR: 0.7 }],
+    [t.sit, { ...sitting, nod: 0.3, earL: 0.7, earR: 0.7 }],
+    // He looks down at his empty glass, takes it by the pins and turns it over.
+    [t.grip, { ...sitting, ...pins, nod: 0.55, earL: 0.3, earR: 0.3 }],
+    [t.turn, { ...sitting, ...pins, nod: 0.6, glassTurn: 0 }],
+    [t.turn + 10, { ...sitting, ...pins, hLu: 1.0, hRu: -1.0, nod: 0.62, glassTurn: 1.75, earL: -0.2, earR: -0.2 }],
+    [t.turn + 20, { ...sitting, ...pins, nod: 0.6, glassTurn: Math.PI }],
+    // One tap on the waist, as in «Щепотка времени»: the sand begins to run.
+    [t.tap - 4, { ...sitting, ...turned, hRf: 2.8, hRs: -5.2, hRu: 1.6, curl: 1, nod: 0.55 }],
+    [t.tap, { ...sitting, ...turned, hRf: 2.6, hRs: -6.2, hRu: 0.4, curl: 1, nod: 0.55, pour: 0.4, glow: 0.5 }],
+    [t.tap + 8, { ...sitting, ...turned, nod: 0.4, pour: 0.4, smile: 0.3, blink: 0.5 }],
+    // The year: he dozes, the thread of sand runs, the gear ticks; his head sinks further as the year goes on.
+    [t.summer, { ...sitting, ...turned, year: 0.02, pour: 0.4, nod: 0.45, blink: 1 }],
+    [t.autumn, { ...sitting, ...turned, year: 0.25, pour: 0.4, nod: 0.5, blink: 1, roll: 0.03 }],
+    [t.winter, { ...sitting, ...turned, year: 0.5, pour: 0.4, nod: 0.55, blink: 1, earL: 0.9, earR: 0.9, roll: 0.05 }],
+    [t.spring, { ...sitting, ...turned, year: 0.75, pour: 0.4, nod: 0.55, blink: 1, earL: 0.8, earR: 0.8, roll: 0.04 }],
+    [t.wake - 6, { ...sitting, ...turned, year: 0.99, pour: 0.4, nod: 0.5, blink: 1, earL: 0.6, earR: 0.6 }],
+    // Late spring: the sand stands where it began; the thread stops, he wakes.
+    [t.wake, { ...sitting, ...turned, year: 1, pour: 0, glow: 0.3, nod: 0.2, blink: 0, earL: 0, earR: 0 }],
+    [t.wake + 14, { ...sitting, ...turned, year: 1, nod: -0.3, gaze: -0.2, smile: 0.8, earL: -0.4, earR: -0.4 }],
+    [t.stand - 8, { ...sitting, ...turned, year: 1, nod: -0.35, gaze: -0.3, smile: 0.9 }],
+    [t.stand, { ...turned, year: 1, yaw: 1.6, dx: SIT_DX, dy: SIT_DY, squat: 1.2, lean: 0.3, smile: 0.7 }],
+    // Home: profile to the left, light easy steps.
+    [t.homeStart, { ...turned, year: 1, yaw: 2.14, dx: SIT_DX, dy: SIT_DY, smile: 0.7 }],
+    [t.homeEnd, { ...turned, year: 1, yaw: 2.14, smile: 0.6 }],
+    // At home he turns back to the tree and watches the bird leave the new eggs.
+    [t.homeEnd + 10, { ...turned, year: 1, yaw: -0.5, gaze: 0.4, nod: -0.25, smile: 0.7 }],
+    [t.away + 14, { ...turned, year: 1, yaw: -0.4, gaze: 0.2, nod: -0.4, smile: 1, mouth: 0.3 }],
+    [1140, { ...turned, year: 1, smile: 0.5 }],
+    [1152, { ...turned, year: 1 }],
   ],
 };
-/** Lanes: the rewind spins the gear backwards; the run and the walk home step the legs; the somersault. */
-function steps(from: number, to: number, count: number): Record<string, Lane> {
-  const L: Lane = [[from, 0]],
-    R: Lane = [[from, 0]],
-    LL: Lane = [[from, 0]],
-    RL: Lane = [[from, 0]],
-    bob: Lane = [[from, 0]];
-  const span = (to - from) / count;
-  for (let i = 0; i < count; i++) {
-    const a = from + i * span,
-      m = a + span / 2,
-      b = a + span;
-    const lane = i % 2 ? R : L,
-      lift = i % 2 ? RL : LL;
-    lane.push([a, -1.6], [b, 1.6]);
-    lift.push([a, 0], [m, 2.2], [b, 0]);
-    bob.push([m, 0.9], [b, 0]);
-  }
-  for (const lane of [L, R]) lane.push([to + 4, 0]);
-  return { gaitL: L, gaitR: R, gliftL: LL, gliftR: RL, hop: bob };
+/** Lanes: the rewind spins the gear backwards; the walks drive the skin's own gait (`walkPhase` in whole steps
+ * of the cycle, `walkAmt` how much of the gait shows, `walkStride` the stride in rig units). */
+function walk(from: number, to: number, cycles: number, px: number): Record<string, Lane> {
+  return {
+    walkPhase: [[from, 0], [to, cycles]],
+    walkAmt: [[from - 3, 0], [from + 3, 1], [to - 3, 1], [to + 3, 0]],
+    walkStride: [[from - 3, px / cycles / 2.5], [to + 3, px / cycles / 2.5]],
+  };
 }
-const run = steps(t.runStart, t.runEnd, 4),
-  tired = steps(t.walkStart, t.walkEnd, 5),
-  home = steps(t.homeStart, t.homeEnd, 6);
+const run = walk(t.runStart, t.runEnd, 1.5, Math.hypot(RUN_DX, RUN_DY)),
+  tired = walk(t.walkStart, t.walkEnd, 3, Math.hypot(SIT_DX - RUN_DX, SIT_DY - RUN_DY)),
+  home = walk(t.homeStart, t.homeEnd, 4.5, Math.hypot(SIT_DX, SIT_DY));
 const merge = (...lanes: Lane[]): Lane => lanes.flat().sort((a, b) => a[0] - b[0]);
+// Between walks the phase holds at a whole cycle (feet together) and the amount is zero.
+const phaseLane = (): Lane => {
+  const out: Lane = [[0, 0]];
+  let base = 0;
+  for (const w of [run, tired, home]) {
+    const [[a], [b, n]] = w.walkPhase;
+    out.push([a, base], [b, base + n]);
+    base += n;
+  }
+  return out;
+};
 const lanes: Record<string, Record<string, Lane>> = {
   trick: {
-    // 28 teeth back in the rewind, 2 forward as the spring sand fills him: 30 teeth in all, so the spokes meet the loop.
-    gearSpin: [[0, 0], [t.snap, 0], [t.snap + 4, 0.6], [t.rewindEnd - 6, 14.1], [t.rewindEnd, 14.66], [t.spring + 30, 14.66], [t.summer, 15.708], [720, 15.708]],
-    gaitL: merge(run.gaitL, tired.gaitL.slice(1), home.gaitL.slice(1)),
-    gaitR: merge(run.gaitR, tired.gaitR.slice(1), home.gaitR.slice(1)),
-    gliftL: merge(run.gliftL, tired.gliftL.slice(1), home.gliftL.slice(1)),
-    gliftR: merge(run.gliftR, tired.gliftR.slice(1), home.gliftR.slice(1)),
-    hop: merge(run.hop, tired.hop.slice(1), home.hop.slice(1)),
+    // 28 teeth back in the rewind; 2 more as the glass turns over: 30 in all, so the spokes meet the loop.
+    gearSpin: [[0, 0], [t.snap, 0], [t.snap + 4, 0.6], [t.rewindEnd - 6, 14.1], [t.rewindEnd, 14.66], [t.turn, 14.66], [t.turn + 20, 15.708], [1152, 15.708]],
+    walkPhase: phaseLane(),
+    walkAmt: [[0, 0], ...merge(run.walkAmt, tired.walkAmt, home.walkAmt)],
+    walkStride: [[0, 1], ...merge(run.walkStride, tired.walkStride, home.walkStride)],
   },
 };
-export const gesture = keyframer({ tracks, lanes, linear: new Set(['gearSpin']) });
+export const gesture = keyframer({ tracks, lanes, linear: new Set(['gearSpin', 'walkPhase', 'walkStride', 'dx', 'dy']) });

@@ -285,7 +285,7 @@ test('the isolated turntable keeps the head aligned with each sampled side', () 
   }
 });
 
-test('a story life may run up to 40 s; an ordinary life still stops at 20 s', async () => {
+test('a story life has no upper limit; an ordinary life still stops at 20 s', async () => {
   const { c } = await loadPainting('kairos');
   const base = { ...c, motion: undefined } as unknown as Creature;
   const beats = (seconds: number) => [
@@ -295,5 +295,6 @@ test('a story life may run up to 40 s; an ordinary life still stops at 20 s', as
   const plan = (seconds: number, story?: boolean): MotionPlan => ({ stride: 22, yaw: 1, story, beats: beats(seconds) });
   assert.doesNotThrow(() => attachMotion(base, plan(33, true)));
   assert.throws(() => attachMotion(base, plan(33)), /12–20 seconds/);
-  assert.throws(() => attachMotion(base, plan(40, true)), /12–40 seconds/);
+  assert.doesNotThrow(() => attachMotion(base, plan(90, true)));
+  assert.throws(() => attachMotion(base, plan(5, true)), /at least 12 seconds/);
 });

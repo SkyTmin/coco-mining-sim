@@ -56,6 +56,8 @@ for (const m of [night, nightSoft])
 sand.pat = (q, light) => (Math.sin(q[0] * 41 + q[1] * 37) * Math.sin(q[2] * 43) > 0.7 ? sand.T[light > 0.5 ? 3 : 2] : null);
 
 const clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+/** How full the upper bulb is when the painting begins (and when he wakes after the year). */
+export const SAND_START = 0.6;
 type Pose = Record<string, number>;
 
 /** One glass bulb: the front half is cut away so the inside back wall shows; sand fills it from the bottom up. */
@@ -289,25 +291,35 @@ export const kairosFigure: Creature['frame'] = (anim, t, side, _variant, motion)
   r.innerInk = INK;
   const F = F3.yaw(card.life.yaw + (side * Math.PI) / 8).turn(get('yaw'));
   // Walking: two feet on the stride; standing: feet a little apart, one a touch ahead.
-  const walking = anim === 'walk';
-  const phase = motion?.gaitPhase ?? t;
-  const stride = card.life.stride / portraitScale;
+  // The walk clip uses the motion's gait phase; a walk inside a story clip drives the same gait from its lanes.
+  const walkAmt = anim === 'walk' ? 1 : clamp(get('walkAmt'));
+  const walking = walkAmt > 0.001;
+  const phase = anim === 'walk' ? (motion?.gaitPhase ?? t) : get('walkPhase');
+  const stride = anim === 'walk' ? card.life.stride / portraitScale : get('walkStride');
   const step = (offset: number) => {
     if (!walking) return { forward: 0, lift: 0 };
+    const g = gait(offset);
+    return { forward: g.forward * walkAmt, lift: g.lift * walkAmt };
+  };
+  const gait = (offset: number) => {
     const w = ((phase + offset) % 1 + 1) % 1;
     if (w < 0.5) return { forward: stride * (0.25 - w), lift: 0 };
     const u = 2 * (w - 0.5);
     return { forward: stride * (-0.25 - 0.5 * u + 3 * u * u - 2 * u * u * u), lift: Math.sin(Math.PI * u) ** 2 };
   };
-  const bounce = walking ? 0.7 * Math.abs(Math.sin(phase * TAU)) : 0;
+  // The body drops a little at each heel strike and rides up over the standing leg; it rolls over the standing
+  // leg and the shoulders twist against the hips.
+  const bounce = walking ? walkAmt * 0.7 * Math.abs(Math.sin(phase * TAU)) : 0;
+  const rollWalk = walking ? walkAmt * 0.06 * Math.sin(phase * TAU) : 0;
+  const twistWalk = walking ? walkAmt * 0.12 * Math.sin(phase * TAU) : 0;
   const tuck = clamp(get('tuck'));
   const hipZ = HIP - get('squat') - get('crouch') + get('rise') + get('jump') + get('hop') - bounce + 0.25 * breath;
   // Turns (the somersault) pivot round the middle of the hourglass, not round the hips.
   const MID = 13;
   const B = F.at(get('lean') + get('fwd'), get('side'), hipZ + MID)
     .pitch(get('pitch'))
-    .roll(get('roll') + (walking ? 0.05 * Math.sin(phase * TAU) : 0))
-    .turn(get('twist'))
+    .roll(get('roll') + rollWalk)
+    .turn(get('twist') + twistWalk)
     .at(0, 0, -MID);
   // ---- legs
   for (const s of [-1, 1]) {
@@ -318,53 +330,51 @@ export const kairosFigure: Creature['frame'] = (anim, t, side, _variant, motion)
     leg(r, B, F, s, vlerp(ground, tucked, tuck), tuck, j);
   }
   // ---- torso: the hourglass
-  const sandTop = clamp(1 - get('spent')),
+  // The glass turns inside its brass frame on the two pins at the waist (`glassTurn`, 0 → π). After half a turn the
+  // bulb that was below is above: the glass is drawn turned by a − π with the roles of the bulbs swapped, so a whole
+  // half turn looks exactly like the start. Sand: before the turn the upper bulb holds C0·(1 − spent) (`spent` is
+  // what the rewind pours); after it, the full bulb runs down through the year (`year` 0 → 1) back to C0 — the level
+  // the painting begins with.
+  const turnRaw = get('glassTurn');
+  const turned = turnRaw > Math.PI / 2;
+  const turnA = turned ? turnRaw - Math.PI : turnRaw;
+  const sandTop = turned ? 1 - (1 - SAND_START) * clamp(get('year')) : SAND_START * clamp(1 - get('spent')),
     pour = clamp(get('pour')),
     glow = clamp(get('glow'));
+  const Gl = B.at(0, 0, 11.8).pitch(turnA).at(0, 0, -11.8);
   // Upside down the sand falls back to the chest: the heaps are drawn in the frame of gravity, not of the body.
   const flipUp = Math.cos(get('pitch')) < 0;
   plate(r, B, 1.0, 4.5, 5.7, 1.0);
-  // `drain`: the belly sand runs out through the bottom plate into the ground (the year under the tree).
-  const drain = clamp(get('drain')),
-    trickle = clamp(get('trickle'));
-  bulb(r, B, 6.6, [4.3, 5.3, 5.0], 0.75 * (flipUp ? 0 : 1 - sandTop) * (1 - drain), 0.25, 'belly');
-  j.seat = F.p(1.6, 0, 0);
-  if (trickle > 0.02) {
-    r.tag = 'sand';
-    const from = B.p(0.6, 0, 0.2),
-      to = F.p(1.6, 0, 0);
-    for (let i = 0; i < 6; i++) {
-      const k = (t * 2.2 + i / 6) % 1;
-      r.dot(vlerp(from, to, k), i % 2 ? SAND_SPARK : sandLit.T[3], 0.35 + 0.25 * trickle, 1, 0.8);
-    }
-  }
+  bulb(r, Gl, 6.6, [4.3, 5.3, 5.0], 0.75 * (flipUp ? 0 : 1 - sandTop), 0.25, 'belly');
   r.tag = 'hourglass';
-  r.ell(B, [0, 0, 11.8], [1.9, 2.25, 1.05], brass);
-  r.ell(B, [0, 0, 11.8], [1.2, 1.5, 1.4], brassDeep);
-  bulb(r, B, 17.0, [4.5, 5.6, 5.0], 0.62 * (flipUp ? 1 - sandTop : sandTop), -0.15, 'chest');
+  r.ell(Gl, [0, 0, 11.8], [1.9, 2.25, 1.05], brass);
+  r.ell(Gl, [0, 0, 11.8], [1.2, 1.5, 1.4], brassDeep);
+  bulb(r, Gl, 17.0, [4.5, 5.6, 5.0], 0.62 * (flipUp ? 1 - sandTop : sandTop), -0.15, 'chest');
   plate(r, B, 22.4, 4.8, 6.4, 1.0);
   r.tag = 'hourglass';
   for (const s of [-1, 1]) {
-    // The posts stand just outside the bulbs, so they frame the glass from the front.
+    // The posts stand just outside the bulbs, so they frame the glass from the front; the glass turns on the pins.
     r.cap(B.p(0.6, s * 5.95, 1.6), B.p(0.6, s * 6.15, 22.0), 0.5, 0.5, brass);
     r.ball(B.p(0.6, s * 5.95, 1.9), 0.8, brass);
     r.ball(B.p(0.6, s * 6.15, 21.8), 0.8, brass);
     r.ball(B.p(0.6, s * 6.05, 11.8), 0.65, brassDeep);
   }
+  j.pinL = B.p(0.6, -6.05, 11.8);
+  j.pinR = B.p(0.6, 6.05, 11.8);
   // Glints on the glass: a vertical strip at upper left of each bulb.
   for (const [z, rz] of [[6.6, 5.0], [17.0, 5.0]] as const) {
-    r.line(B.p(4.0, -3.3, z + rz * 0.15), B.p(3.6, -3.1, z + rz * 0.62), hx('#d8fbff'), 0.2, 0.7);
-    r.dot(B.p(3.9, -2.6, z + rz * 0.72), WHITE, 0.3, 1, 0.8);
+    r.line(Gl.p(4.0, -3.3, z + rz * 0.15), Gl.p(3.6, -3.1, z + rz * 0.62), hx('#d8fbff'), 0.2, 0.7);
+    r.dot(Gl.p(3.9, -2.6, z + rz * 0.72), WHITE, 0.3, 1, 0.8);
     // A pale rim along the outer edge of the glass on the lit side.
     for (let i = 0; i < 7; i++) {
       const a = -0.4 + i * 0.32;
-      r.dot(B.p(3.2 * Math.cos(a) + 0.8, -4.6 * Math.cos(a) * 0.8, z + rz * 0.82 * Math.sin(a + 0.6)), hx('#c4eef0'), 0.15, 1, 0.75);
+      r.dot(Gl.p(3.2 * Math.cos(a) + 0.8, -4.6 * Math.cos(a) * 0.8, z + rz * 0.82 * Math.sin(a + 0.6)), hx('#c4eef0'), 0.15, 1, 0.75);
     }
   }
   // The stream through the waist: a thread of sand (turquoise-lit while time runs back).
-  if (pour > 0.02) {
-    const top = flipUp ? B.p(0.4, 0, 9.2) : B.p(0.4, 0, 14.4),
-      bottom = flipUp ? B.p(0.4, 0, 16.0) : B.p(0.4, 0, 6.6 - 3 * (1 - sandTop));
+  if (pour > 0.02 && Math.abs(turnA) < 0.2) {
+    const top = flipUp ? Gl.p(0.4, 0, 9.2) : Gl.p(0.4, 0, 14.4),
+      bottom = flipUp ? Gl.p(0.4, 0, 16.0) : Gl.p(0.4, 0, 6.6 - 3 * (1 - sandTop));
     r.tag = 'sand';
     r.cap(top, bottom, 0.32 + 0.25 * pour, 0.32 + 0.2 * pour, sandLit);
     for (let i = 0; i < 4; i++) {
@@ -397,7 +407,8 @@ export const kairosFigure: Creature['frame'] = (anim, t, side, _variant, motion)
   // ---- arms
   for (const s of [-1, 1]) {
     const name = s < 0 ? 'L' : 'R';
-    const sway = walking ? -0.9 * Math.sin(phase * TAU + (s < 0 ? 0 : Math.PI)) : 0;
+    // Arms swing against the legs: forward with the opposite foot.
+    const sway = walking ? -2.0 * walkAmt * Math.sin(phase * TAU + (s < 0 ? 0 : Math.PI)) : 0;
     const rest = B.p(1.8 + sway, s * 7.0, 11.8);
     const goal = vadd(rest, vadd(vmul(B.f, get('h' + name + 'f')), vadd(vmul(B.s, s * get('h' + name + 's')), vmul(B.u, get('h' + name + 'u')))));
     arm(r, B, s, goal, j, get('curl'));

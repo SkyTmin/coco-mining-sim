@@ -139,7 +139,7 @@ export interface MotionPlan {
   stride: number;
   yaw: number;
   fly?: boolean;
-  /** A story painting (Ф5 step 2a): the life may run up to 40 s instead of 12–20 s. */
+  /** A story painting (Ф5 step 2a): the life runs as long as the story needs (at least 12 s) instead of 12–20 s. */
   story?: boolean;
   beats: MotionBeat[];
 }

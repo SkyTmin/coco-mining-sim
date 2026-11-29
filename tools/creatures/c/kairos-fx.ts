@@ -252,14 +252,14 @@ function drawTick(f: FxInput, n: number, at: number, strength: number) {
 
 // ---- the year on his sand
 function seasonAt(n: number) {
-  const gold = ease(T.autumn, T.autumn + 36, n) * (1 - ease(T.spring, T.spring + 26, n));
-  const snow = ease(T.winter, T.winter + 26, n) * (1 - ease(T.spring, T.spring + 30, n));
-  const bloom = ease(T.spring + 10, T.spring + 40, n) * (1 - ease(T.summer + 14, T.summer + 44, n));
+  const gold = ease(T.autumn, T.autumn + 60, n) * (1 - ease(T.spring, T.spring + 40, n));
+  const snow = ease(T.winter, T.winter + 40, n) * (1 - ease(T.spring, T.spring + 50, n));
+  const bloom = ease(T.spring + 20, T.spring + 70, n) * (1 - ease(T.stand, T.stand + 60, n));
   return { gold, snow, bloom };
 }
 const canvases = new Map<Px, ReturnType<Px['canvas']>>();
 function drawSeasonStill(f: FxInput, n: number) {
-  if (n < T.autumn || n > T.summer + 46) return;
+  if (n < T.autumn || n > T.stand + 62) return;
   const still = seasonStill(f.w, f.h, seasonAt(n));
   let c = canvases.get(still);
   if (!c) canvases.set(still, (c = still.canvas()));
@@ -267,8 +267,8 @@ function drawSeasonStill(f: FxInput, n: number) {
   f.backdrop.img(c, 0, 0);
 }
 /** Autumn: gold leaves let go of the crown one after another and drift down, some over him. */
-const AUTUMN = Array.from({ length: 26 }, (_, i) => ({
-  start: T.autumn + 6 + hash(i, 201) * 70,
+const AUTUMN = Array.from({ length: 40 }, (_, i) => ({
+  start: T.autumn + 10 + hash(i, 201) * 100,
   x0: 150 + hash(i, 202) * 110,
   y0: 18 + hash(i, 203) * 70,
   k: hash(i, 204),
@@ -277,7 +277,7 @@ function drawAutumnLeaves(f: FxInput, n: number) {
   for (const L of AUTUMN) {
     const age = n - L.start;
     // Fallen leaves lie on the grass until the snow covers them.
-    if (age < 0 || n > T.winter + 16) continue;
+    if (age < 0 || n > T.winter + 26) continue;
     const a = Math.min(age, 70);
     const y = Math.min(TREE_FLOOR + 4 + L.k * 10, L.y0 + a * (1.3 + L.k * 0.6));
     const x = L.x0 - a * 0.35 + 5 * Math.sin(a * 0.18 + L.k * 6);
@@ -299,7 +299,7 @@ function drawSnow(f: FxInput, n: number, snow: number) {
   }
 }
 function drawSnowOnHim(f: FxInput, n: number) {
-  const k = ease(T.winter + 10, T.winter + 50, n) * (1 - ease(T.spring, T.spring + 18, n));
+  const k = ease(T.winter + 16, T.winter + 80, n) * (1 - ease(T.spring, T.spring + 30, n));
   if (k < 0.05) return;
   const P = f.points;
   const cap = (c: [number, number] | undefined, rx: number, ry: number) => {
@@ -319,81 +319,83 @@ function drawSnowOnHim(f: FxInput, n: number) {
   cap(P.gear as [number, number] | undefined, 12, 18);
 }
 /** Spring: blossom petals fall onto his glass and turn into sand as they reach it. */
-const PETALS = Array.from({ length: 22 }, (_, i) => ({
-  start: T.spring + 12 + hash(i, 221) * 46,
-  x0: 165 + hash(i, 222) * 80,
-  y0: 20 + hash(i, 223) * 50,
+const PETALS = Array.from({ length: 36 }, (_, i) => ({
+  start: T.spring + 30 + hash(i, 221) * 150,
+  x0: 160 + hash(i, 222) * 90,
+  y0: 18 + hash(i, 223) * 56,
+  pink: hash(i, 224) > 0.45,
 }));
+function petal(pen: FxInput['above'], x: number, y: number, pink: boolean, spin: number) {
+  // A five-pixel blossom: four petals round a yellow eye, turning as it falls.
+  const a = Math.round(spin) % 2;
+  pen.col(pink ? '#f4b8c8' : '#fff0f4');
+  if (a) for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) pen.dot(x + dx, y + dy);
+  else for (const [dx, dy] of [[-1, -1], [1, 1], [1, -1], [-1, 1]]) pen.dot(x + dx, y + dy);
+  pen.col('#f2d46a');
+  pen.dot(x, y);
+}
 function drawPetals(f: FxInput, n: number) {
-  const chest = f.points.chest as [number, number] | undefined;
-  if (!chest) return;
   for (const P of PETALS) {
-    const u = (n - P.start) / 26;
-    if (u < 0 || u > 1) continue;
-    const e = smooth(u);
-    const x = P.x0 + (chest[0] - P.x0) * e + 4 * Math.sin(u * 7),
-      y = P.y0 + (chest[1] - P.y0) * e;
-    const sand = u > 0.7;
-    f.backdrop.col(sand ? '#f4dfbc' : hash(P.start, 3) > 0.5 ? '#f6c8d4' : '#fff2f6');
-    f.above.col(sand ? '#ffe7a8' : '#f6c8d4', 0.95);
-    const pen = u > 0.55 ? f.above : f.backdrop;
-    pen.dot(x, y);
-    pen.dot(x + 1, y);
-    if (!sand) pen.dot(x, y + 1);
-    if (sand) {
-      f.light.col('#ffe7a8', 0.5 * (1 - u) * 3);
-      f.light.dot(x, y - 1);
-    }
+    const u = (n - P.start) / 60;
+    if (u < 0 || u > 1.6) continue;
+    const e = Math.min(1, u);
+    const x = P.x0 - 40 * e + 7 * Math.sin(u * 6 + P.x0),
+      y = P.y0 + (TREE_FLOOR + 4 + (P.x0 % 9) - P.y0) * e;
+    // falling in front of him in the second half, then lying on the grass a moment before fading into it
+    if (u <= 1 || hash(P.start, 5) > (u - 1) / 0.6) petal(u > 0.5 && u <= 1 ? f.above : f.backdrop, x, y, P.pink, u <= 1 ? u * 9 : 0);
   }
 }
-/** Autumn–winter: the sand that runs out of him makes a small heap at his feet; in spring it sinks into the roots. */
-function drawHeap(f: FxInput, n: number) {
-  const k = ease(T.autumn, T.winter + 40, n) * (1 - ease(T.spring - 6, T.spring + 24, n));
-  if (k < 0.04) return;
-  const seat = f.points.seat as [number, number] | undefined;
-  if (!seat) return;
-  const x = seat[0],
-    y = seat[1] + 1;
-  const w = 3 + 7 * k,
-    hgt = 1 + 3 * k;
-  for (let i = -w; i <= w; i++) {
-    const top = hgt * (1 - (i / (w + 0.5)) ** 2);
-    for (let j = 0; j <= top; j++) {
-      f.under.col(j >= top - 1 ? '#f4dfbc' : '#dcbc94');
-      f.under.dot(x + i, y - j);
-    }
-  }
-}
-/** The bird: a chick at the hatch, a fledgling by winter, grown by summer; then it circles once and flies away. */
-function drawBird(f: FxInput, x: number, y: number, g: number, wing: number, flying: boolean) {
+/** The bird: a chick at the hatch, a fledgling by winter, grown by summer; then it circles once and flies away.
+ * `m` scales the whole bird; in flight the wings are drawn as a beating V so it reads at ×1. */
+function drawBird(f: FxInput, x: number, y: number, g: number, wing: number, flying: boolean, m = 1, faceRight = false) {
   const pen = flying ? f.above : f.backdrop;
   const fluff = 1 - g;
-  const rx = 2 + 2.6 * g,
-    ry = 1.8 + 1.6 * g;
+  const d = faceRight ? -1 : 1;
+  const rx = (2 + 2.6 * g) * m,
+    ry = (1.8 + 1.6 * g) * m;
   const back = fluff > 0.5 ? '#c8b46a' : '#3c5a78',
-    belly = fluff > 0.5 ? '#f0dc8a' : '#f2e8d0';
+    belly = fluff > 0.5 ? '#f0dc8a' : '#f2e8d0',
+    dark = fluff > 0.5 ? '#a8944e' : '#22384e';
+  if (flying) {
+    // Wings: two long blades from the shoulders, beating between high (a V) and level, never hanging down like legs.
+    pen.col(dark);
+    const span = 8 * m;
+    const beat = 0.25 + 0.75 * (0.5 + 0.5 * wing);
+    for (const side of [-1, 1])
+      for (let i = 0; i <= span; i += 0.5) {
+        const bend = i / span;
+        pen.dot(x + side * i, y - 1 - beat * i * 0.75 + bend * bend * 2 * (1 - beat), 1, i < span * 0.5 ? 2 : 1);
+      }
+  }
   pen.col(back);
-  for (let i = -rx; i <= rx; i++) for (let j = -ry; j <= ry; j++) if ((i / rx) ** 2 + (j / ry) ** 2 <= 1) pen.dot(x + i, y + j);
+  const brx = flying ? rx * 0.9 : rx,
+    bry = flying ? ry * 0.7 : ry;
+  for (let i = -brx; i <= brx; i++) for (let j = -bry; j <= bry; j++) if ((i / brx) ** 2 + (j / bry) ** 2 <= 1) pen.dot(x + i, y + j);
   pen.col(belly);
   for (let i = -rx * 0.6; i <= rx * 0.6; i++) pen.dot(x + i, y + ry * 0.5);
-  // head
-  const hx0 = x - rx * 0.8,
-    hy0 = y - ry - 0.5;
+  // head, eye, beak
+  const hx0 = x - d * rx * 0.8,
+    hy0 = y - ry - 0.5 * m;
+  const hr = 1.5 * m;
   pen.col(back);
-  for (let i = -1.5; i <= 1.5; i++) for (let j = -1.5; j <= 1.2; j++) pen.dot(hx0 + i, hy0 + j);
+  for (let i = -hr; i <= hr; i++) for (let j = -hr; j <= hr * 0.8; j++) pen.dot(hx0 + i, hy0 + j);
   pen.col('#101418');
-  pen.dot(hx0 - 0.5, hy0 - 0.5);
+  pen.dot(hx0 - d * 0.5 * m, hy0 - 0.5 * m);
   pen.col('#e8902c');
-  pen.dot(hx0 - 2.5, hy0);
-  // wing (or a fluffy stub on the chick)
-  pen.col(fluff > 0.5 ? '#a8944e' : '#22384e');
-  const span = 1 + 4 * g;
-  for (let i = 0; i <= span; i++) pen.dot(x + 1 + i * 0.7, y - 1 - wing * i * 0.8);
-  if (g > 0.6 && !flying) {
-    // tail
-    pen.col('#22384e');
-    pen.dot(x + rx + 1, y - 1);
-    pen.dot(x + rx + 2, y - 1);
+  pen.dot(hx0 - d * (hr + 1), hy0);
+  if (m > 1.2) pen.dot(hx0 - d * (hr + 2), hy0);
+  if (!flying) {
+    // folded wing (or a fluffy stub on the chick) and the tail
+    pen.col(dark);
+    const span = (1 + 4 * g) * m;
+    for (let i = 0; i <= span; i++) pen.dot(x + d * (1 + i * 0.7), y - 1 - wing * i * 0.8);
+    if (g > 0.6) {
+      pen.dot(x + d * (rx + 1), y - 1);
+      pen.dot(x + d * (rx + 2), y - 1);
+    }
+  } else {
+    pen.col(dark);
+    for (let i = 1; i <= 3 * m; i++) pen.dot(x + d * (rx + i), y + (i % 2 ? 0 : 1) - 0.5 * i * 0.3);
   }
 }
 const BIRD_PATH: [number, number][] = [[FORK[0] + 2, FORK[1] - 12], [196, 70], [214, 40], [170, 26], [120, 34], [70, 22], [10, 8], [-30, -4]];
@@ -405,12 +407,106 @@ function birdPathAt(u: number): [number, number] {
     b = BIRD_PATH[i + 1];
   return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
 }
+const NEST_SEATS: [number, number][] = [[FORK[0] - 8, FORK[1] - 9], [FORK[0], FORK[1] - 10], [FORK[0] + 8, FORK[1] - 9]];
+const OFF_LEFT: [number, number] = [-30, 26];
+/** A flight from a to b along a gentle arc (up in the middle), u 0..1. */
+function arc(a: [number, number], b: [number, number], u: number, lift = 26): [number, number] {
+  const e = smooth(u);
+  return [a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e - lift * Math.sin(Math.PI * u)];
+}
+/** Summer feeding: the mother comes in from the left, the chicks open their beaks, she goes for more. */
+const VISITS = [0, 40, 80].map((d) => T.summer + 4 + d);
+function motherAt(n: number): { x: number; y: number; perched: boolean } | null {
+  const rim: [number, number] = [FORK[0] + 15, FORK[1] - 10];
+  for (const v of VISITS) {
+    if (n >= v && n < v + 14) {
+      const [x, y] = arc(OFF_LEFT, rim, (n - v) / 14, 18);
+      return { x, y, perched: false };
+    }
+    if (n >= v + 14 && n < v + 24) return { x: rim[0], y: rim[1], perched: true };
+    if (n >= v + 24 && n < v + 38) {
+      const [x, y] = arc(rim, [OFF_LEFT[0], OFF_LEFT[1] - 10], (n - v - 24) / 14, 22);
+      return { x, y, perched: false };
+    }
+  }
+  return null;
+}
+/** The nest from summer to the end: chicks, the feeding, the flight south, the empty winter nest, the pair. */
+function drawFamily(f: FxInput, n: number) {
+  const eggs = n >= T.up;
+  f.backdrop.col('#ffffff');
+  f.backdrop.img(nestSprite(0, eggs ? 1 : 0, 0), FORK[0] - 21, FORK[1] - 19);
+  // the brood: three chicks growing through summer and early autumn
+  const grow = 0.12 + 0.68 * ease(T.summer, T.leave, n);
+  if (n < T.leave) {
+    const mum = motherAt(n);
+    const begging = !!mum && (mum.perched || mum.x > FORK[0] - 60);
+    NEST_SEATS.forEach(([x, y], i) => {
+      const up = begging ? 1 + Math.abs(Math.sin(n * 0.9 + i)) * 1.5 : 0;
+      drawBird(f, x, y + 3 - 3 * grow - up, grow, 0, false, 1.2 + 0.4 * grow, i === 2);
+      if (begging) {
+        f.backdrop.col('#f0a040');
+        f.backdrop.dot(x - (i === 2 ? -1 : 1) * 2, y - 3 - up);
+      }
+    });
+    if (mum) drawBird(f, mum.x, mum.y, 1, mum.perched ? 0 : Math.sin(n * 1.2), !mum.perched, 1.5, mum.perched);
+    // autumn, just before they go: the mother waits on the rim
+    if (n >= T.leave - 30) drawBird(f, FORK[0] + 15, FORK[1] - 10, 1, n > T.leave - 8 ? Math.sin(n * 1.5) : 0, false, 1.5, true);
+  } else if (n < T.leave + 70) {
+    // the flight south: the mother first, the young behind her, a circle over the tree and away to the left
+    for (let k = 0; k < 4; k++) {
+      const u = (n - T.leave - k * 7) / 56;
+      if (u < 0) {
+        const [x, y] = k ? NEST_SEATS[k - 1] : [FORK[0] + 15, FORK[1] - 10];
+        drawBird(f, x, y - (k ? 3 : 0), k ? grow : 1, Math.sin(n * 1.4 + k), false, k ? 1.17 : 1.5, true);
+        continue;
+      }
+      if (u > 1) continue;
+      const [x, y] = birdPathAt(u);
+      drawBird(f, x + k * 3, y + k * 2, k ? 0.85 : 1, Math.sin(n * 1.2 + k * 1.7), true, k ? 1.3 : 1.6);
+    }
+  }
+  // spring: the grown chick comes back with a mate
+  if (n >= T.back && n < T.sitEggs + 30) {
+    for (let k = 0; k < 2; k++) {
+      const seat: [number, number] = k ? [FORK[0] + 16, FORK[1] - 10] : [FORK[0], FORK[1] - 11];
+      const u = (n - T.back - k * 6) / (T.sitEggs - T.back);
+      if (u < 0) continue;
+      if (u < 1) {
+        const [x, y] = arc(OFF_LEFT, seat, u, 30);
+        drawBird(f, x, y, 1, Math.sin(n * 1.1 + k), true, 1.6, true);
+      } else if (k === 0) drawBird(f, seat[0], seat[1] + 3, 1, 0, false, 1.4, false);
+      else {
+        // the mate stays a moment on the branch, then goes
+        const w = (n - T.sitEggs - 14) / 18;
+        if (w < 0) drawBird(f, seat[0], seat[1], 1, 0, false, 1.4, true);
+        else if (w < 1) {
+          const [x, y] = arc(seat, [300, 10], w, 10);
+          drawBird(f, x, y, 1, Math.sin(n * 1.2), true, 1.6, true);
+        }
+      }
+    }
+  }
+  // she sits on the eggs, gets up and goes, comes back and sits again; at the very end she leaves them
+  const sitSpot: [number, number] = [FORK[0], FORK[1] - 8];
+  if (n >= T.sitEggs + 30 && n < T.up) drawBird(f, sitSpot[0], sitSpot[1], 1, 0, false, 1.4, false);
+  else if (n >= T.up && n < T.up + 20) {
+    const [x, y] = arc(sitSpot, [300, 40], (n - T.up) / 20, 16);
+    drawBird(f, x, y, 1, Math.sin(n * 1.2), true, 1.6, true);
+  } else if (n >= T.again && n < T.again + 18) {
+    const [x, y] = arc([300, 40], sitSpot, (n - T.again) / 18, 16);
+    drawBird(f, x, y, 1, Math.sin(n * 1.2), true, 1.6, false);
+  } else if (n >= T.again + 18 && n < T.away) drawBird(f, sitSpot[0], sitSpot[1], 1, 0, false, 1.4, false);
+  else if (n >= T.away && n < T.away + 24) {
+    const [x, y] = arc(sitSpot, [300, 20], (n - T.away) / 24, 18);
+    drawBird(f, x, y, 1, Math.sin(n * 1.2), true, 1.6, true);
+  }
+}
 function drawYear(f: FxInput, n: number) {
   const { snow } = seasonAt(n);
   drawAutumnLeaves(f, n);
   drawSnow(f, n, snow);
   drawPetals(f, n);
-  drawHeap(f, n);
   drawSnowOnHim(f, n);
 }
 function nestAtRest(f: FxInput, chick = 0) {
@@ -448,24 +544,13 @@ export function kairosEffects(f: FxInput) {
       }
     } else {
       // Pressed into the fork: the second gust only rocks it a little; the leaves still go (until snow covers them).
-      if (n < T.winter + 16) drawLeaves(f, tau, T.gust);
+      if (n < T.winter + 26) drawLeaves(f, tau, T.gust);
       const g = gustAt(tau);
       const chick = ease(T.chick, T.chick + 8, n);
       f.backdrop.col('#ffffff');
-      if (n < T.autumn) f.backdrop.img(nestSprite(0.12 * Math.sin(n * 0.9) * g, 1, chick), FORK[0] - 21, FORK[1] - 19 + (n < T.calm ? 1 : 0));
+      if (n < T.summer) f.backdrop.img(nestSprite(0.12 * Math.sin(n * 0.9) * g, 1, chick), FORK[0] - 21, FORK[1] - 19 + (n < T.calm ? 1 : 0));
       else {
-        f.backdrop.img(nestSprite(0, 0, 0), FORK[0] - 21, FORK[1] - 19);
-        // The chick grows through the year; in summer it hops up, flaps and goes.
-        const grow = 0.15 + 0.85 * ease(T.autumn, T.summer, n);
-        const [bx, by] = BIRD_PATH[0];
-        if (n < T.fly) {
-          const hop = n > T.fly - 14 ? Math.abs(Math.sin((n - T.fly) * 0.7)) * 2 : 0;
-          const flap = n > T.fly - 10 ? Math.sin(n * 1.6) : 0;
-          drawBird(f, bx, by + 6 - 6 * grow - hop, grow, flap, false);
-        } else if (n < T.fly + 44) {
-          const [x, y] = birdPathAt((n - T.fly) / 44);
-          drawBird(f, x, y, 1, Math.sin(n * 1.3), true);
-        }
+        drawFamily(f, n);
       }
       if (n >= T.chick && n < T.chick + 14) {
         f.light.col('#fff2a0', 0.6 * (1 - (n - T.chick) / 14));
@@ -479,7 +564,8 @@ export function kairosEffects(f: FxInput) {
     drawRewind(f, n);
     drawTick(f, n, T.snap, 1);
     drawTick(f, n, T.rewindEnd, 0.6);
-    drawTick(f, n, T.summer, 0.8);
+    drawTick(f, n, T.turn + 20, 0.8);
+    drawTick(f, n, T.wake, 0.6);
     drawYear(f, n);
     return;
   }
