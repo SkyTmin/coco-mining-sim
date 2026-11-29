@@ -7,6 +7,7 @@
 //   npm run ws -- gait <id>                      a biped's walk: bob phase, kick, crouch, waddle, third leg
 //   npm run ws -- tune <id> <knob=lo..hi> …       the computer tunes knob() values against gait, clip and pace
 //   npm run ws -- ref <id> <anim> [sheet.png --grid CxR --frames a,b] [--out file.png]
+//   npm run ws -- ship <id> [--publish]            render, gate, atlas, catalog, covers (+ site) in one go, a few lines out
 //   npm run ws -- render [id...|all] [--jobs N] [--force]   cached, parallel render.ts
 //   npm run ws -- snap <id|all> [anim...] [--check] [--force] golden frame hashes: write, or list changed frames;
 //                                                --check skips a creature whose inputs did not change since its last identical check
@@ -305,12 +306,17 @@ switch (cmd) {
     await seamCommand(rest);
     break;
   }
+  case 'ship': {
+    const { shipCommand } = await import('./ship');
+    await shipCommand(rest);
+    break;
+  }
   case 'render': {
     const { renderCommand } = await import('./cache');
     await renderCommand(rest);
     break;
   }
   default:
-    console.log('usage: npm run ws -- new|check|gate|review|context|help|detail|baseline|probe|seam|clip|sheet|drafts|against|ref|export-ref|sheet-lint|label|render|snap … (see studio/README.md)');
+    console.log('usage: npm run ws -- new|check|gate|review|context|help|detail|baseline|probe|seam|clip|sheet|drafts|against|ref|export-ref|sheet-lint|label|render|ship|snap … (see studio/README.md)');
     process.exitCode = cmd ? 1 : 0;
 }

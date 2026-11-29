@@ -241,3 +241,14 @@ test('clipSurface: a thick limb whose axis stays outside the axis threshold stil
   assert.ok(hit && hit.capLabel === 'leg' && hit.ellLabel === 'belly');
   assert.ok(clipPairs(thigh(8.4), true)[0].depth < clipPairs(thigh(8.4))[0].depth);
 });
+
+test('ship: the steps of a release in order, publish only when asked, and a one-line gate', async () => {
+  const { shipSteps, gateLine, inGallery } = await import('../studio/ship');
+  assert.deepEqual(shipSteps('kairos', false).map((s) => s.name), ['render', 'gate', 'atlas', 'catalog', 'covers']);
+  assert.equal(shipSteps('kairos', true).at(-1)?.name, 'publish');
+  assert.ok(shipSteps('kairos', false, undefined, true)[0].args.includes('--force'));
+  assert.equal(gateLine('kairos')(['✓ kairos idle clip', '· kairos gait: x', '✗ kairos walk_e clip: hand in head', '✓ other a']),
+    '1 checks pass, 1 warnings, 1 fail: ✗ kairos walk_e clip: hand in head');
+  assert.equal(gateLine('kairos')(['= kairos: unchanged since the green gate, skipped']), 'kairos: unchanged since the green gate, skipped');
+  assert.ok(inGallery('kairos'));
+});

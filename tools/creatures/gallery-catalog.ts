@@ -4,6 +4,8 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { loadPainting } from './render';
 import { kingCatalogClips } from './viewer/king-painting.mjs';
+import { existsSync, readFileSync } from 'node:fs';
+import { ownFile, paintingIds } from './paths';
 
 const viewer = join(import.meta.dirname, 'viewer');
 const works = [
@@ -158,6 +160,16 @@ const externalEntries: Entry[] = process.argv[2]
   : (await readJson(join(viewer, 'catalog.json'))).filter((entry: Entry) => ['archive', 'pets'].includes(entry.section));
 const entries: Entry[] = [];
 for (const [id, name, color] of works) entries.push(await nativeEntry(id, name, color, 'ours'));
+// A new painting joins the wall with a file of its own, `paintings/<id>/<id>.gallery.json` {"color", "name"?}, so
+// shipping it never edits the tool [owner 29.11: the tool and the paintings are separate]; the name defaults to the
+// card's. They follow the old list, in id order.
+for (const id of paintingIds()) {
+  const file = ownFile(id, '.gallery.json');
+  if (works.some(([w]) => w === id) || !existsSync(file)) continue;
+  const own = JSON.parse(readFileSync(file, 'utf8'));
+  const card = existsSync(ownFile(id, '.card.json')) ? JSON.parse(readFileSync(ownFile(id, '.card.json'), 'utf8')) : {};
+  entries.push(await nativeEntry(id, own.name ?? card.name ?? id, own.color ?? '#333344', 'ours'));
+}
 entries.push({
   id: 'rat_king', name: 'Крысиный король', section: 'bosses', rarity: 'secret', color: '#57463f',
   runtime: 'f1', clips: kingCatalogClips(),

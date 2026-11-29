@@ -17,7 +17,7 @@ def main():
     if output.is_relative_to(ASSETS):
         parser.error("The archive must be outside its input tree")
     metas = sorted(ASSETS.glob("*/meta.json"))
-    golden = {p.stem for p in (ROOT / "tools/creatures/golden").glob("*.json")}
+    golden = {p.parent.name for p in (ROOT / "paintings").glob("*/*.golden.json") if p.name == p.parent.name + ".golden.json"}
     exported = {p.parent.name for p in metas}
     if args.ids:
         selected = set(args.ids)
