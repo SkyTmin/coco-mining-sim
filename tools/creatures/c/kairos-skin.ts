@@ -23,6 +23,10 @@ export const portraitScale = 2.5 * K * 0.913;
 export const HIP = 13.5;
 /** How far the hips sink below the bottom plate when he sits (rig units, at the full squat). */
 export const HIP_DROP = 2.4;
+/** Seated, the foot lies flat on the grass: heel to toe, rig units. */
+export const FOOT_FLAT = 3.4;
+/** The squat at which he is fully seated (`sit` = 1); `sit` starts at a squat of 3. */
+export const SEAT_SQUAT = 8.5;
 /** Bone lengths: constant for every clip (the owner's rule: arms never stretch to reach a thing). */
 export const BONES = { upperArm: 6.0, foreArm: 5.6, thigh: 5.6, shin: 5.9 };
 
@@ -229,18 +233,23 @@ function arm(r: Rig, B: F3, s: number, goal: V3, j: Record<string, V3>, curl: nu
   void P;
 }
 function leg(r: Rig, B: F3, F: F3, s: number, foot: V3, tuck: number, j: Record<string, V3>, sit = 0) {
-  // Seated, the hip drops below the bottom plate into the fur seat: the glass is rigid, so the thighs must pass under
-  // it, never through the lower bulb (owner 29.11: «тело пропадает в ногах»; `clipSurface` checks it).
-  const hip = B.p(0, s * 3.1, -0.9 - HIP_DROP * sit * (2 - sit));
-  // Digitigrade: the toes on the goal, the heel raised behind them; the knee points forward.
-  const toe = foot;
+  // Sitting is folded like a cat's hind leg, not a standing leg with the foot pushed forward (owner 29.11: «колено
+  // торчит», «тело пропадает в ногах»). Seated the hip sinks under the bottom plate into the fur seat; the heel comes
+  // to rest on the grass right under the hip, the white foot lies flat forward from it, and so the thigh lies forward
+  // along the ground with the knee in front at hip height and the shin folded back under it. The glass stands on top.
+  // The rig decides where the seated foot goes; a pose only says how deep the squat is (`sit`, from `squat`).
+  const hip = B.p(0, s * (3.1 + 0.5 * sit), -0.9 - HIP_DROP * sit * (2 - sit));
   const back = vlerp(F.f, B.f, tuck);
   const up = vlerp(F.u, B.u, tuck);
-  const ankle = vadd(toe, vadd(vmul(back, -2.0), vmul(up, 3.3)));
-  // The knee points forward when he stands and up when he sits. Seated, the thigh itself points forward, so a pole
-  // of «forward» alone is parallel to the leg and the knee flips between up and down from frame to frame (ws pace
-  // found it, 29.11): the pole tilts up with the depth of the squat.
-  const knee = ik(hip, ankle, BONES.thigh, BONES.shin, vadd(B.f, vmul(B.u, -0.2 + 1.8 * sit)));
+  const flat = vnorm([B.f[0], B.f[1], 0]);
+  const under: V3 = [hip[0], hip[1], 0];
+  const seatedToe = vadd(under, vadd(vmul(flat, FOOT_FLAT), vmul(B.s, s * 0.4)));
+  const toe = vlerp(foot, seatedToe, sit);
+  // Digitigrade standing (the heel raised behind the toes), flat on the ground seated.
+  const ankle = vadd(toe, vadd(vmul(vlerp(back, flat, sit), -2.0 - (FOOT_FLAT - 2.0) * sit), vmul(up, 3.3 - 2.5 * sit)));
+  // The knee points forward. Standing the leg hangs down, so «forward» is well across it; seated the hip-to-heel line
+  // is nearly vertical too (the heel is under the hip), so the same pole serves both and never runs along the bone.
+  const knee = ik(hip, ankle, BONES.thigh, BONES.shin, vadd(B.f, vmul(B.u, -0.2 + 0.3 * sit)));
   const dir = vnorm(vsub(ankle, knee));
   const heel = vadd(knee, vmul(dir, BONES.shin));
   const name = s < 0 ? 'L' : 'R';
@@ -256,7 +265,7 @@ function leg(r: Rig, B: F3, F: F3, s: number, foot: V3, tuck: number, j: Record<
     r.cap(seat, hip, radius * 0.9, 2.0, night);
     if (s > 0) j.seat = vlerp(seat, B.p(-1.6 - 2.6 * sit, 0, -0.4), 1);
   }
-  r.cap(hip, knee, 2.2 + 0.5 * sit, 1.6, night);
+  r.cap(hip, knee, 2.2 + 0.8 * sit, 1.6 + 0.4 * sit, night);
   r.cap(knee, heel, 1.5, 1.0, nightSoft);
   r.cap(vlerp(knee, heel, 0.8), vlerp(knee, heel, 0.95), 1.15, 1.15, brass);
   r.tag = 'foot' + name;
@@ -358,7 +367,7 @@ export const kairosFigure: Creature['frame'] = (anim, t, side, _variant, motion)
     const st = step(s < 0 ? 0 : 0.5);
     const ground = F.p(1.0 + st.forward + get('step' + name) + get('gait' + name), s * 3.7, st.lift * 2.6 + get('lift' + name) + get('glift' + name));
     const tucked = B.p(4.2, s * 3.0, -2.8);
-    leg(r, B, F, s, vlerp(ground, tucked, tuck), tuck, j, clamp((get('squat') - 4) / 7));
+    leg(r, B, F, s, vlerp(ground, tucked, tuck), tuck, j, clamp((get('squat') - 3) / (SEAT_SQUAT - 3)));
   }
   // ---- torso: the hourglass
   // The glass turns inside its brass frame on the two pins at the waist (`glassTurn`, 0 → π). After half a turn the
@@ -466,7 +475,7 @@ export const kairosFigure: Creature['frame'] = (anim, t, side, _variant, motion)
   // ---- tail with the pendulum: it ticks — a pause at each end of the swing.
   const swingRaw = osc(period ? 1 / period * 3 : 1);
   const swing = 0.42 * Math.sign(swingRaw) * Math.pow(Math.abs(swingRaw), 0.6) + get('tailSway');
-  tail(r, B, swing, get('tailCurl'), j, clamp((get('squat') - 4) / 7));
+  tail(r, B, swing, get('tailCurl'), j, clamp((get('squat') - 3) / (SEAT_SQUAT - 3)));
   j.chest = B.p(0.5, 0, 17);
   j.belly = B.p(0.5, 0, 6.6);
   j.waist = B.p(0.4, 0, 11.8);

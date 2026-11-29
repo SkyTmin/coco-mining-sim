@@ -95,7 +95,7 @@ const sitHands = { hLf: 3.6, hLs: -4.4, hLu: 1.0, hRf: 3.6, hRs: -4.4, hRu: 0.8 
 const pins = { hLf: -1.0, hLs: -0.6, hLu: 0, hRf: -1.0, hRs: -0.6, hRu: 0, curl: 1 };
 /** The glass stays turned over for the rest of the year (half a turn looks like none). */
 const turned = { glassTurn: Math.PI };
-const sitting = { spent: 1, yaw: 1.6, dx: SIT_DX, dy: SIT_DY, squat: 11, stepL: 6.2, stepR: 5.4, pitch: -0.08, ...sitHands };
+const sitting = { spent: 1, yaw: 1.6, dx: SIT_DX, dy: SIT_DY, squat: 8.5, stepL: 0, stepR: 0, pitch: -0.08, ...sitHands };
 const rewindFrames = t.rewindEnd - t.snap;
 
 function rewindTrack(): Track {
@@ -110,7 +110,7 @@ function rewindTrack(): Track {
 }
 /** Asleep at home: he sits where he stands, side-on towards the tree, chin on the chest. The glass is not turned,
  * so no sand runs: while he sleeps, his time stands still. */
-const nap = { yaw: 1.6, squat: 11, stepL: 6.2, stepR: 5.4, pitch: -0.08, ...sitHands, nod: 0.5, blink: 1, earL: 0.6, earR: 0.6 };
+const nap = { yaw: 1.6, squat: 8.5, stepL: 0, stepR: 0, pitch: -0.08, ...sitHands, nod: 0.5, blink: 1, earL: 0.6, earR: 0.6 };
 /** Circles of the right paw on the chest bulb (polishing the glass). */
 const rub = (k: number) => ({ hRf: 5.6 + 0.5 * Math.cos(k), hRs: -5.4 + 1.1 * Math.sin(k), hRu: 9.4 + 1.2 * Math.sin(k), curl: 0.6 });
 const tracks: Record<string, Track> = {
