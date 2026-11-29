@@ -15,6 +15,7 @@ const kairos: Creature = {
   effects: kairosEffects,
   titles: {
     fidget_a: 'Щепотка времени',
+    fidget_b: 'Протирает стекло',
     trick: 'Миг назад',
     look: 'Прислушивается к саду',
   },

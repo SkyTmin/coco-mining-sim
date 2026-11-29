@@ -379,6 +379,25 @@ export const kairosFigure: Creature['frame'] = (anim, t, side, _variant, motion)
       r.dot(Gl.p(3.2 * Math.cos(a) + 0.8, -4.6 * Math.cos(a) * 0.8, z + rz * 0.82 * Math.sin(a + 0.6)), hx('#c4eef0'), 0.15, 1, 0.75);
     }
   }
+  // «Протирает стекло»: his breath mists the chest bulb (`fog` 0 → 1) and the paw wipes it; a clean glint then sweeps
+  // across the glass (`shine` 0 → 1, left to right).
+  const fog = clamp(get('fog')),
+    shine = get('shine');
+  if (fog > 0.02) {
+    r.tag = 'hourglass';
+    for (let i = 0; i < 14; i++) {
+      const a = (i * 2.39996) % TAU,
+        rr = 0.35 + 0.6 * ((i * 0.618) % 1);
+      if ((i % 7) / 7 > fog) continue;
+      r.dot(Gl.p(4.4, 3.6 * rr * Math.cos(a), 17.0 + 3.4 * rr * Math.sin(a)), hx('#dfeef0'), 0, 1, 0.85);
+    }
+  }
+  if (shine > 0.01 && shine < 0.99) {
+    const y = -4.2 + 8.4 * shine;
+    r.tag = 'hourglass';
+    r.line(Gl.p(4.5, y - 0.9, 14.0), Gl.p(4.3, y + 0.9, 20.6), WHITE, 0.35, 0.9);
+    r.dot(Gl.p(4.5, y, 17.6), WHITE, 0.5, 1, 0.9);
+  }
   // The stream through the waist: a thread of sand (turquoise-lit while time runs back).
   if (pour > 0.02 && Math.abs(turnA) < 0.2) {
     const top = flipUp ? Gl.p(0.4, 0, 9.2) : Gl.p(0.4, 0, 14.4),

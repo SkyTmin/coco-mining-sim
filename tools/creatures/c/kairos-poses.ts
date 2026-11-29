@@ -15,6 +15,11 @@ export const clips: Record<string, Animation> = {
   look: { seconds: 1.5 },
   fidget_a: { seconds: 3 },
   happy: { seconds: 2 },
+  fidget_b: { seconds: 3 },
+  sleep: { seconds: 3, loop: true },
+  sleep_in: { seconds: 1.5 },
+  sleep_out: { seconds: 1.5 },
+  wake_startled: { seconds: 1 },
   trick: { seconds: 45 },
 };
 
@@ -102,6 +107,11 @@ function rewindTrack(): Track {
   }
   return keys;
 }
+/** Asleep at home: he sits where he stands, side-on towards the tree, chin on the chest. The glass is not turned,
+ * so no sand runs: while he sleeps, his time stands still. */
+const nap = { yaw: 1.6, squat: 11, stepL: 8.5, stepR: 7.5, pitch: -0.08, ...sitHands, nod: 0.5, blink: 1, earL: 0.6, earR: 0.6 };
+/** Circles of the right paw on the chest bulb (polishing the glass). */
+const rub = (k: number) => ({ hRf: 5.6 + 0.5 * Math.cos(k), hRs: -5.4 + 1.1 * Math.sin(k), hRu: 9.4 + 1.2 * Math.sin(k), curl: 0.6 });
 const tracks: Record<string, Track> = {
   idle: [[0, {}], [20, { nod: -0.04, earL: 0.08 }], [40, { gaze: -0.1, tilt: 0.04 }], [56, { earR: 0.12 }], [72, {}]],
   look: [[0, {}], [6, { earL: -0.25, earR: -0.25 }], [12, { gaze: 0.6, yaw: 0.2, nod: -0.1 }], [20, { gaze: 0.62, yaw: 0.22, blink: 1 }],
@@ -116,6 +126,24 @@ const tracks: Record<string, Track> = {
     [32, { gaze: -0.4, nod: 0.1, hRf: 3.0, hRs: -4.8, hRu: 1.8, curl: 1, pour: 0, glow: 0.7, earL: -0.3, earR: -0.3 }],
     [38, { gaze: -0.45, nod: -0.25, earL: -0.35, earR: -0.35, glow: 0.4 }],
     [44, { gaze: -0.4, nod: -0.4, smile: 0.8, hRf: 1, hRu: 1 }], [56, { smile: 1, tilt: 0.12 }], [72, {}]],
+  // «Протирает стекло»: he breathes on the chest bulb, wipes the mist off in circles and admires the clean glint.
+  fidget_b: [[0, {}], [8, { nod: 0.4, gaze: 0.05, earL: -0.15 }],
+    [13, { nod: 0.45, mouth: 0.7, fog: 1, earL: -0.2, earR: -0.1 }],
+    [17, { nod: 0.42, mouth: 0.2, fog: 1, ...rub(0) }],
+    [23, { nod: 0.44, fog: 0.75, ...rub(2.1) }], [29, { nod: 0.44, fog: 0.5, ...rub(4.2) }],
+    [35, { nod: 0.43, fog: 0.25, ...rub(6.3) }], [41, { nod: 0.42, fog: 0, ...rub(8.4) }],
+    [46, { nod: 0.3, hRf: 2.0, hRu: 2.0, shine: 0 }], [54, { nod: 0.25, smile: 0.8, shine: 1, tilt: 0.08 }],
+    [62, { smile: 0.8, tilt: 0.1, earL: -0.2, earR: -0.2 }], [72, {}]],
+  // Sleep: a yawn, then down he sits against nothing in particular; the breath lifts the chin a little.
+  sleep_in: [[0, {}], [6, { nod: -0.25, mouth: 1, blink: 0.6, ...palms(1) }], [12, { nod: -0.1, mouth: 0.4, blink: 0.4 }],
+    [26, { ...nap, squat: 7, nod: 0.35, blink: 0.8 }], [35, nap]],
+  sleep: [[0, nap], [36, { ...nap, nod: 0.56, earL: 0.7, earR: 0.7, rise: -0.2 }], [72, nap]],
+  sleep_out: [[0, nap], [8, { ...nap, nod: 0.2, blink: 0.3, earL: 0, earR: 0 }],
+    [16, { ...nap, nod: -0.25, blink: 0, mouth: 0.8, ...palms(1) }], [26, { squat: 1.4, yaw: 0.6, smile: 0.5, lean: 0.3 }], [35, {}]],
+  // Startled awake: ears up, eyes wide, he springs up and looks round to see what time it is.
+  wake_startled: [[0, nap], [4, { ...nap, nod: -0.3, blink: 0, earL: -0.6, earR: -0.6, glow: 0.4 }],
+    [10, { yaw: 0.5, jump: 2.5, nod: -0.2, earL: -0.6, earR: -0.6, ...wide(0.5), mouth: 0.5 }],
+    [16, { yaw: 0.2, squat: 1.2, gaze: 0.4, earL: -0.3, earR: -0.3 }], [23, {}]],
   trick: [
     [0, {}],
     [t.notice, { gaze: 0.55, nod: -0.32, smile: 0.4 }],
