@@ -9,7 +9,7 @@
 // Bones never change length: every reach is an IK goal clamped by the same two segments.
 import { readCreatureCard } from '../bodies/card-data';
 import { hx, ik, TAU } from '../kit/f11-mobkit';
-import { F3, Rig, vadd, vlen, vlerp, vmul, vnorm, vsub, type Mat, type RGBA, type V3 } from '../rig/f15-rig';
+import { F3, Rig, vadd, vcross, vlen, vlerp, vmul, vnorm, vsub, type Mat, type RGBA, type V3 } from '../rig/f15-rig';
 import { projectFigure, scaleFigure } from '../rig/figure';
 import type { Creature } from '../types';
 import { finishSurfaces } from './surface-work';
@@ -23,6 +23,9 @@ export const portraitScale = 2.5 * K * 0.913;
 export const HIP = 13.5;
 /** How far the hips sink below the bottom plate when he sits (rig units, at the full squat). */
 export const HIP_DROP = 2.4;
+/** Digitigrade foot at rest: the heel this high above the toes and this far behind them, rig units. */
+export const HEEL_UP = 3.3,
+  HEEL_BACK = 2.0;
 /** Lotus: the crossed toes lie this far in front of the base, this far across to the other side, and at these
  *  heights (the right foot on top of the left), rig units. */
 export const LOTUS_FWD = 5.4,
@@ -236,7 +239,8 @@ function arm(r: Rig, B: F3, s: number, goal: V3, j: Record<string, V3>, curl: nu
   j['elbow' + name] = elbow;
   void P;
 }
-function leg(r: Rig, B: F3, F: F3, s: number, foot: V3, tuck: number, j: Record<string, V3>, sit = 0) {
+function leg(r: Rig, B: F3, F: F3, s: number, foot: V3, tuck: number, j: Record<string, V3>, sit = 0,
+  heelUp = HEEL_UP, heelBack = HEEL_BACK) {
   // Seated he sits in the lotus, as Астрал does (owner 29.11: «пусть сидит в позе лотоса как астрал»; before that
   // «колено торчит», «тело пропадает в ногах»). The hip sinks under the bottom plate into the fur seat; each knee goes
   // out to its own side, round the glass, never into it; the shin comes back in from the knee, the heel lies in front
@@ -252,7 +256,7 @@ function leg(r: Rig, B: F3, F: F3, s: number, foot: V3, tuck: number, j: Record<
   const lotusToe = vadd([base[0], base[1], s > 0 ? LOTUS_TOP : LOTUS_LOW], vadd(vmul(flat, LOTUS_FWD + 0.6), vmul(across, -s * LOTUS_CROSS)));
   const toe = vlerp(foot, lotusToe, sit);
   // Standing: digitigrade, the heel raised behind the toes. Lotus: the foot lies across, heel towards its own side.
-  const standHeel = vadd(vmul(back, -2.0), vmul(up, 3.3)),
+  const standHeel = vadd(vmul(back, -heelBack), vmul(up, heelUp)),
     lotusHeel = vadd(vadd(vmul(across, s * (LOTUS_CROSS + 3.0)), vmul(flat, -0.6)), [0, 0, 0.3]);
   const ankle = vadd(toe, vlerp(standHeel, lotusHeel, sit));
   // Standing the knee points forward; in the lotus out to its side, forward and a little up (Астрал's pole).
@@ -299,12 +303,14 @@ function catmull(points: V3[], t: number): V3 {
     v = points[Math.min(points.length - 1, i + 2)];
   return [0, 1, 2].map((k) => 0.5 * (2 * q[k] + (-p[k] + u[k]) * a + (2 * p[k] - 5 * q[k] + 4 * u[k] - v[k]) * b + (-p[k] + 3 * q[k] - 3 * u[k] + v[k]) * c)) as V3;
 }
-function tail(r: Rig, B: F3, swing: number, curl: number, j: Record<string, V3>, sit = 0) {
+function tail(r: Rig, B: F3, swing: number, curl: number, j: Record<string, V3>, sit = 0, trail = 0) {
   // Out from under the bottom plate, back and down, then the pendulum hangs from the last bend and swings sideways.
   const back = 3.2 * sit;
   const pivot = B.p(-8.2 - back, 0, 4.2 + 2 * curl - 1.6 * sit);
   const hang = 5.6;
-  const bob = vadd(pivot, vadd(vmul(B.s, hang * Math.sin(swing)), vmul(B.u, -hang * Math.cos(swing))));
+  // Walking, the pendulum trails back-down (`trail`, radians toward the back): hanging straight under the raised tail
+  // at knee height it read in profile as a third leg with a hoof (owner 29.11).
+  const bob = vadd(pivot, vadd(vadd(vmul(B.s, hang * Math.sin(swing)), vmul(B.u, -hang * Math.cos(swing) * Math.cos(trail))), vmul(B.f, -hang * Math.cos(swing) * Math.sin(trail))));
   // Seated, the root moves back to the edge of the fur seat, so the tail leaves the body behind the haunches and lies
   // on the grass instead of passing through them.
   const pts: V3[] = [B.p(-3.6 - back, 0, 1.2 - 0.6 * sit), B.p(-6.4 - back, 0, 0.8 + curl - 1.4 * sit), B.p(-8.6 - back, 0, 3.0 + 2 * curl - 1.6 * sit), pivot];
@@ -319,8 +325,13 @@ function tail(r: Rig, B: F3, swing: number, curl: number, j: Record<string, V3>,
   r.tag = 'pendulum';
   r.cap(pivot, bob, 0.45, 0.45, brassDeep);
   const D = new F3(bob, B.f, vnorm(vsub(bob, pivot)), vnorm(vsub(pivot, bob)));
-  r.ell(new F3(bob, B.f, B.s, B.u), [0, 0, 0], [0.7, 2.5, 2.5], brass);
-  r.line(vadd(bob, vmul(B.f, 0.75)), vadd(bob, vadd(vmul(B.f, 0.75), vmul(B.u, 1.6))), hx('#5a3c14'), 0, 0.6);
+  // The disc always shows its face to the viewer: seen edge-on in profile it was a thin brass bar under the tail, a
+  // hoof (owner 29.11). The viewer looks along [0, CE, SE] (proj in rig/f15-rig.ts).
+  const face: V3 = [0, 0.8, 0.6],
+    across = vnorm(vcross([0, 0, 1], face)),
+    upFace = vcross(face, across);
+  r.ell(new F3(bob, face, across, upFace), [0, 0, 0], [0.7, 2.5, 2.5], brass);
+  r.line(vadd(bob, vmul(face, 0.75)), vadd(bob, vadd(vmul(face, 0.75), vmul(upFace, 1.6))), hx('#5a3c14'), 0, 0.6);
   j.pendulum = bob;
   j.tail = pivot;
   void D;
@@ -346,26 +357,51 @@ export const kairosFigure: Creature['frame'] = (anim, t, side, _variant, motion)
   const phase = anim === 'walk' ? (motion?.gaitPhase ?? t) : get('walkPhase');
   const stride = anim === 'walk' ? card.life.stride / portraitScale : get('walkStride');
   const step = (offset: number) => {
-    if (!walking) return { forward: 0, lift: 0 };
+    if (!walking) return { forward: 0, lift: 0, heelUp: HEEL_UP, heelBack: HEEL_BACK };
     const g = gait(offset);
-    return { forward: g.forward * walkAmt, lift: g.lift * walkAmt };
+    return {
+      forward: g.forward * walkAmt,
+      lift: g.lift * walkAmt,
+      heelUp: HEEL_UP + (g.heelUp - HEEL_UP) * walkAmt,
+      heelBack: HEEL_BACK + (g.heelBack - HEEL_BACK) * walkAmt,
+    };
   };
+  // One foot's cycle: w 0 contact (in front) → 0.5 lift-off (behind) on the ground, 0.5 → 1 in the air. The foot
+  // rolls as a walking foot does (walk-cycle key poses, 29.11): flat on its toes through the stance, the heel rising
+  // for the push-off at the end of it; in the air the foot hangs, toes down under the ankle, instead of the heel
+  // kicking up behind; it reaches forward and lands on the toes again.
+  const smooth = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
   const gait = (offset: number) => {
     const w = ((phase + offset) % 1 + 1) % 1;
-    if (w < 0.5) return { forward: stride * (0.25 - w), lift: 0 };
+    if (w < 0.5) {
+      const push = smooth((w / 0.5 - 0.55) / 0.45);
+      return { forward: stride * (0.25 - w), lift: 0, heelUp: HEEL_UP + 0.9 * push, heelBack: HEEL_BACK - 0.9 * push };
+    }
     const u = 2 * (w - 0.5);
-    return { forward: stride * (-0.25 - 0.5 * u + 3 * u * u - 2 * u * u * u), lift: Math.sin(Math.PI * u) ** 2 };
+    const hang = Math.sin(Math.PI * Math.min(1, u / 0.85));
+    return {
+      forward: stride * (-0.25 - 0.5 * u + 3 * u * u - 2 * u * u * u),
+      lift: Math.sin(Math.PI * u) ** 2,
+      heelUp: HEEL_UP + 0.9 * (1 - smooth(u / 0.3)) - 0.6 * hang,
+      heelBack: HEEL_BACK - 0.9 * (1 - smooth(u / 0.3)) - 1.1 * hang,
+    };
   };
-  // The body drops a little at each heel strike and rides up over the standing leg; it rolls over the standing
-  // leg and the shoulders twist against the hips.
-  const bounce = walking ? walkAmt * 0.7 * Math.abs(Math.sin(phase * TAU)) : 0;
-  const rollWalk = walking ? walkAmt * 0.06 * Math.sin(phase * TAU) : 0;
+  // The body is lowest just after a foot lands (the «down» pose: the landing leg takes the weight) and highest as the
+  // free foot passes the standing leg (the «up» pose), twice a cycle. It used to be the other way round — highest at
+  // contact, lowest at passing — which is what made the walk look silly (owner 29.11). While walking the hips also
+  // ride a little higher, so the standing leg is nearly straight instead of the whole walk being done in a crouch.
+  const bob = walking ? walkAmt * (0.75 * -Math.cos(TAU * (2 * phase - 0.07)) + 0.9) : 0;
+  const bounce = -bob;
+  // A short-legged heavy body waddles: it rolls over the standing foot and the hips shift above it. The roll used to
+  // lean away from the standing foot (the head went the wrong way, ws probe walk_s, 29.11).
+  const rollWalk = walking ? -walkAmt * 0.07 * Math.sin(phase * TAU) : 0;
+  const shiftWalk = walking ? -walkAmt * 0.6 * Math.sin(phase * TAU) : 0;
   const twistWalk = walking ? walkAmt * 0.12 * Math.sin(phase * TAU) : 0;
   const tuck = clamp(get('tuck'));
   const hipZ = HIP - get('squat') - get('crouch') + get('rise') + get('jump') + get('hop') - bounce + 0.25 * breath;
   // Turns (the somersault) pivot round the middle of the hourglass, not round the hips.
   const MID = 13;
-  const B = F.at(get('lean') + get('fwd'), get('side'), hipZ + MID)
+  const B = F.at(get('lean') + get('fwd'), get('side') + shiftWalk, hipZ + MID)
     .pitch(get('pitch'))
     .roll(get('roll') + rollWalk)
     .turn(get('twist') + twistWalk)
@@ -374,9 +410,9 @@ export const kairosFigure: Creature['frame'] = (anim, t, side, _variant, motion)
   for (const s of [-1, 1]) {
     const name = s < 0 ? 'L' : 'R';
     const st = step(s < 0 ? 0 : 0.5);
-    const ground = F.p(1.0 + st.forward + get('step' + name) + get('gait' + name), s * 3.7, st.lift * 2.6 + get('lift' + name) + get('glift' + name));
+    const ground = F.p(1.0 + st.forward + get('step' + name) + get('gait' + name), s * 3.7, st.lift * 3.0 + get('lift' + name) + get('glift' + name));
     const tucked = B.p(4.2, s * 3.0, -2.8);
-    leg(r, B, F, s, vlerp(ground, tucked, tuck), tuck, j, clamp((get('squat') - 3) / (SEAT_SQUAT - 3)));
+    leg(r, B, F, s, vlerp(ground, tucked, tuck), tuck, j, clamp((get('squat') - 3) / (SEAT_SQUAT - 3)), st.heelUp, st.heelBack);
   }
   // ---- torso: the hourglass
   // The glass turns inside its brass frame on the two pins at the waist (`glassTurn`, 0 → π). After half a turn the
@@ -462,7 +498,9 @@ export const kairosFigure: Creature['frame'] = (anim, t, side, _variant, motion)
   // ---- head and gear
   const H = B.at(0.8, 0, 31.6)
     .turn(get('gaze'))
-    .roll(get('tilt'))
+    // The body waddles, the head stays level (animals steady the head over a rolling gait); rolled with the body the
+    // limited-turn gear slid into the head on walk_ne/nw (thin-clip, 29.11).
+    .roll(get('tilt') - rollWalk)
     .pitch(get('nod'))
     .scale(1.22);
   // The gear steps one tooth a second, snapping with a small overshoot, plus whatever the pose adds.
@@ -484,7 +522,8 @@ export const kairosFigure: Creature['frame'] = (anim, t, side, _variant, motion)
   // ---- tail with the pendulum: it ticks — a pause at each end of the swing.
   const swingRaw = osc(period ? 1 / period * 3 : 1);
   const swing = 0.42 * Math.sign(swingRaw) * Math.pow(Math.abs(swingRaw), 0.6) + get('tailSway');
-  tail(r, B, swing, get('tailCurl'), j, clamp((get('squat') - 3) / (SEAT_SQUAT - 3)));
+  // Walking, the tail rides up behind him instead of hanging down like a third leg kicking back (owner 29.11).
+  tail(r, B, swing, get('tailCurl') + 3.2 * walkAmt, j, clamp((get('squat') - 3) / (SEAT_SQUAT - 3)), 0.35 * walkAmt);
   j.chest = B.p(0.5, 0, 17);
   j.belly = B.p(0.5, 0, 6.6);
   j.waist = B.p(0.4, 0, 11.8);
