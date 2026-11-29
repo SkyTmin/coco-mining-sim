@@ -166,9 +166,12 @@ export function bodyFrame(
     )
       throw RangeError('The armed biped has no attachment named ' + match[1]);
   }
-  const bounce = 0.75 * Math.sin(l.q) + 1.8 * Math.abs(l.walk);
+  // trueWalk (card proportions): the hips low just after each landing and high at passing, the weight over the
+  // standing foot (kit/biped-gait, ws gait) instead of the old bounce; accepted paintings keep the old one.
+  const trueWalk = anim === 'walk' && !!dimensions.trueWalk;
+  const bounce = 0.75 * Math.sin(l.q) + (trueWalk ? 0.9 * bipedBob(t) + 0.9 : 1.8 * Math.abs(l.walk));
   const drop = (A.crouch ?? 0) + 11 * l.sleep + 11 * l.tired + 25 * l.hatch;
-  const torso = F.at(-2 + (A.hip ?? 0), 1.5 * l.walk + (A.lean ?? 0), 47 + bounce - drop)
+  const torso = F.at(-2 + (A.hip ?? 0), (trueWalk ? 1.6 * bipedWeight(t) : 1.5 * l.walk) + (A.lean ?? 0), 47 + bounce - drop)
     .pitch(0.06 + 0.12 * l.tired + 0.14 * l.sleep + (A.pitch ?? 0))
     .turn(A.twist ?? 0);
   torso.f = vmul(torso.f, dimensions.length ?? 1);
@@ -186,10 +189,15 @@ export function bodyFrame(
     planted: string[] = [];
   const scale = 1.23;
   for (const s of [-1, 1]) {
+    // the figure is drawn smaller (frame size, card scale) than its rig: with trueWalk the step is the travel undone
+    // by that scale, so a standing foot stands still on the ground (the old step skates, ws gait)
+    const shrinkTo = (card ? sizes[card.rarity][2] / 128 : 1) * (card ? (dimensions.scale ?? 0.84) : 1);
     const stride =
-      anim === 'walk'
-        ? strideFoot(t, s < 0 ? 0 : 0.5, (route?.stride ?? 26) / scale)
-        : { forward: 0, lift: 0, planted: true };
+      anim !== 'walk'
+        ? { forward: 0, lift: 0, planted: true }
+        : trueWalk
+          ? bipedFoot(t, s < 0 ? 0 : 0.5, (route?.stride ?? 26) / scale / shrinkTo)
+          : strideFoot(t, s < 0 ? 0 : 0.5, (route?.stride ?? 26) / scale);
     const move = stride.lift,
       step = F.at(1 + stride.forward - s * (A.stride ?? 0), s * 13, move * 6 + (s > 0 ? (A.heel ?? 0) : 0));
     const footName = s < 0 ? 'footL' : 'footR';

@@ -144,7 +144,7 @@ export function profileGait(track: Track, standHeight?: number) {
         });
       // crouch: head above ground at mid-stance against standing
       const mid = at(Math.round(len / 2));
-      const ground = track[c][foot][1];
+      const ground = track[mid].floorMid?.[1] ?? track[c][foot][1];
       const head = track[mid].head;
       if (head && standHeight) {
         const ratio = (ground - head[1]) / standHeight;
@@ -319,6 +319,10 @@ function trackOf(painting: Awaited<ReturnType<typeof loadPainting>>, anim: strin
     const fr = compose(c, s, b, anim, f / 24);
     const pts: Record<string, XY> = {};
     for (const [k, p] of Object.entries(fr.points ?? {})) if (!k.endsWith('Ground')) pts[k] = [p[0], p[1]];
+    // the floor under the middle of the feet: a figure turned partly to the viewer has its far foot higher on the
+    // picture than the near one, so heights are measured from between them, not from one foot [29.11]
+    const g = fr.points ?? {};
+    if (g.footLGround && g.footRGround) pts.floorMid = [(g.footLGround[0] + g.footRGround[0]) / 2, (g.footLGround[1] + g.footRGround[1]) / 2];
     out.push(pts);
   }
   return out;
@@ -334,7 +338,8 @@ export async function gaitOf(id: string) {
   let standHeight: number | undefined;
   if (c.animations.idle) {
     const rest = compose(c, s, b, 'idle', 0).points ?? {};
-    if (rest.head && rest.footL && rest.footR) standHeight = Math.max(rest.footL[1], rest.footR[1]) - rest.head[1];
+    if (rest.head && rest.footLGround && rest.footRGround) standHeight = (rest.footLGround[1] + rest.footRGround[1]) / 2 - rest.head[1];
+    else if (rest.head && rest.footL && rest.footR) standHeight = Math.max(rest.footL[1], rest.footR[1]) - rest.head[1];
   }
   const names = Object.keys(c.animations.walk_e ? compose(c, s, b, 'walk_e', 0).points ?? {} : {});
   if (c.animations.walk_e && isQuad(names)) {

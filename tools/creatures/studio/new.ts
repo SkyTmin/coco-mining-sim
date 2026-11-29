@@ -1,6 +1,6 @@
 // Generate the five files in a fixed order. Publish the entry point last, and never replace user work.
 import { importPainting, ownFile, paintingDir } from '../paths';
-import { closeSync, existsSync, mkdirSync, openSync, unlinkSync, writeFileSync } from 'node:fs';
+import { closeSync, existsSync, mkdirSync, openSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { parseArgs } from 'node:util';
 import { bodySources } from '../bodies/sources';
@@ -198,6 +198,13 @@ export async function newCommand(args: string[]) {
     !existsSync(join(tools, 'scenes', theme + '.ts'))
   )
     throw Error('Укажи существующую сцену через --theme');
+  // a file in scenes/ is not always a scene (relief.ts is a drawing helper): a draft on it does not draw at all [29.11]
+  if (typeof (await importPainting(join(tools, 'scenes', theme + '.ts'))).default !== 'function') {
+    const real: string[] = [];
+    for (const f of readdirSync(join(tools, 'scenes')).filter((f) => f.endsWith('.ts')))
+      if (typeof (await importPainting(join(tools, 'scenes', f))).default === 'function') real.push(f.slice(0, -3));
+    throw Error(`scenes/${theme}.ts — не сцена (нет сцены по умолчанию). Сцены: ${real.join(', ')}`);
+  }
   const family = families[body],
     effects = listed(values.effects ?? family.effects, effectIds, '--effects');
   const ids = values.moves
