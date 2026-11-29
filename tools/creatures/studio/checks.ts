@@ -1,6 +1,7 @@
 // One pass over an animation that finds what critics used to find by eye:
 // limbs inside the body, pops between neighbouring frames, contact hidden by the foreground,
 // impact effects that melt into the background. Output is frame numbers, not pictures.
+import { cutShownFrames } from '../kit/cut';
 import { ownFile } from '../paths';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -406,7 +407,8 @@ export function findings(p: Painting, anim: string, samples: FrameSample[], cfg:
   const jumps: number[] = [];
   d.forEach((v, i) => {
     const n = i + 1;
-    if (v > limit && !strike(n) && !skipped(cfg, 'jump', anim, n)) jumps.push(n);
+    const cut = !!spec.cuts?.length && cutShownFrames(spec.cuts).includes(n); // a film cut is a new shot
+    if (v > limit && !strike(n) && !cut && !skipped(cfg, 'jump', anim, n)) jumps.push(n);
   });
   const last = samples.length - 1;
   const endPop = !spec.loop && jumps.includes(last);

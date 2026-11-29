@@ -1,4 +1,5 @@
 // Pixel-FX diagnostics share the gate's existing frame walk. Source inspection and the CPU timer never enter a painting.
+import { cutShownFrames } from '../kit/cut';
 import { importPainting, ownFile } from '../paths';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -136,7 +137,9 @@ export class FxFrameGate {
     }
     const limit = Math.max(12, Math.round(sizeOf(c)[2] * 0.25));
     // Points are field coordinates before camera shake. Match the source time on both sides of a held contact.
-    const keyed = this.keys.has(n) || (spec.poseStep === 2 && authored % 2 === 0 && this.keys.has(n - 1));
+    // a film cut (kit/cut.ts) is a new shot: the parts are elsewhere on purpose
+    const keyed = this.keys.has(n) || (spec.poseStep === 2 && authored % 2 === 0 && this.keys.has(n - 1)) ||
+      (!!spec.cuts?.length && cutShownFrames(spec.cuts).includes(n));
     if (!keyed && this.points) {
       const weapon = c.techniques?.[this.anim]?.weapon;
       let jumped = false;

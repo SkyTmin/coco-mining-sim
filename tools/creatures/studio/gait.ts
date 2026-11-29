@@ -266,11 +266,27 @@ export interface QuadFinding {
   amount: number;
 }
 
+/** The travel over one cycle read off the standing feet: across the loop's seam (last frame → first) a standing foot
+ * moves by exactly the travel, and at least two of the four agree. A body point bobs and rolls, and its least-squares
+ * drift is off by a fraction of a pixel — enough to break every stance at the seam [29.11, the squirrel's walk]. */
+export function feetShift(track: Track): XY | undefined {
+  const n = track.length;
+  const d = QUAD_FEET.map((f) => track[n - 1][f] && track[0][f] ? [track[n - 1][f][0] - track[0][f][0], track[n - 1][f][1] - track[0][f][1]] : undefined)
+    .filter((v): v is number[] => !!v);
+  let best: number[] | undefined, agree = 0;
+  for (const a of d) {
+    const k = d.filter((b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.5).length;
+    if (k > agree) { agree = k; best = a; }
+  }
+  // stanceOf adds the shift to the first frame across the seam: a foot standing over it has last = first + shift
+  return best && agree >= 2 ? [best[0], best[1]] : undefined;
+}
+
 export function quadGait(track: Track) {
   const n = track.length;
   const findings: QuadFinding[] = [];
   const body = ['body', 'head', 'neck'].find((k) => track.every((t) => t[k]));
-  const shift = body ? cycleShift(track, body) : ([0, 0] as XY);
+  const shift = feetShift(track) ?? (body ? cycleShift(track, body) : ([0, 0] as XY));
   const stance = Object.fromEntries(QUAD_FEET.map((f) => [f, stanceOf(track, f, shift)])) as Record<string, boolean[]>;
   const contact: Record<string, number> = {};
   for (const f of QUAD_FEET) {

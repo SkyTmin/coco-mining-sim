@@ -31,7 +31,9 @@ export function quadFoot(phase: number, leg: QuadLeg, stride: number, duty = 0.7
   const w = wrap(phase - quadOffsets(lag)[leg]);
   if (w < duty) return { forward: stride * (0.5 - w / duty), lift: 0, planted: true, swing: 0 };
   const u = (w - duty) / (1 - duty);
-  return { forward: stride * (-0.5 + smoothstep(u)), lift: Math.sin(Math.PI * u) ** 2, planted: false, swing: u };
+  // the foot first lifts, then travels, reaches its place by 80 % of the swing and comes straight down: travelling while
+  // it is almost on the ground reads as a slide (ws gate foot-slide, 29.11)
+  return { forward: stride * (-0.5 + smoothstep(Math.max(0, Math.min(1, (u - 0.12) / 0.68)))), lift: Math.sin(Math.PI * u) ** 2, planted: false, swing: u };
 }
 
 /** The body dips a little each time a forefoot lands (twice a cycle) and rolls toward the side with two feet down. */

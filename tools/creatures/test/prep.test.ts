@@ -39,3 +39,10 @@ test('prep: hops() from the pet kit always gather and give', async () => {
   assert.equal(r.jumps.length, 2);
   assert.deepEqual(r.findings, []);
 });
+
+test('keyframer: a channel left out of a key blends from its rest value', async () => {
+  const { keyframer } = await import('../kit/pet-moves');
+  const at = keyframer({ tracks: { a: [[0, { pawUp: 0.3 }], [10, { up: 0.7 }]] }, rest: { up: 1 } });
+  assert.ok(Math.abs((at('a', 1 / 24).up ?? 0) - 1) < 0.05); // was ≈ 0.02 without rest
+  assert.ok(Math.abs((at('a', 10 / 24).up ?? 0) - 0.7) < 1e-9);
+});

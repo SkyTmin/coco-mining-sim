@@ -28,6 +28,9 @@ export interface KeyframerSpec {
   linear?: ReadonlySet<string>;
   /** Clips with one fixed pose (e.g. sleep). */
   fixed?: Record<string, JointPose>;
+  /** Rest values of channels whose rest is not 0 (e.g. `{ up: 1 }`): a key that leaves the channel out blends from this
+   * value, not from 0 [29.11: a squirrel's `up` 1 → a key without it dropped him on all fours for a frame]. */
+  rest?: Record<string, number>;
   /** Main-track keys interpolated linearly too (a walk's travel, so the feet do not slide on an eased dx). */
   linearTracks?: ReadonlySet<string>;
   /** New paintings (Ф5 step 1a): a channel keyed by both a track and a lane of the same clip, or a `linear` name that
@@ -64,7 +67,7 @@ export function keyframerConflicts({ tracks, lanes = {}, linear = new Set() }: K
 
 /** The pose sampler `(anim, t) → JointPose` with exactly the behaviour of the copies in the pet files. */
 export function keyframer(spec: KeyframerSpec) {
-  const { tracks, lanes = {}, switches = new Set(), linear = new Set(), fixed = {}, linearTracks = new Set(), strict = false } = spec;
+  const { tracks, lanes = {}, switches = new Set(), linear = new Set(), fixed = {}, linearTracks = new Set(), strict = false, rest = {} } = spec;
   if (strict) {
     const problems = keyframerConflicts(spec);
     if (problems.length) throw new Error('keyframer: ' + problems.join('; '));
@@ -95,8 +98,9 @@ export function keyframer(spec: KeyframerSpec) {
         u = smooth(raw);
       for (const name of new Set([...Object.keys(a), ...Object.keys(b)])) {
         const w = linearTracks.has(name) ? raw : u;
-        if (switches.has(name)) pose[name] = f >= end ? (b[name] ?? 0) : (a[name] ?? 0);
-        else pose[name] = (a[name] ?? 0) * (1 - w) + (b[name] ?? 0) * w;
+        const ra = a[name] ?? rest[name] ?? 0, rb = b[name] ?? rest[name] ?? 0;
+        if (switches.has(name)) pose[name] = f >= end ? rb : ra;
+        else pose[name] = ra * (1 - w) + rb * w;
       }
     }
     for (const [name, lane] of Object.entries(lanes[anim] ?? {})) pose[name] = laneValue(name, lane, f);

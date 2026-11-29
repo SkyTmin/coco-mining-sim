@@ -9,6 +9,7 @@
 //     with the joint, so the frame to open with `ws sheet --frames … --body` is named.
 // Holds and jerks are observations, not errors: a doze may hold on purpose, a heel strike stops a foot dead. The
 // author decides; the numbers say where to look.
+import { cutShownFrames } from '../kit/cut';
 import { loadPainting } from '../render';
 import { compose, frameCount, hitFrame } from '../engine';
 
@@ -114,7 +115,8 @@ export async function paceCommand(args: string[]) {
     for (const [k, p] of Object.entries(fr.points ?? {})) pts[k] = [p[0], p[1]];
     tracks.push(pts);
   }
-  const hits = (spec.hits ?? []).map((h) => hitFrame(h) - from);
+  // a film cut (kit/cut.ts) is a new shot, not a jerk: it is skipped like a strike
+  const hits = [...(spec.hits ?? []).map((h) => hitFrame(h) - from), ...cutShownFrames(spec.cuts ?? []).map((f) => f - from)];
   const r = paceOf(tracks, { hold: Number(option(args, '--hold') ?? 12), hits });
   const fmt = (f: number) => `${f + from} (${((f + from) / 24).toFixed(1)} s)`;
   console.log(`${id} ${anim}: frames ${from}–${to}, ${Object.keys(tracks[0] ?? {}).filter((k) => !k.endsWith('Ground')).length} joints, ` +
