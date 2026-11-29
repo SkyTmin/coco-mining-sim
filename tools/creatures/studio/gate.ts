@@ -9,6 +9,7 @@ import { measureRef, readPoseRefs, refIssues } from './ref';
 import { petGate } from './pet-gate';
 import { sizeOf, sizes } from '../types';
 import { compose, frameCount } from '../engine';
+import { gaitOf } from './gait';
 
 export async function gateExtras(ids: string[]) {
   let failed = 0;
@@ -67,6 +68,12 @@ export async function gateExtras(ids: string[]) {
     const { line, issues: detail } = detailBar(painting, config);
     console.log(line);
     if (detail.length) failed++;
+    // The biped walk by numbers: observations for the author, not a failure (a sneak or a limp breaks rules on purpose).
+    const gait = await gaitOf(id);
+    if (gait.biped) {
+      console.log(`${gait.findings.length ? '·' : '✓'} ${id} gait: ${gait.findings.length ? gait.findings.map((f) => f.fault).join(', ') + ' — ws gait ' + id : 'bob, kick, crouch, waddle, third leg read right'}`);
+      for (const f of gait.findings) console.log(`  · ${f.fault}: ${f.note}`);
+    }
     if (!c.techniques) continue;
     const row = await measureCreature(id, refs);
     const bad = row.techniques.filter((t: { issues: string[] }) => t.issues.length);

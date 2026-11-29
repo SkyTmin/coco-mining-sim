@@ -8,6 +8,7 @@
 // back into the chest — that is why he somersaults when the chest is empty.
 // Bones never change length: every reach is an IK goal clamped by the same two segments.
 import { readCreatureCard } from '../bodies/card-data';
+import { bipedBob, bipedFoot, bipedWeight } from '../kit/biped-gait';
 import { hx, ik, TAU } from '../kit/f11-mobkit';
 import { F3, Rig, vadd, vcross, vlen, vlerp, vmul, vnorm, vsub, type Mat, type RGBA, type V3 } from '../rig/f15-rig';
 import { projectFigure, scaleFigure } from '../rig/figure';
@@ -366,36 +367,23 @@ export const kairosFigure: Creature['frame'] = (anim, t, side, _variant, motion)
       heelBack: HEEL_BACK + (g.heelBack - HEEL_BACK) * walkAmt,
     };
   };
-  // One foot's cycle: w 0 contact (in front) → 0.5 lift-off (behind) on the ground, 0.5 → 1 in the air. The foot
-  // rolls as a walking foot does (walk-cycle key poses, 29.11): flat on its toes through the stance, the heel rising
-  // for the push-off at the end of it; in the air the foot hangs, toes down under the ankle, instead of the heel
-  // kicking up behind; it reaches forward and lands on the toes again.
-  const smooth = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
+  // One foot's cycle and the body over it come from the shared biped walk (kit/biped-gait.ts, `ws gait` checks it):
+  // the heel rises for the push-off at the end of the stance, the foot hangs toes-down in the air; the hips are lowest
+  // just after a landing and highest at passing, ride a little higher than standing, and shift and roll over the
+  // standing foot. Here only Kairos's own sizes.
   const gait = (offset: number) => {
-    const w = ((phase + offset) % 1 + 1) % 1;
-    if (w < 0.5) {
-      const push = smooth((w / 0.5 - 0.55) / 0.45);
-      return { forward: stride * (0.25 - w), lift: 0, heelUp: HEEL_UP + 0.9 * push, heelBack: HEEL_BACK - 0.9 * push };
-    }
-    const u = 2 * (w - 0.5);
-    const hang = Math.sin(Math.PI * Math.min(1, u / 0.85));
+    const g = bipedFoot(phase, offset, stride);
     return {
-      forward: stride * (-0.25 - 0.5 * u + 3 * u * u - 2 * u * u * u),
-      lift: Math.sin(Math.PI * u) ** 2,
-      heelUp: HEEL_UP + 0.9 * (1 - smooth(u / 0.3)) - 0.6 * hang,
-      heelBack: HEEL_BACK - 0.9 * (1 - smooth(u / 0.3)) - 1.1 * hang,
+      forward: g.forward,
+      lift: g.lift,
+      heelUp: HEEL_UP + 0.9 * g.push - 0.6 * g.hang,
+      heelBack: HEEL_BACK - 0.9 * g.push - 1.1 * g.hang,
     };
   };
-  // The body is lowest just after a foot lands (the «down» pose: the landing leg takes the weight) and highest as the
-  // free foot passes the standing leg (the «up» pose), twice a cycle. It used to be the other way round — highest at
-  // contact, lowest at passing — which is what made the walk look silly (owner 29.11). While walking the hips also
-  // ride a little higher, so the standing leg is nearly straight instead of the whole walk being done in a crouch.
-  const bob = walking ? walkAmt * (0.75 * -Math.cos(TAU * (2 * phase - 0.07)) + 0.9) : 0;
+  const bob = walking ? walkAmt * (0.75 * bipedBob(phase) + 0.9) : 0;
   const bounce = -bob;
-  // A short-legged heavy body waddles: it rolls over the standing foot and the hips shift above it. The roll used to
-  // lean away from the standing foot (the head went the wrong way, ws probe walk_s, 29.11).
-  const rollWalk = walking ? -walkAmt * 0.07 * Math.sin(phase * TAU) : 0;
-  const shiftWalk = walking ? -walkAmt * 0.6 * Math.sin(phase * TAU) : 0;
+  const rollWalk = walking ? walkAmt * 0.07 * bipedWeight(phase) : 0;
+  const shiftWalk = walking ? walkAmt * 0.6 * bipedWeight(phase) : 0;
   const twistWalk = walking ? walkAmt * 0.12 * Math.sin(phase * TAU) : 0;
   const tuck = clamp(get('tuck'));
   const hipZ = HIP - get('squat') - get('crouch') + get('rise') + get('jump') + get('hop') - bounce + 0.25 * breath;
