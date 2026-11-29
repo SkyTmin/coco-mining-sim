@@ -22,6 +22,8 @@ const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.l
 export interface GaitFinding {
   fault: 'bob' | 'kick' | 'crouch' | 'waddle' | 'third-leg';
   note: string;
+  /** How bad, in the fault's own unit (frames off, % short, px), for a tuner to minimise (`ws tune`). */
+  amount: number;
 }
 
 /** The two feet of a biped, or null for anything with more (or other) feet. */
@@ -135,6 +137,7 @@ export function profileGait(track: Track, standHeight?: number) {
       if (span >= 0.6 && (highAt < 0.2 || (lowAt > 0.35 && lowAt < 0.7)))
         findings.push({
           fault: 'bob',
+          amount: Math.abs(low - Math.round(len * 0.1)) + Math.abs(high - Math.round(len / 2)),
           note: `${foot} lands at ${c}: hips are highest ${high} and lowest ${low} frames later — inverted; lowest belongs just after contact (≤ ${Math.ceil(len * 0.25)}), highest near ${Math.round(len / 2)} (passing)`,
         });
       // crouch: head above ground at mid-stance against standing
@@ -145,7 +148,7 @@ export function profileGait(track: Track, standHeight?: number) {
         const ratio = (ground - head[1]) / standHeight;
         lines.push(`  at passing (${mid}) the head is ${(ratio * 100).toFixed(0)}% of its standing height`);
         if (ratio < 0.92)
-          findings.push({ fault: 'crouch', note: `passing at ${mid}: head ${(ratio * 100).toFixed(0)}% of standing height — the whole walk is a half squat; straighten the standing leg (≥ 92%)` });
+          findings.push({ fault: 'crouch', amount: (0.92 - ratio) * 100, note: `passing at ${mid}: head ${(ratio * 100).toFixed(0)}% of standing height — the whole walk is a half squat; straighten the standing leg (≥ 92%)` });
       }
     }
     // kick: the swinging heel (or foot) relative to the hips, along travel, after lift-off
@@ -177,9 +180,9 @@ export function profileGait(track: Track, standHeight?: number) {
         }
       }
       if (back > 1.5)
-        findings.push({ fault: 'kick', note: `${probe} after lift-off at ${c} goes ${back.toFixed(1)} px further back (frame ${(c + when) % n}) before swinging forward — a kick; let it hang toes-down and travel forward` });
+        findings.push({ fault: 'kick', amount: back, note: `${probe} after lift-off at ${c} goes ${back.toFixed(1)} px further back (frame ${(c + when) % n}) before swinging forward — a kick; let it hang toes-down and travel forward` });
       else if (pull)
-        findings.push({ fault: 'kick', note: `${probe} after lift-off at ${c} rises ${pull.toFixed(1)} px toward the hips by frame ${(c + pullAt) % n} while hardly moving forward — the heel kicks up to the bottom; let the foot hang toes-down and swing forward` });
+        findings.push({ fault: 'kick', amount: pull, note: `${probe} after lift-off at ${c} rises ${pull.toFixed(1)} px toward the hips by frame ${(c + pullAt) % n} while hardly moving forward — the heel kicks up to the bottom; let the foot hang toes-down and swing forward` });
     }
   }
   // third leg: the lowest point of a tail or hanging prop, behind the hips, below hip height
@@ -202,7 +205,7 @@ export function profileGait(track: Track, standHeight?: number) {
     }
     const limit = hips[0]!.from === 'hips' ? 0 : 0.6 * (standHeight ?? 0);
     if (worst > limit && worst > -Infinity)
-      findings.push({ fault: 'third-leg', note: `${k} hangs behind ${worst.toFixed(1)} px below the ${hips[0]!.from === 'hips' ? 'hips' : 'head (60% of height)'} at frame ${wf} — in profile it reads as a third leg; raise it while walking or turn a flat part to face the viewer` });
+      findings.push({ fault: 'third-leg', amount: worst - limit, note: `${k} hangs behind ${worst.toFixed(1)} px below the ${hips[0]!.from === 'hips' ? 'hips' : 'head (60% of height)'} at frame ${wf} — in profile it reads as a third leg; raise it while walking or turn a flat part to face the viewer` });
   }
   return { findings, lines };
 }
@@ -233,7 +236,7 @@ export function frontGait(track: Track) {
   const lean = count ? sum / count : 0;
   const lines = [`head sways ${amp.toFixed(1)} px side to side; ${lean >= 0 ? 'toward' : 'away from'} the standing foot by ${Math.abs(lean).toFixed(2)} px on average`];
   if (amp >= 1 && lean < -0.2)
-    findings.push({ fault: 'waddle', note: `the head sways away from the standing foot (${lean.toFixed(2)} px) — the body must roll over the foot that carries it; keep the head level against the roll` });
+    findings.push({ fault: 'waddle', amount: -lean, note: `the head sways away from the standing foot (${lean.toFixed(2)} px) — the body must roll over the foot that carries it; keep the head level against the roll` });
   return { findings, lines };
 }
 

@@ -5,6 +5,7 @@
 //   npm run ws -- sheet <id> <anim> [--frames 0,12,19] [--against <git-ref>] [--body] [--out file.png]
 //   npm run ws -- pace <id> <anim> [--from a] [--to b] [--hold N]  every frame: pace line, holds, joint jerks
 //   npm run ws -- gait <id>                      a biped's walk: bob phase, kick, crouch, waddle, third leg
+//   npm run ws -- tune <id> <knob=lo..hi> …       the computer tunes knob() values against gait, clip and pace
 //   npm run ws -- ref <id> <anim> [sheet.png --grid CxR --frames a,b] [--out file.png]
 //   npm run ws -- render [id...|all] [--jobs N] [--force]   cached, parallel render.ts
 //   npm run ws -- snap <id|all> [anim...] [--check] [--force] golden frame hashes: write, or list changed frames;
@@ -267,6 +268,11 @@ switch (cmd) {
   case 'against': {
     const { againstCommand } = await import('./fx-sheets');
     await againstCommand(rest);
+    break;
+  }
+  case 'tune': {
+    const { tuneCommand } = await import('./tune');
+    await tuneCommand(rest);
     break;
   }
   case 'gait': {
