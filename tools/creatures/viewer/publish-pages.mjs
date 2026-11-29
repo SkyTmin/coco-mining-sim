@@ -1,4 +1,5 @@
-// node viewer/publish-pages.mjs [--push] [-m "message"] — the gallery site on GitHub Pages in one command.
+// node viewer/publish-pages.mjs [--push] [-m "message"] [--drop id,…] — the gallery site on GitHub Pages in one command.
+// --drop removes the atlases of paintings taken off the gallery (a rejected painting) from the site as well.
 // The `gh-pages` branch holds only the site: viewer/index.html, gallery.css, catalog.json, the viewer modules, atlases/**
 // and an empty .nojekyll. The script checks the branch out into a temporary worktree, replaces those files with fresh
 // ones from tools/creatures/viewer (an atlas folder is deleted and copied whole, so a stale page never survives; a folder
@@ -48,6 +49,11 @@ try {
   for (const d of atlases) {
     rmSync(join(wt, 'atlases', d), { recursive: true, force: true });
     cpSync(join(atlasRoot, d), join(wt, 'atlases', d), { recursive: true });
+  }
+  const dropAt = args.indexOf('--drop');
+  for (const d of dropAt >= 0 ? (args[dropAt + 1] ?? '').split(',').filter(Boolean) : []) {
+    if (atlases.includes(d)) throw new Error(`--drop ${d}: it is still in the local gallery`);
+    rmSync(join(wt, 'atlases', d), { recursive: true, force: true });
   }
   if (!existsSync(join(wt, '.nojekyll'))) writeFileSync(join(wt, '.nojekyll'), '');
   // every copied byte equal, every atlas folder with the same file list
