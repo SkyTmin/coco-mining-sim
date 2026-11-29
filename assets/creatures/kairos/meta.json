@@ -495,45 +495,45 @@
     },
     {
       "name": "trick",
-      "frames": 1080,
+      "frames": 1100,
       "joined": false,
       "start": 714,
-      "end": 1800
+      "end": 1820
     },
     {
       "name": "tired",
       "frames": 36,
       "joined": false,
-      "start": 1800,
-      "end": 1842
+      "start": 1820,
+      "end": 1862
     },
     {
       "name": "sleep_in",
       "frames": 36,
       "joined": false,
-      "start": 1842,
-      "end": 1884
+      "start": 1862,
+      "end": 1904
     },
     {
       "name": "sleep",
       "frames": 72,
       "joined": false,
-      "start": 1884,
-      "end": 1962
+      "start": 1904,
+      "end": 1982
     },
     {
       "name": "wake_startled",
       "frames": 24,
       "joined": false,
-      "start": 1962,
-      "end": 1992
+      "start": 1982,
+      "end": 2012
     },
     {
       "name": "sleep_out",
       "frames": 36,
       "joined": false,
-      "start": 1992,
-      "end": 2034
+      "start": 2012,
+      "end": 2054
     }
   ],
   "foreground": "Use bg/front-depth.json and bg/front/<id>.png sorted by depth. Objects with depth > motion.feet[1] go into bgf; the rest into bgfBack. Apply motion.camera to all field layers.",
@@ -872,8 +872,8 @@
       ]
     },
     "trick": {
-      "seconds": 45,
-      "frames": 1080,
+      "seconds": 45.833333333333336,
+      "frames": 1100,
       "loop": false,
       "hit": [],
       "shake": 0,
@@ -1059,7 +1059,11 @@
         1062,
         1068,
         1074,
-        1079
+        1080,
+        1086,
+        1092,
+        1098,
+        1099
       ]
     },
     "walk_n": {
@@ -1586,8 +1590,8 @@
       ]
     },
     "showreel": {
-      "seconds": 84.75,
-      "frames": 2034,
+      "seconds": 85.58333333333333,
+      "frames": 2054,
       "loop": true,
       "hit": [],
       "shake": 0,
@@ -1932,7 +1936,11 @@
         2016,
         2022,
         2028,
-        2033
+        2034,
+        2040,
+        2046,
+        2052,
+        2053
       ]
     }
   }
