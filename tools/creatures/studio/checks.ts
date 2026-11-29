@@ -38,6 +38,10 @@ export interface StudioConfig {
   contactAllow?: ContactException[];
   /** Designed overlaps, matched by tag or label substring: e.g. { a: 'tongue', b: 'head' }. */
   clipAllow?: ClipAllow[];
+  /** Measure limb skins, not axes, against bodies, and judge every clip against `idle` alone (not its own frame 0, so a
+   *  clip that starts in a clipping pose — a sleep — cannot excuse itself). New paintings [29.11, owner: «тело
+   *  пропадает в ногах, проходит сквозь текстуры»]. */
+  clipSurface?: boolean;
   /** Legacy strings match a tag substring. New rules apply to an exact part and an inclusive interval. */
   partGone?: (string | { part: string; anim: string; frames: [number, number]; reason: string })[];
   /** Detail floor: rig primitives in `idle` frame 0. Owner 19.11: the colossus (663) is the bar, the penguin (77)
@@ -106,15 +110,16 @@ export interface FrameSample {
 }
 
 let restCache = new WeakMap<Creature, Map<string, ClipBaseline | null>>();
-function restPose(p: Painting, anim: string) {
+function restPose(p: Painting, anim: string, surface = false) {
   let m = restCache.get(p.c);
   if (!m) restCache.set(p.c, (m = new Map()));
-  if (!m.has(anim)) {
+  const key = (surface ? 'surface:' : '') + anim;
+  if (!m.has(key)) {
     // The same path as the samples (compose), so frame 0 of an animation is its own baseline exactly.
     const { rig } = captureRig(() => compose(p.c, p.s, p.b, anim, 0));
-    m.set(anim, rig ? baselineOf(rig) : null);
+    m.set(key, rig ? baselineOf(rig, surface) : null);
   }
-  return m.get(anim) ?? null;
+  return m.get(key) ?? null;
 }
 let viewCache = new WeakMap<Creature, Map<string, ViewBaseline | null>>();
 function restView(p: Painting, anim: string) {
@@ -131,10 +136,10 @@ function restNames(p: Painting, anim: string) {
   if (p.c.animations['idle-f2'] && (anim === 'phase' || anim === 'idle-f2' || anim === 'show')) names.push('idle-f2');
   return names;
 }
-export function restBaselines(p: Painting, anim: string) {
-  const names = ['idle', anim];
+export function restBaselines(p: Painting, anim: string, surface = false) {
+  const names = surface ? ['idle'] : ['idle', anim];
   if (p.c.animations['idle-f2'] && (anim === 'phase' || anim === 'idle-f2' || anim === 'show')) names.push('idle-f2');
-  return names.map((a) => restPose(p, a)).filter((b): b is ClipBaseline => !!b);
+  return names.map((a) => restPose(p, a, surface)).filter((b): b is ClipBaseline => !!b);
 }
 
 /** Births use field coordinates. Foreground pixels include the frame and camera shake. */
@@ -167,7 +172,7 @@ export function sampleAnimation(
   const spec = c.animations[anim];
   const count = frameCount(spec.seconds);
   const hits = new Set((spec.hits ?? []).map(hitFrame));
-  const base = restBaselines(p, anim);
+  const base = restBaselines(p, anim, !!cfg.clipSurface);
   const views = restNames(p, anim)
     .map((a) => restView(p, a))
     .filter((b): b is ViewBaseline => !!b);
@@ -260,7 +265,7 @@ export function sampleAnimation(
     let clip: string | null = null,
       thin = false;
     if (rig && base.length && !skipped(cfg, 'clip', anim, n)) {
-      const w = worstClip(rig, base, cfg.clipAllow);
+      const w = worstClip(rig, base, cfg.clipAllow, !!cfg.clipSurface);
       if (w) {
         clip = w.capLabel + ' in ' + w.ellLabel + ' @' + w.depth.toFixed(2);
         thin = w.radius < THIN_ROD;

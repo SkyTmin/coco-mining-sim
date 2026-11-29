@@ -77,7 +77,8 @@ export const RUN_DX = 30,
   SIT_DX = 108,
   SIT_DY = -8;
 /** Hands: palms together in front of the chest; arms wide and up (conducting time). */
-const palms = (lift = 0) => ({ hLf: 4.4, hLs: -6.0, hLu: 5.2 + lift, hRf: 4.4, hRs: -6.0, hRu: 5.2 + lift });
+// Far enough forward that the forearms pass in front of the chest bulb, not through it (clipSurface, 29.11).
+const palms = (lift = 0) => ({ hLf: 6.4, hLs: -6.0, hLu: 5.2 + lift, hRf: 6.4, hRs: -6.0, hRu: 5.2 + lift });
 const wide = (k = 1) => ({ hLf: 0.4 * k, hLs: 3.2 * k, hLu: 15 * k, hRf: 0.4 * k, hRs: 3.2 * k, hRu: 15 * k });
 const toTree = { yaw: -1.15 };
 /** At the fork: three-quarter view, so the face shows over the nest he holds. */
@@ -121,9 +122,9 @@ const tracks: Record<string, Track> = {
   // A pinch of time. He watches a leaf fall, lifts one paw, lets one grain drop — and the leaf jumps back up.
   fidget_a: [[0, {}], [8, { gaze: -0.5, nod: -0.3, earL: -0.2 }], [20, { gaze: -0.35, nod: 0.25, earR: -0.2 }],
     // He taps the brass waist with one finger: one grain falls through.
-    [26, { gaze: -0.3, nod: 0.35, hRf: 2.8, hRs: -5.2, hRu: 1.6, curl: 1 }],
-    [29, { gaze: -0.3, nod: 0.38, hRf: 2.6, hRs: -6.2, hRu: 0.4, curl: 1, pour: 0.8, glow: 0.9 }],
-    [32, { gaze: -0.4, nod: 0.1, hRf: 3.0, hRs: -4.8, hRu: 1.8, curl: 1, pour: 0, glow: 0.7, earL: -0.3, earR: -0.3 }],
+    [26, { gaze: -0.3, nod: 0.35, hRf: 4.2, hRs: -5.2, hRu: 1.6, curl: 1 }],
+    [29, { gaze: -0.3, nod: 0.38, hRf: 4.4, hRs: -6.2, hRu: 0.6, curl: 1, pour: 0.8, glow: 0.9 }],
+    [32, { gaze: -0.4, nod: 0.1, hRf: 3.6, hRs: -4.8, hRu: 1.8, curl: 1, pour: 0, glow: 0.7, earL: -0.3, earR: -0.3 }],
     [38, { gaze: -0.45, nod: -0.25, earL: -0.35, earR: -0.35, glow: 0.4 }],
     [44, { gaze: -0.4, nod: -0.4, smile: 0.8, hRf: 1, hRu: 1 }], [56, { smile: 1, tilt: 0.12 }], [72, {}]],
   // «Протирает стекло»: he breathes on the chest bulb, wipes the mist off in circles and admires the clean glint.
@@ -137,16 +138,18 @@ const tracks: Record<string, Track> = {
   // Sleep: a yawn, then down he sits against nothing in particular; the breath lifts the chin a little.
   sleep_in: [[0, {}], [6, { nod: -0.25, mouth: 1, blink: 0.6, ...palms(1) }], [12, { nod: -0.1, mouth: 0.4, blink: 0.4 }],
     [26, { ...nap, squat: 7, nod: 0.35, blink: 0.8 }], [35, nap]],
-  sleep: [[0, nap], [36, { ...nap, nod: 0.56, earL: 0.7, earR: 0.7, rise: -0.2 }], [72, nap]],
+  sleep: [[0, nap], [36, { ...nap, nod: 0.56, earL: 0.7, earR: 0.7 }], [72, nap]],
   sleep_out: [[0, nap], [8, { ...nap, nod: 0.2, blink: 0.3, earL: 0, earR: 0 }],
     [16, { ...nap, nod: -0.25, blink: 0, mouth: 0.8, ...palms(1) }],
     // Up first, still side-on, leaning over the feet; then he turns back to the room.
     [23, { yaw: 1.5, squat: 4, stepL: 2.5, stepR: 2, lean: 0.8, pitch: 0.1, nod: -0.1 }],
     [29, { squat: 1, yaw: 0.6, smile: 0.5, lean: 0.3 }], [35, {}]],
   // Startled awake: ears up, eyes wide, he springs up and looks round to see what time it is.
-  wake_startled: [[0, nap], [4, { ...nap, nod: -0.3, blink: 0, earL: -0.6, earR: -0.6, glow: 0.4 }],
-    [10, { yaw: 1.3, jump: 2.5, nod: -0.2, earL: -0.6, earR: -0.6, ...wide(0.5), mouth: 0.5 }],
-    [16, { yaw: 0.3, squat: 1.2, gaze: 0.4, earL: -0.3, earR: -0.3 }], [23, {}]],
+  wake_startled: [[0, nap], [3, { ...nap, nod: -0.3, blink: 0, earL: -0.6, earR: -0.6, glow: 0.4 }],
+    // Forward over the feet first (the thighs leave the seat), then the hop.
+    [7, { yaw: 1.45, squat: 5, stepL: 3.2, stepR: 2.6, lean: 0.9, pitch: 0.12, nod: -0.25, earL: -0.6, earR: -0.6, mouth: 0.4 }],
+    [12, { yaw: 1.0, jump: 2.5, nod: -0.2, earL: -0.6, earR: -0.6, ...wide(0.5), mouth: 0.5 }],
+    [17, { yaw: 0.3, squat: 1.2, gaze: 0.4, earL: -0.3, earR: -0.3 }], [23, {}]],
   trick: [
     [0, {}],
     [t.notice, { gaze: 0.55, nod: -0.32, smile: 0.4 }],
@@ -192,8 +195,8 @@ const tracks: Record<string, Track> = {
     [t.turn + 10, { ...sitting, ...pins, hLu: 1.0, hRu: -1.0, nod: 0.62, glassTurn: 1.75, earL: -0.2, earR: -0.2 }],
     [t.turn + 20, { ...sitting, ...pins, nod: 0.6, glassTurn: Math.PI }],
     // One tap on the waist, as in «Щепотка времени»: the sand begins to run.
-    [t.tap - 4, { ...sitting, ...turned, hRf: 2.8, hRs: -5.2, hRu: 1.6, curl: 1, nod: 0.55 }],
-    [t.tap, { ...sitting, ...turned, hRf: 2.6, hRs: -6.2, hRu: 0.4, curl: 1, nod: 0.55, pour: 0.4, glow: 0.5 }],
+    [t.tap - 4, { ...sitting, ...turned, hRf: 4.2, hRs: -5.2, hRu: 1.6, curl: 1, nod: 0.55 }],
+    [t.tap, { ...sitting, ...turned, hRf: 4.4, hRs: -6.2, hRu: 0.6, curl: 1, nod: 0.55, pour: 0.4, glow: 0.5 }],
     [t.tap + 8, { ...sitting, ...turned, nod: 0.4, pour: 0.4, smile: 0.3, blink: 0.5 }],
     // The year: he dozes, the thread of sand runs, the gear ticks; his head sinks further as the year goes on.
     [t.summer, { ...sitting, ...turned, year: 0.02, pour: 0.4, nod: 0.45, blink: 1 }],
@@ -205,6 +208,8 @@ const tracks: Record<string, Track> = {
     [t.wake, { ...sitting, ...turned, year: 1, pour: 0, glow: 0.3, nod: 0.2, blink: 0, earL: 0, earR: 0 }],
     [t.wake + 14, { ...sitting, ...turned, year: 1, nod: -0.3, gaze: -0.2, smile: 0.8, earL: -0.4, earR: -0.4 }],
     [t.stand - 8, { ...sitting, ...turned, year: 1, nod: -0.35, gaze: -0.3, smile: 0.9 }],
+    // Up over the feet: lean forward first, so the thighs come out from under the glass, not through it.
+    [t.stand - 3, { ...turned, year: 1, yaw: 1.6, dx: SIT_DX, dy: SIT_DY, squat: 5.5, stepL: 3.4, stepR: 2.8, lean: 0.9, pitch: 0.12, smile: 0.8 }],
     [t.stand, { ...turned, year: 1, yaw: 1.6, dx: SIT_DX, dy: SIT_DY, squat: 1.2, lean: 0.3, smile: 0.7 }],
     // Home: profile to the left, light easy steps.
     [t.homeStart, { ...turned, year: 1, yaw: 2.14, dx: SIT_DX, dy: SIT_DY, smile: 0.7 }],

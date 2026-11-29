@@ -21,8 +21,11 @@ export interface ClipAllow {
   b: string;
 }
 
-/** Depth of every capsule inside every ellipsoid that is clearly bigger than it. */
-export function clipPairs(rig: Rig): ClipPair[] {
+/** Depth of every capsule inside every ellipsoid that is clearly bigger than it. `surface` measures the capsule's
+ *  skin instead of its axis: each sample point moves its own radius towards the ellipsoid centre. A thick thigh whose
+ *  axis stays at 0.58 of a glass bulb has its whole width inside the glass on screen (Кайрос sitting, 29.11), which
+ *  the axis depth alone passes. Opt-in per painting (`clipSurface` in c/<id>.studio.json): new paintings. */
+export function clipPairs(rig: Rig, surface = false): ClipPair[] {
   const { ells, caps } = primitivesOf(rig);
   const out: ClipPair[] = [];
   for (const c of caps) {
@@ -32,7 +35,11 @@ export function clipPairs(rig: Rig): ClipPair[] {
       let depth = Infinity;
       for (let k = 0; k <= 10; k++) {
         const u = k / 10;
-        const d = [0, 1, 2].map((j) => c.a[j] + (c.b[j] - c.a[j]) * u - e.c[j]);
+        let d = [0, 1, 2].map((j) => c.a[j] + (c.b[j] - c.a[j]) * u - e.c[j]);
+        if (surface) {
+          const L = Math.hypot(d[0], d[1], d[2]);
+          d = L > 1e-9 ? d.map((x) => (x * Math.max(0, L - c.r)) / L) : d;
+        }
         const n = e.inv.map((row) => row[0] * d[0] + row[1] * d[1] + row[2] * d[2]);
         depth = Math.min(depth, Math.hypot(n[0], n[1], n[2]));
       }
@@ -47,10 +54,10 @@ export interface ClipBaseline {
   byIndex: Map<string, number>;
   byLabel: Map<string, number>;
 }
-export function baselineOf(rig: Rig): ClipBaseline {
+export function baselineOf(rig: Rig, surface = false): ClipBaseline {
   const byIndex = new Map<string, number>(),
     byLabel = new Map<string, number>();
-  for (const p of clipPairs(rig)) {
+  for (const p of clipPairs(rig, surface)) {
     byIndex.set(p.cap + ':' + p.ell, p.depth);
     const k = p.capLabel + '|' + p.ellLabel;
     byLabel.set(k, Math.min(byLabel.get(k) ?? 1, p.depth));
@@ -68,11 +75,11 @@ function reference(base: ClipBaseline, sameShape: boolean, p: ClipPair) {
 }
 /** Worst new penetration in a frame, or null. Several rest poses may be given (idle, the animation's own
  *  first frame, the second form after a phase): an overlap present in any of them counts as designed. */
-export function worstClip(rig: Rig, bases: ClipBaseline | ClipBaseline[], allow: ClipAllow[] = []): ClipPair | null {
+export function worstClip(rig: Rig, bases: ClipBaseline | ClipBaseline[], allow: ClipAllow[] = [], surface = false): ClipPair | null {
   const list = Array.isArray(bases) ? bases : [bases];
   let worst: ClipPair | null = null,
     worstDrop = CLIP_DROP;
-  for (const p of clipPairs(rig)) {
+  for (const p of clipPairs(rig, surface)) {
     if (p.depth >= CLIP_DEPTH) continue;
     if (allow.some((a) => (p.capLabel.includes(a.a) && p.ellLabel.includes(a.b)) || (p.capLabel.includes(a.b) && p.ellLabel.includes(a.a))))
       continue;

@@ -93,7 +93,7 @@ export async function clipCommand(args: string[]) {
       console.log(`? ${anim}: no such animation`);
       continue;
     }
-    const bases = restBaselines(p, anim);
+    const bases = restBaselines(p, anim, !!cfg.clipSurface);
     const hits: { n: number; pair: string; depth: number; detail: string }[] = [];
     const frames = framesOf(span, frameCount(spec.seconds), every);
     let tightest: { n: number; depth: number; part: string; body: string } | null = null;
@@ -121,7 +121,7 @@ export async function clipCommand(args: string[]) {
         }
       }
       if (skipped(cfg, 'clip', anim, n)) continue;
-      const w = worstClip(rig, bases, cfg.clipAllow);
+      const w = worstClip(rig, bases, cfg.clipAllow, !!cfg.clipSurface);
       if (!w) continue;
       let detail = '';
       if (flags.has('-v')) {

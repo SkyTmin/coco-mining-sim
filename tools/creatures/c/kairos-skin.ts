@@ -21,6 +21,8 @@ const card = readCreatureCard('kairos');
 export const portraitScale = 2.5 * K * 0.913;
 /** Hip height above the ground at rest, rig units. */
 export const HIP = 13.5;
+/** How far the hips sink below the bottom plate when he sits (rig units, at the full squat). */
+export const HIP_DROP = 2.4;
 /** Bone lengths: constant for every clip (the owner's rule: arms never stretch to reach a thing). */
 export const BONES = { upperArm: 6.0, foreArm: 5.6, thigh: 5.6, shin: 5.9 };
 
@@ -227,7 +229,9 @@ function arm(r: Rig, B: F3, s: number, goal: V3, j: Record<string, V3>, curl: nu
   void P;
 }
 function leg(r: Rig, B: F3, F: F3, s: number, foot: V3, tuck: number, j: Record<string, V3>, sit = 0) {
-  const hip = B.p(0, s * 3.1, -0.9);
+  // Seated, the hip drops below the bottom plate into the fur seat: the glass is rigid, so the thighs must pass under
+  // it, never through the lower bulb (owner 29.11: «тело пропадает в ногах»; `clipSurface` checks it).
+  const hip = B.p(0, s * 3.1, -0.9 - HIP_DROP * sit * (2 - sit));
   // Digitigrade: the toes on the goal, the heel raised behind them; the knee points forward.
   const toe = foot;
   const back = vlerp(F.f, B.f, tuck);
@@ -277,12 +281,15 @@ function catmull(points: V3[], t: number): V3 {
     v = points[Math.min(points.length - 1, i + 2)];
   return [0, 1, 2].map((k) => 0.5 * (2 * q[k] + (-p[k] + u[k]) * a + (2 * p[k] - 5 * q[k] + 4 * u[k] - v[k]) * b + (-p[k] + 3 * q[k] - 3 * u[k] + v[k]) * c)) as V3;
 }
-function tail(r: Rig, B: F3, swing: number, curl: number, j: Record<string, V3>) {
+function tail(r: Rig, B: F3, swing: number, curl: number, j: Record<string, V3>, sit = 0) {
   // Out from under the bottom plate, back and down, then the pendulum hangs from the last bend and swings sideways.
-  const pivot = B.p(-8.2, 0, 4.2 + 2 * curl);
+  const back = 3.2 * sit;
+  const pivot = B.p(-8.2 - back, 0, 4.2 + 2 * curl - 1.6 * sit);
   const hang = 5.6;
   const bob = vadd(pivot, vadd(vmul(B.s, hang * Math.sin(swing)), vmul(B.u, -hang * Math.cos(swing))));
-  const pts: V3[] = [B.p(-3.6, 0, 1.2), B.p(-6.4, 0, 0.8 + curl), B.p(-8.6, 0, 3.0 + 2 * curl), pivot];
+  // Seated, the root moves back to the edge of the fur seat, so the tail leaves the body behind the haunches and lies
+  // on the grass instead of passing through them.
+  const pts: V3[] = [B.p(-3.6 - back, 0, 1.2 - 0.6 * sit), B.p(-6.4 - back, 0, 0.8 + curl - 1.4 * sit), B.p(-8.6 - back, 0, 3.0 + 2 * curl - 1.6 * sit), pivot];
   r.tag = 'tail';
   let prev = pts[0];
   for (let i = 1; i <= 10; i++) {
@@ -459,7 +466,7 @@ export const kairosFigure: Creature['frame'] = (anim, t, side, _variant, motion)
   // ---- tail with the pendulum: it ticks — a pause at each end of the swing.
   const swingRaw = osc(period ? 1 / period * 3 : 1);
   const swing = 0.42 * Math.sign(swingRaw) * Math.pow(Math.abs(swingRaw), 0.6) + get('tailSway');
-  tail(r, B, swing, get('tailCurl'), j);
+  tail(r, B, swing, get('tailCurl'), j, clamp((get('squat') - 4) / 7));
   j.chest = B.p(0.5, 0, 17);
   j.belly = B.p(0.5, 0, 6.6);
   j.waist = B.p(0.4, 0, 11.8);

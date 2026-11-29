@@ -219,3 +219,20 @@ test('partShift names the tag that drifted', async () => {
   assert.equal(top.tag, 'arm');
   assert.ok(Math.abs(top.shift - 3) < 1e-9);
 });
+
+test('clipSurface: a thick limb whose axis stays outside the axis threshold still clips by its skin', () => {
+  const thigh = (y: number) => {
+    const r = new Rig();
+    r.tag = 'belly';
+    r.ell(F3.yaw(0), [0, 0, 30], [12, 14, 16], fur);
+    r.tag = 'leg';
+    r.cap([-6, y, 30], [6, y, 30], 5, 5, fur);
+    return r;
+  };
+  const rest = (surface: boolean) => baselineOf(thigh(40), surface);
+  // the axis runs at 0.6 of the side radius: the axis test passes, but most of the thigh's width is inside
+  assert.equal(worstClip(thigh(8.4), rest(false)), null);
+  const hit = worstClip(thigh(8.4), rest(true), [], true);
+  assert.ok(hit && hit.capLabel === 'leg' && hit.ellLabel === 'belly');
+  assert.ok(clipPairs(thigh(8.4), true)[0].depth < clipPairs(thigh(8.4))[0].depth);
+});
