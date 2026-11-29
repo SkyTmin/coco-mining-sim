@@ -6024,6 +6024,518 @@
     ]
   },
   {
+    "id": "big_shadow",
+    "name": "Тень больше хозяина",
+    "section": "ours",
+    "rarity": "common",
+    "color": "#2b1418",
+    "clips": [
+      {
+        "id": "life",
+        "name": "Жизнь",
+        "frames": 1440
+      },
+      {
+        "id": "idle",
+        "name": "Покой",
+        "frames": 72
+      },
+      {
+        "id": "walk",
+        "name": "Ходьба",
+        "frames": 24
+      },
+      {
+        "id": "look",
+        "name": "Косится на птичку",
+        "frames": 36
+      },
+      {
+        "id": "sleep",
+        "name": "Сон",
+        "frames": 72
+      },
+      {
+        "id": "turn",
+        "name": "Разворот",
+        "frames": 96
+      },
+      {
+        "id": "happy",
+        "name": "Рык",
+        "frames": 48
+      },
+      {
+        "id": "tired",
+        "name": "Свеча коптит",
+        "frames": 36
+      },
+      {
+        "id": "hatch",
+        "name": "Свечу зажгли",
+        "frames": 60
+      },
+      {
+        "id": "fidget_a",
+        "name": "Зевает",
+        "frames": 72
+      },
+      {
+        "id": "fidget_b",
+        "name": "Расправляет крыло",
+        "frames": 60
+      },
+      {
+        "id": "sleep_in",
+        "name": "Свеча оплывает",
+        "frames": 36
+      },
+      {
+        "id": "sleep_out",
+        "name": "Проснулся",
+        "frames": 36
+      },
+      {
+        "id": "wake_startled",
+        "name": "Сквозняк",
+        "frames": 24
+      },
+      {
+        "id": "trick",
+        "name": "Задуть свечу",
+        "frames": 192
+      },
+      {
+        "id": "walk_n",
+        "name": "Шаг на север",
+        "frames": 24
+      },
+      {
+        "id": "walk_ne",
+        "name": "Шаг на северо-восток",
+        "frames": 24
+      },
+      {
+        "id": "walk_e",
+        "name": "Шаг на восток",
+        "frames": 24
+      },
+      {
+        "id": "walk_se",
+        "name": "Шаг на юго-восток",
+        "frames": 24
+      },
+      {
+        "id": "walk_s",
+        "name": "Шаг на юг",
+        "frames": 24
+      },
+      {
+        "id": "walk_sw",
+        "name": "Шаг на юго-запад",
+        "frames": 24
+      },
+      {
+        "id": "walk_w",
+        "name": "Шаг на запад",
+        "frames": 24
+      },
+      {
+        "id": "walk_nw",
+        "name": "Шаг на северо-запад",
+        "frames": 24
+      },
+      {
+        "id": "showreel",
+        "name": "Все анимации",
+        "frames": 1158
+      }
+    ],
+    "variants": [
+      {
+        "id": "big_shadow",
+        "name": "Киноварь и охра",
+        "atlas": "big_shadow",
+        "clips": [
+          {
+            "id": "life",
+            "name": "Жизнь",
+            "frames": 1440
+          },
+          {
+            "id": "idle",
+            "name": "Покой",
+            "frames": 72
+          },
+          {
+            "id": "walk",
+            "name": "Ходьба",
+            "frames": 24
+          },
+          {
+            "id": "look",
+            "name": "Косится на птичку",
+            "frames": 36
+          },
+          {
+            "id": "sleep",
+            "name": "Сон",
+            "frames": 72
+          },
+          {
+            "id": "turn",
+            "name": "Разворот",
+            "frames": 96
+          },
+          {
+            "id": "happy",
+            "name": "Рык",
+            "frames": 48
+          },
+          {
+            "id": "tired",
+            "name": "Свеча коптит",
+            "frames": 36
+          },
+          {
+            "id": "hatch",
+            "name": "Свечу зажгли",
+            "frames": 60
+          },
+          {
+            "id": "fidget_a",
+            "name": "Зевает",
+            "frames": 72
+          },
+          {
+            "id": "fidget_b",
+            "name": "Расправляет крыло",
+            "frames": 60
+          },
+          {
+            "id": "sleep_in",
+            "name": "Свеча оплывает",
+            "frames": 36
+          },
+          {
+            "id": "sleep_out",
+            "name": "Проснулся",
+            "frames": 36
+          },
+          {
+            "id": "wake_startled",
+            "name": "Сквозняк",
+            "frames": 24
+          },
+          {
+            "id": "trick",
+            "name": "Задуть свечу",
+            "frames": 192
+          },
+          {
+            "id": "walk_n",
+            "name": "Шаг на север",
+            "frames": 24
+          },
+          {
+            "id": "walk_ne",
+            "name": "Шаг на северо-восток",
+            "frames": 24
+          },
+          {
+            "id": "walk_e",
+            "name": "Шаг на восток",
+            "frames": 24
+          },
+          {
+            "id": "walk_se",
+            "name": "Шаг на юго-восток",
+            "frames": 24
+          },
+          {
+            "id": "walk_s",
+            "name": "Шаг на юг",
+            "frames": 24
+          },
+          {
+            "id": "walk_sw",
+            "name": "Шаг на юго-запад",
+            "frames": 24
+          },
+          {
+            "id": "walk_w",
+            "name": "Шаг на запад",
+            "frames": 24
+          },
+          {
+            "id": "walk_nw",
+            "name": "Шаг на северо-запад",
+            "frames": 24
+          },
+          {
+            "id": "showreel",
+            "name": "Все анимации",
+            "frames": 1158
+          }
+        ]
+      },
+      {
+        "id": "big_shadow_blue",
+        "name": "Синий вираж",
+        "atlas": "big_shadow_blue",
+        "clips": [
+          {
+            "id": "life",
+            "name": "Жизнь",
+            "frames": 1440
+          },
+          {
+            "id": "idle",
+            "name": "Покой",
+            "frames": 72
+          },
+          {
+            "id": "walk",
+            "name": "Ходьба",
+            "frames": 24
+          },
+          {
+            "id": "look",
+            "name": "Косится на птичку",
+            "frames": 36
+          },
+          {
+            "id": "sleep",
+            "name": "Сон",
+            "frames": 72
+          },
+          {
+            "id": "turn",
+            "name": "Разворот",
+            "frames": 96
+          },
+          {
+            "id": "happy",
+            "name": "Рык",
+            "frames": 48
+          },
+          {
+            "id": "tired",
+            "name": "Свеча коптит",
+            "frames": 36
+          },
+          {
+            "id": "hatch",
+            "name": "Свечу зажгли",
+            "frames": 60
+          },
+          {
+            "id": "fidget_a",
+            "name": "Зевает",
+            "frames": 72
+          },
+          {
+            "id": "fidget_b",
+            "name": "Расправляет крыло",
+            "frames": 60
+          },
+          {
+            "id": "sleep_in",
+            "name": "Свеча оплывает",
+            "frames": 36
+          },
+          {
+            "id": "sleep_out",
+            "name": "Проснулся",
+            "frames": 36
+          },
+          {
+            "id": "wake_startled",
+            "name": "Сквозняк",
+            "frames": 24
+          },
+          {
+            "id": "trick",
+            "name": "Задуть свечу",
+            "frames": 192
+          },
+          {
+            "id": "walk_n",
+            "name": "Шаг на север",
+            "frames": 24
+          },
+          {
+            "id": "walk_ne",
+            "name": "Шаг на северо-восток",
+            "frames": 24
+          },
+          {
+            "id": "walk_e",
+            "name": "Шаг на восток",
+            "frames": 24
+          },
+          {
+            "id": "walk_se",
+            "name": "Шаг на юго-восток",
+            "frames": 24
+          },
+          {
+            "id": "walk_s",
+            "name": "Шаг на юг",
+            "frames": 24
+          },
+          {
+            "id": "walk_sw",
+            "name": "Шаг на юго-запад",
+            "frames": 24
+          },
+          {
+            "id": "walk_w",
+            "name": "Шаг на запад",
+            "frames": 24
+          },
+          {
+            "id": "walk_nw",
+            "name": "Шаг на северо-запад",
+            "frames": 24
+          },
+          {
+            "id": "showreel",
+            "name": "Все анимации",
+            "frames": 1158
+          }
+        ]
+      },
+      {
+        "id": "big_shadow_wayang",
+        "name": "Ваянг",
+        "atlas": "big_shadow_wayang",
+        "clips": [
+          {
+            "id": "life",
+            "name": "Жизнь",
+            "frames": 1440
+          },
+          {
+            "id": "idle",
+            "name": "Покой",
+            "frames": 72
+          },
+          {
+            "id": "walk",
+            "name": "Ходьба",
+            "frames": 24
+          },
+          {
+            "id": "look",
+            "name": "Косится на птичку",
+            "frames": 36
+          },
+          {
+            "id": "sleep",
+            "name": "Сон",
+            "frames": 72
+          },
+          {
+            "id": "turn",
+            "name": "Разворот",
+            "frames": 96
+          },
+          {
+            "id": "happy",
+            "name": "Рык",
+            "frames": 48
+          },
+          {
+            "id": "tired",
+            "name": "Свеча коптит",
+            "frames": 36
+          },
+          {
+            "id": "hatch",
+            "name": "Свечу зажгли",
+            "frames": 60
+          },
+          {
+            "id": "fidget_a",
+            "name": "Зевает",
+            "frames": 72
+          },
+          {
+            "id": "fidget_b",
+            "name": "Расправляет крыло",
+            "frames": 60
+          },
+          {
+            "id": "sleep_in",
+            "name": "Свеча оплывает",
+            "frames": 36
+          },
+          {
+            "id": "sleep_out",
+            "name": "Проснулся",
+            "frames": 36
+          },
+          {
+            "id": "wake_startled",
+            "name": "Сквозняк",
+            "frames": 24
+          },
+          {
+            "id": "trick",
+            "name": "Задуть свечу",
+            "frames": 192
+          },
+          {
+            "id": "walk_n",
+            "name": "Шаг на север",
+            "frames": 24
+          },
+          {
+            "id": "walk_ne",
+            "name": "Шаг на северо-восток",
+            "frames": 24
+          },
+          {
+            "id": "walk_e",
+            "name": "Шаг на восток",
+            "frames": 24
+          },
+          {
+            "id": "walk_se",
+            "name": "Шаг на юго-восток",
+            "frames": 24
+          },
+          {
+            "id": "walk_s",
+            "name": "Шаг на юг",
+            "frames": 24
+          },
+          {
+            "id": "walk_sw",
+            "name": "Шаг на юго-запад",
+            "frames": 24
+          },
+          {
+            "id": "walk_w",
+            "name": "Шаг на запад",
+            "frames": 24
+          },
+          {
+            "id": "walk_nw",
+            "name": "Шаг на северо-запад",
+            "frames": 24
+          },
+          {
+            "id": "showreel",
+            "name": "Все анимации",
+            "frames": 1158
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "forty_storm",
     "name": "Шторм на сорок градусов",
     "section": "ours",
