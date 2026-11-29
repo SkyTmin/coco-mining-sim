@@ -22,7 +22,7 @@ export interface Painting {
 }
 export interface Finding {
   anim: string;
-  kind: ContactIssue | FxIssue | 'clip' | 'thin-clip' | 'jump' | 'hidden-contact' | 'weak-impact' | 'end-pop' | 'foot-slide' | 'part-gone';
+  kind: ContactIssue | FxIssue | 'clip' | 'thin-clip' | 'jump' | 'hidden-contact' | 'weak-impact' | 'end-pop' | 'foot-slide' | 'part-gone' | 'bone-length';
   /** errors fail the gate; warnings are listed for the author and the critic. */
   level: 'error' | 'warn';
   frames: number[];
@@ -47,7 +47,13 @@ export interface StudioConfig {
   nativeIdleHeight?: number;
   /** Animations or frames to skip for a check, e.g. { jump: ['show:74-77'] }. */
   skip?: Partial<Record<Finding['kind'], string[]>>;
+  /** Rigid bones as pairs of world joints (`BodyFrame.joints`), e.g. [["shoulderL", "elbowL"]]. Each keeps its
+   * length in `idle` frame 0 within BONE_TOLERANCE native pixels in every frame [владелец 28.11: руки не растут,
+   * чтобы достать предмет]. New paintings list their limbs here (Ф5); older ones are not checked. */
+  bones?: [string, string][];
 }
+/** Native pixels a bone may differ from its rest length (rounding of the rig, not growth). */
+export const BONE_TOLERANCE = 1;
 
 const tools = join(import.meta.dirname, '..');
 export function studioConfig(id: string): StudioConfig {
@@ -95,6 +101,8 @@ export interface FrameSample {
   contrast: number | null;
   hidden: string | null;
   contactIssues?: { kind: ContactIssue; note: string }[];
+  /** Lengths of `StudioConfig.bones` in this frame, native pixels (NaN when a joint is missing). */
+  bones?: number[];
 }
 
 let restCache = new WeakMap<Creature, Map<string, ClipBaseline | null>>();
@@ -303,6 +311,7 @@ export function sampleAnimation(
       }
     }
     const sample: FrameSample = { n, mask, clip, thin, gone, contrast, hidden, contactIssues };
+    if (cfg.bones) sample.bones = boneLengths(f.body.joints, cfg.bones);
     onFrame?.(n, f, sample);
     out.push(sample);
   }
@@ -317,10 +326,54 @@ export const JUMP_MEDIAN = 5;
 export const WEAK_IMPACT = 12;
 export const THIN_ROD = 1.5; // rig units // median luma difference of impact pixels against the floor
 
+/** Lengths of the listed bones from world joints; NaN where a joint is missing. */
+export function boneLengths(joints: Record<string, [number, number, number]> | undefined, bones: [string, string][]) {
+  return bones.map(([a, b]) => {
+    const p = joints?.[a],
+      q = joints?.[b];
+    return p && q ? Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) : NaN;
+  });
+}
+const boneRest = new WeakMap<Creature, Map<string, number[]>>();
+function restBones(p: Painting, bones: [string, string][]) {
+  let byList = boneRest.get(p.c);
+  if (!byList) boneRest.set(p.c, (byList = new Map()));
+  const key = JSON.stringify(bones);
+  let rest = byList.get(key);
+  if (!rest) byList.set(key, (rest = boneLengths(compose(p.c, p.s, p.b, 'idle', 0).body.joints, bones)));
+  return rest;
+}
+/** Bones that grow or shrink past the tolerance against `idle` frame 0, one finding per bone with its frames. */
+export function boneFindings(p: Painting, anim: string, samples: FrameSample[], cfg: StudioConfig): Finding[] {
+  if (!cfg.bones) return [];
+  const rest = restBones(p, cfg.bones);
+  const out: Finding[] = [];
+  cfg.bones.forEach(([a, b], k) => {
+    if (!Number.isFinite(rest[k])) {
+      out.push({ anim, kind: 'bone-length', level: 'error', frames: [0], note: `${a}–${b}: no such joints in idle frame 0` });
+      return;
+    }
+    const bad = samples.filter((s) => {
+      const len = s.bones?.[k];
+      return len === undefined || !Number.isFinite(len) || Math.abs(len - rest[k]) > BONE_TOLERANCE;
+    });
+    if (!bad.length || bad.every((s) => skipped(cfg, 'bone-length', anim, s.n))) return;
+    const worst = bad.reduce((w, s) => (Math.abs((s.bones?.[k] ?? 0) - rest[k]) > Math.abs((w.bones?.[k] ?? 0) - rest[k]) ? s : w));
+    out.push({
+      anim,
+      kind: 'bone-length',
+      level: 'error',
+      frames: bad.map((s) => s.n),
+      note: `${ranges(bad.map((s) => s.n))} — ${a}–${b} ${rest[k].toFixed(1)} px at rest, ${(worst.bones?.[k] ?? NaN).toFixed(1)} px in ${worst.n}`,
+    });
+  });
+  return out;
+}
+
 export function findings(p: Painting, anim: string, samples: FrameSample[], cfg: StudioConfig = {}): Finding[] {
   const spec = p.c.animations[anim];
   const hits = (spec.hits ?? []).map(hitFrame);
-  const out: Finding[] = [];
+  const out: Finding[] = [...boneFindings(p, anim, samples, cfg)];
   for (const sample of samples) for (const issue of sample.contactIssues ?? [])
     out.push({ anim, kind: issue.kind, level: 'error', frames: [sample.n], note: sample.n + ': ' + issue.note });
   for (const thin of [false, true]) {

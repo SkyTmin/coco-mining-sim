@@ -1,0 +1,6 @@
+{
+  "bones": [
+    ["shoulderL", "elbowL"], ["elbowL", "wristL"], ["shoulderR", "elbowR"], ["elbowR", "wristR"],
+    ["hipL", "kneeL"], ["kneeL", "heelL"], ["hipR", "kneeR"], ["kneeR", "heelR"]
+  ]
+}

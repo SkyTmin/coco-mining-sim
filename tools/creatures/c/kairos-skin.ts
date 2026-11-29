@@ -202,6 +202,9 @@ function arm(r: Rig, B: F3, s: number, goal: V3, j: Record<string, V3>, curl: nu
   const dir = vnorm(vsub(goal, elbow));
   const wrist = vadd(elbow, vmul(dir, BONES.foreArm));
   const name = s < 0 ? 'L' : 'R';
+  // joints for the bone-length check (c/kairos.studio.json)
+  j['shoulder' + name] = shoulder;
+  j['wrist' + name] = wrist;
   r.tag = 'arm' + name;
   r.ball(shoulder, 2.0, night);
   r.cap(shoulder, elbow, 1.65, 1.4, night);
@@ -242,6 +245,9 @@ function leg(r: Rig, B: F3, F: F3, s: number, foot: V3, tuck: number, j: Record<
   r.ell(T, [0.6, 0, 0.4], [1.9, 1.25, 0.9], enamel);
   for (const k of [-1, 0, 1]) r.ball(T.p(1.9, k * 0.75, 0.35), 0.5, enamel);
   j['foot' + name] = toe;
+  j['hip' + name] = hip;
+  j['knee' + name] = knee;
+  j['heel' + name] = heel;
 }
 function catmull(points: V3[], t: number): V3 {
   const x = clamp(t, 0, 0.999999) * (points.length - 1);
