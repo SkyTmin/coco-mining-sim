@@ -23,8 +23,12 @@ export const portraitScale = 2.5 * K * 0.913;
 export const HIP = 13.5;
 /** How far the hips sink below the bottom plate when he sits (rig units, at the full squat). */
 export const HIP_DROP = 2.4;
-/** Seated, the foot lies flat on the grass: heel to toe, rig units. */
-export const FOOT_FLAT = 3.4;
+/** Lotus: the crossed toes lie this far in front of the base, this far across to the other side, and at these
+ *  heights (the right foot on top of the left), rig units. */
+export const LOTUS_FWD = 5.4,
+  LOTUS_CROSS = 0.4,
+  LOTUS_LOW = 0.9,
+  LOTUS_TOP = 1.8;
 /** The squat at which he is fully seated (`sit` = 1); `sit` starts at a squat of 3. */
 export const SEAT_SQUAT = 8.5;
 /** Bone lengths: constant for every clip (the owner's rule: arms never stretch to reach a thing). */
@@ -233,23 +237,27 @@ function arm(r: Rig, B: F3, s: number, goal: V3, j: Record<string, V3>, curl: nu
   void P;
 }
 function leg(r: Rig, B: F3, F: F3, s: number, foot: V3, tuck: number, j: Record<string, V3>, sit = 0) {
-  // Sitting is folded like a cat's hind leg, not a standing leg with the foot pushed forward (owner 29.11: «колено
-  // торчит», «тело пропадает в ногах»). Seated the hip sinks under the bottom plate into the fur seat; the heel comes
-  // to rest on the grass right under the hip, the white foot lies flat forward from it, and so the thigh lies forward
-  // along the ground with the knee in front at hip height and the shin folded back under it. The glass stands on top.
-  // The rig decides where the seated foot goes; a pose only says how deep the squat is (`sit`, from `squat`).
-  const hip = B.p(0, s * (3.1 + 0.5 * sit), -0.9 - HIP_DROP * sit * (2 - sit));
+  // Seated he sits in the lotus, as Астрал does (owner 29.11: «пусть сидит в позе лотоса как астрал»; before that
+  // «колено торчит», «тело пропадает в ногах»). The hip sinks under the bottom plate into the fur seat; each knee goes
+  // out to its own side, round the glass, never into it; the shin comes back in from the knee, the heel lies in front
+  // of its own hip and the toes of both feet meet in the middle in front of the base, the right foot on top. (His legs
+  // are half the length of Астрал's, so the feet cannot reach under the other knee: crossed at the toes instead.) The glass stands on the crossed legs. The rig
+  // places the seated feet itself; a pose only says how deep the squat is (`sit`, from `squat`).
+  const hip = B.p(0, s * (3.1 + 1.3 * sit), -0.9 - HIP_DROP * sit * (2 - sit));
   const back = vlerp(F.f, B.f, tuck);
   const up = vlerp(F.u, B.u, tuck);
   const flat = vnorm([B.f[0], B.f[1], 0]);
-  const under: V3 = [hip[0], hip[1], 0];
-  const seatedToe = vadd(under, vadd(vmul(flat, FOOT_FLAT), vmul(B.s, s * 0.4)));
-  const toe = vlerp(foot, seatedToe, sit);
-  // Digitigrade standing (the heel raised behind the toes), flat on the ground seated.
-  const ankle = vadd(toe, vadd(vmul(vlerp(back, flat, sit), -2.0 - (FOOT_FLAT - 2.0) * sit), vmul(up, 3.3 - 2.5 * sit)));
-  // The knee points forward. Standing the leg hangs down, so «forward» is well across it; seated the hip-to-heel line
-  // is nearly vertical too (the heel is under the hip), so the same pole serves both and never runs along the bone.
-  const knee = ik(hip, ankle, BONES.thigh, BONES.shin, vadd(B.f, vmul(B.u, -0.2 + 0.3 * sit)));
+  const across = vnorm([B.s[0], B.s[1], 0]);
+  const base = B.p(0, 0, 0);
+  const lotusToe = vadd([base[0], base[1], s > 0 ? LOTUS_TOP : LOTUS_LOW], vadd(vmul(flat, LOTUS_FWD + 0.6), vmul(across, -s * LOTUS_CROSS)));
+  const toe = vlerp(foot, lotusToe, sit);
+  // Standing: digitigrade, the heel raised behind the toes. Lotus: the foot lies across, heel towards its own side.
+  const standHeel = vadd(vmul(back, -2.0), vmul(up, 3.3)),
+    lotusHeel = vadd(vadd(vmul(across, s * (LOTUS_CROSS + 3.0)), vmul(flat, -0.6)), [0, 0, 0.3]);
+  const ankle = vadd(toe, vlerp(standHeel, lotusHeel, sit));
+  // Standing the knee points forward; in the lotus out to its side, forward and a little up (Астрал's pole).
+  const pole = vlerp(vadd(B.f, vmul(B.u, -0.2)), vadd(vadd(vmul(B.f, 0.25), vmul(B.s, s * 2.0)), vmul(B.u, 0.3)), sit);
+  const knee = ik(hip, ankle, BONES.thigh, BONES.shin, pole);
   const dir = vnorm(vsub(ankle, knee));
   const heel = vadd(knee, vmul(dir, BONES.shin));
   const name = s < 0 ? 'L' : 'R';
@@ -270,7 +278,8 @@ function leg(r: Rig, B: F3, F: F3, s: number, foot: V3, tuck: number, j: Record<
   r.cap(vlerp(knee, heel, 0.8), vlerp(knee, heel, 0.95), 1.15, 1.15, brass);
   r.tag = 'foot' + name;
   r.cap(heel, toe, 1.0, 1.2, nightSoft);
-  const T = F3.yaw(Math.atan2(back[1], back[0]), toe);
+  const along = vlerp(back, vnorm(vsub(toe, heel)), sit);
+  const T = F3.yaw(Math.atan2(along[1], along[0]), toe);
   r.ell(T, [0.6, 0, 0.4], [1.9, 1.25, 0.9], enamel);
   for (const k of [-1, 0, 1]) r.ball(T.p(1.9, k * 0.75, 0.35), 0.5, enamel);
   j['foot' + name] = toe;

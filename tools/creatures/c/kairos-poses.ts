@@ -89,13 +89,14 @@ const reachFwd = (press = 0) => ({ hLf: 8.4 + 0.5 * press, hLs: -3.4, hLu: 9.6, 
 const lunge = { yaw: -0.55 };
 const t = beats.trick;
 /** Sitting against the trunk: knees up, paws resting on them. */
-const sitHands = { hLf: 3.6, hLs: -4.4, hLu: 1.0, hRf: 3.6, hRs: -4.4, hRu: 0.8 };
-/** Seen from the side, facing the nest on his left: legs out on the grass, knees up, back leaning on the trunk. */
+/** In the lotus the paws rest on the brass pins of the waist (his arms are too short to reach the knees). */
+const sitHands = { hLf: -0.6, hLs: -0.6, hLu: 0.2, hRf: -0.6, hRs: -0.6, hRu: 0.2, curl: 0.6 };
+/** In the lotus against the trunk, facing the room (owner 29.11: «пусть сидит в позе лотоса как астрал»). */
 /** Paws on the pins of the glass at the waist. */
 const pins = { hLf: -1.0, hLs: -0.6, hLu: 0, hRf: -1.0, hRs: -0.6, hRu: 0, curl: 1 };
 /** The glass stays turned over for the rest of the year (half a turn looks like none). */
 const turned = { glassTurn: Math.PI };
-const sitting = { spent: 1, yaw: 1.6, dx: SIT_DX, dy: SIT_DY, squat: 8.5, stepL: 0, stepR: 0, pitch: -0.08, ...sitHands };
+const sitting = { spent: 1, yaw: 0.25, dx: SIT_DX, dy: SIT_DY, squat: 8.5, stepL: 0, stepR: 0, pitch: -0.08, ...sitHands };
 const rewindFrames = t.rewindEnd - t.snap;
 
 function rewindTrack(): Track {
@@ -110,7 +111,7 @@ function rewindTrack(): Track {
 }
 /** Asleep at home: he sits where he stands, side-on towards the tree, chin on the chest. The glass is not turned,
  * so no sand runs: while he sleeps, his time stands still. */
-const nap = { yaw: 1.6, squat: 8.5, stepL: 0, stepR: 0, pitch: -0.08, ...sitHands, nod: 0.5, blink: 1, earL: 0.6, earR: 0.6 };
+const nap = { yaw: 0.1, squat: 8.5, stepL: 0, stepR: 0, pitch: -0.14, ...sitHands, nod: 0.5, blink: 1, earL: 0.6, earR: 0.6 };
 /** Circles of the right paw on the chest bulb (polishing the glass). */
 const rub = (k: number) => ({ hRf: 5.6 + 0.5 * Math.cos(k), hRs: -5.4 + 1.1 * Math.sin(k), hRu: 9.4 + 1.2 * Math.sin(k), curl: 0.6 });
 const tracks: Record<string, Track> = {
@@ -142,13 +143,13 @@ const tracks: Record<string, Track> = {
   sleep_out: [[0, nap], [8, { ...nap, nod: 0.2, blink: 0.3, earL: 0, earR: 0 }],
     [16, { ...nap, nod: -0.25, blink: 0, mouth: 0.8, ...palms(1) }],
     // Up first, still side-on, leaning over the feet; then he turns back to the room.
-    [23, { yaw: 1.5, squat: 4, stepL: 2.5, stepR: 2, lean: 0.8, pitch: 0.1, nod: -0.1 }],
+    [23, { yaw: 0.2, squat: 4, stepL: 2.5, stepR: 2, lean: 0.8, pitch: 0.1, nod: -0.1 }],
     [29, { squat: 1, yaw: 0.6, smile: 0.5, lean: 0.3 }], [35, {}]],
   // Startled awake: ears up, eyes wide, he springs up and looks round to see what time it is.
   wake_startled: [[0, nap], [3, { ...nap, nod: -0.3, blink: 0, earL: -0.6, earR: -0.6, glow: 0.4 }],
     // Forward over the feet first (the thighs leave the seat), then the hop.
-    [7, { yaw: 1.45, squat: 5, stepL: 3.2, stepR: 2.6, lean: 0.9, pitch: 0.12, nod: -0.25, earL: -0.6, earR: -0.6, mouth: 0.4 }],
-    [12, { yaw: 1.0, jump: 2.5, nod: -0.2, earL: -0.6, earR: -0.6, ...wide(0.5), mouth: 0.5 }],
+    [7, { yaw: 0.25, squat: 5, stepL: 3.2, stepR: 2.6, lean: 0.9, pitch: 0.12, nod: -0.25, earL: -0.6, earR: -0.6, mouth: 0.4 }],
+    [12, { yaw: 0.4, jump: 2.5, nod: -0.2, earL: -0.6, earR: -0.6, ...wide(0.5), mouth: 0.5 }],
     [17, { yaw: 0.3, squat: 1.2, gaze: 0.4, earL: -0.3, earR: -0.3 }], [23, {}]],
   trick: [
     [0, {}],
@@ -187,7 +188,7 @@ const tracks: Record<string, Track> = {
     [t.walkEnd, { spent: 1, yaw: -1.05, dx: SIT_DX, dy: SIT_DY, squat: 1.0, lean: 0.4, nod: 0.35, earL: 0.7, earR: 0.7 }],
     // He turns, and slides down with his back to the trunk: legs out.
     [t.walkEnd + 8, { spent: 1, yaw: 1.2, dx: SIT_DX, dy: SIT_DY, squat: 2.0, nod: 0.3, earL: 0.7, earR: 0.7 }],
-    [t.sit - 6, { spent: 1, yaw: 1.5, dx: SIT_DX, dy: SIT_DY, squat: 7, stepL: 4.5, stepR: 3.5, pitch: -0.05, nod: 0.3, ...sitHands, earL: 0.7, earR: 0.7 }],
+    [t.sit - 6, { spent: 1, yaw: 0.5, dx: SIT_DX, dy: SIT_DY, squat: 7, stepL: 4.5, stepR: 3.5, pitch: -0.05, nod: 0.3, ...sitHands, earL: 0.7, earR: 0.7 }],
     [t.sit, { ...sitting, nod: 0.3, earL: 0.7, earR: 0.7 }],
     // He looks down at his empty glass, takes it by the pins and turns it over.
     [t.grip, { ...sitting, ...pins, nod: 0.55, earL: 0.3, earR: 0.3 }],
@@ -209,8 +210,8 @@ const tracks: Record<string, Track> = {
     [t.wake + 14, { ...sitting, ...turned, year: 1, nod: -0.3, gaze: -0.2, smile: 0.8, earL: -0.4, earR: -0.4 }],
     [t.stand - 8, { ...sitting, ...turned, year: 1, nod: -0.35, gaze: -0.3, smile: 0.9 }],
     // Up over the feet: lean forward first, so the thighs come out from under the glass, not through it.
-    [t.stand - 3, { ...turned, year: 1, yaw: 1.6, dx: SIT_DX, dy: SIT_DY, squat: 5.5, stepL: 3.4, stepR: 2.8, lean: 0.9, pitch: 0.12, smile: 0.8 }],
-    [t.stand, { ...turned, year: 1, yaw: 1.6, dx: SIT_DX, dy: SIT_DY, squat: 1.2, lean: 0.3, smile: 0.7 }],
+    [t.stand - 3, { ...turned, year: 1, yaw: 0.4, dx: SIT_DX, dy: SIT_DY, squat: 5.5, stepL: 3.4, stepR: 2.8, lean: 0.9, pitch: 0.12, smile: 0.8 }],
+    [t.stand, { ...turned, year: 1, yaw: 0.9, dx: SIT_DX, dy: SIT_DY, squat: 1.2, lean: 0.3, smile: 0.7 }],
     // Home: profile to the left, light easy steps.
     [t.homeStart, { ...turned, year: 1, yaw: 2.14, dx: SIT_DX, dy: SIT_DY, smile: 0.7 }],
     [t.homeEnd, { ...turned, year: 1, yaw: 2.14, smile: 0.6 }],
