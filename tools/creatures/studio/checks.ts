@@ -55,6 +55,10 @@ export interface StudioConfig {
    * detail bar then skips edge and flat (it would demand grain on every face) and keeps colours, size and height
    * [владелец 29.11: стиральная машина по наброску — чистая эмаль, «не засоряй зерном»]. */
   smoothSurface?: string;
+  /** The hero is not one figure but a whole set that must share one clock (a candle, its flame and the shadow it
+   *  casts), drawn over the full field: the reason, in Russian. The detail bar then skips extent and height
+   *  [владелец 29.11: «можешь наплевать на эти разрешения»]. */
+  sizeReason?: string;
   /** Animations or frames to skip for a check, e.g. { jump: ['show:74-77'] }. */
   skip?: Partial<Record<Finding['kind'], string[]>>;
   /** Rigid bones as pairs of world joints (`BodyFrame.joints`), e.g. [["shoulderL", "elbowL"]]. Each keeps its

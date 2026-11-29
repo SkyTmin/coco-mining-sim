@@ -1,0 +1,14 @@
+{
+  "color": "#2b1418",
+  "baseName": "Киноварь и охра",
+  "variants": [
+    {
+      "id": "big_shadow_blue",
+      "name": "Синий вираж"
+    },
+    {
+      "id": "big_shadow_wayang",
+      "name": "Ваянг"
+    }
+  ]
+}
