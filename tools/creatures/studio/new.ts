@@ -18,6 +18,8 @@ import {
 } from './card';
 
 const tools = join(import.meta.dirname, '..');
+/** Bodies with a real walk behind `trueWalk: 1` (ws gait checks it). */
+const TRUE_WALK = new Set<string>(['armed-biped', 'light-quadruped', 'heavy-quadruped']);
 const families: Record<
   BodyType,
   { parts: string[]; moves: TemplateId[]; effects: EffectId; tones: string[] }
@@ -230,7 +232,9 @@ export async function newCommand(args: string[]) {
     body,
     theme,
     rarity,
-    proportions: { length: 1, width: 1, height: 1 },
+    // A new painting walks right from the start [29.11]: the bodies that know the real walk (kit/biped-gait,
+    // kit/quad-gait) get `trueWalk`; accepted paintings keep the old step without it.
+    proportions: { length: 1, width: 1, height: 1, ...(TRUE_WALK.has(body) ? { trueWalk: 1 } : {}) },
     parts: family.parts,
     materials: [
       { name: 'Основной материал', tones: family.tones, texture: 'Фактура исходного типа тела' },

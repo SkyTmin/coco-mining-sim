@@ -76,7 +76,9 @@ test('render cache inputs: own files and the parts it imports in, other creature
   // shared parts count only when the painting imports them: the yeti uses surface work, not the beetle's engraving
   assert.ok(files.includes('tools/creatures/kit/surface-work.ts'));
   assert.ok(!files.includes('tools/creatures/kit/engraving.ts'));
-  assert.ok(!files.includes('tools/creatures/kit/biped-gait.ts'));
+  // the armed-biped body offers the real walk (trueWalk), so its gait part is an input of every armed biped
+  assert.ok(files.includes('tools/creatures/kit/biped-gait.ts'));
+  assert.ok(!files.includes('tools/creatures/kit/quad-gait.ts'));
   assert.ok(files.includes(relative(REPO, sceneFile('frost_yeti', c.theme)).split(sep).join('/')));
   assert.ok(!files.some((f) => f.startsWith('paintings/toad_shaman')));
   assert.ok(!files.some((f) => f.startsWith('tools/creatures/test/') || f.startsWith('tools/creatures/studio/')));

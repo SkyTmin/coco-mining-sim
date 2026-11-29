@@ -1,4 +1,5 @@
 // Four planted hooves and a heavy, low neck. The skin is independent of the pose.
+import { quadFoot, type QuadLeg } from '../kit/quad-gait';
 import {
   F3,
   Rig,
@@ -170,7 +171,11 @@ export function heavySkeleton(
   for (const k of [-1, 1])
     for (const s of [-1, 1]) {
       const name = (k === 1 ? 'fore' : 'hind') + (s === 1 ? 'R' : 'L');
-      const gait = strideFoot(t, k === s ? 0 : 0.5, route.stride / scale);
+      // `trueWalk: 1` in the card's proportions: a real walk (kit/quad-gait.ts) instead of the trot of the old step;
+      // accepted paintings keep the old one. Same ground speed: the planted foot moves back one stride a cycle.
+      const gait = proportions.trueWalk
+        ? quadFoot(t, name as QuadLeg, (route.stride / scale) * 0.75, 0.75)
+        : strideFoot(t, k === s ? 0 : 0.5, route.stride / scale);
       const scrape =
         anim === 'idle' && k === 1 && s === 1 ? Math.max(0, Math.sin(l.q * 2 - 1)) ** 6 : 0;
       let hip = body.p(k * 12 * length, s * 8 * width, -5 * height);

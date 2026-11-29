@@ -1,5 +1,6 @@
 // Light digitigrade and unguligrade animals share a four-contact diagonal gait.
 // The feet live in the floor frame while the shoulder blades and hocks follow the trunk.
+import { quadFoot, quadOffsets, type QuadLeg } from '../kit/quad-gait';
 import { hx, ik, TAU } from '../kit/f11-mobkit';
 import { life, projectFigure, scaleFigure } from '../rig/figure';
 import { F3, Rig, vadd, vmul, vsub, type Mat, type V3 } from '../rig/f15-rig';
@@ -49,6 +50,13 @@ const saturate = (x: number) => Math.max(0, Math.min(1, x));
 function smooth(x: number) {
   const u = saturate(x);
   return u * u * (3 - 2 * u);
+}
+
+/** The kit's walk in this body's terms: the same ground speed as `step` (the planted foot moves back one stride a
+ * cycle), so the body travels as before. */
+function kitStep(leg: QuadLeg, phase: number, stride: number) {
+  const q = quadFoot(phase, leg, stride * 0.75, 0.75);
+  return { x: q.forward, lift: q.lift, planted: q.planted };
 }
 
 // Each foot carries the animal for 58% of the cycle. Hind feet touch slightly
@@ -131,9 +139,16 @@ export function lightSkeleton(
       const suffix = sign < 0 ? 'L' : 'R';
       const name = (fore > 0 ? 'fore' : 'hind') + suffix;
       const alias = (fore > 0 ? 'hand' : 'foot') + suffix;
-      const g = step(phase + (fore === sign ? 0 : 0.5) + (fore < 0 ? 0.06 : 0), route.stride / scale);
+      // `trueWalk: 1` in the card's proportions: a real walk (kit/quad-gait.ts — hind, fore, hind, fore a quarter apart,
+      // three feet down) instead of the old step, which puts the diagonal feet down together (a trot, ws gait). Accepted
+      // paintings keep the old step [owner 29.11: old paintings stay as they are].
+      const trueWalk = !!proportions.trueWalk;
+      const g = trueWalk
+        ? kitStep(name as QuadLeg, phase, route.stride / scale)
+        : step(phase + (fore === sign ? 0 : 0.5) + (fore < 0 ? 0.06 : 0), route.stride / scale);
+      const legPhase = trueWalk ? phase - quadOffsets()[name as QuadLeg] : phase + (fore === sign ? 0 : 0.5);
       const hip = body.p(
-        fore * 12.3 * length + (walking ? 0.85 * Math.cos((phase + (fore === sign ? 0 : 0.5)) * TAU) : 0),
+        fore * 12.3 * length + (walking ? 0.85 * Math.cos(legPhase * TAU) : 0),
         sign * 5.3 * width,
         -1.7 * height,
       );

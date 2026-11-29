@@ -1,4 +1,5 @@
 // A planted, two-handed biped. Its body, sockets, weapon and arms share one physical rig.
+import { bipedBob, bipedFoot, bipedWeight, type BipedFoot } from '../kit/biped-gait';
 import { bodyShell, moveGrip, swingingElbow } from './grip';
 import { clubGuide } from './armed-keys';
 import {
@@ -22,10 +23,17 @@ import { sizes, type BodyFrame, type Creature, type MotionPlan, type Variant } f
 // Alternate birds and other bipeds share foot planting, weight transfer, tiredness
 // and the sleeping breath, while defining their own proportions and feathered limbs.
 export interface BipedSupport {
-  feet: [ReturnType<typeof strideFoot>, ReturnType<typeof strideFoot>];
+  feet: [ReturnType<typeof strideFoot> & Partial<BipedFoot>, ReturnType<typeof strideFoot> & Partial<BipedFoot>];
   roll: number;
   tired: number;
   breath: number;
+  /** With `trueWalk: 1` in the card's proportions, while walking (kit/biped-gait.ts, checked by ws gait): the feet
+   * also carry `push` (heel rise of the toe-off) and `hang` (toes down in the swing), and these two say how the body
+   * moves over them — `bob` −1 hips lowest (just after a landing) … +1 highest (passing), twice a cycle; `weight` −1
+   * over the left foot … +1 over the right. A skin scales them (hips by bob, body shift and roll by weight, head
+   * counter-rolled) instead of writing its own bob. Without trueWalk they are absent and the old step is used. */
+  bob?: number;
+  weight?: number;
 }
 export interface ArmedAppearance {
   figure?: (anim: string, t: number, side: number, variant: Variant, pose: FrostPose, support: BipedSupport) => BodyFrame;
@@ -553,8 +561,11 @@ export function armedFrame(
       const phase = motion?.gaitPhase ?? t;
       const resting = { forward: 0, lift: 0, planted: true };
       const walking = anim === 'walk';
-      const foot = (offset: number) => walking ? strideFoot(phase, offset, route.stride) : resting;
-      const support = {
+      const trueWalk = walking && !!card.proportions.trueWalk;
+      const foot = (offset: number) =>
+        !walking ? resting : trueWalk ? bipedFoot(phase, offset, route.stride) : strideFoot(phase, offset, route.stride);
+      const support: BipedSupport = {
+        ...(trueWalk ? { bob: bipedBob(phase), weight: bipedWeight(phase) } : {}),
         feet: [foot(0), foot(.5)] as BipedSupport['feet'],
         roll: walking ? Math.sin(phase * TAU) * (card.proportions.waddle ?? 0) * Math.PI / 180 : 0,
         tired: life(anim,t,0).tired,
