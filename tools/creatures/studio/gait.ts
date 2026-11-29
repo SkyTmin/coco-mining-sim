@@ -20,7 +20,7 @@ const STILL = 0.3; // px a frame: a foot that moves less is standing
 const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
 
 export interface GaitFinding {
-  fault: 'bob' | 'kick' | 'crouch' | 'waddle' | 'third-leg';
+  fault: 'bob' | 'kick' | 'crouch' | 'waddle' | 'third-leg' | 'trot' | 'pace' | 'floats' | 'limp' | 'skate';
   note: string;
   /** How bad, in the fault's own unit (frames off, % short, px), for a tuner to minimise (`ws tune`). */
   amount: number;
@@ -248,6 +248,69 @@ export function frontGait(track: Track) {
   return { findings, lines, measures: { sway: amp, toward: lean } };
 }
 
+// ——— Four legs ———
+// A four-legged walk read the way biologists read it (Hildebrand's gait diagram): two numbers for the whole cycle.
+//   duty — the share of the cycle each foot stands. Over 50% is a walk (some foot always carries), under is a run.
+//   lag  — how far behind its hind foot the forefoot of the same side lands, as a share of the cycle. A real walk of a
+//          horse, dog, cat or deer lands hind–fore–hind–fore on one side, a quarter apart (lag about 25%, «lateral
+//          sequence»); primates walk diagonal-sequence (about 50–75%). Near 50% the diagonal pairs land together:
+//          that is a trot, not a walk; near 0 the same-side pair land together: a pace (camel, robot).
+// Faults: a trot or a pace in a clip named walk; frames where fewer than two feet carry (a walk floats); left and right
+// not half a cycle apart (a limp); a foot that never stands still (it skates over the ground).
+export const QUAD_FEET = ['hindL', 'foreL', 'hindR', 'foreR'] as const;
+export const isQuad = (names: string[]) => QUAD_FEET.every((f) => names.includes(f));
+
+export interface QuadFinding {
+  fault: 'trot' | 'pace' | 'floats' | 'limp' | 'skate';
+  note: string;
+  amount: number;
+}
+
+export function quadGait(track: Track) {
+  const n = track.length;
+  const findings: QuadFinding[] = [];
+  const body = ['body', 'head', 'neck'].find((k) => track.every((t) => t[k]));
+  const shift = body ? cycleShift(track, body) : ([0, 0] as XY);
+  const stance = Object.fromEntries(QUAD_FEET.map((f) => [f, stanceOf(track, f, shift)])) as Record<string, boolean[]>;
+  const contact: Record<string, number> = {};
+  for (const f of QUAD_FEET) {
+    const r = runs(stance[f]).sort((a, b) => b[1] - a[1])[0];
+    if (!r) findings.push({ fault: 'skate', note: `${f} never stands still: it slides over the ground the whole cycle`, amount: 1 });
+    else contact[f] = r[0];
+  }
+  const duty = mean(QUAD_FEET.map((f) => stance[f].filter(Boolean).length / n));
+  const down = Array.from({ length: n }, (_, i) => QUAD_FEET.filter((f) => stance[f][i]).length);
+  const support = Math.min(...down);
+  const wrap = (x: number) => ((x % n) + n) % n;
+  const lines: string[] = [];
+  const measures: Record<string, number> = { duty: 100 * duty, support };
+  if (Object.keys(contact).length === 4) {
+    const lagL = wrap(contact.foreL - contact.hindL) / n,
+      lagR = wrap(contact.foreR - contact.hindR) / n;
+    const lag = (lagL + lagR) / 2;
+    const half = wrap(contact.hindR - contact.hindL) / n;
+    measures.lag = 100 * lag;
+    lines.push(`duty ${(100 * duty).toFixed(0)}%, lag ${(100 * lag).toFixed(0)}% (left ${(100 * lagL).toFixed(0)}, right ${(100 * lagR).toFixed(0)}),` +
+      ` fewest feet down ${support}, hind feet ${(100 * half).toFixed(0)}% apart` +
+      `; contacts ${QUAD_FEET.map((f) => `${f} ${contact[f]}`).join(', ')}`);
+    if (lag > 0.4 && lag < 0.6)
+      findings.push({ fault: 'trot', amount: (0.1 - Math.abs(lag - 0.5)) * 10,
+        note: `a trot, not a walk: diagonal feet land together (lag ${(100 * lag).toFixed(0)}%); a walk lands hind, fore, hind, fore a quarter apart (lag 20–30%)` });
+    if (lag < 0.1 || lag > 0.9)
+      findings.push({ fault: 'pace', amount: 0.1 - Math.min(lag, 1 - lag),
+        note: `a pace: the hind and fore foot of one side land together (lag ${(100 * lag).toFixed(0)}%) — camel or wind-up toy` });
+    if (Math.abs(half - 0.5) > 0.08)
+      findings.push({ fault: 'limp', amount: Math.abs(half - 0.5),
+        note: `left and right are ${(100 * half).toFixed(0)}% of the cycle apart, not 50%: it limps` });
+  } else lines.push(`duty ${(100 * duty).toFixed(0)}%, fewest feet down ${support}`);
+  if (duty > 0.5 && support < 2) {
+    const floating = down.map((d, i) => [d, i]).filter(([d]) => d < 2).map(([, i]) => i);
+    findings.push({ fault: 'floats', amount: floating.length,
+      note: `${floating.length} frames carried by fewer than two feet (frames ${floating.slice(0, 6).join(', ')}): a walk keeps two or three down` });
+  }
+  return { lines, findings, measures };
+}
+
 function trackOf(painting: Awaited<ReturnType<typeof loadPainting>>, anim: string): Track {
   const { c, s, b } = painting;
   const count = frameCount(c.animations[anim].seconds);
@@ -273,6 +336,11 @@ export async function gaitOf(id: string) {
     const rest = compose(c, s, b, 'idle', 0).points ?? {};
     if (rest.head && rest.footL && rest.footR) standHeight = Math.max(rest.footL[1], rest.footR[1]) - rest.head[1];
   }
+  const names = Object.keys(c.animations.walk_e ? compose(c, s, b, 'walk_e', 0).points ?? {} : {});
+  if (c.animations.walk_e && isQuad(names)) {
+    const r = quadGait(trackOf(painting, 'walk_e'));
+    return { biped: false, quad: true, lines: r.lines.map((l) => 'walk_e ' + l), findings: r.findings, measures: r.measures };
+  }
   if (c.animations.walk_e) {
     const r = profileGait(trackOf(painting, 'walk_e'), standHeight);
     lines.push(...r.lines.map((l) => 'walk_e ' + l));
@@ -286,14 +354,20 @@ export async function gaitOf(id: string) {
     Object.assign(measures, 'measures' in r ? r.measures : {});
   }
   const biped = !lines.some((l) => l.includes('not a biped'));
-  return { biped, lines, findings, measures };
+  return { biped, quad: false, lines, findings, measures };
 }
 
 export async function gaitCommand(args: string[]) {
   const [id] = args;
   if (!id) throw new Error('usage: ws gait <id>');
-  const { biped, lines, findings, measures } = await gaitOf(id);
+  const { biped, quad, lines, findings, measures } = await gaitOf(id);
   for (const l of lines) console.log(l);
+  if (quad) {
+    console.log('measures: ' + Object.entries(measures).map(([k, v]) => `${k} ${v.toFixed(0)}`).join(', ') + '  (goals for ws tune --goal)');
+    if (!findings.length) console.log(`✓ ${id} gait: a four-legged walk — footfall order, support, no limp, no skating`);
+    for (const f of findings) console.log(`! ${f.fault}: ${f.note}`);
+    return;
+  }
   if (!biped) return;
   console.log('measures: ' + Object.entries(measures).map(([k, v]) => `${k} ${v.toFixed(1)}`).join(', ') + '  (goals for ws tune --goal)');
   if (!findings.length) console.log(`✓ ${id} gait: bob, kick, crouch, waddle and third leg read right`);

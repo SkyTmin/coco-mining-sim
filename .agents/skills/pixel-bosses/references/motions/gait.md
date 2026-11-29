@@ -19,3 +19,16 @@
 
 [Шаг, вид спереди](../../../../../docs/reports/creatures/b3/references/meadow_colossus/walk_s.study.md) · [Три четверти](../../../../../docs/reports/creatures/b3/references/meadow_colossus/walk_se.study.md) · [Разворот](../../../../../docs/reports/creatures/b3/references/meadow_colossus/turn.study.md).
 [Фазы контакта стопы у черепах](https://commons.wikimedia.org/wiki/File:Tortoises_walk.webm) · [Перенос веса большой черепахи](https://commons.wikimedia.org/wiki/File:Aldabrachelys_gigantea_-_tobu_zoo_-_2012.ogv).
+
+## Четвероногие: порядок ног [29.11, `ws gait`]
+
+Шаг четвероногого описывают два числа (схема Хильдебранда): **доля опоры** — какую часть цикла нога стоит (больше
+половины — шаг, меньше — бег), и **отставание** — через какую долю цикла после задней ноги встаёт передняя той же
+стороны. У шага лошади, собаки, кошки, оленя — около 25 %: задняя, передняя, задняя, передняя через четверть, три ноги
+на земле почти всегда. 50 % — рысь (диагональные пары вместе), около 0 — иноходь (пары одной стороны вместе).
+Замер на библиотеке: Луговой исполин 75/25 — учебный шаг; лёгкое четвероногое (лис, олень) 60/58 и тяжёлое (баран,
+страж) 50/50 — рысь в клипе `walk`. Старые картины не меняются, новые берут ноги из `kit/quad-gait.ts`.
+
+[Hildebrand, обзор схемы (Comptes Rendus Biologies)](https://doi.org/10.1016/j.crvi.2003.11.005) ·
+[Cartmill и др. 2002, опорные многоугольники и симметричные походки](https://www.originalwisdom.com/wp-content/uploads/bsk-pdf-manager/2019/10/Cartmill-et-al_2002_Support-polygons-and-symmetrical-gaits-in-mammals.pdf) ·
+[Общая схема управления многоногими (arXiv 2112.00662)](https://arxiv.org/pdf/2112.00662)
