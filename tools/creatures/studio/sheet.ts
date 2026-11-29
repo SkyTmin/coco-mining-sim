@@ -102,13 +102,16 @@ export function layout(tiles: Tile[], box: number[], k: number, maxWidth = 1400)
 }
 
 /** Bounding box of everything that is not background/frame, over the chosen frames, plus a margin. */
-export function actionBox(frames: { layers: Record<string, Img> }[], W: number, H: number, margin = 8) {
+/** The box round what moves; `layers` ['body', 'lit'] crops to the performer alone (`ws sheet --body`), so a story
+ * clip whose effects fill the painting can still be judged up close. */
+export function actionBox(frames: { layers: Record<string, Img> }[], W: number, H: number, margin = 8,
+  layers = ['body', 'lit', 'fxu', 'fxo', 'light', 'over']) {
   let x0 = W,
     y0 = H,
     x1 = -1,
     y1 = -1;
   for (const f of frames)
-    for (const name of ['body', 'lit', 'fxu', 'fxo', 'light', 'over']) {
+    for (const name of layers) {
       const p = f.layers[name];
       if (!p) continue;
       for (let y = 0; y < p.h; y++)
@@ -188,7 +191,7 @@ function framesAt(ref: string, id: string, anim: string, frames: number[]): Map<
 
 export async function sheetCommand(args: string[]) {
   const [id, anim] = args;
-  if (!id || !anim) throw new Error('usage: ws sheet <id> <anim> [--frames a,b] [--every N] [--against ref] [--scale 2] [--out file]');
+  if (!id || !anim) throw new Error('usage: ws sheet <id> <anim> [--frames a,b] [--every N] [--against ref] [--scale 2] [--body] [--out file]');
   const painting = await loadPainting(id);
   const { c, s, b } = painting;
   const spec = c.animations[anim];
@@ -239,7 +242,10 @@ export async function sheetCommand(args: string[]) {
   }
   const now = new Map(chosen.map((n) => [n, compose(c, s, b, anim, n / 24)]));
   const any = now.values().next().value!;
-  let box = actionBox([...now.values()] as never, any.picture.w, any.picture.h);
+  const bodyOnly = args.includes('--body');
+  let box = bodyOnly
+    ? actionBox([...now.values()] as never, any.picture.w, any.picture.h, 6, ['body', 'lit'])
+    : actionBox([...now.values()] as never, any.picture.w, any.picture.h);
   let tiles: Tile[];
   const against = option(args, '--against');
   if (against) {
@@ -255,10 +261,10 @@ export async function sheetCommand(args: string[]) {
       console.log(`${id} ${anim}: no visible change against ${against} in ${chosen.length} sampled frames`);
       return;
     }
-    box = comparisonBox(tiles, box);
+    if (!bodyOnly) box = comparisonBox(tiles, box);
   } else tiles = chosen.map((n) => ({ n, pics: [now.get(n)!.picture], marks: [...(marks.get(n) ?? [])] }));
   // ×2 for small crops, ×1 when the action spans most of the painting: the sheet stays near 1 MP
-  const k = Number(askedScale ?? (box[2] * box[3] <= 180 * 150 ? 2 : 1));
+  const k = Number(askedScale ?? (bodyOnly ? 4 : box[2] * box[3] <= 180 * 150 ? 2 : 1));
   const png = layout(tiles, box, k);
   const out = option(args, '--out') ?? join(tools, '.studio', `${id}-${anim}${against ? '-diff' : ''}.png`);
   mkdirSync(join(out, '..'), { recursive: true });

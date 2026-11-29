@@ -223,7 +223,7 @@ function arm(r: Rig, B: F3, s: number, goal: V3, j: Record<string, V3>, curl: nu
   j['elbow' + name] = elbow;
   void P;
 }
-function leg(r: Rig, B: F3, F: F3, s: number, foot: V3, tuck: number, j: Record<string, V3>) {
+function leg(r: Rig, B: F3, F: F3, s: number, foot: V3, tuck: number, j: Record<string, V3>, sit = 0) {
   const hip = B.p(0, s * 3.1, -0.9);
   // Digitigrade: the toes on the goal, the heel raised behind them; the knee points forward.
   const toe = foot;
@@ -236,7 +236,17 @@ function leg(r: Rig, B: F3, F: F3, s: number, foot: V3, tuck: number, j: Record<
   const name = s < 0 ? 'L' : 'R';
   r.tag = 'leg' + name;
   r.ball(hip, 2.0, night);
-  r.cap(hip, knee, 2.2, 1.6, night);
+  // Seated, the weight rests on a round furry haunch behind the hip (the owner, 29.11: «у него нет жопы»): it grows
+  // with the depth of the squat, sits back under the bottom plate and never sinks into the grass.
+  if (sit > 0.02) {
+    const seat = B.p(-1.6 - 2.6 * sit, s * 2.4, -0.4);
+    const radius = 1.6 + 1.5 * sit;
+    seat[2] = Math.max(seat[2], radius * 0.85);
+    r.ball(seat, radius, night);
+    r.cap(seat, hip, radius * 0.9, 2.0, night);
+    if (s > 0) j.seat = vlerp(seat, B.p(-1.6 - 2.6 * sit, 0, -0.4), 1);
+  }
+  r.cap(hip, knee, 2.2 + 0.5 * sit, 1.6, night);
   r.cap(knee, heel, 1.5, 1.0, nightSoft);
   r.cap(vlerp(knee, heel, 0.8), vlerp(knee, heel, 0.95), 1.15, 1.15, brass);
   r.tag = 'foot' + name;
@@ -335,7 +345,7 @@ export const kairosFigure: Creature['frame'] = (anim, t, side, _variant, motion)
     const st = step(s < 0 ? 0 : 0.5);
     const ground = F.p(1.0 + st.forward + get('step' + name) + get('gait' + name), s * 3.7, st.lift * 2.6 + get('lift' + name) + get('glift' + name));
     const tucked = B.p(4.2, s * 3.0, -2.8);
-    leg(r, B, F, s, vlerp(ground, tucked, tuck), tuck, j);
+    leg(r, B, F, s, vlerp(ground, tucked, tuck), tuck, j, clamp((get('squat') - 4) / 7));
   }
   // ---- torso: the hourglass
   // The glass turns inside its brass frame on the two pins at the waist (`glassTurn`, 0 → π). After half a turn the
