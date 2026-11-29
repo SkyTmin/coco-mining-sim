@@ -6,8 +6,9 @@ import { hash, hx, mixc, TAU } from '../kit/f11-mobkit';
 import { Px } from '../rig/px';
 import type { Scene } from '../types';
 import { face, type Point } from './relief';
+import { DESIGN, FIELD, resample, toDesign, toField } from '../c/kairos-space';
 
-/** Where the branch fork holds the nest, field pixels (the effects draw the nest here). */
+/** Where the branch fork holds the nest, design pixels (the effects draw the nest here; see c/kairos-space.ts). */
 export const FORK: [number, number] = [158, 99];
 /** Floor row under the branch: the depth of the trunk base. */
 export const TREE_FLOOR = 170;
@@ -102,11 +103,13 @@ function paintSky(p: Px, sun: boolean) {
   }
 }
 let skyCache: Px | undefined;
-/** The sky alone, without the sun, for the effects to run days and nights over. */
-export function skyStill(w: number, h: number): Px {
-  if (!skyCache || skyCache.w !== w || skyCache.h !== h) {
-    skyCache = new Px(w, h);
-    paintSky(skyCache, false);
+/** The sky alone, without the sun, at the field size, for the effects to run days and nights over. */
+export function skyStill(): Px {
+  if (!skyCache) {
+    const d = new Px(DESIGN[0], DESIGN[1]);
+    paintSky(d, false);
+    skyCache = new Px(FIELD[0], FIELD[1]);
+    resample(d, skyCache);
   }
   return skyCache;
 }
@@ -190,9 +193,10 @@ const stills = new Map<string, Px>();
  * The orchard at a turn of the year, for the effects of Кайрос (the year runs on his sand). Every pixel of the still is
  * re-coloured by what it is — leaf (by its light step), bark, hill, grass or sky — so the crown keeps its exact shape.
  */
-export function seasonStill(w: number, h: number, s: Season): Px {
+export function seasonStill(s: Season): Px {
+  const [w, h] = DESIGN;
   const q = (x: number) => Math.round(Math.max(0, Math.min(1, x)) * 10) / 10;
-  const id = `${w}x${h}:${q(s.gold)}:${q(s.snow)}:${q(s.bloom)}`;
+  const id = `${q(s.gold)}:${q(s.snow)}:${q(s.bloom)}`;
   const hit = stills.get(id);
   if (hit) return hit;
   const base = new Px(w, h);
@@ -233,48 +237,57 @@ export function seasonStill(w: number, h: number, s: Season): Px {
       }
       out.set(x, y, c);
     }
-  stills.set(id, out);
-  return out;
+  const field = new Px(FIELD[0], FIELD[1]);
+  resample(out, field);
+  stills.set(id, field);
+  return field;
 }
 let cached: Px | undefined;
 const orchard: Scene = (p, t) => {
   if (!cached || cached.w !== p.w || cached.h !== p.h) {
+    const d = new Px(DESIGN[0], DESIGN[1]);
+    paintStill(d);
     cached = new Px(p.w, p.h);
-    paintStill(cached);
+    resample(d, cached);
   }
   p.data.set(cached.data);
   // Two swallows circle far over the hills, whole cycles over the three-second loop.
   for (let i = 0; i < 2; i++) {
-    const a = (t * TAU) / 3 + i * 3.1,
-      x = 104 + i * 14 + Math.cos(a) * 9,
-      y = 36 + i * 4 + Math.sin(a) * 3;
+    const a = (t * TAU) / 3 + i * 3.1;
+    const [x, y] = toField(104 + i * 14 + Math.cos(a) * 9, 36 + i * 4 + Math.sin(a) * 3);
     const wing = Math.sin(a * 4) > 0 ? 1 : 0;
     p.set(x, y, hx('#4b5d63'));
     p.set(x - 1, y - wing, hx('#4b5d63'));
     p.set(x + 1, y - wing, hx('#4b5d63'));
   }
 };
-orchard.ground = (x) => (x > 140 ? TREE_FLOOR : HOME_FLOOR);
+orchard.ground = (x) => toField(0, toDesign(x, 0)[0] > 140 ? TREE_FLOOR : HOME_FLOOR)[1];
+/** A foreground prop painted at design size and resampled over the field. */
+const designProp = (paint: (p: Px) => void) => (p: Px) => {
+  const d = new Px(DESIGN[0], DESIGN[1]);
+  paint(d);
+  resample(d, p, true);
+};
 orchard.front = [
   {
     id: 'orchard-tuft-left',
-    depth: HOME_FLOOR + 22,
-    paint(p) {
+    depth: toField(0, HOME_FLOOR + 22)[1],
+    paint: designProp((p) => {
       tuft(p, 14, 204, 26, 14, 81);
       tuft(p, 36, 207, 18, 10, 82);
-    },
+    }),
   },
   {
     id: 'orchard-tuft-right',
-    depth: HOME_FLOOR + 24,
-    paint(p) {
+    depth: toField(0, HOME_FLOOR + 24)[1],
+    paint: designProp((p) => {
       tuft(p, 236, 206, 28, 15, 83);
       for (const [x, y] of [[226, 196], [244, 192]]) {
         p.line(x, y + 9, x + 1, y, hx('#67784a'));
         p.ell(x + 1, y, 2.2, 2.2, hx('#f2eee0'));
         p.set(x + 1, y, hx('#e7c45a'));
       }
-    },
+    }),
   },
 ];
 export default orchard;

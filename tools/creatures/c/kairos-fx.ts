@@ -8,6 +8,7 @@ import { Px } from '../rig/px';
 import { FORK, HOME_FLOOR, seasonStill, skyStill, SUN, TREE_FLOOR } from '../scenes/kairos_orchard';
 import type { FxInput } from '../types';
 import { beats } from './kairos-poses';
+import { designFx, type DesignFx } from './kairos-space';
 
 const T = beats.trick;
 const clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -271,14 +272,15 @@ const DAYS = 19,
   P0 = (TH0 / Math.PI) * 0.62;
 const dayPhase = (n: number) => ((((n - T.tap) / DAY + P0) % 1) + 1) % 1;
 const STARS = Array.from({ length: 34 }, (_, i) => [hash(i, 231) * 256, hash(i, 232) * 58, hash(i, 233)] as const);
-function drawSeasonStill(f: FxInput, n: number) {
+function drawSeasonStill(f: DesignFx, n: number) {
   if (n < T.tap || n > T.stand + 62) return;
   // How strongly the days flicker: in after the tap starts the sand, out as he wakes (back to the painted afternoon).
   const k = ease(T.tap, T.tap + 24, n) * (1 - ease(T.wake - 30, T.wake, n));
   const { snow } = seasonAt(n);
   const pen = f.backdrop;
-  pen.col('#ffffff');
-  pen.img(canvasOf(skyStill(f.w, f.h)), 0, 0);
+  // full-field layers go straight to the field pen (they are already at the field size)
+  f.raw.backdrop.col('#ffffff');
+  f.raw.backdrop.img(canvasOf(skyStill()), 0, 0);
   // the sun of the still, fading out while the days run
   const p = dayPhase(n);
   const isDay = p < 0.62;
@@ -332,8 +334,8 @@ function drawSeasonStill(f: FxInput, n: number) {
       for (let yy = -5; yy <= 5; yy++) for (let xx = -5; xx <= 5; xx++) if (xx * xx + yy * yy <= 25 && (xx - 2) ** 2 + (yy + 1) ** 2 > 14) pen.dot(x + xx, y + yy);
     }
   }
-  pen.col('#ffffff');
-  pen.img(canvasOf(seasonStill(f.w, f.h, seasonAt(n))), 0, 0);
+  f.raw.backdrop.col('#ffffff');
+  f.raw.backdrop.img(canvasOf(seasonStill(seasonAt(n))), 0, 0);
 }
 /** The whole orchard (nest and birds too, drawn after) dims at night. */
 function drawNight(f: FxInput, n: number) {
@@ -602,7 +604,11 @@ function nestAtRest(f: FxInput, chick = 0) {
   f.backdrop.col('#ffffff');
   f.backdrop.img(nestSprite(0, 1, chick), FORK[0] - 21, FORK[1] - 19);
 }
-export function kairosEffects(f: FxInput) {
+/** Effects of Кайрос: drawn in the design field and mapped onto the epic field (c/kairos-space.ts). */
+export function kairosEffects(field: FxInput) {
+  effects(designFx(field));
+}
+function effects(f: DesignFx) {
   const n = Math.round(f.t * 24);
   if (f.anim === 'trick') {
     drawSeasonStill(f, n);

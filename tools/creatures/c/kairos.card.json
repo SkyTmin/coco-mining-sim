@@ -3,7 +3,7 @@
  "name": "Кайрос, хранитель мига",
  "body": "armed-biped",
  "theme": "kairos_orchard",
- "rarity": "secret",
+ "rarity": "epic",
  "proportions": {
   "length": 1.0,
   "width": 0.85,
@@ -114,7 +114,8 @@
     "#0a0c18",
     "#141828",
     "#20263a",
-    "#2e3650"
+    "#2e3650",
+    "#3c4664"
    ],
    "texture": "Контур и зрачки."
   }
@@ -184,7 +185,7 @@
  ],
  "moves": [],
  "life": {
-  "stride": 22,
+  "stride": 18,
   "yaw": 1.0,
   "beats": [
    {

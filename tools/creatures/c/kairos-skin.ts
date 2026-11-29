@@ -14,9 +14,11 @@ import { projectFigure, scaleFigure } from '../rig/figure';
 import type { Creature } from '../types';
 import { finishSurfaces } from './surface-work';
 import { clips, gesture } from './kairos-poses';
+import { K } from './kairos-space';
 
 const card = readCreatureCard('kairos');
-export const portraitScale = 2.5;
+// Drawn at the epic size: the design scale 2.5 times the field scale K (c/kairos-space.ts), then to 60 % of the field.
+export const portraitScale = 2.5 * K * 0.913;
 /** Hip height above the ground at rest, rig units. */
 export const HIP = 13.5;
 /** Bone lengths: constant for every clip (the owner's rule: arms never stretch to reach a thing). */
@@ -435,11 +437,12 @@ export const kairosFigure: Creature['frame'] = (anim, t, side, _variant, motion)
     [ink, 'skin'],
   ], 'skin');
   scaleFigure(r, j, portraitScale);
-  const frame = projectFigure(r, 160, [80, 150], j, '#0a0c18', 4.4, true);
+  const frame = projectFigure(r, 128, [64, 120], j, '#0a0c18', 4.4, true);
   const lift = Math.max(0, get('jump'));
   frame.groundShadow = { radius: 160 * 0.12 / (1 + 0.03 * lift), opacity: 0.55 / (1 + 0.04 * lift), reflectionOpacity: 0 };
-  if (get('dx')) frame.dx = Math.round(get('dx'));
-  if (get('dy')) frame.dy = Math.round(get('dy'));
+  // The story moves are written in design pixels.
+  if (get('dx')) frame.dx = Math.round(get('dx') * K);
+  if (get('dy')) frame.dy = Math.round(get('dy') * K);
   if (get('flash')) frame.flash = get('flash');
   frame.planted = [];
   return frame;

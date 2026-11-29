@@ -9,7 +9,7 @@ const kairos: Creature = {
   id: card.id,
   rarity: card.rarity,
   theme: card.theme,
-  portraitOrigin: [92, 178],
+  portraitOrigin: [75, 138],
   animations: { ...clips },
   frame: kairosFigure,
   effects: kairosEffects,
