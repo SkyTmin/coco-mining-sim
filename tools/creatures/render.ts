@@ -165,7 +165,7 @@ function writePainting(
         r.layers[layer as keyof typeof r.layers],
       );
     }
-    if (overAllowed(c, name) || (r.body.over && overAllowed(c, r.motion.anim))) {
+    if (overAllowed(c, name) || (r.body.over && overAllowed(c, r.motion.anim)) || r.lens) {
       savePNG(join(dir, 'over', file), r.layers.over);
       overFrames.add(file);
     }

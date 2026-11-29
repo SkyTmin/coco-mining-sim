@@ -1,0 +1,205 @@
+// A cut inside a clip, as films are cut [owner 29.11: «можно было делать просто новый кадр где он уже сидит возле
+// дерева… это меняет подход»]: the clip skips a stretch of its story (the walk to the tree) and goes on from where
+// that stretch ends. The camera of a painting never moves, so a bare jump reads as a glitch; it is hidden by a curtain
+// that covers the whole picture at the moment of the jump — a gust of leaves, as film hides cuts behind something
+// passing the lens (Hitchcock's «Rope»). The story keeps its own frame numbers: the poses and the world are written for
+// the whole story, a clip declares `cuts: [{ at: 324, to: 404 }]` in story frames and its `seconds` is the length as
+// shown (story minus the cuts). The engine turns a shown frame into a story frame before anything is drawn
+// (`storyTime`); the painting draws the curtain from the story frame alone (`cutPhase`). `ws gate` checks that the
+// curtain hides the jump.
+import type { Pen } from '../fx/pen';
+import { hash } from './f11-mobkit';
+
+export interface Cut {
+  /** The first story frame that is not shown. */
+  at: number;
+  /** The story frame shown right after the cut. */
+  to: number;
+}
+
+const sorted = (cuts: readonly Cut[]) => [...cuts].sort((a, b) => a.at - b.at);
+
+/** The story frame of a shown frame (fractions pass through). */
+export function storyFrame(cuts: readonly Cut[], shown: number): number {
+  let f = shown;
+  for (const c of sorted(cuts)) if (f >= c.at) f += c.to - c.at;
+  return f;
+}
+export const storyTime = (cuts: readonly Cut[], t: number, fps = 24) => storyFrame(cuts, t * fps) / fps;
+/** Story frames removed by the cuts: the clip's shown length is the story's minus this. */
+export const cutFrames = (cuts: readonly Cut[]) => cuts.reduce((s, c) => s + c.to - c.at, 0);
+/** The shown frame of each cut: the first frame after the jump. */
+export function cutShownFrames(cuts: readonly Cut[]): number[] {
+  let removed = 0;
+  return sorted(cuts).map((c) => {
+    const at = c.at - removed;
+    removed += c.to - c.at;
+    return at;
+  });
+}
+
+/** Where a story frame stands to a cut: −1 … 0 for the `half` frames before it (0 is the last frame shown before the
+ * jump), 0 … +1 for the `half` frames after it (0 is the first after the jump); null away from every cut. */
+export function cutPhase(cuts: readonly Cut[], story: number, half = 8): number | null {
+  for (const c of cuts) {
+    if (story < c.at && story >= c.at - half) return -(c.at - 1 - story) / half;
+    if (story >= c.to && story < c.to + half) return (story - c.to) / half;
+  }
+  return null;
+}
+
+/** A gust of leaves blowing across the picture from the upper left: its slanted front sweeps in over the frames before
+ * the cut, it covers everything on the two frames around the jump, and its tail blows out to the right after. `k` from
+ * cutPhase. `colors`: dark edge first, then the blade colours (the last one is used sparingly, for a few gold leaves).
+ * The middle of the gust is dense, its edges loose; one leaf in eight is big and near the eye. Every leaf is placed by
+ * `seed`, so the curtain is the same on every render. */
+export function leafCurtain(pen: Pen, k: number, w: number, h: number, colors: string[], seed = 1) {
+  const SLANT = 0.45, // the front leans: the wind comes from the upper left
+    EDGE = 34; // px of loose leaves at each edge of the gust
+  const span = w + SLANT * h + 2 * EDGE;
+  // band in "wind" coordinates q = x + SLANT * (y − h/2): front and tail sweep across [-EDGE, span − EDGE]
+  const front = k <= 0 ? -EDGE - SLANT * h / 2 + (k + 1) * span : Infinity;
+  const tail = k <= 0 ? -Infinity : -EDGE - SLANT * h / 2 + k * span;
+  const lo = Math.max(tail, -EDGE - SLANT * h),
+    hi = Math.min(front, w + EDGE + SLANT * h);
+  if (hi <= lo) return;
+  const [edge, ...blades] = colors;
+  const gold = blades.length > 2 ? blades.pop()! : null;
+  const count = Math.round(((hi - lo) * (h + 16)) / 4.5);
+  const leaves: { x: number; y: number; a: number; L: number; c: string }[] = [];
+  for (let i = 0; i < count; i++) {
+    const q = lo + hash(seed, i, 1) * (hi - lo),
+      y = hash(seed, i, 2) * (h + 16) - 8;
+    // loose at the edges of the gust: the nearer an edge, the fewer leaves survive
+    const inside = Math.min(1, (front - q) / EDGE, (q - tail) / EDGE);
+    if (inside < hash(seed, i, 4) ** 0.6) continue;
+    const x = q - SLANT * (y - h / 2) + 4 * Math.sin(i * 1.3 + k * 9),
+      big = hash(seed, i, 7) < 0.12;
+    leaves.push({
+      x,
+      y: y + 6 * k * (hash(seed, i, 3) - 0.3),
+      a: hash(seed, i, 5) * Math.PI + k * 5 * (hash(seed, i, 6) - 0.5),
+      L: big ? 4 + 2.5 * hash(seed, i, 8) : 1.6 + 2 * hash(seed, i, 8),
+      c: gold && hash(seed, i, 9) < 0.08 ? gold : blades[Math.floor(hash(seed, i, 10) * blades.length)],
+    });
+  }
+  leaves.sort((a, b) => a.L - b.L); // small and far first, big and near on top
+  for (const { x, y, a, L, c } of leaves) {
+    const dx = Math.cos(a),
+      dy = Math.sin(a) * 0.7;
+    pen.col(edge);
+    for (let s = -L - 0.5; s <= L + 0.5; s += 0.5) pen.dot(x + dx * s, y + dy * s + 1);
+    pen.col(c);
+    const r0 = L > 3.5 ? 2.2 : 1.4;
+    for (let s = -L; s <= L; s += 0.5) {
+      const r = Math.round((1 - (s / L) ** 2) * r0);
+      for (let j = -r; j <= r; j++) pen.dot(x + dx * s - dy * j, y + dy * s + dx * j * 0.7);
+    }
+    if (L > 3.5) {
+      pen.col(edge); // the midrib of a near leaf
+      for (let s = -L * 0.7; s <= L * 0.7; s += 1) pen.dot(x + dx * s, y + dy * s);
+    }
+  }
+}
+
+// ——— One leaf into the lens [owner 29.11: «один лист издалека приближается к камере… и полностью закрывает камеру…
+// пролетает справа налево, куда дует ветер»]. The wind tears a leaf off; it tumbles with the wind, then turns towards the
+// eye and grows until it fills the picture on the last frame before the jump; after the jump the wind carries it out of
+// the picture, and the new shot shows behind it.
+
+export interface LeafFlight {
+  /** Field point it is torn off at (a branch tip), and the story frame. */
+  from: [number, number];
+  tear: number;
+  /** The cut it hides: the leaf fills the picture on story frame at − 1 and leaves over the frames from `to`. */
+  cut: Cut;
+  /** −1 the wind blows to the left, +1 to the right. */
+  wind: -1 | 1;
+  /** Frames of the approach to the eye (default 20) and of the exit after the jump (default 8). */
+  approach?: number;
+  exit?: number;
+}
+
+/** Where the leaf is at a story frame: centre, half-length `L` (px) and angle; null when it is not in the picture. */
+export function leafFlightAt(fl: LeafFlight, story: number, w: number, h: number) {
+  const app = fl.approach ?? 20,
+    exit = fl.exit ?? 8;
+  const cover = fl.cut.at - 1,
+    near = cover - app;
+  const coverL = (1.05 * Math.hypot(w, h)) / 2 / 0.42; // half-width at the middle reaches every corner
+  const drift = (f: number) => {
+    const s = f - fl.tear;
+    return {
+      x: fl.from[0] + fl.wind * (2.2 * s + 3 * Math.sin(s * 0.21)),
+      y: fl.from[1] + 0.35 * s + 6 * Math.sin(s * 0.17) - 4 * Math.sin(s * 0.05),
+      L: 3.6,
+      a: s * 0.33 + 1.2 * Math.sin(s * 0.11),
+    };
+  };
+  if (story >= fl.tear && story <= cover) {
+    if (story < near) return drift(story);
+    const d = drift(near),
+      u = (story - near) / app; // 0 … 1: towards the eye
+    const g = u ** 1.8; // it drifts to the middle of the picture as it comes
+    return {
+      x: d.x + (w / 2 - d.x) * g,
+      y: d.y + (h / 2 - d.y) * g,
+      L: d.L * (coverL / d.L) ** (u ** 1.25), // about the same factor each frame: a steady rush at the eye
+      a: d.a + 1.4 * u, // it turns flat to the lens as it comes
+    };
+  }
+  if (story >= fl.cut.to && story < fl.cut.to + exit) {
+    const u = (story - fl.cut.to + 1) / exit;
+    return { x: w / 2 + fl.wind * (w * 1.5) * u ** 1.4, y: h / 2 + 10 * u, L: coverL * (1 + 0.3 * u), a: 1.2 + 1.4 + 0.5 * u };
+  }
+  return null;
+}
+
+/** A leaf of any size, filled pixel by pixel inside the picture: a pointed blade widest near the stem, the dark edge,
+ * a lit and a shaded half, the midrib and the side veins. Big enough, it is a curtain. `colors`: edge, shade, blade,
+ * light, vein. */
+export function nearLeaf(pen: Pen, x: number, y: number, L: number, a: number, colors: string[], w: number, h: number) {
+  const [edge, shade, blade, light, vein] = colors;
+  const ca = Math.cos(a),
+    sa = Math.sin(a);
+  const hwMax = 0.42 * L;
+  const R = Math.ceil(L + 1);
+  const x0 = Math.max(0, Math.floor(x - R)),
+    x1 = Math.min(w - 1, Math.ceil(x + R)),
+    y0 = Math.max(0, Math.floor(y - R)),
+    y1 = Math.min(h - 1, Math.ceil(y + R));
+  const rim = Math.max(0.8, 0.018 * L),
+    rib = Math.max(0.5, 0.022 * L),
+    gap = Math.max(3, 0.2 * L),
+    thin = Math.max(0.5, 0.012 * L);
+  const runs = new Map<string, number[]>();
+  const put = (c: string, px: number, py: number) => {
+    let r = runs.get(c);
+    if (!r) runs.set(c, (r = []));
+    r.push(px, py);
+  };
+  for (let py = y0; py <= y1; py++)
+    for (let px = x0; px <= x1; px++) {
+      const dx = px + 0.5 - x,
+        dy = py + 0.5 - y;
+      const u = dx * ca + dy * sa, // along, + towards the tip
+        v = -dx * sa + dy * ca;
+      if (u < -L - 0.6 * rib * 4 || u > L) continue;
+      if (u < -L) {
+        if (Math.abs(v) < rib * 1.2) put(edge, px, py); // the stem
+        continue;
+      }
+      const t = (u + L) / (2 * L);
+      const hw = hwMax * Math.sin(Math.PI * t ** 0.8) ** 0.85;
+      const av = Math.abs(v);
+      if (av > hw) continue;
+      if (av > hw - rim) put(edge, px, py);
+      else if (av < rib) put(vein, px, py);
+      else if (L > 6 && Math.abs(((u - L * 0.1 + av * 0.9) / gap) % 1) * gap < thin && av < hw - 2 * rim) put(vein, px, py);
+      else put(v < 0 ? (av < hw * 0.55 ? light : blade) : av > hw * 0.7 ? shade : blade, px, py);
+    }
+  for (const [c, pts] of runs) {
+    pen.col(c);
+    for (let i = 0; i < pts.length; i += 2) pen.dot(pts[i], pts[i + 1]);
+  }
+}

@@ -10,6 +10,7 @@ import { petGate } from './pet-gate';
 import { sizeOf, sizes } from '../types';
 import { compose, frameCount } from '../engine';
 import { gaitOf } from './gait';
+import { cutLine, cutsOf } from './cuts';
 
 export async function gateExtras(ids: string[]) {
   let failed = 0;
@@ -70,9 +71,15 @@ export async function gateExtras(ids: string[]) {
     if (detail.length) failed++;
     // The biped walk by numbers: observations for the author, not a failure (a sneak or a limp breaks rules on purpose).
     const gait = await gaitOf(id);
-    if (gait.biped) {
-      console.log(`${gait.findings.length ? '·' : '✓'} ${id} gait: ${gait.findings.length ? gait.findings.map((f) => f.fault).join(', ') + ' — ws gait ' + id : 'bob, kick, crouch, waddle, third leg read right'}`);
+    if (gait.biped || gait.quad) {
+      const fine = gait.quad ? 'footfall order, support, no limp, no skating' : 'bob, kick, crouch, waddle, third leg read right';
+      console.log(`${gait.findings.length ? '·' : '✓'} ${id} gait: ${gait.findings.length ? gait.findings.map((f) => f.fault).join(', ') + ' — ws gait ' + id : fine}`);
       for (const f of gait.findings) console.log(`  · ${f.fault}: ${f.note}`);
+    }
+    // Film cuts inside clips: the jump must sit behind its curtain (studio/cuts.ts).
+    for (const r of await cutsOf(id)) {
+      console.log(cutLine(id, r));
+      if (!r.ok) failed++;
     }
     if (!c.techniques) continue;
     const row = await measureCreature(id, refs);

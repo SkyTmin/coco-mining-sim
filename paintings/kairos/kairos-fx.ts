@@ -9,6 +9,8 @@ import { FORK, HOME_FLOOR, seasonStill, skyStill, SUN, TREE_FLOOR } from './kair
 import type { FxInput } from '../../tools/creatures/types';
 import { beats } from './kairos-poses';
 import { designFx, type DesignFx } from './kairos-space';
+import { leafFlightAt, nearLeaf } from '../../tools/creatures/kit/cut';
+import { clips } from './kairos-poses';
 
 const T = beats.trick;
 const clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -611,6 +613,12 @@ export function kairosEffects(field: FxInput) {
 function effects(f: DesignFx) {
   const n = Math.round(f.t * 24);
   if (f.anim === 'trick') {
+    // the gust of leaves that hides the cut, over everything (field coordinates)
+    // The owner's idea (29.11): the second gust tears one leaf off the crown; it tumbles leftwards with the wind and
+    // then flies into the lens, filling the picture on the last frame before the cut; after it the wind carries it off.
+    const cut = clips.trick.cuts?.[0];
+    const leaf = cut && leafFlightAt({ from: [176, 34], tear: T.gust2 + 4, cut, wind: -1 }, n, f.raw.w, f.raw.h);
+    if (leaf) nearLeaf(f.raw.lens, leaf.x, leaf.y, leaf.L, leaf.a, ['#2c4a30', '#4f7a38', '#7ea04a', '#a4bc5e', '#c8d27a'], f.raw.w, f.raw.h);
     drawSeasonStill(f, n);
     const tau = worldTime(n);
     const held = n >= T.press;

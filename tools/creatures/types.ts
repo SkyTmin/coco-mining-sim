@@ -39,6 +39,8 @@ export interface Animation {
   shake?: number; // strength (0..1)
   stop?: number; // seconds to hold the contact pose
   loop?: boolean;
+  /** Cuts inside the clip, in story frames (kit/cut.ts): `seconds` is the length shown, the story is longer. */
+  cuts?: { at: number; to: number }[];
 }
 /** Field x/y, contact or reflection style from viewer/water.mjs, age in ticks, radius. */
 export type WaterContact = [number, number, number, number, number];
@@ -70,6 +72,8 @@ export type SceneryRay = [number, number, number, number, string, number];
 export interface FxInput {
   /** Effects anchored to the field rather than to the performer. */
   readonly backdrop: Pen;
+  /** Right at the camera: over the scene's foreground, inside the frame (kit/cut.ts, a leaf into the lens). */
+  readonly lens: Pen;
   sceneryRay(from: XY, to: XY, color: string, alpha: number): void;
   /** Linear additive RGB energy, composited over the ordinary effect ink. */
   readonly light: Pen;

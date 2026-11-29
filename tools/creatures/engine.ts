@@ -1,3 +1,4 @@
+import { storyTime } from './kit/cut';
 import { createCanvas, type Canvas } from '@napi-rs/canvas';
 import { Px } from './rig/px';
 import { placement } from './motion';
@@ -267,6 +268,9 @@ export function compose(
   variant: Variant = 'normal',
 ) {
   rigStats.compose++;
+  // A clip with cuts shows its story with stretches left out: every part below draws the story frame (kit/cut.ts).
+  const cuts = c.animations[anim]?.cuts;
+  if (cuts?.length) t = storyTime(cuts, t);
   const requested = anim,
     clock = t,
     outer = c.animations[anim];
@@ -421,7 +425,8 @@ export function compose(
         );
     }
   }
-  let backdrop: Px | undefined;
+  let backdrop: Px | undefined,
+    lens = false;
   const sceneryRays: SceneryRay[] = [];
   const techniqueTrace = emptyTechniqueTrace();
   if ((c.props || c.effects) && !(finalFrame && anim === 'away')) {
@@ -431,6 +436,7 @@ export function compose(
     let field: Canvas | undefined;
     let fieldPen: Pen | undefined;
     let lightCanvas: Canvas | undefined, lightPen: Pen | undefined;
+    let lensCanvas: Canvas | undefined, lensPen: Pen | undefined;
     const fx: FxInput = {
       ground: scene.ground ?? (() => feet[1]),
       seed: Number(c.fxOptions?.seed ?? 1),
@@ -444,6 +450,14 @@ export function compose(
           lightPen = new Pen(g, 0, 0, 0, 0);
         }
         return lightPen;
+      },
+      // Right at the lens: over the scene's foreground too, inside the frame (a leaf flying into the camera, kit/cut.ts).
+      get lens() {
+        if (!lensPen) {
+          lensCanvas = fieldCanvas(w, h, 'lens');
+          lensPen = new Pen(lensCanvas.getContext('2d'), 0, 0, 0, 0);
+        }
+        return lensPen;
       },
       get backdrop() {
         if (!fieldPen) {
@@ -503,6 +517,12 @@ export function compose(
     compositeSceneryRays(layers.bgfBack, sceneryRays, w, h, b, dx, dy);
     blit(layers.fxu, asPx(under), b + dx, b + dy, clip);
     blit(layers.fxo, asPx(above), b + dx, b + dy, clip);
+    // (a getter read by a spread makes the canvas without drawing on it: only ink counts)
+    const lensPx = lensCanvas && asPx(lensCanvas);
+    if (lensPx && lensPx.data.some((v, i) => i % 4 === 3 && v > 0)) {
+      blit(layers.over, lensPx, b + dx, b + dy, clip);
+      lens = true;
+    }
   }
   // A ghost twin is drawn behind the body, or in front of it when it is nearer the viewer (`front`).
   const drawGhost = (ghost: NonNullable<typeof body.ghost>) =>
@@ -556,5 +576,7 @@ export function compose(
     backgroundFrame: loopFrame,
     points,
     camera: [dx, dy] as XY,
+    /** The effects drew at the lens this frame: the `over` layer holds it. */
+    lens,
   };
 }
