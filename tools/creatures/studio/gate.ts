@@ -11,6 +11,7 @@ import { sizeOf, sizes } from '../types';
 import { compose, frameCount } from '../engine';
 import { gaitOf } from './gait';
 import { cutLine, cutsOf } from './cuts';
+import { prepCheck } from './prep';
 
 export async function gateExtras(ids: string[]) {
   let failed = 0;
@@ -75,6 +76,12 @@ export async function gateExtras(ids: string[]) {
       const fine = gait.quad ? 'footfall order, support, no limp, no skating' : 'bob, kick, crouch, waddle, third leg read right';
       console.log(`${gait.findings.length ? '·' : '✓'} ${id} gait: ${gait.findings.length ? gait.findings.map((f) => f.fault).join(', ') + ' — ws gait ' + id : fine}`);
       for (const f of gait.findings) console.log(`  · ${f.fault}: ${f.note}`);
+    }
+    // Jumps: a dip before take-off, a give after the landing (studio/prep.ts) — observations, like the gait.
+    const prep = await prepCheck(id);
+    if (prep.jumps) {
+      console.log(`${prep.findings.length ? '·' : '✓'} ${id} prep: ${prep.jumps} jumps` + (prep.findings.length ? `, ${prep.findings.length} without a dip — ws prep ${id}` : ', each gathers before and gives after'));
+      for (const f of prep.findings.slice(0, 4)) console.log('  · ' + f.note);
     }
     // Film cuts inside clips: the jump must sit behind its curtain (studio/cuts.ts).
     for (const r of await cutsOf(id)) {

@@ -5,6 +5,7 @@
 //   npm run ws -- sheet <id> <anim> [--frames 0,12,19] [--against <git-ref>] [--body] [--out file.png]
 //   npm run ws -- pace <id> <anim> [--from a] [--to b] [--hold N]  every frame: pace line, holds, joint jerks
 //   npm run ws -- gait <id>                      a biped's walk: bob phase, kick, crouch, waddle, third leg
+//   npm run ws -- prep <id>                      jumps: a dip before take-off and a give after the landing
 //   npm run ws -- tune <id> <knob=lo..hi> …       the computer tunes knob() values against gait, clip and pace
 //   npm run ws -- ref <id> <anim> [sheet.png --grid CxR --frames a,b] [--out file.png]
 //   npm run ws -- ship <id> [--publish]            render, gate, atlas, catalog, covers (+ site) in one go, a few lines out
@@ -274,6 +275,11 @@ switch (cmd) {
   case 'tune': {
     const { tuneCommand } = await import('./tune');
     await tuneCommand(rest);
+    break;
+  }
+  case 'prep': {
+    const { prepCommand } = await import('./prep');
+    await prepCommand(rest);
     break;
   }
   case 'gait': {
