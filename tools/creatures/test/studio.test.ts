@@ -248,6 +248,8 @@ test('ship: the steps of a release in order, publish only when asked, and a one-
   const { shipSteps, gateLine, inGallery } = await import('../studio/ship');
   assert.deepEqual(shipSteps('kairos', false).map((s) => s.name), ['render', 'gate', 'atlas', 'catalog', 'covers']);
   assert.equal(shipSteps('kairos', true).at(-1)?.name, 'publish');
+  assert.deepEqual(shipSteps('forty_storm', false).map((s) => s.name).slice(3, 7),
+    ['render:forty_storm_ninth', 'atlas:forty_storm_ninth', 'render:forty_storm_sodium', 'atlas:forty_storm_sodium']);
   assert.ok(shipSteps('kairos', false, undefined, true)[0].args.includes('--force'));
   assert.equal(gateLine('kairos')(['✓ kairos idle clip', '· kairos gait: x', '✗ kairos walk_e clip: hand in head', '✓ other a']),
     '1 checks pass, 1 warnings, 1 fail: ✗ kairos walk_e clip: hand in head');

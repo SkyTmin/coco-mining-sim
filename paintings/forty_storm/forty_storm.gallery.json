@@ -1,0 +1,14 @@
+{
+  "color": "#25264e",
+  "baseName": "Неон и кобальт",
+  "variants": [
+    {
+      "id": "forty_storm_ninth",
+      "name": "Девятый вал"
+    },
+    {
+      "id": "forty_storm_sodium",
+      "name": "Натриевый фонарь"
+    }
+  ]
+}

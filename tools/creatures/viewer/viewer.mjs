@@ -87,6 +87,7 @@ async function loadArtwork(id, runtime, priority, cancelled) {
   return { data, scene, border, actor, behavior, bytes: () => own(scene) + own(border) + actor.bytes() };
 }
 
+const rarityOrder = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic', 'secret'];
 const rarityNames = {
   common: 'Обычная',
   uncommon: 'Необычная',
@@ -597,13 +598,16 @@ function controls() {
     }),
   );
   $('#variants').hidden = !entry.variants?.length;
-  $('#variants').setAttribute('aria-label', entry.section === 'pets' ? 'Облик' : 'Части босса');
+  $('#variants').setAttribute('aria-label', entry.section === 'bosses' || entry.section === 'archive' ? 'Части босса' : 'Облик');
   refreshControls();
 }
 
 function archive(catalog) {
   for (const [section, title] of Object.entries(sections)) {
-    const entries = catalog.filter((entry) => entry.section === section);
+    // Стена по редкости [владелец 29.11: «сортируй галерею по редкостям»]: обычные первыми, секретные последними;
+    // внутри одной редкости — порядок каталога (сортировка устойчивая).
+    const rank = (entry) => (rarityOrder.indexOf(entry.rarity) + 1 || rarityOrder.length + 1);
+    const entries = catalog.filter((entry) => entry.section === section).sort((a, b) => rank(a) - rank(b));
     const block = document.createElement('section');
     block.id = section;
     block.setAttribute('aria-labelledby', section + '-title');

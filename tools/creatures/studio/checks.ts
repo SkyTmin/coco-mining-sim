@@ -51,6 +51,10 @@ export interface StudioConfig {
   minPrimitives?: number;
   /** Accepted native idle silhouette to preserve when only the field is expanded around the original rig. */
   nativeIdleHeight?: number;
+  /** Hero is a smooth manufactured object (enamel, glass, lacquer), not fur or scales: the reason, in Russian. The
+   * detail bar then skips edge and flat (it would demand grain on every face) and keeps colours, size and height
+   * [владелец 29.11: стиральная машина по наброску — чистая эмаль, «не засоряй зерном»]. */
+  smoothSurface?: string;
   /** Animations or frames to skip for a check, e.g. { jump: ['show:74-77'] }. */
   skip?: Partial<Record<Finding['kind'], string[]>>;
   /** Rigid bones as pairs of world joints (`BodyFrame.joints`), e.g. [["shoulderL", "elbowL"]]. Each keeps its

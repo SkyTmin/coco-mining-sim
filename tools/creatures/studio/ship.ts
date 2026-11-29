@@ -28,6 +28,11 @@ export function shipSteps(id: string, publish: boolean, message?: string, force 
     { name: 'render', ...node('studio/ws.ts', 'render', id, ...(force ? ['--force'] : [])) },
     { name: 'gate', ...node('studio/ws.ts', 'gate', id, ...(force ? ['--force'] : [])), pick: gateLine(id) },
     { name: 'atlas', cmd: 'python3', args: ['viewer-atlas.py', id], skip: () => (force ? undefined : atlasIsCurrent(id)) },
+    // Облики картины (gallery.json → variants): их кадры и атласы нужны каталогу так же, как свои.
+    ...variantIds(id).flatMap((v): Step[] => [
+      { name: `render:${v}`, ...node('studio/ws.ts', 'render', v, ...(force ? ['--force'] : [])) },
+      { name: `atlas:${v}`, cmd: 'python3', args: ['viewer-atlas.py', v], skip: () => (force ? undefined : atlasIsCurrent(v)) },
+    ]),
     { name: 'catalog', ...node('gallery-catalog.ts') },
     // The cover sheet is lossy WebP and packing it again re-encodes all 75 covers (measured 29.11: up to 0.9 levels of
     // 255 on a third of their pixels per run), and a live frame is never the same twice. So the cover is taken again only
@@ -73,6 +78,14 @@ function coverIsCurrent(id: string) {
   const atlas = relative(REPO, join(TOOLS, 'viewer', 'atlases', id));
   const changed = execFileSync('git', ['status', '--porcelain', '--', atlas], { cwd: REPO, encoding: 'utf8' }).trim();
   return changed ? undefined : 'atlas unchanged, cover kept';
+}
+
+/** Ids of the painting's looks (`<id>.gallery.json` → variants), none when it has no gallery file. */
+function variantIds(id: string): string[] {
+  const file = ownFile(id, '.gallery.json');
+  if (!existsSync(file)) return [];
+  const own = JSON.parse(readFileSync(file, 'utf8'));
+  return Array.isArray(own.variants) ? own.variants.map((v: { id: string }) => v.id) : [];
 }
 
 /** Is the painting on the gallery list: a `<id>.gallery.json` of its own, or a line of the old list in the catalog. */

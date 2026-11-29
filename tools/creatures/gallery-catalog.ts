@@ -168,7 +168,14 @@ for (const id of paintingIds()) {
   if (works.some(([w]) => w === id) || !existsSync(file)) continue;
   const own = JSON.parse(readFileSync(file, 'utf8'));
   const card = existsSync(ownFile(id, '.card.json')) ? JSON.parse(readFileSync(ownFile(id, '.card.json'), 'utf8')) : {};
-  entries.push(await nativeEntry(id, own.name ?? card.name ?? id, own.color ?? '#333344', 'ours'));
+  const entry = await nativeEntry(id, own.name ?? card.name ?? id, own.color ?? '#333344', 'ours');
+  // Облики одной картины [владелец 29.11: «3 вида, как шайни в покемон»]: `"variants": [{"id", "name"}]` — картины-близнецы
+  // в своих папках (та же картина, другая палитра); в галерее это кнопки над картиной, первая — сама картина ("baseName").
+  if (Array.isArray(own.variants) && own.variants.length) {
+    const twins = await Promise.all(own.variants.map((v: { id: string; name: string }) => nativeEntry(v.id, v.name, entry.color!, 'ours')));
+    entry.variants = [{ ...entry, name: own.baseName ?? entry.name }, ...twins].map((e) => ({ id: e.id, name: e.name, atlas: e.id, clips: e.clips }));
+  }
+  entries.push(entry);
 }
 entries.push({
   id: 'rat_king', name: 'Крысиный король', section: 'bosses', rarity: 'secret', color: '#57463f',

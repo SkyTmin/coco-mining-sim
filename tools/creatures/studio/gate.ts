@@ -125,8 +125,9 @@ export function detailBar(painting: Awaited<ReturnType<typeof loadPainting>>, co
     }
   }
   if (m.colours < minimumColours[c.rarity]) detail.push(`colours ${m.colours} < ${minimumColours[c.rarity]}`);
-  if (m.edge < 0.85) detail.push(`edge ${m.edge.toFixed(2)} < 0.85`);
-  if (m.flat > 0.03) detail.push(`flat ${(m.flat * 100).toFixed(1)}% > 3%`);
+  const smooth = typeof config.smoothSurface === 'string' && config.smoothSurface.trim().length > 0;
+  if (!smooth && m.edge < 0.85) detail.push(`edge ${m.edge.toFixed(2)} < 0.85`);
+  if (!smooth && m.flat > 0.03) detail.push(`flat ${(m.flat * 100).toFixed(1)}% > 3%`);
   if (minPrimitives && rest.primitives < minPrimitives) detail.push(`primitives ${rest.primitives} < ${minPrimitives}`);
   if (extent < canvas * 0.8 || extent > canvas * 0.9) detail.push(`extent ${extent} not in 80–90% of ${canvas}`);
   if (m.height < minHeight || m.height > maxHeight)
