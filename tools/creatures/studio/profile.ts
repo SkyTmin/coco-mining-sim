@@ -25,7 +25,7 @@ function stage(url: string, fn: string) {
   if (url.includes('/scenes/') || url.includes('/frames/') || file === 'frame-kit.ts') return 'scene';
   if (file === 'engine.ts') return 'compose';
   if (url.includes('/rig/') || url.includes('/kit/') || url.includes('/bodies/')) return 'rig';
-  if (url.includes('/c/')) return 'skin';
+  if (url.includes('/paintings/')) return 'skin';
   return 'other';
 }
 

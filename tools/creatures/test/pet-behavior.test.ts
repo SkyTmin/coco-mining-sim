@@ -154,7 +154,7 @@ test('the rendered terminal sleep_in key joins the sleeping body without reopeni
 
 test('live pivots use the authored bearing on approach to all eight walks, including the reverse view', async () => {
   const { loadPainting } = await import('../render');
-  const { meadowTurnBearing } = await import('../c/meadow_colossus-walk');
+  const { meadowTurnBearing } = await import('../../../paintings/meadow_colossus/meadow_colossus-walk');
   const {c} = await loadPainting('meadow_colossus');
   const config = c.behavior!, bearings = c.animations.turn.bearings!;
   assert.equal(bearings.length, 96);

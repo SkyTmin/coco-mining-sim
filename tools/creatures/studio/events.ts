@@ -13,6 +13,7 @@
 //    for (the backward dependency: a later pose changes earlier frames) and every read the pose could not answer — the
 //    effects often fall back silently (`?? f.feet`), so a missing socket otherwise shows only as a wrong picture.
 // What it cannot read (no beats, no gesture) it says, and leaves the clip's own path alone.
+import { importPainting, ownFile, paintingDir, paintingFiles } from '../paths';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadPainting } from '../render';
@@ -58,14 +59,14 @@ export interface StudioEvents {
 }
 
 function studioConfig(id: string): StudioEvents {
-  const file = join(tools, 'c', id + '.studio.json');
+  const file = ownFile(id, '.studio.json');
   return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {};
 }
 
 type Gesture = (anim: string, t: number) => JointPose;
 async function posesModule(id: string): Promise<{ beats?: Record<string, Record<string, unknown>>; gesture?: Gesture }> {
-  const file = join(tools, 'c', `${id}-poses.ts`);
-  return existsSync(file) ? await import(file) : {};
+  const file = ownFile(id, '-poses.ts');
+  return existsSync(file) ? await importPainting(file) : {};
 }
 
 /** The channels of the clip at every frame, from whichever scheme authors it; undefined when neither does. */
@@ -86,7 +87,7 @@ export function pointsAt(c: Creature, anim: string, t: number): BodyFrame {
  * helpers' source). Equal fingerprints mean the clip's authored motion did not change — not that its pixels did not:
  * the skin, effects and shared code feed every clip, so this only narrows where to look first. */
 export async function trackFingerprints(id: string): Promise<Record<string, string> | undefined> {
-  const file = join(tools, 'c', `${id}-poses.ts`);
+  const file = ownFile(id, '-poses.ts');
   if (!existsSync(file)) return undefined;
   const { loadPainting: load } = await import('../render');
   const { c } = await load(id);
@@ -153,7 +154,7 @@ export function readEvents(c: Creature, beats: Record<string, unknown> | undefin
 function readerWords(id: string): Set<string> {
   const words = new Set<string>();
   const files: string[] = [];
-  for (const f of readdirSync(join(tools, 'c'))) if (f.startsWith(id) && f.endsWith('.ts') && !/-(poses|keys)\.ts$/.test(f)) files.push(join(tools, 'c', f));
+  for (const f of paintingFiles(id)) if (f.endsWith('.ts') && !/-(poses|keys)\.ts$/.test(f)) files.push(join(paintingDir(id), f));
   for (const dir of ['', 'rig', 'kit', 'fx', 'bodies', 'moves'])
     for (const f of readdirSync(join(tools, dir))) if (f.endsWith('.ts')) files.push(join(tools, dir, f));
   for (const f of files) for (const w of readFileSync(f, 'utf8').match(/[A-Za-z_][A-Za-z0-9_]*/g) ?? []) words.add(w);

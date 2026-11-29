@@ -1,4 +1,5 @@
 // Compare the painted pose to an independently drawn cell, in native painting pixels.
+import { ownFile } from '../paths';
 import { createCanvas } from '@napi-rs/canvas';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
@@ -48,7 +49,8 @@ function validate(spec: RefSpec, where: string) {
 
 function configPath(id: string, toolsDir: string) {
   if (!/^[a-z][a-z0-9_]*$/.test(id)) throw new Error('invalid creature id: ' + id);
-  return join(toolsDir, 'c', id + '.ref.json');
+  // tests keep a scratch tool folder with its own c/; the real tool reads the painting's folder
+  return toolsDir === root ? ownFile(id, '.ref.json') : join(toolsDir, 'c', id + '.ref.json');
 }
 export function readPoseRefs(id: string, toolsDir = root): Record<string, RefSpec> {
   const file = configPath(id, toolsDir);

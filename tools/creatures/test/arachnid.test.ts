@@ -3,7 +3,7 @@ import test from 'node:test';
 import { arachnidSkeleton, arachnidFrame } from '../bodies/arachnid';
 import { reach, toLocal } from '../bodies/goals';
 import { readCreatureCard } from '../bodies/card-data';
-import { scorpionFrame } from '../c/sand_scorpion-rig';
+import { scorpionFrame } from '../../../paintings/sand_scorpion/sand_scorpion-rig';
 import { vsub, vadd, vlen, vmul, F3, type V3 } from '../rig/f15-rig';
 const card = readCreatureCard('sand_scorpion'),
   route = card.life;

@@ -1,6 +1,7 @@
 // One pass over an animation that finds what critics used to find by eye:
 // limbs inside the body, pops between neighbouring frames, contact hidden by the foreground,
 // impact effects that melt into the background. Output is frame numbers, not pictures.
+import { ownFile } from '../paths';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { compose, frameCount, hitFrame } from '../engine';
@@ -61,7 +62,7 @@ export const BONE_TOLERANCE = 1;
 
 const tools = join(import.meta.dirname, '..');
 export function studioConfig(id: string): StudioConfig {
-  const f = join(tools, 'c', id + '.studio.json');
+  const f = ownFile(id, '.studio.json');
   return existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : {};
 }
 

@@ -1,9 +1,11 @@
+import { ownFile, PAINTINGS } from '../paths';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { FxPalette } from '../fx/palette';
 import type { ImpactContact, MotionPlan, Rarity } from '../types';
 
-export const cardDirectory = join(import.meta.dirname, '../c');
+/** Paintings live outside the tool (paths.ts); a card is `paintings/<id>/<id>.card.json`. */
+export const cardDirectory = PAINTINGS;
 
 export type BodyType =
   | 'sky-swimmer'
@@ -57,9 +59,10 @@ export interface CreatureCard {
   life: MotionPlan;
 }
 
-export function cardPath(id: string, dir: string) {
+export function cardPath(id: string, dir?: string) {
   if (!/^[a-z][a-z0-9_]*$/.test(id)) throw Error('Некорректный id существа: ' + id);
-  return join(dir, id + '.card.json');
+  // a draft written to another folder (tests, `ws new --dir`) keeps its card there; a painting keeps it in its folder
+  return dir && dir !== cardDirectory ? join(dir, id + '.card.json') : ownFile(id, '.card.json');
 }
 
 /** Drafts can already render while the artist is still filling in the detail inventory. */

@@ -6,7 +6,7 @@ import { visibleOwnedPixels } from '../studio/visibility';
 import { maskOf } from '../tech-metrics';
 import type { Px } from '../rig/px';
 import type { XY } from '../types';
-import { bath, bellAt, ring } from '../c/bell_magpie-keys';
+import { bath, bellAt, ring } from '../../../paintings/bell_magpie/bell_magpie-keys';
 import { sandHollow } from '../scenes/bell_courtyard';
 
 const empty = (p: Px) => !p.data.some((v, i) => i % 4 === 3 && v > 0);

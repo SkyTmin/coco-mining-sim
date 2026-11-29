@@ -1,10 +1,10 @@
 // These five families keep the original pilots' articulated gait, detail and anatomy.
 // The shared construction hook receives the real 3D parts before the first raster pass.
-import beetle, { buildFrame as beetleFrame } from '../c/gem_beetle';
-import silk, { bodyFrame as silkFrame } from '../c/silk_dragon';
-import frog, { bodyFrame as frogFrame } from '../c/toad_shaman';
-import titan, { craterTitanFrame } from '../c/crater_titan';
-import coin, { coinDragonFrame } from '../c/coin_dragon';
+import beetle, { buildFrame as beetleFrame } from './base/gem_beetle';
+import silk, { bodyFrame as silkFrame } from './base/silk_dragon';
+import frog, { bodyFrame as frogFrame } from './base/toad_shaman';
+import titan, { craterTitanFrame } from './base/crater_titan';
+import coin, { coinDragonFrame } from './base/coin_dragon';
 import type { BodyType, CreatureCard } from './card-data';
 import { sizes, type Creature, type MotionPlan, type Variant } from '../types';
 import { F3, type Rig, type V3, vlen, vsub } from '../rig/f15-rig';

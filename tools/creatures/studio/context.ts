@@ -3,6 +3,7 @@
 // its named events (beats) and technique keys and contacts, where the clip lives in the source (file:line, not the text),
 // the art acceptance and its remarks, the clip's check exceptions with their reasons, the last review (fresh or stale
 // against the current inputs) and the materials to look at. Everything else stays reachable by the paths given.
+import { importPainting, ownFile, paintingFile, paintingFiles } from '../paths';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { loadPainting } from '../render';
@@ -31,9 +32,9 @@ export async function contextCommand(args: string[]) {
     (spec.interrupt ? `, interrupt ${JSON.stringify(spec.interrupt)}` : ''));
 
   // named events: the poses module's beats for this clip
-  const poses = join(tools, 'c', `${id}-poses.ts`);
+  const poses = ownFile(id, '-poses.ts');
   if (existsSync(poses)) {
-    const mod = (await import(poses)) as { beats?: Record<string, Record<string, unknown>> };
+    const mod = (await importPainting(poses)) as { beats?: Record<string, Record<string, unknown>> };
     const beats = mod.beats?.[anim];
     if (beats) out.push('beats: ' + Object.entries(beats).map(([k, v]) => `${k}=${JSON.stringify(v)}`).join(' '));
   }
@@ -50,10 +51,10 @@ export async function contextCommand(args: string[]) {
     `(['"\`])${anim.replace(/[-]/g, '\\-')}\\1|\\b(beats|lanes|P|clips)\\.${anim.replace(/-/g, '_')}\\b|\\[(['"])${anim}\\3\\]` +
       (plain ? `|(^|[\\s{,])${anim}\\s*:` : ''),
   );
-  for (const f of readdirSync(join(tools, 'c')).filter((f) => f.startsWith(id) && f.endsWith('.ts')).sort()) {
-    const lines = readFileSync(join(tools, 'c', f), 'utf8').split('\n');
+  for (const f of paintingFiles(id).filter((f) => f.endsWith('.ts'))) {
+    const lines = readFileSync(paintingFile(id, f), 'utf8').split('\n');
     lines.forEach((l, i) => {
-      if (pattern.test(l)) mentions.push(`c/${f}:${i + 1}`);
+      if (pattern.test(l)) mentions.push(`paintings/${id}/${f}:${i + 1}`);
     });
   }
   if (mentions.length) out.push(`source (${mentions.length}): ` + mentions.slice(0, 30).join(' ') + (mentions.length > 30 ? ` … +${mentions.length - 30}` : ''));

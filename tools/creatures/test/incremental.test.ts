@@ -2,6 +2,7 @@
 // inputs and time, not on which frames were composed before it (a warm build equals a cold one), and the render stamp
 // can say what changed and which outputs were lost. Property checks without new dependencies: the order of composition
 // is drawn from a fixed-seed generator, every picture is compared with golden/<id>.json.
+import { paintingFile } from '../paths';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createHash } from 'node:crypto';
@@ -46,7 +47,7 @@ test('the render key follows shared rig and palette code, not the checker; the c
   const { c } = await loadPainting('astral_seer');
   const inputs = inputsOf('astral_seer', c.theme, c.rarity).map((f) => relative(tools, f));
   assert.ok(inputs.includes('rig/f15-rig.ts') && inputs.includes('engine.ts'));
-  assert.ok(inputs.some((f) => f.startsWith('c/astral_seer')));
+  assert.ok(inputs.some((f) => f.includes('paintings/astral_seer/')));
   assert.ok(!inputs.some((f) => f.startsWith('studio/') || f.endsWith('.studio.json')), 'a checker rule must not invalidate pictures');
   assert.match(checkerFingerprint(), /^[0-9a-f]{16}$/);
 });
@@ -55,8 +56,8 @@ test('a study follows the source painting and its card; the source excludes the 
   const study = inputsOf('pocket_magnet_fx', 'sunlit_bench_fx', 'common');
   const original = inputsOf('pocket_magnet', 'sunlit_bench', 'common');
   for (const file of ['pocket_magnet.ts', 'pocket_magnet-poses.ts', 'pocket_magnet.card.json'])
-    assert.ok(study.includes(join(tools, 'c', file)), file);
-  assert.ok(!original.includes(join(tools, 'c', 'pocket_magnet_fx.ts')));
+    assert.ok(study.includes(paintingFile('pocket_magnet', file)), file);
+  assert.ok(!original.includes(paintingFile('pocket_magnet_fx', 'pocket_magnet_fx.ts')));
 });
 
 test('a miss names the files; a deleted or shortened output is found while the inputs stay the same', () => {

@@ -3,7 +3,7 @@ import test from 'node:test';
 import { cephalopodSkeleton } from '../bodies/cephalopod';
 import { readCreatureCard } from '../bodies/card-data';
 import { reach, toLocal } from '../bodies/goals';
-import { admiralFrame, implementsByArm } from '../c/ink_admiral-rig';
+import { admiralFrame, implementsByArm } from '../../../paintings/ink_admiral/ink_admiral-rig';
 import { F3, vadd, vlen, vsub, type V3 } from '../rig/f15-rig';
 
 const card = readCreatureCard('ink_admiral'),

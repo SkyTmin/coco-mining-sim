@@ -1,6 +1,7 @@
 // Generate the five files in a fixed order. Publish the entry point last, and never replace user work.
+import { importPainting, ownFile, paintingDir } from '../paths';
 import { closeSync, existsSync, mkdirSync, openSync, unlinkSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import { parseArgs } from 'node:util';
 import { bodySources } from '../bodies/sources';
 import { defaultMoveParameters, moveTemplates, weaponFor } from '../moves/templates';
@@ -127,10 +128,12 @@ export function defaultLife(source: MotionPlan, moves: CreatureCard['moves']): M
   };
 }
 
-export function writeCreatureDraft(card: CreatureCard, dir = join(tools, 'c')) {
+export function writeCreatureDraft(card: CreatureCard, dir = paintingDir(card.id)) {
   if (!/^[a-z][a-z0-9_]*$/.test(card.id)) throw Error('Некорректный id существа');
   const id = card.id;
-  const data = `import { readCreatureCard } from '../bodies/card-data';\n`;
+  // a painting lives outside the tool and reaches the tool's parts by a relative path
+  const tool = relative(dir, tools).split(sep).join('/');
+  const data = `import { readCreatureCard } from '${tool}/bodies/card-data';\n`;
   const files = new Map([
     [id + '.card.json', JSON.stringify(card, null, 2) + '\n'],
     [id + '.studio.json', '{ "minPrimitives": 250 }\n'],
@@ -138,12 +141,12 @@ export function writeCreatureDraft(card: CreatureCard, dir = join(tools, 'c')) {
     [
       id + '-keys.ts',
       data +
-        `import { buildMoveBook } from '../moves';\n\nconst card = readCreatureCard('${id}');\nexport default buildMoveBook(card.moves, card.body);\n`,
+        `import { buildMoveBook } from '${tool}/moves';\n\nconst card = readCreatureCard('${id}');\nexport default buildMoveBook(card.moves, card.body);\n`,
     ],
     [
       id + '.ts',
       data +
-        `import { makeBodyCreature } from '../bodies';\nimport book from './${id}-keys';\nimport route from './${id}-life';\n\nexport default makeBodyCreature(readCreatureCard('${id}'), book, route);\n`,
+        `import { makeBodyCreature } from '${tool}/bodies';\nimport book from './${id}-keys';\nimport route from './${id}-life';\n\nexport default makeBodyCreature(readCreatureCard('${id}'), book, route);\n`,
     ],
   ]);
   mkdirSync(dir, { recursive: true });
@@ -214,7 +217,7 @@ export async function newCommand(args: string[]) {
     parameters: { ...defaultMoveParameters },
     logic: ['', '', '', '', ''],
   }));
-  const original: MotionPlan = (await import('../c/' + bodySources[body] + '-life.ts')).default;
+  const original: MotionPlan = (await importPainting(ownFile(bodySources[body], '-life.ts'))).default;
   // The blank model inherits the locomotion of its family. Its artist will
   // supply a second form and a reveal before those beats can enter the route.
   const life = defaultLife(original, moves);
@@ -238,7 +241,7 @@ export async function newCommand(args: string[]) {
     life,
   };
   const files = writeCreatureDraft(card);
-  console.log(files.map((f) => 'c/' + f).join('\n'));
+  console.log(files.map((f) => `paintings/${id}/` + f).join('\n'));
   console.log(
     'Заготовка готова. Заполни перечень видимых подробностей и пять ответов о каждом приёме перед gate.',
   );

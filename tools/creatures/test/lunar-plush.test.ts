@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import pet from '../c/lunar_plush';
+import pet from '../../../paintings/lunar_plush/lunar_plush';
 import { withPointsOnly } from '../rig/figure';
 import { vdot, vlen, vsub, type V3 } from '../rig/f15-rig';
-import { cushionAt, hug, visit } from '../c/lunar_plush-keys';
-import { fireflyAt } from '../c/lunar_plush-fx';
+import { cushionAt, hug, visit } from '../../../paintings/lunar_plush/lunar_plush-keys';
+import { fireflyAt } from '../../../paintings/lunar_plush/lunar_plush-fx';
 import { compose } from '../engine';
 import { loadPainting } from '../render';
 import { catchTop } from '../scenes/moon_nursery';

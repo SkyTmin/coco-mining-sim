@@ -3,7 +3,7 @@ import test from 'node:test';
 import { heavySkeleton } from '../bodies/heavy-quadruped';
 import { aim, reach, toLocal } from '../bodies/goals';
 import { F3, vlen, vsub, type V3 } from '../rig/f15-rig';
-import route from '../c/bramble_warden-life';
+import route from '../../../paintings/bramble_warden/bramble_warden-life';
 
 test('the horn and coiling legs carry their physical endpoints to body-local goals in every view', () => {
   const horn: V3 = [36, 1, 14],

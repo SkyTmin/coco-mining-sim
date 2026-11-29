@@ -1,7 +1,7 @@
 import { hash, hx, mixc } from '../kit/f11-mobkit';
 import { Px } from '../rig/px';
 import type { Scene, XY } from '../types';
-import { roundels, puckMark, railX } from '../c/opal_skater-keys';
+import { roundels, puckMark, railX } from '../../../paintings/opal_skater/opal_skater-keys';
 import { face } from './relief';
 
 const color = (s: string) => hx(s);

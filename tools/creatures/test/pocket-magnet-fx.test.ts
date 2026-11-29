@@ -3,8 +3,8 @@ import test from 'node:test';
 import { compose, frameCount } from '../engine';
 import { loadPainting } from '../render';
 import { sizeOf } from '../types';
-import { fishTab, fishStop, starAt } from '../c/pocket_magnet-poses';
-import { catchStar, fishLatch, fishReturn } from '../c/pocket_magnet_fx-beats';
+import { fishTab, fishStop, starAt } from '../../../paintings/pocket_magnet/pocket_magnet-poses';
+import { catchStar, fishLatch, fishReturn } from '../../../paintings/pocket_magnet_fx/pocket_magnet_fx-beats';
 
 const base = await loadPainting('pocket_magnet');
 const experiment = await loadPainting('pocket_magnet_fx');

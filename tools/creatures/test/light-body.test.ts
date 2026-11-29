@@ -5,7 +5,7 @@ import { F3, vadd, vlen, vsub } from '../rig/f15-rig';
 import { aim, reach, toLocal } from '../bodies/goals';
 import { lightFrame, lightSkeleton } from '../bodies/light-quadruped';
 import { readCreatureCard } from '../bodies/card-data';
-import route from '../c/bramble_warden-life';
+import route from '../../../paintings/bramble_warden/bramble_warden-life';
 
 const footNames = ['foreR', 'foreL', 'hindR', 'hindL'];
 const forms = [

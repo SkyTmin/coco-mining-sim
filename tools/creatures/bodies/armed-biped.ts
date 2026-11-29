@@ -13,7 +13,7 @@ import {
 import type { JointPose } from '../technique';
 import type { CreatureCard } from './card-data';
 import { strideFoot } from '../motion';
-import { finishSurfaces } from '../c/surface-work';
+import { finishSurfaces } from '../kit/surface-work';
 import { F3, Rig, vadd, vmul, vlerp, vsub, vnorm, vcross, type Mat, type V3 } from '../rig/f15-rig';
 import { tn, TAU } from '../kit/f11-mobkit';
 import { life, projectFigure, scaleFigure } from '../rig/figure';

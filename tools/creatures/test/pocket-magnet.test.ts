@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { compose } from '../engine';
 import { loadPainting } from '../render';
-import { cord, fishAt, fishStop, hook, projectedPole, starAt } from '../c/pocket_magnet-poses';
+import { cord, fishAt, fishStop, hook, projectedPole, starAt } from '../../../paintings/pocket_magnet/pocket_magnet-poses';
 import type { XY } from '../types';
 import { displayFrame } from '../kit/impact-clock';
 

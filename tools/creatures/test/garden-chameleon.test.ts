@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { seedBeat, seedContact } from '../c/garden_chameleon-poses';
+import { seedBeat, seedContact } from '../../../paintings/garden_chameleon/garden_chameleon-poses';
 import { compose } from '../engine';
 import { loadPainting } from '../render';
 import { withPointsOnly } from '../rig/figure';

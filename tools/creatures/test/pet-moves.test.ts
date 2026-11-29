@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { flipTuck, keyframer, pivotLift, snapTo, somersault, spinLane, takeoffFrame } from '../kit/pet-moves';
-import * as storm from '../c/storm_lord-poses';
+import * as storm from '../../../paintings/storm_lord/storm_lord-poses';
 
 test('keyframer reproduces the copied sampler of Раскат on every frame of every clip', () => {
   // the same sets as c/storm_lord-poses.ts (LINEAR is private there)

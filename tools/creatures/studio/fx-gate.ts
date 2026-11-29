@@ -1,4 +1,5 @@
 // Pixel-FX diagnostics share the gate's existing frame walk. Source inspection and the CPU timer never enter a painting.
+import { importPainting, ownFile } from '../paths';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { compose, frameCount } from '../engine';
@@ -9,7 +10,7 @@ import type { Finding, Painting, StudioConfig } from './checks';
 import { readPoseRefs } from './ref';
 import { observeInk, outsidePixel, residualPixels } from './fx-ink';
 import { legacyFxWarnings } from './fx-sources';
-import { benchToys } from '../c/pocket_magnet-fx';
+import { benchToys } from '../../../paintings/pocket_magnet/pocket_magnet-fx';
 
 export type FxIssue = 'fx-end' | 'fx-bounds' | 'unseeded' | 'socket-teleport' | 'slow-frame';
 export const FRAME_BUDGET_MS = 1000 / 24;
@@ -20,8 +21,8 @@ export function fxFinding(id: string, anim: string, kind: FxIssue, frames: numbe
 
 /** Native tracks, registered drawings, studio landmarks and the technique book are all valid authored keys. */
 export async function authoredKeys(c: Creature, cfg: StudioConfig): Promise<Map<string, Set<number>>> {
-  const file = join(import.meta.dirname, '..', 'c', c.id + '-poses.ts');
-  const poses = existsSync(file) ? await import(file) : {};
+  const file = ownFile(c.id, '-poses.ts');
+  const poses = existsSync(file) ? await importPainting(file) : {};
   const refs = readPoseRefs(c.id);
   const out = new Map<string, Set<number>>();
   for (const [anim, spec] of Object.entries(c.animations)) {

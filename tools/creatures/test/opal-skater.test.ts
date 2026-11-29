@@ -4,7 +4,7 @@ import { loadPainting } from '../render';
 import { compose } from '../engine';
 import { createPetBehavior } from '../viewer/behavior.mjs';
 import { placement, reelChapters } from '../motion';
-import { course, home, puckAt, puckMark, radius, railX, roundels } from '../c/opal_skater-keys';
+import { course, home, puckAt, puckMark, radius, railX, roundels } from '../../../paintings/opal_skater/opal_skater-keys';
 
 const painting = await loadPainting('opal_skater');
 const { c, s, b } = painting;

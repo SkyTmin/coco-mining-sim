@@ -60,7 +60,9 @@ export function checkCardFile(id: string, dir = source): string[] {
     if (legacy.has(id) && !existsSync(cardPath(id, dir))) return [];
     const data = readCreatureCard(id, dir);
     const errors = cardIssues(data, id);
-    if (!errors.length && !existsSync(join(dir, '../scenes', data.theme + '.ts')))
+    // scenes are a tool catalog: beside the real paintings they are tools/creatures/scenes; a scratch folder keeps its own
+    const scenes = dir === source ? join(import.meta.dirname, '..', 'scenes') : join(dir, '../scenes');
+    if (!errors.length && !existsSync(join(scenes, data.theme + '.ts')))
       errors.push('Нет сцены ' + data.theme);
     return errors;
   } catch (e) {

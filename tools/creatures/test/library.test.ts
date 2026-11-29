@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { importPainting, sourceFile } from '../paths';
 import test from 'node:test';
 import { bodySources, makeBodyCreature } from '../bodies';
 import { readCreatureCard, type BodyType, type CardMove } from '../bodies/card-data';
@@ -42,7 +43,7 @@ for (const family of Object.keys(examples) as (keyof typeof examples)[]) {
     };
     const pilotId = bodySources[family];
     const { c: pilot, s, b } = await loadPainting(pilotId);
-    const original: MotionPlan = (await import('../c/' + pilotId + '-life.ts')).default;
+    const original: MotionPlan = (await importPainting(sourceFile(pilotId, '-life.ts'))).default;
     const card = {
       ...base,
       id: 'test_' + family.replaceAll('-', '_'),

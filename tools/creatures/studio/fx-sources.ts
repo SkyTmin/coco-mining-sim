@@ -5,6 +5,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { SourceMap } from 'node:module';
 import { transformSync } from 'esbuild';
+import { PAINTINGS, REPO } from '../paths';
 
 export const legacyFxWarnings = new Set([
   'apricot_bubbler', 'astral_seer', 'ball_pangolin', 'bell_magpie', 'bramble_warden', 'bun_panda', 'coin_dragon',
@@ -15,8 +16,10 @@ export const legacyFxWarnings = new Set([
   'threshold_keeper', 'toad_shaman', 'tuft_owlet', 'zephyr_whorl',
 ]);
 
-const scopes = ['c', 'fx', 'scenes', 'bodies', 'kit'];
+const scopes = ['fx', 'scenes', 'bodies', 'kit'];
 const tools = join(import.meta.dirname, '..');
+/** The paintings beside the real tool; a scratch tool in a test keeps them in its own c/. */
+const paintingsRoot = (root: string) => (root === tools ? PAINTINGS : join(root, 'c'));
 export function fxSourceFiles(root = tools) {
   function collect(dir: string): string[] {
     return readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
@@ -24,7 +27,7 @@ export function fxSourceFiles(root = tools) {
       return entry.isDirectory() ? collect(path) : /\.(?:[cm]?[jt]sx?)$/.test(entry.name) ? [path] : [];
     });
   }
-  return scopes.flatMap(dir => collect(join(root, dir))).sort();
+  return [...scopes.flatMap(dir => collect(join(root, dir))), ...collect(paintingsRoot(root))].sort();
 }
 
 const banned = ['Math.random', 'Date', 'performance.now'];
@@ -48,12 +51,14 @@ export function nondeterminism(source: string, path: string) {
 export function fxSourceIssues(id: string, ids: string[], imported?: () => ReadonlySet<string>, root = tools) {
   let inputs: ReadonlySet<string> | undefined;
   return fxSourceFiles(root).flatMap(file => {
-    const path = relative(root, file).split(sep).join('/');
+    const inPaintings = file.startsWith(paintingsRoot(root) + sep);
+    const path = relative(inPaintings && root === tools ? REPO : root, file).split(sep).join('/');
     const issues = nondeterminism(readFileSync(file, 'utf8'), path);
     if (!issues.length) return [];
-    if (path.startsWith('c/')) {
-      const name = path.slice(2);
-      const other = ids.find(owner => name === owner + '.ts' || name.startsWith(owner + '-'));
+    if (inPaintings) {
+      const parts = relative(paintingsRoot(root), file).split(sep);
+      const name = parts[parts.length - 1];
+      const other = parts.length > 1 ? parts[0] : ids.find(owner => name === owner + '.ts' || name.startsWith(owner + '-'));
       if (other && other !== id) {
         inputs ??= imported?.() ?? new Set();
         if (!inputs.has(file)) return [];

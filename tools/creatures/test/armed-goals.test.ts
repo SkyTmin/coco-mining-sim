@@ -19,7 +19,7 @@ import { baselineOf, worstClip } from '../studio/clip';
 import { loadPainting } from '../render';
 import { sampleAnimation } from '../studio/checks';
 import { techniquePoseAt, type Technique, type JointPose } from '../technique';
-import book from '../c/frost_yeti-keys';
+import book from '../../../paintings/frost_yeti/frost_yeti-keys';
 
 test('a two-link arm and a rigid shaft go around the body to their exact goals', () => {
   const basis = F3.yaw(0),

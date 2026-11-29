@@ -4,7 +4,7 @@ import { compose } from '../engine';
 import { loadPainting } from '../render';
 import { withPointsOnly } from '../rig/figure';
 import type { XY } from '../types';
-import { beats } from '../c/river_otter-poses';
+import { beats } from '../../../paintings/river_otter/river_otter-poses';
 import { placement, reelChapters } from '../motion';
 import { createPetBehavior } from '../viewer/behavior.mjs';
 import { isRiver, slideSurface } from '../scenes/willow-terrain';

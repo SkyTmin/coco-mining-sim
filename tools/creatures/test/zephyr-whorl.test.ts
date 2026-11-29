@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { footfalls, glider, wind } from '../c/zephyr_whorl-keys';
-import { planePose, wheelAngle } from '../c/zephyr_whorl-fx';
+import { footfalls, glider, wind } from '../../../paintings/zephyr_whorl/zephyr_whorl-keys';
+import { planePose, wheelAngle } from '../../../paintings/zephyr_whorl/zephyr_whorl-fx';
 import { compose } from '../engine';
 import { loadPainting } from '../render';
 import { Px } from '../rig/px';

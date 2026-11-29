@@ -25,7 +25,7 @@ import {
   stages,
   stylus,
   toWorld,
-} from '../c/threshold_keeper-stage';
+} from '../../../paintings/threshold_keeper/threshold_keeper-stage';
 import { detailBar } from '../studio/gate';
 import type { XY } from '../types';
 

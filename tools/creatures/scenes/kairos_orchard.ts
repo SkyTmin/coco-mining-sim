@@ -6,7 +6,7 @@ import { hash, hx, mixc, TAU } from '../kit/f11-mobkit';
 import { Px } from '../rig/px';
 import type { Scene } from '../types';
 import { face, type Point } from './relief';
-import { DESIGN, FIELD, resample, toDesign, toField } from '../c/kairos-space';
+import { DESIGN, FIELD, resample, toDesign, toField } from '../../../paintings/kairos/kairos-space';
 
 /** Where the branch fork holds the nest, design pixels (the effects draw the nest here; see c/kairos-space.ts). */
 export const FORK: [number, number] = [158, 99];

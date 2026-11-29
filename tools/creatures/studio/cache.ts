@@ -1,5 +1,6 @@
 // Cached, parallel rendering. A creature is re-rendered only when one of its inputs changed:
 // shared pipeline code, its own c/<id>* files and helpers, its scene and its frame.
+import { ownFile, paintingFile, paintingFiles, paintingIds, PAINTINGS } from '../paths';
 import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync, mkdirSync } from 'node:fs';
@@ -21,12 +22,9 @@ function walk(dir: string, out: string[] = []) {
   return out;
 }
 
-/** Creature ids: c/<id>.ts without a hyphen that names its own id (helpers like engraving.ts do not). */
+/** Creature ids: every painting folder (paths.ts). */
 export function creatureIds() {
-  return readdirSync(join(tools, 'c'))
-    .filter((f) => /^[a-z][a-z0-9_]*\.ts$/.test(f))
-    .map((f) => f.slice(0, -3))
-    .filter((id) => readFileSync(join(tools, 'c', id + '.ts'), 'utf8').includes("'" + id + "'"));
+  return paintingIds();
 }
 
 // A glade, lagoon or station imports its parent landscape and may share drawing helpers.
@@ -46,29 +44,22 @@ function sceneInputs(theme: string) {
 }
 
 export function inputsOf(id: string, theme: string, rarity: string) {
-  const cardFile = join(tools, 'c', id + '.card.json');
+  const cardFile = ownFile(id, '.card.json');
   const card = existsSync(cardFile) ? JSON.parse(readFileSync(cardFile, 'utf8')) as CreatureCard : undefined;
   const parent = card && bodySources[card.body];
-  const others = creatureIds().filter((x) => x !== id && x !== parent);
-  const own = readdirSync(join(tools, 'c'))
-    .filter((f) => !others.some((o) => f === o + '.ts' || f.startsWith(o + '-') || f.startsWith(o + '.')))
-    // checker settings (clipAllow, skip) do not change a single pixel: the gate key adds them itself
-    .filter((f) => !f.endsWith('.studio.json'))
-    .map((f) => join(tools, 'c', f));
-  // Experiments may reuse another painting's authored body, clocks and props.
-  const creatureDir = join(tools, 'c');
-  const authors = parent ? [id, parent] : [id];
-  const imported = new Set(own.filter(file => {
-    const name = basename(file);
-    return authors.some(author => name.startsWith(author + '.') || name.startsWith(author + '-'));
-  }));
+  // The painting's own folder, and its body source's when it inherits one; shared helpers are tool code (walk below).
+  // checker settings (clipAllow, skip) do not change a single pixel: the gate key adds them itself
+  const authors = parent && parent !== id ? [id, parent] : [id];
+  const own = authors.flatMap((a) => paintingFiles(a).filter((f) => !f.endsWith('.studio.json')).map((f) => paintingFile(a, f)));
+  // Experiments may reuse another painting's authored body, clocks and props: follow imports into other paintings.
+  const imported = new Set(own);
   for (const file of imported) {
     if (!file.endsWith('.ts')) continue;
     const text = readFileSync(file, 'utf8');
     for (const match of text.matchAll(/\bfrom\s*['"](\.[^'"]+)['"]/g)) {
       const path = resolve(dirname(file), match[1]);
       const target = /\.(ts|json)$/.test(path) ? path : path + '.ts';
-      if (dirname(target) !== creatureDir || !existsSync(target)) continue;
+      if (!target.startsWith(PAINTINGS) || !existsSync(target)) continue;
       imported.add(target);
       // A painting module loads its matching card at runtime, outside the import graph.
       if (target.endsWith('.ts')) {

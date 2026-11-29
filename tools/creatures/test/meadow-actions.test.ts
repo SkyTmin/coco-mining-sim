@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import meadow from '../c/meadow_colossus';
+import meadow from '../../../paintings/meadow_colossus/meadow_colossus';
 import { compose, screenPoint } from '../engine';
 import { loadPainting } from '../render';
 import { techniqueContacts } from '../technique';

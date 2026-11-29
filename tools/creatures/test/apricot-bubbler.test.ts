@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { loadPainting } from '../render';
 import { compose } from '../engine';
 import { reelChapters } from '../motion';
-import { bubbleAt } from '../c/apricot_bubbler-fx';
-import { boatFrame } from '../c/apricot_bubbler-poses';
-import { authoredFoot } from '../c/apricot_bubbler-steps';
+import { bubbleAt } from '../../../paintings/apricot_bubbler/apricot_bubbler-fx';
+import { boatFrame } from '../../../paintings/apricot_bubbler/apricot_bubbler-poses';
+import { authoredFoot } from '../../../paintings/apricot_bubbler/apricot_bubbler-steps';
 import type { XY } from '../types';
 
 const bubbler = await loadPainting('apricot_bubbler');

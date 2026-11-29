@@ -1,4 +1,5 @@
 // Native body pixels are the common unit: enlarge them only after positioning every subject.
+import { importPainting, ownFile } from './paths';
 import { createCanvas, loadImage, type SKRSContext2D } from '@napi-rs/canvas';
 import { PNG } from 'pngjs';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -106,7 +107,7 @@ function line(g: SKRSContext2D, x: number, y: number, width: number) {
 async function main() {
   const subjects: Subject[] = [];
   for (const [id, name] of Object.entries(names)) {
-    const c: Creature = (await import('./c/' + id + '.ts')).default;
+    const c: Creature = (await importPainting(ownFile(id, '.ts'))).default;
     subjects.push({ name, frame: (n) => c.frame('idle', n / 24, 0, 'normal') });
   }
   const guard = PNG.sync.read(

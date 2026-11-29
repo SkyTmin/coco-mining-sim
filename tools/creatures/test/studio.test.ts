@@ -1,4 +1,6 @@
 import test from 'node:test';
+import { relative, sep } from 'node:path';
+import { REPO } from '../paths';
 import assert from 'node:assert/strict';
 import { F3, Rig, type Mat } from '../rig/f15-rig';
 import { tn } from '../kit/f11-mobkit';
@@ -69,12 +71,12 @@ test('render cache inputs: own files and helpers in, other creatures out', async
   const ids = creatureIds();
   assert.ok(ids.includes('frost_yeti') && !ids.includes('engraving'));
   const { c } = await loadPainting('frost_yeti');
-  const files = inputsOf('frost_yeti', c.theme, c.rarity).map((f) => f.split('/tools/creatures/')[1]);
-  assert.ok(files.includes('c/frost_yeti-keys.ts'));
-  assert.ok(files.includes('c/engraving.ts'));
-  assert.ok(files.includes('scenes/' + c.theme + '.ts'));
-  assert.ok(!files.some((f) => f.startsWith('c/toad_shaman')));
-  assert.ok(!files.some((f) => f.startsWith('test/') || f.startsWith('studio/')));
+  const files = inputsOf('frost_yeti', c.theme, c.rarity).map((f) => relative(REPO, f).split(sep).join('/'));
+  assert.ok(files.includes('paintings/frost_yeti/frost_yeti-keys.ts'));
+  assert.ok(files.includes('tools/creatures/kit/engraving.ts'));
+  assert.ok(files.includes('tools/creatures/scenes/' + c.theme + '.ts'));
+  assert.ok(!files.some((f) => f.startsWith('paintings/toad_shaman')));
+  assert.ok(!files.some((f) => f.startsWith('tools/creatures/test/') || f.startsWith('tools/creatures/studio/')));
 });
 
 test('a scene variant invalidates with its parent landscape and nested relief helpers', () => {

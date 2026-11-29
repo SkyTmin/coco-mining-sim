@@ -43,7 +43,7 @@ test('accepted cards validate; a missing or inconsistent author decision fails b
 });
 
 test('the card and runtime use the same technique clock and detect an altered waypoint', async () => {
-  const { default: yeti } = await import('../c/frost_yeti');
+  const { default: yeti } = await import('../../../paintings/frost_yeti/frost_yeti');
   assert.deepEqual(cardRuntimeIssues(yeti), []);
   const motion = structuredClone(yeti.motion!);
   motion.beats[0].at[0] += 0.1;

@@ -33,7 +33,8 @@ import { GifWriter, savePNG } from './render-io';
 import { withImpactTiming } from './kit/impact-clock';
 import { frameImage } from './frame-kit';
 import { Px } from './rig/px';
-import { cardDirectory, cardPath, readCreatureCard } from './bodies/card-data';
+import { cardPath, readCreatureCard } from './bodies/card-data';
+import { importPainting, ownFile } from './paths';
 import { hx } from './kit/f11-mobkit';
 
 const tools = dirname(fileURLToPath(import.meta.url));
@@ -51,17 +52,17 @@ export function paintingFrameDir(c: Creature, output: string) {
     : join(dirname(output), 'frames', c.rarity);
 }
 export async function loadPainting(id: string) {
-  const source: Creature = (await import('./c/' + safeID(id) + '.ts')).default;
-  const card = /^[a-z][a-z0-9_]*$/.test(id) && existsSync(cardPath(id, cardDirectory)) ? readCreatureCard(id) : undefined;
+  const source: Creature = (await importPainting(ownFile(id, '.ts'))).default;
+  const card = /^[a-z][a-z0-9_]*$/.test(id) && existsSync(cardPath(id)) ? readCreatureCard(id) : undefined;
   const c = withImpactTiming(card?.fxRamp ? { ...source, fxRamp: card.fxRamp } : source);
   if (c.id !== id) throw new Error('Creature id mismatch');
   const s: Scene = (await import('./scenes/' + safeID(c.theme) + '.ts'))
     .default;
   const frame = hasCustomFrame(id) ? id : c.rarity;
   const b: Border = (await import('./frames/' + safeID(frame) + '.ts')).default;
-  const lifeFile = join(tools, 'c', id + '-life.ts');
+  const lifeFile = ownFile(id, '-life.ts');
   if (existsSync(lifeFile)) {
-    const plan = (await import('./c/' + id + '-life.ts')).default;
+    const plan = (await importPainting(lifeFile)).default;
     const behaviorFile = join(root, id, 'behavior.json');
     if (existsSync(behaviorFile)) {
       const behavior = JSON.parse(readFileSync(behaviorFile, 'utf8'));

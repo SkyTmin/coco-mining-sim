@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { PNG } from 'pngjs';
-import { fishStop } from '../c/pocket_magnet-poses';
+import { fishStop } from '../../../paintings/pocket_magnet/pocket_magnet-poses';
 import { hx } from '../kit/f11-mobkit';
 import { Px } from '../rig/px';
 import type { Scene, XY } from '../types';

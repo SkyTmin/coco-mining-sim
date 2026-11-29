@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { importPainting, sourceFile } from '../paths';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createCanvas } from '@napi-rs/canvas';
@@ -59,7 +60,7 @@ test('all library actions use the six timings and benchmark of their real pilot'
     const template = moveTemplates[id],
       action = move(id);
     const [source, name] = template.source;
-    const book = (await import('../c/' + source + '-keys.ts')).default as TechniqueBook;
+    const book = (await importPainting(sourceFile(source, '-keys.ts'))).default as TechniqueBook;
     const spec = buildMove(action, 'heavy-quadruped');
     assert.equal(spec.reference, book[name].reference, id);
     assert.deepEqual(
@@ -118,9 +119,9 @@ test('the seven pilot materials have distinct fragment and impact silhouettes ev
     markMasks = new Set<string>();
   for (const material of Object.values(effectPresets)) {
     const [source, id] = material.source.split('/');
-    const book = (await import('../c/' + source + '-keys.ts')).default as TechniqueBook;
+    const book = (await importPainting(sourceFile(source, '-keys.ts'))).default as TechniqueBook;
     assert.ok(book[id], material.source);
-    const actionSource = await readFile(new URL('../c/' + source + '-actions.ts', import.meta.url), 'utf8');
+    const actionSource = await readFile(sourceFile(source, '-actions.ts'), 'utf8');
     assert.ok(actionSource.includes(material.edge) && actionSource.includes(material.light), material.source);
     for (const [paint, shapes] of [
       [material.fragment, fragmentMasks],
@@ -226,7 +227,7 @@ test('the jumping mage kicks both hind feet back and receives its weight on the 
 test('the carried staff keeps its direction while the jumping mage extends and lands', async () => {
   const jump = { ...move('leap'), weapon: weaponFor('squat-mage', 'leap') };
   const moves = [move('overhead'), jump];
-  const source = (await import('../c/toad_shaman-life')).default;
+  const source = (await import('../bodies/base/toad_shaman-life')).default;
   const card = { ...readCreatureCard('bramble_warden'), body: 'squat-mage' as const, moves,
     life: defaultLife(source, moves), proportions: { width: 1, length: 1, height: 1 } };
   const book = buildMoveBook(moves, 'squat-mage');

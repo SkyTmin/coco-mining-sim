@@ -33,3 +33,9 @@ export function paintingFiles(id: string) {
   const dir = paintingDir(id);
   return existsSync(dir) ? readdirSync(dir).sort() : [];
 }
+
+/** A file of a painting whose body became a body type: in its folder, or frozen in the tool library (bodies/base/). */
+export function sourceFile(id: string, suffix: string) {
+  const own = ownFile(id, suffix);
+  return existsSync(own) ? own : join(TOOLS, 'bodies', 'base', id + suffix);
+}

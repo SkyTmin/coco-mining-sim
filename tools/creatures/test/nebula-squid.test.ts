@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readCreatureCard } from '../bodies/card-data';
 import { reach, toLocal } from '../bodies/goals';
-import { squidFrame } from '../c/nebula_squid-rig';
+import { squidFrame } from '../../../paintings/nebula_squid/nebula_squid-rig';
 import { F3, vmul, vlen, vsub, type V3 } from '../rig/f15-rig';
 import { Px } from '../rig/px';
 import { compose } from '../engine';

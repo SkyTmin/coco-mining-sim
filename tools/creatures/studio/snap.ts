@@ -8,6 +8,7 @@
 // (default 512) of reused poses, and is replaced by a fresh one between ranges once it passes SNAP_WORKER_MB (default
 // 2048): native canvas memory grows ~120 MB per 100 Zenit frames whatever the GC does, and one process for all of
 // Zenit's 10 732 frames was killed at 8.4–13.9 GB [22.11].
+import { ownFile } from '../paths';
 import { createHash } from 'node:crypto';
 import { fork, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -294,7 +295,7 @@ export async function snapCommand(args: string[], ids: string[]) {
     // A workshop experiment must never acquire or require a golden until explicitly accepted.
     // An ordinary painting with a missing reference remains a failing comparison.
     ids = ids.filter(id => {
-      const config = join(tools, 'c', id + '.studio.json');
+      const config = ownFile(id, '.studio.json');
       return !existsSync(config) || JSON.parse(readFileSync(config, 'utf8')).experimental !== true;
     });
   }

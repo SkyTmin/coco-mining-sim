@@ -5,6 +5,7 @@
 // commit of its own files), fingerprints of its inputs, of the shared renderer and of the checker, the golden digest,
 // the gate counts and issue lines, and every check exception with its recorded reason (null = not recorded).
 // Output: studio/baseline.json (committed: a later comparison knows exactly what it must preserve) and a short table.
+import { ownFile, PAINTINGS } from '../paths';
 import { createHash } from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -35,7 +36,7 @@ function digest(file: string) {
 
 /** Every check exception of a creature as a stable rule string, the key used in acceptance.json. */
 export function exceptionRules(id: string): string[] {
-  const file = join(tools, 'c', id + '.studio.json');
+  const file = ownFile(id, '.studio.json');
   if (!existsSync(file)) return [];
   const cfg = JSON.parse(readFileSync(file, 'utf8'));
   const out: string[] = [];
@@ -81,10 +82,10 @@ export async function baselineCommand(args: string[], gateKey: (id: string) => P
   for (const id of list) {
     const { c } = await loadPainting(id);
     const inputs = inputsOf(id, c.theme, c.rarity);
-    const shared = inputs.filter((f) => !/[\\/](c|scenes|frames)[\\/]/.test(relative(tools, f)) && !f.includes('assets'));
+    const shared = inputs.filter((f) => !f.startsWith(PAINTINGS) && !/[\\/](scenes|frames)[\\/]/.test(relative(tools, f)) && !f.includes('assets'));
     let revision = '';
     try {
-      revision = execFileSync('git', ['log', '-1', '--format=%h %cs', '--', `tools/creatures/c/${id}*`], { cwd: repo, encoding: 'utf8' }).trim();
+      revision = execFileSync('git', ['log', '-1', '--format=%h %cs', '--', `paintings/${id}`], { cwd: repo, encoding: 'utf8' }).trim();
     } catch {
       revision = 'unknown';
     }
