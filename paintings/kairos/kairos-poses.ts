@@ -22,8 +22,8 @@ export const clips: Record<string, Animation> = {
   wake_startled: { seconds: 1 },
   // A film cut [owner 29.11]: the end of the walk to the trunk is left out — a leaf swinging nearer each time covers the
   // camera, and behind it he already sits against the trunk. Not earlier: the nest and the chick are his to
-  // finish («мы прервали его, надо позже сделать склейку»). The story is 1110 frames; 28 (392 → sit) are cut.
-  trick: { seconds: (1080 + 30 - 28) / 24, cuts: [{ at: 392, to: 420 }] }, // story 1110 frames (see HOLD)
+  // finish («мы прервали его, надо позже сделать склейку»). The story is 1128 frames; 28 (392 → sit) are cut.
+  trick: { seconds: (1080 + 48 - 28) / 24, cuts: [{ at: 392, to: 420 }] }, // story 1128 frames (see HOLD)
 };
 
 /** «Миг назад»: the gust knocks the nest down; he turns the world back with his sand; he saves it by hand. Then he
@@ -32,10 +32,10 @@ export const clips: Record<string, Animation> = {
  * nest is empty under snow; in spring one of those chicks, grown, comes back with a mate to the same nest, lays eggs,
  * sits on them, flies off and sits again. Then, in late spring, the sand stands where it stood at the start, and he
  * wakes and walks home; the bird flies off and the painting begins again with those eggs. */
-/** After the cut the leaf stays on the lens and falls off (kit/cut.ts, about a second), then he only sits for half a
+/** After the cut the leaf stays on the lens and slowly slides off (kit/cut.ts, about 1.8 s), then he only sits for half a
  * second («пусть 0.5 секунд ничего не делает») before he takes the glass: everything from `grip` on is this much later
  * than in the story as first drawn. */
-const HOLD = 30;
+const HOLD = 48;
 export const beats = {
   trick: {
     notice: 20, // he looks up at the nest

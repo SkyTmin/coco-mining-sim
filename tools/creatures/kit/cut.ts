@@ -256,8 +256,8 @@ export function leafSweepAt(sw: LeafSweep, story: number, w: number, h: number) 
 // приближается к камере, и разом закрывает камеру»; «медленнее… пусть будет эффект что лист прикрепился к камере и
 // потом падает вниз»]. A small leaf far behind swings across the picture like a falling leaf — side to side, slow at
 // the turns, dipping in the middle, flipping edge-on as it turns — and every swing it is nearer: bigger, lower, more of
-// the picture. The last swing ends on the lens: the leaf sticks there, filling the picture, trembling a little; the
-// jump happens behind it; then it slides off and falls down out of the picture, and the new shot shows from the top.
+// the picture. The last swing ends on the lens: the leaf sticks there, filling the picture, still; the
+// jump happens behind it; then it slowly slides down off the glass, and the new shot shows from the top.
 export interface LeafSwings {
   cut: Cut;
   /** Story frame of the first swing (the swings are timed back from the cover; this is the earliest they may start). */
@@ -277,7 +277,7 @@ export interface LeafSwings {
 }
 
 /** Frames after the jump until the leaf is gone (stuck, then falling): the new shot is fully open from here. */
-export const leafSwingsGone = (sw: LeafSwings) => (sw.stickAfter ?? 8) + (sw.fall ?? 18);
+export const leafSwingsGone = (sw: LeafSwings) => (sw.stickAfter ?? 8) + (sw.fall ?? 36);
 
 export function leafSwingsAt(sw: LeafSwings, story: number, w: number, h: number) {
   const sizes = sw.sizes ?? [3, 4.5, 7, 12, 22, 45];
@@ -285,7 +285,7 @@ export function leafSwingsAt(sw: LeafSwings, story: number, w: number, h: number
   const coverL = (1.05 * Math.hypot(w, h)) / 2 / 0.42;
   const before = sw.stickBefore ?? 6,
     after = sw.stickAfter ?? 8,
-    fall = sw.fall ?? 18;
+    fall = sw.fall ?? 36;
   const stuckFrom = sw.cut.at - 1 - before; // the frame the leaf lands on the lens
   const n = frames.length;
   const total = frames.reduce((a, b) => a + b, 0);
@@ -293,20 +293,19 @@ export function leafSwingsAt(sw: LeafSwings, story: number, w: number, h: number
   const far = sw.far ?? 9;
   const flatOn = (a: number) => ({ L: coverL, a, flat: 1, behind: false });
   const restA = sw.wind < 0 ? Math.PI - 0.12 : 0.12;
-  // stuck: pressed on the glass, trembling by a pixel in the wind
-  const tremble = (f: number) => [Math.round(Math.sin(f * 2.3)), Math.round(Math.sin(f * 1.7 + 1) * 0.8)];
-  if (story >= stuckFrom && story < sw.cut.at) {
-    const [tx, ty] = tremble(story);
-    return { x: w / 2 + tx, y: h / 2 + ty, ...flatOn(restA) };
-  }
-  if (story >= sw.cut.to && story < sw.cut.to + after) {
-    const [tx, ty] = tremble(story);
-    return { x: w / 2 + tx, y: h / 2 + ty, ...flatOn(restA) };
-  }
+  // stuck: pressed still on the glass (no trembling: the owner read it as shaking, 29.11)
+  if ((story >= stuckFrom && story < sw.cut.at) || (story >= sw.cut.to && story < sw.cut.to + after))
+    return { x: w / 2, y: h / 2, ...flatOn(restA) };
   if (story >= sw.cut.to + after && story < sw.cut.to + after + fall) {
-    // it lets go: slides down slowly at first, then falls, turning a little
+    // it lets go gently [«пусть падает потихоньку»]: eases off the glass and slides down at an even, slow pace,
+    // rocking a little from side to side
     const u = (story - sw.cut.to - after + 1) / fall;
-    return { x: w / 2 + sw.wind * 10 * u * u, y: h / 2 + (h / 2 + coverL * 0.45 + 8) * u ** 2.2, ...flatOn(restA + 0.35 * u * u) };
+    const along = u < 0.25 ? 2 * u * u : u - 0.125; // eased start, then steady
+    return {
+      x: w / 2 + 5 * Math.sin(Math.PI * 2 * u) * u,
+      y: h / 2 + ((h / 2 + coverL * 0.45 + 8) * along) / 0.875,
+      ...flatOn(restA + 0.08 * Math.sin(Math.PI * 2 * u)),
+    };
   }
   if (story < begin || story >= stuckFrom) return null;
   let f = story - begin,

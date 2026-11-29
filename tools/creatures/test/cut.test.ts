@@ -80,7 +80,8 @@ test('cut: the swinging leaf starts small and behind, goes side to side, nearer 
   assert.equal(leafSwingsAt(sw, 400, 208, 160), null);
   const stuck = at(425);
   assert.ok(Math.abs(stuck.x - 104) <= 1 && stuck.flat === 1, 'stuck on the lens after the jump');
-  const falling = [430, 436, 442].map((f) => at(f).y);
+  const falling = [432, 445, 458].map((f) => at(f).y);
   assert.ok(falling[0] < falling[1] && falling[1] < falling[2], 'then it falls down');
-  assert.equal(leafSwingsAt(sw, 446, 208, 160), null, 'gone after 8 + 18 frames');
+  assert.equal(leafSwingsAt(sw, 464, 208, 160), null, 'gone after 8 + 36 frames');
+  assert.deepEqual([at(386).x, at(425).x], [104, 104], 'still on the glass, no trembling');
 });
