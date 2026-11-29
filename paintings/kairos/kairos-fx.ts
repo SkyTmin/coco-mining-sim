@@ -614,12 +614,12 @@ function effects(f: DesignFx) {
   const n = Math.round(f.t * 24);
   if (f.anim === 'trick') {
     // the gust of leaves that hides the cut, over everything (field coordinates)
-    // The owner's idea (29.11): a small leaf far behind swings side to side in the wind, nearer every time, and on the
-    // last swing it covers the camera — the cut is behind it («маленький лист летает туда сюда на фоне, каждым разом
+    // The owner's idea (29.11): the second gust tears a small leaf off; far behind, it swings side to side in the wind,
+    // slowly, nearer every time; on the last swing it sticks to the camera, and after the cut it falls off — the cut is behind it («маленький лист летает туда сюда на фоне, каждым разом
     // приближается к камере, и разом закрывает камеру»). Far, it is drawn behind him; near, at the lens.
     const cut = clips.trick.cuts?.[0];
     if (cut) {
-      const leaf = leafSwingsAt({ cut, start: T.chick + 8, wind: -1 }, n, f.raw.w, f.raw.h);
+      const leaf = leafSwingsAt({ cut, start: T.gust2 + 4, wind: -1 }, n, f.raw.w, f.raw.h);
       if (leaf)
         nearLeaf(leaf.behind ? f.raw.backdrop : f.raw.lens, leaf.x, leaf.y, leaf.L, leaf.a,
           ['#2c4a30', '#5f8a3c', '#8fb24e', '#bcd06a', '#dfe39a'], f.raw.w, f.raw.h, leaf.flat);

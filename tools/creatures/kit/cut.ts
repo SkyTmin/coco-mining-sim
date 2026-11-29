@@ -253,41 +253,62 @@ export function leafSweepAt(sw: LeafSweep, story: number, w: number, h: number) 
 }
 
 // ——— A leaf that swings closer each time [owner 29.11: «просто маленький лист летает туда сюда на фоне, каждым разом
-// приближается к камере, и разом закрывает камеру»]. A small leaf far behind swings across the picture like a falling
-// leaf — side to side, slow at the turns, dipping in the middle, flipping edge-on as it turns — and every swing it is
-// nearer: bigger, lower, more of the picture. The last swing ends at the lens with the leaf filling the picture on the
-// frame before the jump; after the jump the wind carries it out.
+// приближается к камере, и разом закрывает камеру»; «медленнее… пусть будет эффект что лист прикрепился к камере и
+// потом падает вниз»]. A small leaf far behind swings across the picture like a falling leaf — side to side, slow at
+// the turns, dipping in the middle, flipping edge-on as it turns — and every swing it is nearer: bigger, lower, more of
+// the picture. The last swing ends on the lens: the leaf sticks there, filling the picture, trembling a little; the
+// jump happens behind it; then it slides off and falls down out of the picture, and the new shot shows from the top.
 export interface LeafSwings {
   cut: Cut;
-  /** Story frame of the first swing. */
+  /** Story frame of the first swing (the swings are timed back from the cover; this is the earliest they may start). */
   start: number;
   /** Half-length of the leaf at the start of each swing, far to near; the last swing grows to fill the picture. */
   sizes?: number[];
-  /** Frames of each swing (default 16, 14, 13, 12, 14). */
+  /** Frames of each swing. */
   frames?: number[];
   /** Direction of the last swing (the wind): −1 to the left. Swings alternate before it. */
   wind: -1 | 1;
   /** Half-lengths under this are drawn behind the figure (far); above it at the lens. */
   far?: number;
-  exit?: number;
+  /** Frames stuck on the lens before the jump and after it, then frames of the fall. */
+  stickBefore?: number;
+  stickAfter?: number;
+  fall?: number;
 }
 
+/** Frames after the jump until the leaf is gone (stuck, then falling): the new shot is fully open from here. */
+export const leafSwingsGone = (sw: LeafSwings) => (sw.stickAfter ?? 8) + (sw.fall ?? 18);
+
 export function leafSwingsAt(sw: LeafSwings, story: number, w: number, h: number) {
-  const sizes = sw.sizes ?? [3.2, 5.5, 10, 22, 48];
-  const frames = sw.frames ?? [16, 14, 13, 12, 14];
+  const sizes = sw.sizes ?? [3, 4.5, 7, 12, 22, 45];
+  const frames = sw.frames ?? [24, 22, 20, 19, 18, 16];
   const coverL = (1.05 * Math.hypot(w, h)) / 2 / 0.42;
-  const cover = sw.cut.at - 1;
+  const before = sw.stickBefore ?? 6,
+    after = sw.stickAfter ?? 8,
+    fall = sw.fall ?? 18;
+  const stuckFrom = sw.cut.at - 1 - before; // the frame the leaf lands on the lens
   const n = frames.length;
-  // the swings are timed back from the cover frame, so the last one ends on it whatever `start` says
   const total = frames.reduce((a, b) => a + b, 0);
-  const begin = Math.max(sw.start, cover - total);
-  const exit = sw.exit ?? 10;
+  const begin = Math.max(sw.start, stuckFrom - total);
   const far = sw.far ?? 9;
-  if (story >= sw.cut.to && story < sw.cut.to + exit) {
-    const u = (story - sw.cut.to + 1) / exit;
-    return { x: w / 2 + sw.wind * (w / 2 + coverL + 8) * u, y: h / 2 + 6 * u, L: coverL, a: (sw.wind < 0 ? Math.PI : 0), flat: 1, behind: false };
+  const flatOn = (a: number) => ({ L: coverL, a, flat: 1, behind: false });
+  const restA = sw.wind < 0 ? Math.PI - 0.12 : 0.12;
+  // stuck: pressed on the glass, trembling by a pixel in the wind
+  const tremble = (f: number) => [Math.round(Math.sin(f * 2.3)), Math.round(Math.sin(f * 1.7 + 1) * 0.8)];
+  if (story >= stuckFrom && story < sw.cut.at) {
+    const [tx, ty] = tremble(story);
+    return { x: w / 2 + tx, y: h / 2 + ty, ...flatOn(restA) };
   }
-  if (story < begin || story > cover) return null;
+  if (story >= sw.cut.to && story < sw.cut.to + after) {
+    const [tx, ty] = tremble(story);
+    return { x: w / 2 + tx, y: h / 2 + ty, ...flatOn(restA) };
+  }
+  if (story >= sw.cut.to + after && story < sw.cut.to + after + fall) {
+    // it lets go: slides down slowly at first, then falls, turning a little
+    const u = (story - sw.cut.to - after + 1) / fall;
+    return { x: w / 2 + sw.wind * 10 * u * u, y: h / 2 + (h / 2 + coverL * 0.45 + 8) * u ** 2.2, ...flatOn(restA + 0.35 * u * u) };
+  }
+  if (story < begin || story >= stuckFrom) return null;
   let f = story - begin,
     k = 0;
   while (k < n - 1 && f >= frames[k]) f -= frames[k++];
@@ -296,24 +317,24 @@ export function leafSwingsAt(sw: LeafSwings, story: number, w: number, h: number
   const L0 = sizes[k],
     L1 = k < n - 1 ? sizes[k + 1] : coverL;
   const last = k === n - 1;
-  // size: geometric between the swings, the last one rushing to the full picture in its second half
-  const L = L0 * (L1 / L0) ** (last ? u ** 2.2 : u);
-  // the swing's width shrinks as the leaf is nearer the middle of the view; it dips down as it nears
+  // size: geometric between the swings; the last one comes at the lens and grows to the full picture
+  const L = L0 * (L1 / L0) ** (last ? u ** 1.8 : u);
   const depth = k / (n - 1); // 0 far … 1 near
-  const half = (w * 0.32) * (1 - 0.35 * depth);
+  const half = w * 0.3 * (1 - 0.35 * depth);
   const cx = w * 0.5 + (1 - depth) * w * 0.08,
-    cy = h * (0.28 + 0.22 * depth);
+    cy = h * (0.26 + 0.24 * depth);
   const e = u * u * (3 - 2 * u); // slow at the turns, fast through the middle
   let x = cx + dir * half * (2 * e - 1),
-    y = cy + (6 + 10 * depth) * Math.sin(Math.PI * u) - 4 * (1 - depth);
+    y = cy + (5 + 10 * depth) * Math.sin(Math.PI * u) - 4 * (1 - depth);
   if (last) {
-    // the last swing comes in from its side and ends in the middle of the picture
+    // the last swing comes in from its side and lands flat on the middle of the lens
     x = cx + dir * half * (e - 1);
-    x += (w / 2 - x) * u ** 3;
-    y += (h / 2 - y) * u ** 3;
+    x += (w / 2 - x) * u ** 2;
+    y += (h / 2 - y) * u ** 2;
   }
   // tilted down along the way it goes, flipping edge-on at the turns
-  const a = (dir < 0 ? Math.PI : 0) - dir * 0.5 * Math.cos(Math.PI * u) + 0.3 * k;
+  let a = (dir < 0 ? Math.PI : 0) - dir * 0.5 * Math.cos(Math.PI * u) + 0.3 * k;
+  if (last) a += (restA - a) * u ** 2;
   const flat = last ? 0.55 + 0.45 * u : 0.3 + 0.7 * Math.sin(Math.PI * u);
   return { x, y, L, a, flat, behind: L < far };
 }

@@ -22,8 +22,8 @@ export const clips: Record<string, Animation> = {
   wake_startled: { seconds: 1 },
   // A film cut [owner 29.11]: the end of the walk to the trunk is left out — a leaf swinging nearer each time covers the
   // camera, and behind it he already sits against the trunk. Not earlier: the nest and the chick are his to
-  // finish («мы прервали его, надо позже сделать склейку»). The story keeps its 45 s of frames; 28 (392 → sit) are cut.
-  trick: { seconds: (1080 - 28) / 24, cuts: [{ at: 392, to: 420 }] },
+  // finish («мы прервали его, надо позже сделать склейку»). The story is 1110 frames; 28 (392 → sit) are cut.
+  trick: { seconds: (1080 + 30 - 28) / 24, cuts: [{ at: 392, to: 420 }] }, // story 1110 frames (see HOLD)
 };
 
 /** «Миг назад»: the gust knocks the nest down; he turns the world back with his sand; he saves it by hand. Then he
@@ -32,6 +32,10 @@ export const clips: Record<string, Animation> = {
  * nest is empty under snow; in spring one of those chicks, grown, comes back with a mate to the same nest, lays eggs,
  * sits on them, flies off and sits again. Then, in late spring, the sand stands where it stood at the start, and he
  * wakes and walks home; the bird flies off and the painting begins again with those eggs. */
+/** After the cut the leaf stays on the lens and falls off (kit/cut.ts, about a second), then he only sits for half a
+ * second («пусть 0.5 секунд ничего не делает») before he takes the glass: everything from `grip` on is this much later
+ * than in the story as first drawn. */
+const HOLD = 30;
 export const beats = {
   trick: {
     notice: 20, // he looks up at the nest
@@ -52,24 +56,24 @@ export const beats = {
     walkStart: 324, // tired, he walks to the trunk
     walkEnd: 404,
     sit: 420, // sat down with his back to the trunk
-    // half a second of only sitting after the cut lands on `sit` («пусть 0.5 секунд ничего не делает»)
-    grip: 432, // paws on the pins of the glass
-    turn: 436, // the glass turns over (20 frames)
-    tap: 462, // one tap on the waist: the sand begins to run
-    summer: 476, // about four seconds a season, days and nights flickering over; the mother feeds the chicks
-    autumn: 578, // the mother and the young fly away for the winter
-    leave: 636,
-    winter: 680,
-    spring: 782, // the grown chick comes back with a mate
-    back: 798,
-    sitEggs: 830, // she sits; the mate goes
-    up: 864, // she gets up: eggs; she flies off
-    again: 892, // and comes back to sit again
-    wake: 920, // late spring: the sand stands where it began
-    stand: 952,
-    homeStart: 964,
-    homeEnd: 1060,
-    away: 1064, // she flies off the eggs; the painting starts again
+    grip: 428 + HOLD, // paws on the pins of the glass
+    turn: 434 + HOLD, // the glass turns over (20 frames)
+    tap: 462 + HOLD, // one tap on the waist: the sand begins to run
+    summer: 476 + HOLD, // about four seconds a season, days and nights flickering over; the mother feeds the chicks
+    autumn: 578 + HOLD, // the mother and the young fly away for the winter
+    leave: 636 + HOLD,
+    winter: 680 + HOLD,
+    spring: 782 + HOLD, // the grown chick comes back with a mate
+    back: 798 + HOLD,
+    sitEggs: 830 + HOLD, // she sits; the mate goes
+    up: 864 + HOLD, // she gets up: eggs; she flies off
+    again: 892 + HOLD, // and comes back to sit again
+    wake: 920 + HOLD, // late spring: the sand stands where it began
+    stand: 952 + HOLD,
+    homeStart: 964 + HOLD,
+    homeEnd: 1060 + HOLD,
+    away: 1064 + HOLD, // she flies off the eggs; the painting starts again
+    end: 1080 + HOLD, // the last frame of the story: it closes the loop on the first
   },
   // A pinch of time: a leaf falls, one grain of sand drops, the leaf jumps back up to its twig.
   fidget_a: { leafFall: 6, grain: 30, leafBack: 34, leafHome: 52 },
@@ -222,8 +226,8 @@ const tracks: Record<string, Track> = {
     // At home he turns back to the tree and watches the bird leave the new eggs.
     [t.homeEnd + 10, { ...turned, year: 1, yaw: -0.5, gaze: 0.4, nod: -0.25, smile: 0.7 }],
     [t.away + 8, { ...turned, year: 1, yaw: -0.4, gaze: 0.2, nod: -0.4, smile: 1, mouth: 0.3 }],
-    [1074, { ...turned, year: 1, smile: 0.5 }],
-    [1080, { ...turned, year: 1 }],
+    [t.away + 10, { ...turned, year: 1, smile: 0.5 }],
+    [t.end, { ...turned, year: 1 }],
   ],
 };
 /** Lanes: the rewind spins the gear backwards; the walks drive the skin's own gait (`walkPhase` in whole steps
@@ -253,7 +257,7 @@ const phaseLane = (): Lane => {
 const lanes: Record<string, Record<string, Lane>> = {
   trick: {
     // 28 teeth back in the rewind; 2 more as the glass turns over: 30 in all, so the spokes meet the loop.
-    gearSpin: [[0, 0], [t.snap, 0], [t.snap + 4, 0.6], [t.rewindEnd - 6, 14.1], [t.rewindEnd, 14.66], [t.turn, 14.66], [t.turn + 20, 15.708], [1080, 15.708]],
+    gearSpin: [[0, 0], [t.snap, 0], [t.snap + 4, 0.6], [t.rewindEnd - 6, 14.1], [t.rewindEnd, 14.66], [t.turn, 14.66], [t.turn + 20, 15.708], [t.end, 15.708]],
     walkPhase: phaseLane(),
     walkAmt: [[0, 0], ...merge(run.walkAmt, tired.walkAmt, home.walkAmt)],
     walkStride: [[0, 1], ...merge(run.walkStride, tired.walkStride, home.walkStride)],

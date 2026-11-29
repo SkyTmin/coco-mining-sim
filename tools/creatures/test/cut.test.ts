@@ -67,10 +67,10 @@ test('cut: the swept leaf comes in at the windward edge, fills the picture at th
 
 test('cut: the swinging leaf starts small and behind, goes side to side, nearer each swing, and fills the picture', async () => {
   const { leafSwingsAt } = await import('../kit/cut');
-  const sw = { cut: { at: 392, to: 420 }, start: 318, wind: -1 as const };
+  const sw = { cut: { at: 392, to: 420 }, start: 266, wind: -1 as const };
   const at = (f: number) => leafSwingsAt(sw, f, 208, 160)!;
-  assert.equal(leafSwingsAt(sw, 300, 208, 160), null);
-  const first = at(323);
+  assert.equal(leafSwingsAt(sw, 260, 208, 160), null);
+  const first = at(270);
   assert.ok(first.L < 4 && first.behind, 'small and far, behind the figure');
   const sizes = [330, 345, 358, 370, 383].map((f) => at(f).L);
   assert.ok(sizes.every((s, i) => i === 0 || s > sizes[i - 1]), 'bigger every swing');
@@ -78,4 +78,9 @@ test('cut: the swinging leaf starts small and behind, goes side to side, nearer 
   assert.ok((xs[1] - xs[0]) * (xs[2] - xs[1]) !== 0, 'it moves sideways');
   assert.ok(at(391).L * 0.42 * at(391).flat >= Math.hypot(208, 160) / 2, 'the picture is covered before the jump');
   assert.equal(leafSwingsAt(sw, 400, 208, 160), null);
+  const stuck = at(425);
+  assert.ok(Math.abs(stuck.x - 104) <= 1 && stuck.flat === 1, 'stuck on the lens after the jump');
+  const falling = [430, 436, 442].map((f) => at(f).y);
+  assert.ok(falling[0] < falling[1] && falling[1] < falling[2], 'then it falls down');
+  assert.equal(leafSwingsAt(sw, 446, 208, 160), null, 'gone after 8 + 18 frames');
 });
