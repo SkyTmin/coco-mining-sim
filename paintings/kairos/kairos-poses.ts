@@ -20,10 +20,10 @@ export const clips: Record<string, Animation> = {
   sleep_in: { seconds: 1.5 },
   sleep_out: { seconds: 1.5 },
   wake_startled: { seconds: 1 },
-  // A film cut [owner 29.11]: the second half of the walk to the trunk is left out — halfway there the wind blows a leaf
-  // past the lens, and behind it he already sits against the trunk. Not earlier: the nest and the chick are his to
-  // finish («мы прервали его, надо позже сделать склейку»). The story keeps its 45 s of frames; 48 (372 → sit) are cut.
-  trick: { seconds: (1080 - 48) / 24, cuts: [{ at: 372, to: 420 }] },
+  // A film cut [owner 29.11]: the end of the walk to the trunk is left out — a leaf swinging nearer each time covers the
+  // camera, and behind it he already sits against the trunk. Not earlier: the nest and the chick are his to
+  // finish («мы прервали его, надо позже сделать склейку»). The story keeps its 45 s of frames; 28 (392 → sit) are cut.
+  trick: { seconds: (1080 - 28) / 24, cuts: [{ at: 392, to: 420 }] },
 };
 
 /** «Миг назад»: the gust knocks the nest down; he turns the world back with his sand; he saves it by hand. Then he

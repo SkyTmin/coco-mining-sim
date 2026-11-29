@@ -251,3 +251,69 @@ export function leafSweepAt(sw: LeafSweep, story: number, w: number, h: number) 
     flat: 1,
   };
 }
+
+// ——— A leaf that swings closer each time [owner 29.11: «просто маленький лист летает туда сюда на фоне, каждым разом
+// приближается к камере, и разом закрывает камеру»]. A small leaf far behind swings across the picture like a falling
+// leaf — side to side, slow at the turns, dipping in the middle, flipping edge-on as it turns — and every swing it is
+// nearer: bigger, lower, more of the picture. The last swing ends at the lens with the leaf filling the picture on the
+// frame before the jump; after the jump the wind carries it out.
+export interface LeafSwings {
+  cut: Cut;
+  /** Story frame of the first swing. */
+  start: number;
+  /** Half-length of the leaf at the start of each swing, far to near; the last swing grows to fill the picture. */
+  sizes?: number[];
+  /** Frames of each swing (default 16, 14, 13, 12, 14). */
+  frames?: number[];
+  /** Direction of the last swing (the wind): −1 to the left. Swings alternate before it. */
+  wind: -1 | 1;
+  /** Half-lengths under this are drawn behind the figure (far); above it at the lens. */
+  far?: number;
+  exit?: number;
+}
+
+export function leafSwingsAt(sw: LeafSwings, story: number, w: number, h: number) {
+  const sizes = sw.sizes ?? [3.2, 5.5, 10, 22, 48];
+  const frames = sw.frames ?? [16, 14, 13, 12, 14];
+  const coverL = (1.05 * Math.hypot(w, h)) / 2 / 0.42;
+  const cover = sw.cut.at - 1;
+  const n = frames.length;
+  // the swings are timed back from the cover frame, so the last one ends on it whatever `start` says
+  const total = frames.reduce((a, b) => a + b, 0);
+  const begin = Math.max(sw.start, cover - total);
+  const exit = sw.exit ?? 10;
+  const far = sw.far ?? 9;
+  if (story >= sw.cut.to && story < sw.cut.to + exit) {
+    const u = (story - sw.cut.to + 1) / exit;
+    return { x: w / 2 + sw.wind * (w / 2 + coverL + 8) * u, y: h / 2 + 6 * u, L: coverL, a: (sw.wind < 0 ? Math.PI : 0), flat: 1, behind: false };
+  }
+  if (story < begin || story > cover) return null;
+  let f = story - begin,
+    k = 0;
+  while (k < n - 1 && f >= frames[k]) f -= frames[k++];
+  const u = Math.min(1, f / frames[k]); // 0 … 1 through swing k
+  const dir = (n - 1 - k) % 2 === 0 ? sw.wind : -sw.wind; // alternate, the last one with the wind
+  const L0 = sizes[k],
+    L1 = k < n - 1 ? sizes[k + 1] : coverL;
+  const last = k === n - 1;
+  // size: geometric between the swings, the last one rushing to the full picture in its second half
+  const L = L0 * (L1 / L0) ** (last ? u ** 2.2 : u);
+  // the swing's width shrinks as the leaf is nearer the middle of the view; it dips down as it nears
+  const depth = k / (n - 1); // 0 far … 1 near
+  const half = (w * 0.32) * (1 - 0.35 * depth);
+  const cx = w * 0.5 + (1 - depth) * w * 0.08,
+    cy = h * (0.28 + 0.22 * depth);
+  const e = u * u * (3 - 2 * u); // slow at the turns, fast through the middle
+  let x = cx + dir * half * (2 * e - 1),
+    y = cy + (6 + 10 * depth) * Math.sin(Math.PI * u) - 4 * (1 - depth);
+  if (last) {
+    // the last swing comes in from its side and ends in the middle of the picture
+    x = cx + dir * half * (e - 1);
+    x += (w / 2 - x) * u ** 3;
+    y += (h / 2 - y) * u ** 3;
+  }
+  // tilted down along the way it goes, flipping edge-on at the turns
+  const a = (dir < 0 ? Math.PI : 0) - dir * 0.5 * Math.cos(Math.PI * u) + 0.3 * k;
+  const flat = last ? 0.55 + 0.45 * u : 0.3 + 0.7 * Math.sin(Math.PI * u);
+  return { x, y, L, a, flat, behind: L < far };
+}
