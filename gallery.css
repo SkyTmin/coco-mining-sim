@@ -107,14 +107,14 @@ details[open] > summary.section-title h2::before { transform: rotate(90deg); }
 .playback h3 { margin-bottom: 10px; font-size: 24px; }
 .clip-list, .variants { display: flex; flex-wrap: wrap; gap: 6px; }
 .variants[hidden], #gestures[hidden], .actions[hidden] { display: none; }
-.variants { margin-bottom: 14px; }
-.playback button { border: 1px solid var(--line); border-radius: 3px; padding: 7px 11px; min-height: 36px;
+.variants { grid-column: 1 / -1; padding: 12px clamp(16px, 2.6vw, 40px); border-bottom: 1px solid var(--line); }
+.playback button, .variants button { border: 1px solid var(--line); border-radius: 3px; padding: 7px 11px; min-height: 36px;
   color: var(--ink); background: transparent; cursor: pointer; }
-.playback button:hover { border-color: var(--green); }
-.playback button[aria-pressed="true"] { background: var(--green); border-color: var(--green); color: #fff; }
+.playback button:hover, .variants button:hover { border-color: var(--green); }
+.playback button[aria-pressed="true"], .variants button[aria-pressed="true"] { background: var(--green); border-color: var(--green); color: #fff; }
 #collection > section { margin-bottom: clamp(30px, 5vw, 64px); scroll-margin-top: 12px; }
 .work.selected figcaption { border-color: var(--green); }
-@media (pointer: coarse) { .playback button { min-height: 44px; } }
+@media (pointer: coarse) { .playback button, .variants button { min-height: 44px; } }
 
 #battle-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 14px 28px; margin-bottom: 20px; }
 #battle-controls[hidden] { display: none; }
