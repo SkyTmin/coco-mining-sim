@@ -16,6 +16,8 @@
   <main>
     <header class="title"><h1>Живые картины</h1></header>
     <section id="ispolin" class="feature" aria-labelledby="feature-title">
+      <!-- Облики и части — над картиной [владелец 29.11: «в галерее над картиной можно будет выбрать»] -->
+      <div id="variants" class="variants" role="group" aria-label="Облик" hidden></div>
       <div class="wall">
         <button type="button" class="painting feature-painting" data-id="meadow_colossus"
                 aria-label="Поиграть с Луговым исполином" aria-describedby="gestures"
@@ -34,7 +36,6 @@
         <p id="presence" role="status" aria-live="polite"></p>
       </div>
       <div class="playback">
-        <div id="variants" class="variants" role="group" aria-label="Облик" hidden></div>
         <div id="battle-controls" hidden>
           <div class="stage-controls">
             <label for="stage">Стадия боя</label>
