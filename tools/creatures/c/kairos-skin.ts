@@ -196,7 +196,10 @@ function head(r: Rig, H: F3, p: Pose, glow: number, j: Record<string, V3>) {
 }
 function arm(r: Rig, B: F3, s: number, goal: V3, j: Record<string, V3>, curl: number) {
   const shoulder = B.p(0.3, s * 6.0, 21.4);
-  const pole = vadd(vmul(B.f, -1), vmul(B.s, s * 0.6));
+  // Elbows back, out and a little down. With the paw in front of the chest the arm points straight along «back», and a
+  // pole of back-and-out alone let the elbow flip from frame to frame (ws pace, 29.11); the downward part settles it
+  // and does nothing to a hanging arm, which already points down.
+  const pole = vadd(vadd(vmul(B.f, -1), vmul(B.s, s * 0.6)), vmul(B.u, -0.8));
   const elbow = ik(shoulder, goal, BONES.upperArm, BONES.foreArm, pole);
   // The IK clamps the hand onto the reach of the two bones: the wrist never goes past them.
   const dir = vnorm(vsub(goal, elbow));
@@ -230,7 +233,10 @@ function leg(r: Rig, B: F3, F: F3, s: number, foot: V3, tuck: number, j: Record<
   const back = vlerp(F.f, B.f, tuck);
   const up = vlerp(F.u, B.u, tuck);
   const ankle = vadd(toe, vadd(vmul(back, -2.0), vmul(up, 3.3)));
-  const knee = ik(hip, ankle, BONES.thigh, BONES.shin, vadd(B.f, vmul(B.u, -0.2)));
+  // The knee points forward when he stands and up when he sits. Seated, the thigh itself points forward, so a pole
+  // of «forward» alone is parallel to the leg and the knee flips between up and down from frame to frame (ws pace
+  // found it, 29.11): the pole tilts up with the depth of the squat.
+  const knee = ik(hip, ankle, BONES.thigh, BONES.shin, vadd(B.f, vmul(B.u, -0.2 + 1.8 * sit)));
   const dir = vnorm(vsub(ankle, knee));
   const heel = vadd(knee, vmul(dir, BONES.shin));
   const name = s < 0 ? 'L' : 'R';

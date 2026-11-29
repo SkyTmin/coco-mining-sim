@@ -3,6 +3,7 @@
 //   npm run ws -- gate <id|all>                  check + detail bar + technique metrics, exit 1 on failure
 //   npm run ws -- probe <id> <anim> <frame>      numbers for one frame (sockets, feet, bbox, clips) — no picture
 //   npm run ws -- sheet <id> <anim> [--frames 0,12,19] [--against <git-ref>] [--body] [--out file.png]
+//   npm run ws -- pace <id> <anim> [--from a] [--to b] [--hold N]  every frame: pace line, holds, joint jerks
 //   npm run ws -- ref <id> <anim> [sheet.png --grid CxR --frames a,b] [--out file.png]
 //   npm run ws -- render [id...|all] [--jobs N] [--force]   cached, parallel render.ts
 //   npm run ws -- snap <id|all> [anim...] [--check] [--force] golden frame hashes: write, or list changed frames;
@@ -265,6 +266,11 @@ switch (cmd) {
   case 'against': {
     const { againstCommand } = await import('./fx-sheets');
     await againstCommand(rest);
+    break;
+  }
+  case 'pace': {
+    const { paceCommand } = await import('./pace');
+    await paceCommand(rest);
     break;
   }
   case 'sheet': {

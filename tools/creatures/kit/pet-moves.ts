@@ -46,6 +46,17 @@ export function keyframerConflicts({ tracks, lanes = {}, linear = new Set() }: K
         out.push(`${clip}: channel ${name} is keyed by the track (frames ${at.join(', ')}) and by a lane — the lane wins`);
       }
   }
+  // Two keys on one frame (or keys out of order) make an instant cut: Кайрос turned from the nest to his back in one
+  // frame because `chick + 8` and `walkStart - 6` were both 318 (ws pace, 29.11).
+  for (const [clip, keys] of Object.entries(tracks))
+    for (let i = 1; i < keys.length; i++)
+      if (keys[i][0] <= keys[i - 1][0])
+        out.push(`${clip}: track keys ${i - 1} and ${i} are both at frame ${keys[i][0]}` +
+          (keys[i][0] < keys[i - 1][0] ? ' (out of order)' : '') + ' — an instant cut');
+  for (const [clip, clipLanes] of Object.entries(lanes))
+    for (const [name, keys] of Object.entries(clipLanes))
+      for (let i = 1; i < keys.length; i++)
+        if (keys[i][0] < keys[i - 1][0]) out.push(`${clip}: lane ${name} keys out of order at frame ${keys[i][0]}`);
   const laneNames = new Set(Object.values(lanes).flatMap((l) => Object.keys(l)));
   for (const name of linear) if (!laneNames.has(name)) out.push(`linear: ${name} is no lane in any clip, so it changes nothing`);
   return out;
