@@ -1,0 +1,14 @@
+{
+  "color": "#1d3a96",
+  "baseName": "Лазурит и золото",
+  "variants": [
+    {
+      "id": "snail_knight_purple",
+      "name": "Пурпурный кодекс"
+    },
+    {
+      "id": "snail_knight_black",
+      "name": "Чёрный часослов"
+    }
+  ]
+}
