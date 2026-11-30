@@ -136,13 +136,17 @@ function atlas(id: string) {
   return readJson(join(viewer, 'atlases', id, 'atlas.json'));
 }
 
-async function nativeEntry(id: string, name: string, color: string, section: string): Promise<Entry> {
+/** Clips a standing painting does not show: it never walks, so its walk and turn buttons would only show the idle pose
+ * [владелец 30.11: «у тебя есть анимация ходьбы для свечи, зачем ей это надо? для стоящих картинок это не нужно»].
+ * The engine still keeps them internally (the behavior pivots through `turn`). */
+const walkClips = (key: string) => key === 'walk' || key === 'turn' || key.startsWith('walk_');
+async function nativeEntry(id: string, name: string, color: string, section: string, stationary = false): Promise<Entry> {
   const [{ c }, packed, meta] = await Promise.all([
     loadPainting(id),
     atlas(id),
     readJson(join(import.meta.dirname, '../../assets/creatures', id, 'meta.json')),
   ]);
-  const order = ['life', ...Object.keys(meta.animations).filter((clip) => clip !== 'life')];
+  const order = ['life', ...Object.keys(meta.animations).filter((clip) => clip !== 'life' && !(stationary && walkClips(clip)))];
   const clips = order.map((key) => ({
     id: key,
     name:
@@ -168,11 +172,12 @@ for (const id of paintingIds()) {
   if (works.some(([w]) => w === id) || !existsSync(file)) continue;
   const own = JSON.parse(readFileSync(file, 'utf8'));
   const card = existsSync(ownFile(id, '.card.json')) ? JSON.parse(readFileSync(ownFile(id, '.card.json'), 'utf8')) : {};
-  const entry = await nativeEntry(id, own.name ?? card.name ?? id, own.color ?? '#333344', 'ours');
+  // `"stationary": true` — the hero stands in place (a candle, a machine, a mosaic): no walk or turn in its clip list.
+  const entry = await nativeEntry(id, own.name ?? card.name ?? id, own.color ?? '#333344', 'ours', own.stationary === true);
   // Облики одной картины [владелец 29.11: «3 вида, как шайни в покемон»]: `"variants": [{"id", "name"}]` — картины-близнецы
   // в своих папках (та же картина, другая палитра); в галерее это кнопки над картиной, первая — сама картина ("baseName").
   if (Array.isArray(own.variants) && own.variants.length) {
-    const twins = await Promise.all(own.variants.map((v: { id: string; name: string }) => nativeEntry(v.id, v.name, entry.color!, 'ours')));
+    const twins = await Promise.all(own.variants.map((v: { id: string; name: string }) => nativeEntry(v.id, v.name, entry.color!, 'ours', own.stationary === true)));
     entry.variants = [{ ...entry, name: own.baseName ?? entry.name }, ...twins].map((e) => ({ id: e.id, name: e.name, atlas: e.id, clips: e.clips }));
   }
   entries.push(entry);
@@ -208,7 +213,9 @@ for (const entry of entries) {
   for (const { atlas: id, clips } of entry.variants ?? [{ atlas: entry.id, clips: entry.clips }]) {
     const packed = await atlas(id);
     const own = clips ?? entry.clips;
-    if (packed.rarity !== entry.rarity || Object.keys(packed.clips).length !== own.length)
+    // A standing painting hides its walk and turn buttons; the atlas keeps those frames for the engine.
+    const hidden = Object.keys(packed.clips).filter((key) => !own.some((clip) => clip.id === key));
+    if (packed.rarity !== entry.rarity || Object.keys(packed.clips).length - hidden.length !== own.length || !hidden.every(walkClips))
       throw Error(id + ' atlas and catalog differ');
     for (const clip of own) {
       if (

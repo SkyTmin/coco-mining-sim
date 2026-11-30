@@ -6536,6 +6536,318 @@
     ]
   },
   {
+    "id": "bus_firebird",
+    "name": "Жар-птица на остановке",
+    "section": "ours",
+    "rarity": "common",
+    "color": "#173c6b",
+    "clips": [
+      {
+        "id": "life",
+        "name": "Жизнь",
+        "frames": 1440
+      },
+      {
+        "id": "idle",
+        "name": "Покой",
+        "frames": 72
+      },
+      {
+        "id": "look",
+        "name": "Смотрит на дорогу",
+        "frames": 36
+      },
+      {
+        "id": "sleep",
+        "name": "Сон",
+        "frames": 72
+      },
+      {
+        "id": "happy",
+        "name": "Взмах",
+        "frames": 48
+      },
+      {
+        "id": "tired",
+        "name": "Жара",
+        "frames": 36
+      },
+      {
+        "id": "hatch",
+        "name": "Мозаику выложили",
+        "frames": 60
+      },
+      {
+        "id": "fidget_a",
+        "name": "Чистит перо",
+        "frames": 72
+      },
+      {
+        "id": "fidget_b",
+        "name": "Распускает хвост",
+        "frames": 60
+      },
+      {
+        "id": "sleep_in",
+        "name": "Голову под крыло",
+        "frames": 36
+      },
+      {
+        "id": "sleep_out",
+        "name": "Проснулась",
+        "frames": 36
+      },
+      {
+        "id": "wake_startled",
+        "name": "Сигналит машина",
+        "frames": 24
+      },
+      {
+        "id": "trick",
+        "name": "Автобус",
+        "frames": 216
+      },
+      {
+        "id": "showreel",
+        "name": "Все анимации",
+        "frames": 1182
+      }
+    ],
+    "variants": [
+      {
+        "id": "bus_firebird",
+        "name": "Смальта и солнце",
+        "atlas": "bus_firebird",
+        "clips": [
+          {
+            "id": "life",
+            "name": "Жизнь",
+            "frames": 1440
+          },
+          {
+            "id": "idle",
+            "name": "Покой",
+            "frames": 72
+          },
+          {
+            "id": "look",
+            "name": "Смотрит на дорогу",
+            "frames": 36
+          },
+          {
+            "id": "sleep",
+            "name": "Сон",
+            "frames": 72
+          },
+          {
+            "id": "happy",
+            "name": "Взмах",
+            "frames": 48
+          },
+          {
+            "id": "tired",
+            "name": "Жара",
+            "frames": 36
+          },
+          {
+            "id": "hatch",
+            "name": "Мозаику выложили",
+            "frames": 60
+          },
+          {
+            "id": "fidget_a",
+            "name": "Чистит перо",
+            "frames": 72
+          },
+          {
+            "id": "fidget_b",
+            "name": "Распускает хвост",
+            "frames": 60
+          },
+          {
+            "id": "sleep_in",
+            "name": "Голову под крыло",
+            "frames": 36
+          },
+          {
+            "id": "sleep_out",
+            "name": "Проснулась",
+            "frames": 36
+          },
+          {
+            "id": "wake_startled",
+            "name": "Сигналит машина",
+            "frames": 24
+          },
+          {
+            "id": "trick",
+            "name": "Автобус",
+            "frames": 216
+          },
+          {
+            "id": "showreel",
+            "name": "Все анимации",
+            "frames": 1182
+          }
+        ]
+      },
+      {
+        "id": "bus_firebird_cobalt",
+        "name": "Кобальт и медь",
+        "atlas": "bus_firebird_cobalt",
+        "clips": [
+          {
+            "id": "life",
+            "name": "Жизнь",
+            "frames": 1440
+          },
+          {
+            "id": "idle",
+            "name": "Покой",
+            "frames": 72
+          },
+          {
+            "id": "look",
+            "name": "Смотрит на дорогу",
+            "frames": 36
+          },
+          {
+            "id": "sleep",
+            "name": "Сон",
+            "frames": 72
+          },
+          {
+            "id": "happy",
+            "name": "Взмах",
+            "frames": 48
+          },
+          {
+            "id": "tired",
+            "name": "Жара",
+            "frames": 36
+          },
+          {
+            "id": "hatch",
+            "name": "Мозаику выложили",
+            "frames": 60
+          },
+          {
+            "id": "fidget_a",
+            "name": "Чистит перо",
+            "frames": 72
+          },
+          {
+            "id": "fidget_b",
+            "name": "Распускает хвост",
+            "frames": 60
+          },
+          {
+            "id": "sleep_in",
+            "name": "Голову под крыло",
+            "frames": 36
+          },
+          {
+            "id": "sleep_out",
+            "name": "Проснулась",
+            "frames": 36
+          },
+          {
+            "id": "wake_startled",
+            "name": "Сигналит машина",
+            "frames": 24
+          },
+          {
+            "id": "trick",
+            "name": "Автобус",
+            "frames": 216
+          },
+          {
+            "id": "showreel",
+            "name": "Все анимации",
+            "frames": 1182
+          }
+        ]
+      },
+      {
+        "id": "bus_firebird_red",
+        "name": "Красный модерн",
+        "atlas": "bus_firebird_red",
+        "clips": [
+          {
+            "id": "life",
+            "name": "Жизнь",
+            "frames": 1440
+          },
+          {
+            "id": "idle",
+            "name": "Покой",
+            "frames": 72
+          },
+          {
+            "id": "look",
+            "name": "Смотрит на дорогу",
+            "frames": 36
+          },
+          {
+            "id": "sleep",
+            "name": "Сон",
+            "frames": 72
+          },
+          {
+            "id": "happy",
+            "name": "Взмах",
+            "frames": 48
+          },
+          {
+            "id": "tired",
+            "name": "Жара",
+            "frames": 36
+          },
+          {
+            "id": "hatch",
+            "name": "Мозаику выложили",
+            "frames": 60
+          },
+          {
+            "id": "fidget_a",
+            "name": "Чистит перо",
+            "frames": 72
+          },
+          {
+            "id": "fidget_b",
+            "name": "Распускает хвост",
+            "frames": 60
+          },
+          {
+            "id": "sleep_in",
+            "name": "Голову под крыло",
+            "frames": 36
+          },
+          {
+            "id": "sleep_out",
+            "name": "Проснулась",
+            "frames": 36
+          },
+          {
+            "id": "wake_startled",
+            "name": "Сигналит машина",
+            "frames": 24
+          },
+          {
+            "id": "trick",
+            "name": "Автобус",
+            "frames": 216
+          },
+          {
+            "id": "showreel",
+            "name": "Все анимации",
+            "frames": 1182
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "forty_storm",
     "name": "Шторм на сорок градусов",
     "section": "ours",

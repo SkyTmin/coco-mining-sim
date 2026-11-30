@@ -1,0 +1,15 @@
+{
+  "color": "#173c6b",
+  "stationary": true,
+  "baseName": "Смальта и солнце",
+  "variants": [
+    {
+      "id": "bus_firebird_cobalt",
+      "name": "Кобальт и медь"
+    },
+    {
+      "id": "bus_firebird_red",
+      "name": "Красный модерн"
+    }
+  ]
+}
