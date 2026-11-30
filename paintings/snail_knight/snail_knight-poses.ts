@@ -1,7 +1,7 @@
 // Позы и сюжеты «Улитки в доспехах», кадры при 24 к/с. Канал без ключа берёт покой (snailRest / knightRest).
 // Улитка (форма 1): см. SnailPose в snail_knight-body.ts. Рыцарь (форма 2): KnightPose.
 // Сюжетные дорожки (lanes): eat — сколько букв объедено, rewrite — строка переписывается, qx/qy — кончик пера
-// писца на поле, roll — путь раковины по рамке (0…1), hareX/hareHop/hareAxe/axeFly/axeX — заяц и топор,
+// писца на поле, roll — путь раковины по рамке (0…1), orb/wave/flash — свет на острие и волна зачарования,
 // write — новая строка рыцаря, glow — зачарование раковины в превращении, rise/armor/helm/lanceIn — рыцарь
 // выходит из раковины, flash — вспышка, draw/gold/paint — рисунок проступает (появление и показ).
 import { keyframer, type Track } from '../../tools/creatures/kit/pet-moves';
@@ -40,11 +40,12 @@ const snailTracks: Record<string, Track> = {
   look: [[0, {}], [8, { swayNear: -0.3, swayFar: 0.25, lookX: -0.1, lookY: -0.5, rise: 0.08, smile: 0.8 }],
     [16, { swayNear: -0.32, swayFar: 0.22, lookX: -0.1, lookY: -0.5, rise: 0.08, smile: 0.8, blink: 1 }],
     [18, { swayNear: -0.32, swayFar: 0.22, lookX: -0.1, lookY: -0.5, rise: 0.08, smile: 0.8 }], [28, { swayNear: -0.28, swayFar: 0.25, lookX: 0, lookY: -0.5, rise: 0.08, smile: 0.9 }], [36, {}]],
-  // «Объедает буквы»: шея тянется к нижней строке, три укуса, жуёт; строка сама переписывается заново.
-  fidget_a: [[0, {}], [14, { rise: 1, reach: 4, nod: 0.2, lookX: 0.4, lookY: -0.6 }], [18, { rise: 1, reach: 6, mouth: 1, nod: 0.2, lookY: -0.6 }],
-    [21, { rise: 1, reach: 6, mouth: 0, nod: 0.25, lookY: -0.6 }], [25, { rise: 1, reach: 9, mouth: 1, nod: 0.2, lookY: -0.6 }],
-    [28, { rise: 1, reach: 9, mouth: 0, nod: 0.25, lookY: -0.6 }], [32, { rise: 1, reach: 12, mouth: 1, nod: 0.2, lookY: -0.6 }],
-    [35, { rise: 1, reach: 12, mouth: 0, nod: 0.25, blush: 1, smile: 1 }], [48, { rise: 0.1, reach: 2, mouth: 0.4, smile: 1, blush: 1 }],
+  // «Объедает глоссу»: голова чуть поднимается к приписке на полях (на высоте рта), три укуса вдоль строки, жуёт;
+  // глосса сама переписывается заново.
+  fidget_a: [[0, {}], [12, { rise: 0.2, reach: 2, nod: 0.15, lookX: 0.5, lookY: -0.2 }], [18, { rise: 0.2, reach: 4, mouth: 1, nod: 0.15, lookY: -0.2 }],
+    [21, { rise: 0.2, reach: 4, mouth: 0, nod: 0.2, lookY: -0.2 }], [25, { rise: 0.2, reach: 10, mouth: 1, nod: 0.15, lookY: -0.2 }],
+    [28, { rise: 0.2, reach: 10, mouth: 0, nod: 0.2, lookY: -0.2 }], [32, { rise: 0.2, reach: 15, mouth: 1, nod: 0.15, lookY: -0.2 }],
+    [35, { rise: 0.2, reach: 15, mouth: 0, nod: 0.2, blush: 1, smile: 1 }], [48, { rise: 0.05, reach: 2, mouth: 0.4, smile: 1, blush: 1 }],
     [52, { rise: 0, mouth: 0, smile: 1, blush: 1 }], [56, { mouth: 0.4, smile: 1, blush: 1 }], [60, { mouth: 0, smile: 1, blush: 0.8, lookX: 0.2, lookY: -0.7 }],
     [66, { smile: 0.2, lookX: 0.2, lookY: -0.7 }], [72, {}]],
   // «Прячет рожок»: усики щупают страницу, ближний рожок втягивается внутрь (как палец перчатки) и медленно вылезает.
@@ -85,12 +86,12 @@ const knightTracks: Record<string, Track> = {
   // «Победа» (тап): подскок, копьё вверх, рожки пружинят.
   'happy-f2': [[0, {}], [8, { crouch: 0.6, lance: 0.05 }], [14, { hop: 6, lance: -0.1, thrust: 10, sway: 0.3 }], [22, { crouch: 0.3, sway: -0.2 }],
     [30, { lance: 0.1, sway: 0.15 }], [48, {}]],
-  // «Заяц с топором»: справа скачет заяц-рыцарь с топором; рыцарь берёт копьё наперевес, сшибка — топор вылетает,
-  // кувыркаясь, и втыкается в полосу; заяц удирает, рыцарь кланяется.
-  'trick-f2': [[0, {}], [24, { lookX: 1, sway: 0.2 }], [40, { lance: 1.35, crouch: 0.5, lookX: 1 }], [52, { lance: 1.35, crouch: 0.2, step: 10, thrust: 6, lookX: 1 }],
-    [58, { lance: 1.3, step: 12, thrust: 12, lookX: 1 }], [70, { lance: 1.2, step: 10, thrust: 0, lookX: 0.6, lookY: 0.8 }], [96, { lance: 1, step: 8, lookY: -0.3, lookX: 0.5 }],
-    [100, { lance: 1, step: 8, hop: 3, stalks: 1.15, lookY: 0.2 }], [112, { lance: 0.5, step: 6, lookX: 1 }], [130, { lance: 0.18, step: 4 }],
-    [142, { lean: 0.55, lance: 0.4, step: 4, blink: 1 }], [150, { lean: 0.55, lance: 0.4, step: 4, blink: 1 }], [168, {}]],
+  // «Зачарование»: рыцарь наклоняет копьё к тексту — буквы снимаются со страницы и слетаются к острию знаками
+  // (как к столу зачарования), остриё наливается светом; выпад — волна бежит по странице и возвращает буквы.
+  'trick-f2': [[0, {}], [14, { lookX: 1, lookY: -0.5, sway: 0.1 }], [26, { lance: 0.6, crouch: 0.15, lookX: 0.9, lookY: -0.8 }],
+    [60, { lance: 0.63, crouch: 0.2, lookX: 0.7, lookY: -0.9, sway: 0.06 }], [94, { lance: 0.6, crouch: 0.32, lookX: 0.8, lookY: -0.9, sway: -0.05 }],
+    [101, { lance: 0.58, thrust: 6, crouch: 0, hop: 3, lookX: 0.8, lookY: -0.9 }], [112, { lance: 0.5, thrust: 4, lookX: -0.2, lookY: -0.3 }],
+    [128, { lance: 0.3, salute: 0.4, lookX: -0.3, lookY: -0.2 }], [140, { lean: 0.5, lance: 0.35, blink: 1 }], [150, { lean: 0.5, lance: 0.35, blink: 1 }], [168, {}]],
   // «Вензель»: перо из копья становится пером писца, рыцарь сам дописывает строку, ставит киноварный росчерк —
   // буквы вспыхивают зачарованием; кланяется, строка впитывается в пергамент.
   'trick_b-f2': [[0, {}], [20, { quillPen: 1, lookX: 0.6, lookY: -0.6 }], [28, { quillPen: 1, step: 2, lookY: -0.7 }], [110, { quillPen: 1, step: 12, lookY: -0.7 }],
@@ -110,12 +111,8 @@ const lanes: Record<string, Record<string, [number, number][]>> = {
   phase: { glow: [[0, 0], [22, 0], [40, 1], [44, 1], [50, 0], [72, 0]], flash: [[0, 0], [38, 0], [42, 1], [52, 0], [72, 0]],
     rise: [[0, 0], [41, 0], [56, 1], [72, 1]], armor: [[0, 0], [46, 0], [60, 1], [72, 1]], helm: [[0, 1], [50, 1], [60, 0], [72, 0]],
     lanceIn: [[0, 0], [54, 0], [64, 1], [72, 1]] },
-  'trick-f2': {
-    hareX: [[0, 200], [12, 170], [40, 104], [52, 100], [56, 92], [64, 100], [96, 102], [102, 104], [140, 200], [168, 200]],
-    hareHop: [[0, 0], [168, 0]], hareAxe: [[0, 0.3], [30, 1], [52, 1], [56, 0.2], [168, 0.2]],
-    axeFly: [[0, 0], [56, 0], [57, 0.01], [96, 1], [168, 1]], scared: [[0, 0], [58, 0], [62, 1], [96, 1], [100, 1], [168, 1]],
-    axeFade: [[0, 0], [146, 0], [160, 1], [168, 1]], spark: [[0, 0], [55, 0], [57, 1], [66, 0], [96, 0], [97, 0.6], [104, 0], [168, 0]],
-  },
+  'trick-f2': { orb: [[0, 0], [18, 0], [30, 0.4], [96, 1], [101, 1.2], [106, 0], [168, 0]], wave: [[0, 0], [101, 0], [150, 1], [168, 1]],
+    flash: [[0, 0], [100, 0], [102, 1], [114, 0], [168, 0]] },
   'trick_b-f2': { write: [[0, 0], [28, 0], [110, 1], [168, 1]], swash: [[0, 0], [110, 0], [120, 1], [168, 1]],
     shine: [[0, 0], [118, 0], [124, 1], [140, 0.4], [168, 0.4]], soak: [[0, 0], [146, 0], [166, 1], [168, 1]] },
   hatch: { draw: [[0, 0.02], [20, 1], [48, 1]], gold: [[0, 0], [16, 0], [28, 1], [48, 1]], paint: [[0, 0], [22, 0], [40, 1], [48, 1]] },
@@ -125,7 +122,7 @@ const lanes: Record<string, Record<string, [number, number][]>> = {
 const pick = (keep: (clip: string) => boolean) => Object.fromEntries(Object.entries(lanes).filter(([clip]) => keep(clip)));
 const lanesOf = (l: Record<string, Record<string, [number, number][]>>) => new Set(Object.values(l).flatMap((c) => Object.keys(c)));
 const f1Lanes = pick((c) => !c.endsWith('-f2') && c !== 'show'), f2Lanes = pick((c) => c.endsWith('-f2') || c === 'show');
-const linearOf = (l: typeof lanes) => new Set(['roll', 'axeFly', 'write', 'draw', 'qx', 'qy', 'hareX'].filter((n) => lanesOf(l).has(n)));
+const linearOf = (l: typeof lanes) => new Set(['roll', 'wave', 'write', 'draw', 'qx', 'qy'].filter((n) => lanesOf(l).has(n)));
 export const snailPose = keyframer({ tracks: snailTracks, strict: true, rest: snailRest as unknown as Record<string, number>, lanes: f1Lanes,
   linear: linearOf(f1Lanes), switches: new Set(['eat']) });
 export const knightPose = keyframer({ tracks: knightTracks, strict: true, rest: knightRest as unknown as Record<string, number>, lanes: f2Lanes,

@@ -7,11 +7,11 @@ import { hx, mixc, type RGBA } from '../../tools/creatures/kit/f11-mobkit';
 import { Px } from '../../tools/creatures/rig/px';
 import type { BodyFrame, Creature } from '../../tools/creatures/types';
 import {
-  Pen, axeHead, drawHare, eyeWhite, handle, drawKnight, drawSnail, knightRest, rampOf, scribeHand, shell, snailRest, tone,
+  GLYPHS, Pen, SCALE, SHELL_R, drawKnight, drawSnail, eyeWhite, knightRest, orbitGlyphs, rampOf, scribeHand, shell, snailRest, tone,
   type KnightPose, type SnailPose, type XY,
 } from './snail_knight-body';
 import { F2, clips, knightPose, snailPose } from './snail_knight-poses';
-import { H, HOME, W, enchanted, glintAt, hash, minimPixels, minims, palette, vellum, type Minim, type PagePalette } from './vellum_page';
+import { GLOSS, H, HOME, LINES, W, enchanted, glintAt, hash, minimPixels, minims, palette, vellum, type Minim, type PagePalette } from './vellum_page';
 
 const B = 18, LW = W + 2 * B, LH = H + 2 * B;
 const ANCHOR: XY = [HOME[0] + B, HOME[1] + B];
@@ -114,7 +114,7 @@ function sparks(pen: Pen, P: PagePalette, at: XY, size: number, seed: number) {
 
 /** Путь раковины по краю страницы вдоль рамки (центр раковины, поле), s 0…1, и пройденный путь. */
 // со страницы на нижнюю раму, по всей раме кругом и прыжком обратно на полосу
-const ROLL: XY[] = [[120, 154], [150, 191], [239, 191], [239, 17], [17, 17], [17, 191], [90, 191], [120, 154]];
+const ROLL: XY[] = [[118, 147], [148, 185], [232, 185], [232, 22], [24, 22], [24, 185], [88, 185], [118, 147]];
 function rollAt(s: number): { at: XY; dist: number } {
   const seg = ROLL.slice(1).map((b, i) => Math.hypot(b[0] - ROLL[i][0], b[1] - ROLL[i][1]));
   const total = seg.reduce((a, b) => a + b, 0);
@@ -131,20 +131,58 @@ function rollAt(s: number): { at: XY; dist: number } {
   return { at: ROLL[0], dist };
 }
 
-/** Новая строка рыцаря (trick_b-f2): штрихи в нижнем поле, тем же письмом, что текст страницы. */
+/** Новая строка рыцаря (trick_b-f2): штрихи над глоссой, тем же письмом, что текст страницы. */
 const NEW_LINE: Minim[] = (() => {
   const out: Minim[] = [];
-  let x = 166;
-  const y = 149;
-  while (x < 214) {
+  let x = 182;
+  const y = 143;
+  while (x < 222) {
     const len = 2 + Math.floor(hash(x, y) * 5);
-    for (let k = 0; k < len && x < 214; k++, x += 2) out.push({ x, y, line: 13, tall: hash(x, 13) > 0.78, tail: hash(13, x) > 0.84, red: false });
+    for (let k = 0; k < len && x < 222; k++, x += 2) out.push({ x, y, line: 14, tall: hash(x, 14) > 0.78, tail: hash(14, x) > 0.84, red: false });
     x += 3;
   }
   return out;
 })();
 
+const withA = (c: RGBA, a: number): RGBA => [c[0], c[1], c[2], Math.round(clamp(a / 255) * 255)];
+/** Руна зачарования 3×4 (как знаки стола зачарования) в пикселях листа, a — яркость 0…1. */
+function rune(px: Px, P: PagePalette, x: number, y: number, idx: number, a: number, shadow = false, sz = 1) {
+  if (a <= 0.04) return;
+  const g = GLYPHS[((idx % GLYPHS.length) + GLYPHS.length) % GLYPHS.length], core = mixc(P.glint, WHITE, 0.55);
+  const x0 = Math.round(x - 1.5 * sz), y0 = Math.round(y - 2 * sz);
+  const on = (i: number, j: number) => g[j]?.[i] === '#';
+  const put = (i: number, j: number, c: RGBA, dx = 0) => { for (let b = 0; b < sz; b++) for (let q = 0; q < sz; q++) px.set(x0 + i * sz + q + dx, y0 + j * sz + b + dx, c); };
+  if (shadow) for (let j = 0; j < 4; j++) for (let i = 0; i < 3; i++) if (on(i, j)) put(i, j, withA(mixc(P.glint, P.ink, 0.6), 210 * a), 1);
+  for (let j = 0; j < 4; j++) for (let i = 0; i < 3; i++) {
+    if (on(i, j)) put(i, j, withA(a > 0.55 ? core : P.glint, 110 + 145 * a));
+    else if (!shadow && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => on(i + dx, j + dy))) put(i, j, withA(P.glint, 60 * a));
+  }
+}
+/** Знаки зачарования поднимаются от раковины и тают — как частицы над зачарованной вещью. */
+function risingRunes(px: Px, P: PagePalette, at: XY, t: number, period: number, n: number, spread: number, power = 1) {
+  for (let k = 0; k < n; k++) {
+    const life = t / period + k / n, u = frac(life), gen = Math.floor(life);
+    const x = at[0] + (hash(k * 7 + 1, gen) - 0.5) * 2 * spread + Math.sin(u * TAU + k) * 2, y = at[1] - u * 26;
+    rune(px, P, x, y, k * 5 + gen, Math.min(1, Math.sin(u * Math.PI) * 1.4) * power, true, u > 0.2 && u < 0.75 ? 2 : 1);
+  }
+}
+/** Буквы, которые рыцарь вызывает со страницы (trick-f2), с кадром отлёта. */
+const CALLED = (() => {
+  const pool = minims().filter((m) => m.line < LINES && hash(m.x * 0.7 + 3, m.y * 1.3) > 0.915);
+  const order = pool.map((m, i) => ({ m, h: hash(i, 17) })).sort((a, b) => a.h - b.h);
+  return order.map(({ m }, i) => ({ m, dep: 18 + Math.round((70 * i) / Math.max(1, order.length - 1)), k: i }));
+})();
+const FLIGHT = 20;
+
 export function snailFrame({ animations }: { animations: Creature['animations'] }) {
+  // кончик копья в миг выплеска волны (trick-f2) — отсюда идёт волна по странице
+  let burst: XY | null = null;
+  const burstAt = (P: PagePalette): XY => {
+    if (burst) return burst;
+    const kp = new Pen(new Px(LW, LH), ANCHOR[0], ANCHOR[1], SCALE);
+    const tip = drawKnight(kp, P, { ...knightRest, ...(knightPose('trick-f2', 101 / 24) as Partial<KnightPose>) }).lanceTip;
+    return (burst = [tip[0] * SCALE + HOME[0], tip[1] * SCALE + HOME[1]]);
+  };
   return (anim: string, t: number, side: number): BodyFrame => {
     const P = palette();
     const spec = animations[anim] ?? clips[anim];
@@ -153,7 +191,9 @@ export function snailFrame({ animations }: { animations: Creature['animations'] 
     const knight = F2.has(anim) || anim === 'phase' && (snailPose('phase', t).rise ?? 0) > 0;
     const body = new Px(LW, LH);
     let over: Px | null = null;
-    const pen = new Pen(body, ANCHOR[0], ANCHOR[1]);
+    const pen = new Pen(body, ANCHOR[0], ANCHOR[1], SCALE);
+    // перо листа: координаты прямо в пикселях листа (поле → лист через L)
+    const fp = new Pen(body, 0, 0);
     let primitives = 0;
     const points: Record<string, XY> = {};
     // блеск зачарования и полировка золота — циклами клипа, чтобы петли сходились
@@ -162,6 +202,8 @@ export function snailFrame({ animations }: { animations: Creature['animations'] 
     const glint = (x: number, y: number) => glintAt(x - B, y - B, gt);
     const burnish = frac(t / loopD) * 1.4 - 0.2;
     const lanes = knight ? knightPose(anim, t) : snailPose(anim, t);
+    // знаки над раковиной: в петле целое число жизней
+    const runeT = spec?.loop ? D / Math.max(1, Math.round(D / 1.6)) : 1.6;
 
     if (!knight) {
       // ------------------------------------------------------------ улитка
@@ -178,49 +220,56 @@ export function snailFrame({ animations }: { animations: Creature['animations'] 
       // путь по рамке: раковина отдельно, в слое поверх рамки
       const roll = anim === 'trick_b' ? lanes.roll ?? 0 : 0;
       const rolling = roll > 0 && roll < 1;
-      const phaseGlow = anim === 'phase' ? lanes.glow ?? 0 : 0;
-      const shellGlint = phaseGlow > 0 ? (x: number, y: number) => phaseGlow * (0.55 + 0.45 * glint(x, y)) : undefined;
-      const src = new Px(LW, LH), sp = new Pen(src, ANCHOR[0], ANCHOR[1]);
-      let sn: ReturnType<typeof drawSnail> | null = null;
-      if (!rolling) sn = drawSnail(sp, P, pose, shellGlint);
-      primitives += sp.n;
       // разворот: при ходьбе — по направлению, в повороте — раковина ребром
       const ang = (side * Math.PI) / 8, c = Math.cos(ang);
       const dir = walking || anim === 'turn' ? (c >= 0 || (Math.abs(c) < 0.05 && Math.sin(ang) > 0) ? 1 : -1) : 1;
       const squash = anim === 'turn' ? Math.abs(c) : 1;
+      // раковина зачарована всегда: по ней проходит та же полоса блеска, что по тексту; в превращении — вся горит
+      const phaseGlow = anim === 'phase' ? lanes.glow ?? 0 : 0;
+      const mirror = (x: number) => (dir > 0 ? x : 2 * ANCHOR[0] - x);
+      const shellGlint = (x: number, y: number) => Math.max(phaseGlow * (0.55 + 0.45 * glint(mirror(x), y)), glint(mirror(x), y) * 0.9);
+      const src = new Px(LW, LH), sp = new Pen(src, ANCHOR[0], ANCHOR[1], SCALE);
+      let sn: ReturnType<typeof drawSnail> | null = null;
+      if (!rolling) sn = drawSnail(sp, P, pose, shellGlint);
+      primitives += sp.n;
       let img = facing(src, dir, squash);
       if (anim === 'hatch') {
         const r = reveal(img, P, lanes.draw ?? 1, lanes.gold ?? 1, lanes.paint ?? 1);
         img = r.px;
       }
       body.data.set(img.data);
+      const hero = img;
+      /** Пиксель страницы (поле), только там, где героя нет: правки текста не ложатся на улитку. */
+      const onPage = (x: number, y: number, c: RGBA) => { const [sx, sy] = L(Math.round(x), Math.round(y)); if (!hero.data[(sy * LW + sx) * 4 + 3]) body.set(sx, sy, c); };
       if (sn) {
-        const fl = (q: XY): XY => [ANCHOR[0] + q[0] * dir * Math.max(0.18, squash), ANCHOR[1] + q[1]];
+        const fl = (q: XY): XY => [ANCHOR[0] + q[0] * SCALE * dir * Math.max(0.18, squash), ANCHOR[1] + q[1] * SCALE];
         Object.assign(points, { head: fl(sn.head), eyeNear: fl(sn.eyeNear), eyeFar: fl(sn.eyeFar), mouth: fl(sn.mouth), shell: fl(sn.shell),
           tail: fl(sn.tail), footL: fl(sn.footL), footR: fl(sn.footR) });
+        if (anim !== 'hatch' && anim !== 'phase')
+          risingRunes(body, P, [points.shell[0] - 2 * dir, points.shell[1] - 30], t, anim === 'sleep' ? D : runeT, anim === 'sleep' ? 2 : 3, 13, anim === 'sleep' ? 0.6 : 1);
       }
-      // объеденные буквы нижней строки и строка, которая переписывается сама
+      // объедает глоссу на полях (на высоте рта) и глосса переписывается сама
       if (anim === 'fidget_a') {
         const eat = lanes.eat ?? 0, rewrite = lanes.rewrite ?? 0;
-        const bitten = minims().filter((m) => m.line === 12 && m.x >= 196 && m.x < 196 + 4 * eat);
+        const bitten = minims().filter((m) => m.line === LINES && m.x < GLOSS[0] + 7.5 * eat);
         const back = Math.floor(rewrite * (bitten.length + 1));
         bitten.forEach((m, k) => {
           if (k < back) {
             // переписалась: буква вспыхивает зачарованием и гаснет до обычной
             const age = rewrite * (bitten.length + 1) - k;
-            if (age < 2) for (const [x, y] of minimPixels(m)) pen.px.set(...L(x, y), enchanted(m.red ? P.rubric : P.text, P, clamp(1 - age / 2), false));
+            if (age < 2) for (const [x, y] of minimPixels(m)) onPage(x, y, enchanted(m.red ? P.rubric : P.text, P, clamp(1 - age / 2), false));
             return;
           }
-          for (const [x, y] of minimPixels(m)) for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) pen.px.set(...L(x + dx, y + dy), vellum(x + dx, y + dy, P));
+          for (const [x, y] of minimPixels(m)) for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) onPage(x + dx, y + dy, vellum(x + dx, y + dy, P));
         });
-        // крошки букв падают
-        if (eat > 0 && rewrite < 0.3) for (let k = 0; k < 4; k++) {
+        // крошки букв сыплются изо рта на полосу
+        if (eat > 0 && rewrite < 0.3) for (let k = 0; k < 5; k++) {
           const age = (f - 20 - k * 4) / 24;
-          if (age > 0 && age < 0.9) pen.dot(...L(198 + k * 3 + Math.sin(k * 3) * 2, 126 + age * age * 60), P.text);
+          if (age > 0 && age < 0.8) fp.dot(...L(GLOSS[0] + 2 + k * 4 + Math.sin(k * 3) * 2, GLOSS[2] + 6 + age * age * 50), k % 2 ? P.text : P.rubric);
         }
         if (back > 0 && rewrite < 1) {
           const m = bitten[Math.min(bitten.length - 1, back - 1)];
-          if (m) sparks(pen, P, L(m.x, m.y + 2), 0.35, f);
+          if (m) sparks(fp, P, L(m.x, m.y + 2), 0.35, f);
         }
       }
       // перо переписчика: рука монаха сверху, кончик пера стучит по раковине
@@ -229,7 +278,7 @@ export function snailFrame({ animations }: { animations: Creature['animations'] 
         const hp = new Pen(body, 0, 0);
         scribeHand(hp, P, tip, [tip[0] + 34, -10]);
         primitives += hp.n;
-        for (const tap of [56, 68, 80]) if (f >= tap && f < tap + 5) sparks(pen, P, [tip[0] - ANCHOR[0], tip[1] - ANCHOR[1]], 1 - (f - tap) / 5, tap);
+        for (const tap of [56, 68, 80]) if (f >= tap && f < tap + 5) sparks(fp, P, tip, 1 - (f - tap) / 5, tap);
         if (f >= 56 && f < 86 && (f - 56) % 12 < 4) {
           // «тук» — маленькая надпись над раковиной: три чёрточки
           for (let k = 0; k < 3; k++) pen.line(-24 + k * 6, -82 - k, -26 + k * 6, -88 - k, P.ink);
@@ -237,18 +286,16 @@ export function snailFrame({ animations }: { animations: Creature['animations'] 
         points.quill = tip;
       }
       if (rolling) {
-        // раковина катится по краю страницы, поверх рамки, за ней — золотые искры
+        // раковина катится по краю страницы, поверх рамки, за ней — золотые искры и знаки
         over = new Px(LW, LH);
         const op = new Pen(over, 0, 0);
         const { at, dist } = rollAt(roll);
-        const c0 = L(at[0], at[1]);
-        shell(op, P, c0[0], c0[1], 33, dist / 33, frac(dist / 140));
+        const c0 = L(at[0], at[1]), R = SHELL_R * SCALE;
+        shell(op, P, c0[0], c0[1], R, dist / R, frac(dist / 140), 1, (x, y) => glint(x, y) * 0.9);
         for (let k = 1; k <= 6; k++) {
-          const back = rollAt(Math.max(0, roll - k * 0.012)).at, q = L(back[0], back[1]);
-          const n = Math.hypot(at[0] - back[0], at[1] - back[1]) || 1;
-          const out = [(q[0] - c0[0]) / n, (q[1] - c0[1]) / n];
-          void out;
+          const q = L(...rollAt(Math.max(0, roll - k * 0.012)).at);
           if ((f + k) % 2 === 0) op.dot(q[0] + Math.sin(k + f) * 3, q[1] + Math.cos(k * 2 + f) * 3, k < 3 ? P.gold[4] : P.gold[2]);
+          if (k % 3 === 0) rune(over, P, q[0] + Math.cos(k * 1.7) * R * 0.8, q[1] + Math.sin(k * 1.7) * R * 0.8, k + (f >> 2), 1 - k / 8);
         }
         primitives += op.n;
         points.shell = c0; points.head = c0; points.eyeNear = c0; points.eyeFar = c0; points.mouth = c0;
@@ -261,15 +308,17 @@ export function snailFrame({ animations }: { animations: Creature['animations'] 
         const head = points.head!;
         for (const [k, from] of [[0, points.eyeFar!], [1, points.eyeNear!]] as [number, XY][]) {
           const to: XY = [ANCHOR[0] - 26 + k * 46, ANCHOR[1] + 10 - k * 4], at: XY = [from[0] + (to[0] - from[0]) * e(z), from[1] + (to[1] - from[1]) * e(z)];
-          const r = 4.8 + 17 * e(z);
-          op.stroke(head, at, 3 + z * 3, 2.5 + z * 8, () => P.ink);
-          op.stroke(head, at, 2.2 + z * 2.6, 1.8 + z * 7, (x, y) => tone(P.skin, k ? 2.8 : 1.6, x, y));
+          const r = 5.8 + 17 * e(z);
+          op.stroke(head, at, 3.6 + z * 3, 3 + z * 8, () => P.ink);
+          op.stroke(head, at, 2.7 + z * 2.6, 2.2 + z * 7, (x, y) => tone(P.skin, k ? 2.8 : 1.6, x, y));
           op.ell(at[0], at[1], r + 1.5, r + 1.5, P.ink);
           if ((lanes.wink ?? 0) > 0.5 && k === 1) { op.ell(at[0], at[1], r, r, (x, y) => tone(P.skin, 2.6, x, y)); op.line(at[0] - r + 2, at[1], at[0] + r - 2, at[1], P.ink); continue; }
           op.ell(at[0], at[1], r, r, (x, y) => tone([P.steel[2], eyeWhite(P, 0.3), eyeWhite(P, 0.9)], 1.2 - (y - at[1]) / r, x, y));
-          op.ell(at[0] + (k ? -1 : 2) * r * 0.12, at[1] + r * 0.12, r * 0.5, r * 0.55, P.ink);
-          op.ell(at[0] + (k ? -1 : 2) * r * 0.12 - r * 0.18, at[1] - r * 0.1, r * 0.16, r * 0.16, WHITE);
-          op.dot(at[0] + r * 0.2, at[1] + r * 0.35, eyeWhite(P, 0.6));
+          const pu = at[0] + (k ? -1 : 2) * r * 0.12, pv = at[1] + r * 0.12;
+          op.ell(pu, pv, r * 0.62, r * 0.66, (x, y) => tone(P.gold, 1.3 + (y - pv) / r * 2, x, y)); // золотая радужка
+          op.ell(pu, pv, r * 0.4, r * 0.44, P.ink);
+          op.ell(pu - r * 0.18, pv - r * 0.22, r * 0.16, r * 0.16, WHITE);
+          op.dot(pu + r * 0.2, pv + r * 0.22, eyeWhite(P, 0.6));
         }
         primitives += op.n;
       }
@@ -278,36 +327,55 @@ export function snailFrame({ animations }: { animations: Creature['animations'] 
         const u = frac(t / D + k / 2), zx = 18 + u * 10, zy = -20 - u * 22;
         if (u < 0.85) { pen.line(zx, zy, zx + 3, zy, P.blue[2]); pen.line(zx + 3, zy, zx, zy + 3, P.blue[2]); pen.line(zx, zy + 3, zx + 3, zy + 3, P.blue[2]); }
       }
-      // превращение: вспышка и лучи зачарования
-      if (anim === 'phase' && (lanes.flash ?? 0) > 0) phaseFlash(pen, P, lanes.flash!);
+      // превращение: знаки слетаются к раковине по сужающейся орбите, вспышка и лучи зачарования
+      if (anim === 'phase') {
+        const glow = lanes.glow ?? 0;
+        if (glow > 0.02) orbitGlyphs(pen, P, [-8, -36], 50 - 22 * glow, 34 - 14 * glow, t * 0.9, 8, glow);
+        if ((lanes.flash ?? 0) > 0) phaseFlash(pen, P, lanes.flash!);
+      }
     } else {
       // ------------------------------------------------------------ рыцарь
       let pose: KnightPose = { ...knightRest, burnish };
       if (anim === 'idle-f2') pose = { ...pose, ...knightIdle(t, D) };
       pose = { ...pose, ...(knightPose(anim, t) as Partial<KnightPose>) };
-      if (anim === 'phase') {
-        const sl = snailPose('phase', t);
-        pose.armor = sl.armor ?? 1; pose.lanceOff = (1 - (sl.lanceIn ?? 1)) * 130;
-      }
+      const sl = anim === 'phase' ? snailPose('phase', t) : null;
+      if (sl) { pose.armor = sl.armor ?? 1; pose.lanceOff = (1 - (sl.lanceIn ?? 1)) * 110; }
       if (anim === 'trick_b-f2') {
         const w = lanes.write ?? 0;
-        if (w > 0 && w < 1) { pose.handDx = w * 42; pose.handDy = Math.sin(w * TAU * 12) * 1.6; }
-        else if (w >= 1) pose.handDx = 42 * (1 - clamp(((f - 110) / 26)));
+        if (w > 0 && w < 1) { pose.handDx = w * 34; pose.handDy = Math.sin(w * TAU * 12) * 1.3; }
+        else if (w >= 1) pose.handDx = 34 * (1 - clamp(((f - 110) / 26)));
       }
-      const src = new Px(LW, LH), kp = new Pen(src, ANCHOR[0], ANCHOR[1]);
-      const kn = drawKnight(kp, P, pose, glint);
+      const src = new Px(LW, LH), kp = new Pen(src, ANCHOR[0], ANCHOR[1], SCALE);
+      const kn = drawKnight(kp, P, pose, (x, y) => glint(x, y) * 0.9);
       primitives += kp.n;
       let img = src;
-      // в превращении рыцарь вырастает из раковины: сжат по высоте к подошве
-      if (anim === 'phase') {
-        const rise = snailPose('phase', t).rise ?? 1, s = 0.3 + 0.7 * rise;
-        if (s < 0.999) {
-          img = new Px(LW, LH);
-          for (let y = 0; y < LH; y++) {
-            const sy = Math.round(ANCHOR[1] + (y - ANCHOR[1]) / s);
-            if (sy < 0 || sy >= LH) continue;
-            for (let x = 0; x < LW; x++) { const i = (sy * LW + x) * 4; if (src.data[i + 3]) img.set(x, y, [src.data[i], src.data[i + 1], src.data[i + 2], 255]); }
-          }
+      // в превращении рыцарь проявляется снизу вверх: над светящейся кромкой его ещё нет
+      let wipe: { front: number; x0: number; x1: number } | null = null;
+      if (sl && (sl.rise ?? 1) < 0.999) {
+        let top = 1e9, bottom = -1, x0 = 1e9, x1 = -1;
+        for (let y = 0; y < LH; y++) for (let x = 0; x < LW; x++) if (src.data[(y * LW + x) * 4 + 3]) { top = Math.min(top, y); bottom = Math.max(bottom, y); x0 = Math.min(x0, x); x1 = Math.max(x1, x); }
+        const front = bottom - (sl.rise ?? 1) * (bottom - top + 6);
+        img = new Px(LW, LH);
+        for (let y = Math.max(0, Math.floor(front - 3)); y < LH; y++) for (let x = 0; x < LW; x++) {
+          const i = (y * LW + x) * 4;
+          if (!src.data[i + 3]) continue;
+          const c: RGBA = [src.data[i], src.data[i + 1], src.data[i + 2], 255];
+          if (y > front + 4) img.set(x, y, c);
+          else if (y > front) img.set(x, y, enchanted(c, P, 1 - (y - front) / 5)); // свежая часть ещё горит
+          else img.set(x, y, mixc(P.glint, WHITE, 0.6)); // кромка
+        }
+        wipe = { front, x0, x1 };
+        // за ним ещё стоит спрятавшаяся раковина и тает на зёрна — рыцарь выходит из неё
+        const sh = new Px(LW, LH), shp = new Pen(sh, ANCHOR[0], ANCHOR[1], SCALE), g = sl.glow ?? 0;
+        drawSnail(shp, P, { ...snailRest, ...(sl as Partial<SnailPose>), hide: 1, stalkFar: 0, stalkNear: 0, feelers: 0 }, (x, y) => Math.max(g, glint(x, y) * 0.9));
+        primitives += shp.n;
+        const gone = clamp((sl.rise ?? 0) * 1.5);
+        for (let i = 0; i < sh.data.length; i += 4) {
+          if (!sh.data[i + 3] || img.data[i + 3]) continue;
+          const h = hash((i >> 2) % LW, Math.floor((i >> 2) / LW) + 5);
+          if (h < gone) continue;
+          const c: RGBA = [sh.data[i], sh.data[i + 1], sh.data[i + 2], 255];
+          img.data.set(h < gone + 0.08 ? mixc(P.glint, WHITE, 0.5) : c, i);
         }
       }
       let quillAt: XY | null = null;
@@ -317,79 +385,117 @@ export function snailFrame({ animations }: { animations: Creature['animations'] 
         const fl = lanes.flash ?? 0;
         if (fl > 0) for (let i = 0; i < img.data.length; i += 4) if (img.data[i + 3]) {
           const x = (i / 4) % LW, y = Math.floor(i / 4 / LW), g = glint(x, y + Math.round((1 - fl) * 40));
-          const c = enchanted([img.data[i], img.data[i + 1], img.data[i + 2], 255], P, g * fl);
+          const c = enchanted([img.data[i], img.data[i + 1], img.data[i + 2], 255], P, Math.max(g, 0.5) * fl);
           img.data[i] = c[0]; img.data[i + 1] = c[1]; img.data[i + 2] = c[2];
         }
       }
       body.data.set(img.data);
-      if (anim === 'phase') {
-        const fl = snailPose('phase', t).flash ?? 0;
-        if (fl > 0) phaseFlash(pen, P, fl);
-      }
-      const k = (q: XY): XY => [ANCHOR[0] + q[0], ANCHOR[1] + q[1]];
+      const hero = img;
+      const onPage = (x: number, y: number, c: RGBA) => { const [sx, sy] = L(Math.round(x), Math.round(y)); if (!hero.data[(sy * LW + sx) * 4 + 3]) body.set(sx, sy, c); };
+      const k = (q: XY): XY => [ANCHOR[0] + q[0] * SCALE, ANCHOR[1] + q[1] * SCALE];
       Object.assign(points, { head: k(kn.head), eyeNear: k(kn.eyeNear), eyeFar: k(kn.eyeFar), hand: k(kn.hand), lanceTip: k(kn.lanceTip),
         shield: k(kn.shield), shell: k(kn.shell), footL: k(kn.footL), footR: k(kn.footR) });
+      if (sl) {
+        // искры вдоль кромки проявления и вспышка
+        if (wipe) for (let q = 0; q < 6; q++) {
+          const x = wipe.x0 + hash(q, f) * (wipe.x1 - wipe.x0);
+          rune(body, P, x, wipe.front - 4 - hash(f, q) * 10, q + f, 0.9);
+        }
+        const fl = sl.flash ?? 0;
+        if (fl > 0) phaseFlash(pen, P, fl);
+      } else if (anim !== 'trick-f2' && (anim !== 'show' || (lanes.paint ?? 1) >= 1))
+        risingRunes(body, P, [points.shell[0], points.shell[1] - 22], t, runeT, 3, 11);
       // показ: рука писца ведёт перо по контуру, пока рисунок проступает
       if (anim === 'show' && quillAt && (lanes.quillHand ?? 0) > 0.02) {
         const hp = new Pen(body, 0, 0), lift = (1 - (lanes.quillHand ?? 0)) * 120;
         scribeHand(hp, P, [quillAt[0] + lift * 0.3, quillAt[1] - lift], [quillAt[0] + 40 + lift * 0.3, -10 - lift]);
         primitives += hp.n;
       }
-      // заяц с топором
+      // «Зачарование»: копьё зовёт буквы со страницы — они слетаются к острию знаками, копьё наливается светом,
+      // выплеск — фиолетовая волна бежит по странице и возвращает буквы на место, текст вспыхивает и гаснет
       if (anim === 'trick-f2') {
-        const hx0 = lanes.hareX ?? 160, moving = f > 4 && f < 54 || f > 100 && f < 140;
-        const hop = moving ? Math.abs(Math.sin((f / 7) * Math.PI)) * 7 : 0;
-        const fly = lanes.axeFly ?? 0, fade = lanes.axeFade ?? 0;
-        const hp = new Pen(body, ANCHOR[0], ANCHOR[1]);
-        drawHare(hp, P, { x: hx0, hop, axe: lanes.hareAxe ?? 0, axeFly: fly, scared: lanes.scared ?? 0, face: f > 100 ? 1 : -1 });
-        if (fly > 0) {
-          // топор кувыркается вверх и втыкается в полосу между ними
-          const a0: XY = [hx0 - 10, -84], a1: XY = [66, -14], peak = -175;
-          const x = a0[0] + (a1[0] - a0[0]) * fly, y = (1 - fly) ** 2 * a0[1] + 2 * (1 - fly) * fly * peak + fly ** 2 * a1[1];
-          const rot = fly < 1 ? fly * TAU * 2.25 : TAU * 2.25;
-          if (fade < 1) {
-            const tmp = new Px(LW, LH), ap = new Pen(tmp, ANCHOR[0], ANCHOR[1]);
-            const hand: XY = [x - Math.cos(rot - 1.2) * 22, y - Math.sin(rot - 1.2) * 22], end: XY = [x + Math.cos(rot - 1.2) * 22, y + Math.sin(rot - 1.2) * 22];
-            handle(ap, P, hand, end);
-            axeHead(ap, P, end, rot - 1.2, 1);
-            for (let i = 0; i < tmp.data.length; i += 4) if (tmp.data[i + 3] && hash(i % 977, 3) >= fade) body.data.set(tmp.data.subarray(i, i + 4), i);
-            primitives += ap.n;
-            if (fade > 0) sparks(hp, P, [x, y - 6], fade, 9);
+        const tip = points.lanceTip, orb = lanes.orb ?? 0, wave = lanes.wave ?? 0, flash = lanes.flash ?? 0;
+        const o = burstAt(P), R = wave * 330;
+        const dist = (x: number, y: number) => Math.hypot(x - o[0], y - o[1]);
+        const restored = (m: Minim) => wave > 0 && dist(m.x, m.y + 2) < R;
+        let arrived = 0;
+        for (const { m, dep, k: idx } of CALLED) {
+          if (f < dep) continue;
+          const u = (f - dep) / FLIGHT;
+          if (restored(m)) continue;
+          // буква снялась: на её месте чистый пергамент (первые 2 кадра — вспыхивает)
+          for (const [x, y] of minimPixels(m)) onPage(x, y, u < 0.1 ? enchanted(m.red ? P.rubric : P.text, P, 1) : vellum(x, y, P));
+          if (u >= 1) { arrived++; continue; }
+          const s0 = L(m.x, m.y + 2), e = u * u * (3 - 2 * u);
+          const cx = (s0[0] + tip[0]) / 2 + (hash(idx, 3) - 0.5) * 60, cy = Math.min(s0[1], tip[1]) - 14 - hash(idx, 5) * 26;
+          const bz = (s: number): XY => [(1 - s) ** 2 * s0[0] + 2 * (1 - s) * s * cx + s * s * tip[0], (1 - s) ** 2 * s0[1] + 2 * (1 - s) * s * cy + s * s * tip[1]];
+          for (const back of [0.16, 0.08]) { const q = bz(Math.max(0, e - back)); body.set(q[0], q[1], withA(P.glint, 70 + (0.16 - back) * 600)); }
+          const q = bz(e);
+          rune(body, P, q[0], q[1], idx, 0.8 + 0.2 * Math.sin(u * Math.PI), true, u > 0.12 && u < 0.78 ? 2 : 1);
+        }
+        // волна: кромка точками через пиксель, за ней буквы горят и остывают
+        if (wave > 0 && wave < 1) {
+          for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+            const d = R - dist(x, y);
+            if (d >= 0 && d < 2.2 && (x + y + f) % 2 === 0) onPage(x, y, withA(d < 1 ? mixc(P.glint, WHITE, 0.6) : P.glint, 150));
           }
         }
-        sparks(hp, P, [kn.lanceTip[0] - 4, kn.lanceTip[1] + 2], (lanes.spark ?? 0) * 1.6, 2);
-        primitives += hp.n;
-        points.hare = [ANCHOR[0] + hx0, ANCHOR[1] - 20];
+        if (wave > 0) for (const m of minims()) {
+          const d = R - dist(m.x, m.y + 2);
+          if (d < 0 || d > 46) continue;
+          const g = 1 - d / 46;
+          for (const [x, y] of minimPixels(m)) onPage(x, y, enchanted(m.red ? P.rubric : P.text, P, g));
+        }
+        // остриё копья: шар света растёт с каждой прилетевшей буквой, вокруг кружат знаки
+        const glow = orb > 0 ? Math.min(1, orb) * (0.4 + 0.6 * arrived / CALLED.length) : 0;
+        if (glow > 0.02) {
+          const r = 1.2 + glow * 4 + Math.sin(f * 0.9) * 0.5;
+          fp.ell(tip[0], tip[1], r + 2.5, r + 2.5, withA(P.glint, 70));
+          fp.ell(tip[0], tip[1], r + 1, r + 1, P.glint);
+          fp.ell(tip[0], tip[1], r, r, mixc(P.glint, WHITE, 0.6));
+          if (r > 2.5) fp.ell(tip[0] - 0.5, tip[1] - 0.5, r * 0.45, r * 0.45, WHITE);
+          for (let q = 0; q < 4; q++) {
+            const a = q * (TAU / 4) + f * 0.12, l = r + 3 + glow * 5;
+            fp.line(tip[0] + Math.cos(a) * (r + 1.5), tip[1] + Math.sin(a) * (r + 1.5), tip[0] + Math.cos(a) * l, tip[1] + Math.sin(a) * l, mixc(P.glint, WHITE, 0.4));
+          }
+          orbitGlyphs(fp, P, tip, r + 9, (r + 9) * 0.6, f / 48, 3, glow);
+        }
+        if (flash > 0) {
+          const ob = L(o[0], o[1]);
+          for (let q = 0; q < 14; q++) {
+            const a = (q / 14) * TAU + 0.3, r0 = 6 + (1 - flash) * 8, r1 = r0 + flash * (q % 2 ? 14 : 26);
+            fp.line(ob[0] + Math.cos(a) * r0, ob[1] + Math.sin(a) * r0, ob[0] + Math.cos(a) * r1, ob[1] + Math.sin(a) * r1, q % 2 ? P.glint : mixc(P.glint, WHITE, 0.6));
+          }
+        }
+        points.orb = tip;
       }
-      // новая строка в нижнем поле, киноварный росчерк, вспышка зачарования, строка впитывается
+      // новая строка над глоссой, киноварный росчерк, вспышка зачарования, строка впитывается
       if (anim === 'trick_b-f2') {
         const w = lanes.write ?? 0, sw = lanes.swash ?? 0, sh = lanes.shine ?? 0, soak = lanes.soak ?? 0;
-        const reach = 166 + (214 - 166) * w;
-        const wp = new Pen(body, 0, 0);
+        const reach = 182 + (222 - 182) * w;
         for (const m of NEW_LINE) {
           if (m.x > reach - 1) continue;
           for (const [x, y] of minimPixels(m)) {
             if (hash(x * 3, y) < soak) continue;
             const wet = reach - m.x < 6 && w < 1;
             let c = wet ? mixc(P.text, P.wet, 0.4) : P.text;
-            if (sh > 0) c = enchanted(c, P, sh * glintAt(x, y, t));
-            wp.dot(...L(x, y), c);
+            if (sh > 0) c = enchanted(c, P, sh * Math.max(0.5, glintAt(x, y, t)));
+            fp.dot(...L(x, y), c);
           }
         }
         if (sw > 0) for (let k = 0; k < 60 * sw; k++) {
-          const u = k / 60, x = 166 + u * 52, y = 157 + Math.sin(u * Math.PI * 3) * 2.2 * (1 - u * 0.5);
-          if (hash(k, 5) >= soak) wp.dot(...L(x, y), P.rubric);
+          const u = k / 60, x = 182 + u * 46, y = 151 + Math.sin(u * Math.PI * 3) * 1.8 * (1 - u * 0.5);
+          if (hash(k, 5) >= soak) fp.dot(...L(x, y), P.rubric);
         }
-        if (sw > 0.9 && soak < 1) { wp.ell(...L(222, 155), 1.8, 1.8, P.gold[3]); wp.dot(...L(221, 154), P.gold[4]); }
-        primitives += wp.n;
+        if (sw > 0.9 && soak < 1) { fp.ell(...L(231, 149), 1.8, 1.8, P.gold[3]); fp.dot(...L(230, 148), P.gold[4]); }
       }
     }
 
     inkGrain(body, P); if (over) inkGrain(over, P);
+    primitives += pen.n + fp.n;
     return {
       px: body, over: over ?? undefined, anchor: ANCHOR, eye: points.eyeNear ?? null, points, primitives,
       groundShadow: { radius: 0, opacity: 0 }, planted: ['footL', 'footR'],
     };
   };
 }
-void tone;

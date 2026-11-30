@@ -2,14 +2,14 @@
 // (текстура: «минимы» — штрихи с ромбиком наверху), каждая пятая строка начинается киноварью. Буквица «D» на
 // сусальном золоте, в ней дремлет монах-переписчик. По полям лоза с золотыми и зелёными листьями, внизу — полоса
 // «бас-де-паж» (нижнее поле, где в рукописях рисовали шутки): по ней ползает герой.
-// Текст зачарован, как зачарованная вещь в Майнкрафте: по буквам наискосок (сверху-слева вниз-вправо) ползут
-// фиолетовые полосы блеска из волокон разной яркости, второй слой тоньше, повёрнут на 10° и идёт медленнее.
+// Текст зачарован, как зачарованная вещь в Майнкрафте: по буквам наискосок (сверху-слева вниз-вправо) ползёт
+// узкая фиолетовая полоса блеска из волокон разной яркости, за ней вторая, тоньше и повёрнута на 10°.
 // В игре блеск — картинка с косыми полосами, которую сдвигают по двум осям сразу (по X медленно, по Y быстрее) и
 // поворачивают на 10° (RTX Remix, перенос ванильного кода: проходы 110 000 и 30 000 единиц). Здесь оба слоя
 // укладываются в 3 секунды сцены, петля без шва.
 // Три облика — три настоящие традиции: лазурит и золото на светлом пергаменте; пурпурный кодекс (пергамент,
 // крашенный пурпуром, письмо золотом, как Codex Argenteus); чёрный часослов (чернёный пергамент, как часослов
-// Галеаццо Марии Сфорцы). Здесь только страница; улитка, рыцарь, заяц и перо — у героя (snail_knight-skin.ts).
+// Галеаццо Марии Сфорцы). Здесь только страница; улитка, рыцарь, руны и перо — у героя (snail_knight-skin.ts).
 import { hx, mixc, type RGBA } from '../../tools/creatures/kit/f11-mobkit';
 import type { Px } from '../../tools/creatures/rig/px';
 import type { Scene } from '../../tools/creatures/types';
@@ -52,6 +52,8 @@ export const W = 256, H = 208;
 export const TX0 = 34, TX1 = 226, TY0 = 24, PITCH = 8, LINES = 13, DROP: [number, number] = [34, 20];
 /** Полоса нижнего поля, по которой ползает герой (верх полосы), и его дом. */
 export const BAR = 188;
+/** Глосса на полях: x от, x до, верх строки. */
+export const GLOSS: [number, number, number] = [206, 228, 157];
 export const HOME: [number, number] = [128, 187];
 export const hash = (i: number, j: number) => {
   const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453;
@@ -75,6 +77,12 @@ export function minims(): Minim[] {
       x += 3; w++;
     }
   }
+  // глосса — короткая приписка на полях справа внизу, на высоте рта улитки: её улитка и объедает
+  for (let x = GLOSS[0], w = 0; x < GLOSS[1]; w++) {
+    const len = 2 + Math.floor(hash(x, GLOSS[2]) * 4);
+    for (let k = 0; k < len && x < GLOSS[1]; k++, x += 2) out.push({ x, y: GLOSS[2], line: LINES, tall: hash(x, 99) > 0.8, tail: hash(99, x) > 0.88, red: false });
+    x += 3;
+  }
   return (minimsCache = out);
 }
 /** Пиксели одного штриха (для маски блеска и для переписывания). */
@@ -90,10 +98,11 @@ export function minimPixels(m: Minim): [number, number][] {
 export function glintAt(x: number, y: number, t: number) {
   const R2 = Math.SQRT1_2, c10 = Math.cos(0.1745), s10 = Math.sin(0.1745);
   const along = (x + y) * R2, across = (x - y) * R2;
-  const b1 = band(along / 130 - t / 3, 0.12) * (0.75 + 0.25 * hs(Math.floor(across / 3)));
+  // одна узкая полоса за раз: проходит страницу за 3 с, следом тонкая повёрнутая на 10°, слабее
+  const b1 = band(along / 260 - t / 3, 0.032) * (0.7 + 0.3 * hs(Math.floor(across / 3)));
   const rx = x * c10 + y * s10, ry = y * c10 - x * s10;
-  const b2 = band((rx + ry) * R2 / 45 - t / 3, 0.07) * (0.5 + 0.5 * hs(Math.floor((rx - ry) * R2 / 2) + 7));
-  return Math.min(1, 0.12 + 0.95 * b1 + 0.35 * b2);
+  const b2 = band((rx + ry) * R2 / 260 - t / 3 + 0.16, 0.014) * (0.5 + 0.5 * hs(Math.floor((rx - ry) * R2 / 2) + 7));
+  return Math.min(1, 0.04 + 1.0 * b1 + 0.6 * b2);
 }
 const hs = (n: number) => { const v = Math.sin(n * 91.7 + 13.1) * 43758.5; return v - Math.floor(v); };
 const band = (ph: number, w: number) => { const d = ph - Math.round(ph); return Math.exp(-(d * d) / (w * w)); };
@@ -158,7 +167,7 @@ function textBlock(p: Px, P: PagePalette, t: number) {
     for (const [x, y] of minimPixels(m)) { p.set(x, y, col); mask[y * W + x] = 1; }
   }
   // блеск: на буквах ярко, вокруг — слабый ореол
-  for (let y = TY0 - 3; y < TY0 + LINES * PITCH + 3; y++) for (let x = TX0 - 2; x < TX1 + 2; x++) {
+  for (let y = TY0 - 3; y < GLOSS[2] + 8; y++) for (let x = TX0 - 2; x < GLOSS[1] + 2; x++) {
     const k = y * W + x;
     const near = mask[k] || mask[k - 1] || mask[k + 1] || mask[k - W] || mask[k + W];
     if (!near) continue;
@@ -209,9 +218,12 @@ function paintAll(p: Px, t: number, P = active) {
   barDePage(p, P);
   initialD(p, P, t);
   textBlock(p, P, t);
+  // киноварный знак абзаца перед глоссой и тонкая скобка писца
+  p.map(['.11', '1.1', '.11', '..1', '..1'], { '1': P.rubric }, GLOSS[0] - 6, GLOSS[2]);
+  for (let y = GLOSS[2] - 1; y <= GLOSS[2] + 6; y += 2) p.set(GLOSS[1] + 2, y, mixc(P.page[2], P.ink, 0.5));
   // номер листа в углу и капля воска
   p.map(['1.1.1', '1.1.1', '1.1.1'], { '1': P.ink }, 240, 196);
-  p.ell(214, 160, 2.2, 1.6, mixc(P.page[1], P.red[0], 0.25));
+  p.ell(62, 166, 2.2, 1.6, mixc(P.page[1], P.red[0], 0.25));
 }
 export const paintWith = paintAll;
 const paint: Scene = (p, t) => paintAll(p, t);

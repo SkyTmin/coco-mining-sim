@@ -37,37 +37,75 @@ export function tone(R: RGBA[], v: number, x: number, y: number): RGBA {
   return BAYER[(((y & 3) * 4) + (x & 3))] / 16 < f ? F[i + 1] : F[i];
 }
 
-/** Перо писца: считает каждый мазок (примитив), рисует в листе героя со сдвигом к точке опоры. */
+/** Во сколько раз герой крупнее своих чертежей (линии и точки остаются в 1 px — мельче деталь). */
+export const SCALE = 1.22;
+/** Перо писца: считает каждый мазок (примитив), рисует в листе героя со сдвигом к точке опоры и в масштабе sc. */
 export class Pen {
   n = 0;
-  constructor(readonly px: Px, readonly ox: number, readonly oy: number) {}
-  dot(u: number, v: number, c: RGBA) { this.px.set(this.ox + u, this.oy + v, c); this.n++; }
+  constructor(readonly px: Px, readonly ox: number, readonly oy: number, readonly sc = 1) {}
+  /** пиксель листа → координаты чертежа */
+  U(x: number) { return (x - this.ox) / this.sc; }
+  V(y: number) { return (y - this.oy) / this.sc; }
+  X(u: number) { return this.ox + u * this.sc; }
+  Y(v: number) { return this.oy + v * this.sc; }
+  dot(u: number, v: number, c: RGBA) { this.px.set(this.X(u), this.Y(v), c); this.n++; }
   ell(u: number, v: number, rx: number, ry: number, c: RGBA | ((x: number, y: number) => RGBA)) {
-    this.px.ell(this.ox + u, this.oy + v, rx, ry, c); this.n++;
+    this.px.ell(this.X(u), this.Y(v), rx * this.sc, ry * this.sc, c); this.n++;
   }
   line(u0: number, v0: number, u1: number, v1: number, c: RGBA) {
-    const n = Math.max(1, Math.ceil(Math.max(Math.abs(u1 - u0), Math.abs(v1 - v0))));
-    for (let k = 0; k <= n; k++) this.px.set(this.ox + u0 + ((u1 - u0) * k) / n, this.oy + v0 + ((v1 - v0) * k) / n, c);
+    const x0 = this.X(u0), y0 = this.Y(v0), x1 = this.X(u1), y1 = this.Y(v1);
+    const n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0))));
+    for (let k = 0; k <= n; k++) this.px.set(x0 + ((x1 - x0) * k) / n, y0 + ((y1 - y0) * k) / n, c);
     this.n++;
   }
-  /** Толстая линия пером: кружки вдоль отрезка, радиус от r0 к r1, цвет по точке. */
+  /** Толстая линия пером: кружки вдоль отрезка, радиус от r0 к r1, цвет по пикселю листа. */
   stroke(a: XY, b: XY, r0: number, r1: number, c: (x: number, y: number, k: number) => RGBA | null) {
-    const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) * 1.5));
+    const ax = this.X(a[0]), ay = this.Y(a[1]), bx = this.X(b[0]), by = this.Y(b[1]);
+    const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) * 1.5));
     for (let k = 0; k <= n; k++) {
-      const s = k / n, u = a[0] + (b[0] - a[0]) * s, v = a[1] + (b[1] - a[1]) * s, r = r0 + (r1 - r0) * s;
+      const s = k / n, u = ax + (bx - ax) * s, v = ay + (by - ay) * s, r = (r0 + (r1 - r0) * s) * this.sc;
       for (let y = Math.floor(v - r - 1); y <= v + r + 1; y++) for (let x = Math.floor(u - r - 1); x <= u + r + 1; x++)
-        if ((x + 0.5 - u) ** 2 + (y + 0.5 - v) ** 2 <= r * r) { const col = c(this.ox + x, this.oy + y, s); if (col) this.px.set(this.ox + x, this.oy + y, col); }
+        if ((x + 0.5 - u) ** 2 + (y + 0.5 - v) ** 2 <= r * r) { const col = c(x, y, s); if (col) this.px.set(x, y, col); }
     }
     this.n++;
   }
-  /** Заливка по функции на прямоугольнике (одна заливка — один примитив). */
+  /** Заливка по функции (u, v — чертёж, x, y — пиксель листа); одна заливка — один примитив. */
   fill(u0: number, v0: number, u1: number, v1: number, f: (u: number, v: number, x: number, y: number) => RGBA | null) {
-    for (let v = Math.floor(v0); v <= v1; v++) for (let u = Math.floor(u0); u <= u1; u++) {
-      const c = f(u + 0.5, v + 0.5, this.ox + u, this.oy + v);
-      if (c) this.px.set(this.ox + u, this.oy + v, c);
+    for (let y = Math.floor(this.Y(v0)); y <= this.Y(v1); y++) for (let x = Math.floor(this.X(u0)); x <= this.X(u1); x++) {
+      const c = f(this.U(x + 0.5), this.V(y + 0.5), x, y);
+      if (c) this.px.set(x, y, c);
     }
     this.n++;
   }
+}
+
+/** Знаки зачарования — как буквы, что летят к столу зачарования в Майнкрафте: крошечные руны 3×4. */
+export const GLYPHS = [['.#.', '#.#', '.#.', '#..'], ['##.', '..#', '.#.', '#.#'], ['#.#', '.#.', '#.#', '..#'], ['.##', '#..', '.#.', '##.'],
+  ['#..', '##.', '#.#', '.#.'], ['.#.', '###', '.#.', '#.#']];
+/** Знаки зачарования кружат вокруг героя: centre/rx/ry — орбита (чертёж), phase — доля оборота (петли клипов
+ * сходятся, если phase растёт на целое число за клип), n — сколько знаков. */
+export function orbitGlyphs(pen: Pen, P: PagePalette, c: XY, rx: number, ry: number, phase: number, n: number, bright = 1) {
+  const core = mixc(P.glint, WHITE, 0.6);
+  for (let k = 0; k < n; k++) {
+    const a = (phase + k / n) * Math.PI * 2, front = Math.sin(a) > 0;
+    const u = c[0] + Math.cos(a) * rx, v = c[1] + Math.sin(a) * ry - Math.sin(phase * Math.PI * 4 + k * 2) * 3;
+    const g = GLYPHS[k % GLYPHS.length], lit = (front ? 1 : 0.55) * bright;
+    const x0 = Math.round(pen.X(u)), y0 = Math.round(pen.Y(v));
+    for (let j = 0; j < 4; j++) for (let i = 0; i < 3; i++) {
+      if (g[j][i] !== '#') continue;
+      pen.px.set(x0 + i, y0 + j, mixc(P.glint, core, lit > 0.8 ? 0.7 : 0.2).slice(0, 3).concat([Math.round(255 * Math.min(1, 0.55 + lit * 0.45))]) as RGBA);
+      // ореол знака
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (g[j + dy]?.[i + dx] !== '#') pen.px.set(x0 + i + dx, y0 + j + dy, P.glint.slice(0, 3).concat([Math.round(70 * lit)]) as RGBA);
+    }
+    pen.n++;
+  }
+}
+/** Камень-кабошон в золотой оправе: ободок, камень с тёмным низом, блик. */
+export function gem(pen: Pen, P: PagePalette, u: number, v: number, r: number, col: RGBA[]) {
+  pen.ell(u, v, r + 1.1, r + 1.1, P.ink);
+  pen.ell(u, v, r + 0.5, r + 0.5, (x, y) => tone(P.gold, 2.6 - (pen.V(y) - v) * 0.6, x, y));
+  pen.ell(u, v, r - 0.3, r - 0.3, (x, y) => tone(col, 2.6 - (pen.V(y) - v + 0.4) * 0.9, x, y));
+  pen.dot(u - r * 0.35, v - r * 0.4, WHITE);
 }
 
 // ---------------------------------------------------------------- раковина ----------------------------------------
@@ -87,6 +125,8 @@ export function shell(pen: Pen, P: PagePalette, cx: number, cy: number, R: numbe
     if (s.r > R + 0.3) return null;
     if (s.r > R - 1.2) return ink;
     const light = clamp(0.55 + (-s.dx * 0.55 - s.dy * 0.8) / R * 0.6), b = s.band;
+    // золотой обод по краю последнего витка, с тёмной кромкой внутри
+    if (s.r > R - 3.4) return s.r < R - 2.8 ? mixc(G[0], ink, 0.4) : tone(G, 1.2 + light * 2.6, x, y);
     const conv = Math.sin(Math.PI * clamp((b - 0.08) / 0.9)) * 0.35; // виток выпуклый: середина светлее
     const L = clamp(light * 0.75 + conv);
     let c: RGBA;
@@ -99,7 +139,7 @@ export function shell(pen: Pen, P: PagePalette, cx: number, cy: number, R: numbe
     else if (b < 0.6) c = mixc(tone(B, 2 + L, x, y), WHITE, 0.55);
     else c = tone(Rd, 0.5 + L * 2.5, x, y);
     if (s.r < 2.2) c = G[3];
-    if (glint) { const i = glint(x, y); if (i > 0.3) c = mixc(c, P.glint, Math.round(i * 4) / 4 * 0.6); }
+    if (glint) { const i = glint(x, y); if (i > 0.3) c = mixc(c, i > 0.8 ? mixc(P.glint, WHITE, 0.5) : P.glint, Math.round(i * 4) / 4 * 0.55); }
     return c;
   });
   // золотые точки по золотой ленте и белая филигрань по лазури и киновари — мазками
@@ -132,6 +172,12 @@ export function shell(pen: Pen, P: PagePalette, cx: number, cy: number, R: numbe
         const F = rampOf(ramp); pen.line(u, v, u + tx * 1.6, v + ty * 1.6, F[Math.round(clamp(lv * (0.6 + lit * 0.6) * 4, 0, F.length - 1))]);
       }
     }
+  // камни-кабошоны в золотой оправе по ободу — красный, синий, зелёный по очереди
+  const stones = [Rd, B, P.green];
+  for (let k = 0; k < 7; k++) {
+    const a = -2.9 + k * 0.62 + rot;
+    gem(pen, P, cx + Math.cos(a) * (R - 2.2) * sq, cy + Math.sin(a) * (R - 2.2), 1.9, stones[k % 3]);
+  }
   // глянец — светлый серп сверху-слева, и рефлекс снизу
   for (let k = 0; k < 16; k++) { const a = -2.5 + k * 0.07; pen.dot(cx + Math.cos(a) * (R - 4) * sq, cy + Math.sin(a) * (R - 4), mixc(B[3], WHITE, 0.7)); }
   for (let k = 0; k < 10; k++) { const a = 0.9 + k * 0.08; pen.dot(cx + Math.cos(a) * (R - 3) * sq, cy + Math.sin(a) * (R - 3), mixc(Rd[1], G[2], 0.4)); }
@@ -157,7 +203,8 @@ export const snailRest: SnailPose = {
   hide: 0, shellDx: 0, shellDy: 0, shellRot: 0, tilt: 0, burnish: 0.3, blink: 0, smile: 0.6, mouth: 0, blush: 0.5, lookX: 0.6,
   lookY: 0, trail: 34,
 };
-const SHELL_C: XY = [-8, -40], SHELL_R = 33, TAIL = -60, NECK0: XY = [22, -10];
+export const SHELL_R = 33;
+const SHELL_C: XY = [-8, -40], TAIL = -60, NECK0: XY = [22, -10];
 
 export interface SnailPoints { head: XY; eyeNear: XY; eyeFar: XY; mouth: XY; shell: XY; tail: XY; footL: XY; footR: XY }
 
@@ -189,7 +236,12 @@ export function drawSnail(pen: Pen, P: PagePalette, p: SnailPose, glint?: (x: nu
     for (const [a, b, r0, r1] of [[base, mid, 2.6, 2.1], [mid, tip, 2.1, 1.7]] as [XY, XY, number, number][])
       pen.stroke(a, b, r0 + 0.8, r1 + 0.8, () => ink);
     for (const [a, b, r0, r1] of [[base, mid, 2.6, 2.1], [mid, tip, 2.1, 1.7]] as [XY, XY, number, number][])
-      pen.stroke(a, b, r0, r1, (x, y) => tone(S, far ? 1 : 2.2 - (x - pen.ox - a[0]) * 0.05, x, y));
+      pen.stroke(a, b, r0, r1, (x, y) => tone(S, far ? 1 : 2.2 - (pen.U(x) - a[0]) * 0.05, x, y));
+    // кольца-складки по рожку
+    for (let q = 0.18; q < 0.9; q += 0.16) {
+      const c: XY = [base[0] + (tip[0] - base[0]) * q, base[1] + (tip[1] - base[1]) * q], n: XY = [Math.sin(ang) * 1.8, -Math.cos(ang) * 1.8];
+      pen.line(c[0] - n[0], c[1] - n[1], c[0] + n[0], c[1] + n[1], tone(S, far ? 0.4 : 1.2, 0, 0));
+    }
     // глаз на кончике: белок, зрачок туда, куда смотрит, блик
     const er = 4.8 * clamp(ext * 1.4);
     if (er > 1) {
@@ -197,8 +249,10 @@ export function drawSnail(pen: Pen, P: PagePalette, p: SnailPose, glint?: (x: nu
       if (p.blink > 0.5) { pen.ell(tip[0], tip[1], er, er, tone(S, far ? 1.5 : 2.6, 0, 0)); pen.line(tip[0] - er + 1, tip[1], tip[0] + er - 1, tip[1], ink); }
       else {
         pen.ell(tip[0], tip[1], er, er, far ? eyeWhite(P, 0.45) : eyeWhite(P, 0.9));
-        pen.ell(tip[0] + p.lookX * er * 0.45, tip[1] - p.lookY * er * 0.45, er * 0.5, er * 0.6, ink);
-        pen.dot(tip[0] + p.lookX * er * 0.45 - 1, tip[1] - p.lookY * er * 0.45 - 1, WHITE);
+        const pu = tip[0] + p.lookX * er * 0.45, pv = tip[1] - p.lookY * er * 0.45;
+        pen.ell(pu, pv, er * 0.62, er * 0.7, (x, y) => tone(P.gold, 1.4 + (pen.V(y) - pv) * 0.8, x, y)); // радужка
+        pen.ell(pu, pv, er * 0.36, er * 0.44, ink);
+        pen.dot(pu - er * 0.3, pv - er * 0.35, WHITE); pen.dot(pu + er * 0.25, pv + er * 0.3, eyeWhite(P, 0.4));
       }
     }
     return tip;
@@ -237,6 +291,8 @@ export function drawSnail(pen: Pen, P: PagePalette, p: SnailPose, glint?: (x: nu
       const v = topAt(u) + 2.5 + k * 3.5 + ((u * 7) % 3);
       if (v < -3) pen.dot(u + (k & 1), v, tone(S, 4 - k * 0.6 - (v - topAt(u)) * 0.05, u, k));
     }
+  // влажный блеск по спине — рваная светлая линия под контуром
+  if (out > 0.3) for (let u = Math.ceil(tail + 8); u < front - 4; u += 3) if ((u * 5) % 7 < 4) pen.line(u, topAt(u) + 2, u + 1.8, topAt(u + 2) + 2, tone(S, 4, u, 1));
   // шея — толстая дуга к голове
   // шея тянется дугой: середина выгибается вперёд, как у настоящей улитки, что тянется к листу
   const neckMid: XY = [(NECK0[0] + head[0]) / 2 + 4 + lift * 0.22, (NECK0[1] + head[1]) / 2 + 3 + lift * 0.08];
@@ -245,7 +301,7 @@ export function drawSnail(pen: Pen, P: PagePalette, p: SnailPose, glint?: (x: nu
       pen.stroke(a, b, (r0 + 1) * out, (r1 + 1) * out, () => ink);
     for (const [a, b, r0, r1] of [[NECK0, neckMid, 10, 8.5], [neckMid, head, 8.5, headR * 0.9]] as [XY, XY, number, number][])
       pen.stroke(a, b, r0 * out, r1 * out, (x, y) => {
-        const v = y - pen.oy, u = x - pen.ox;
+        const v = pen.V(y), u = pen.U(x);
         if (v > -0.5) return null;
         const g1 = ((u * 0.32 + v * 0.55) % 1 + 1) % 1;
         return tone(S, 2.6 - clamp((v - head[1]) / 20) * 1.4 - (g1 < 0.12 ? 1 : 0), x, y);
@@ -257,6 +313,8 @@ export function drawSnail(pen: Pen, P: PagePalette, p: SnailPose, glint?: (x: nu
   if (out > 0.05) {
     // край мантии у устья — светлая кромка по низу раковины
     for (let k = 0; k < 12; k++) pen.dot(aperture[0] - 8 + k, aperture[1] + 2 - Math.abs(k - 6) * 0.25, tone(S, 3.6, k, 0));
+    // складки мантии у устья
+    for (let k = 0; k < 4; k++) pen.line(aperture[0] - 7 + k * 4, aperture[1] + 3, aperture[0] - 6 + k * 4, aperture[1] + 5, tone(S, 1, k, 0));
   } else {
     // запечатался: устье затянуто плёнкой
     pen.ell(aperture[0] - 2, aperture[1] - 2, 6, 4, ink); pen.ell(aperture[0] - 2, aperture[1] - 2, 5, 3, mixc(P.slime, WHITE, 0.3));
@@ -270,7 +328,7 @@ export function drawSnail(pen: Pen, P: PagePalette, p: SnailPose, glint?: (x: nu
   if (out > 0.08) {
     pen.ell(head[0], head[1], headR + 1, headR * 0.92 + 1, ink);
     pen.ell(head[0], head[1], headR, headR * 0.92, (x, y) => {
-      const u = x - pen.ox - head[0], v = y - pen.oy - head[1];
+      const u = pen.U(x) - head[0], v = pen.V(y) - head[1];
       return tone(S, 2.9 - (u * -0.06 + v * 0.1) - (Math.hypot(u, v) > headR - 2 ? 0.9 : 0), x, y);
     });
     pen.ell(head[0] - 2.5, head[1] - 3.5, headR * 0.45, headR * 0.3, (x, y) => tone(S, 3.8, x, y));
@@ -377,11 +435,17 @@ export function drawKnight(pen: Pen, P: PagePalette, p: KnightPose, glint?: (x: 
     pen.line(c0 - w * 0.55, y, c0 - w * 0.55 + 1.6, y - 1.2, mixc(Rd[3], WHITE, 0.55));
     if (k % 2) pen.line(c0 + w * 0.5, y - 1, c0 + w * 0.5 + 1, y - 2, mixc(Rd[2], WHITE, 0.4));
   }
-  // пояс золотой с пряжкой
+  // пояс золотой с пряжкой и камнями; на груди — герб, золотая раковина-спираль
   if (arm > 0.5) {
     const y = waist[1] + 3, w = body(y), c0 = cx(y);
     pen.fill(c0 - w, y - 1.5, c0 + w, y + 1.5, (u, v, x, y2) => (Math.abs(u - c0) <= w ? tone(G, 2.6 - (u - c0) / w, x, y2) : null));
     pen.ell(c0 + w * 0.25, y, 2.2, 2.2, ink); pen.ell(c0 + w * 0.25, y, 1.4, 1.4, G[4]);
+    for (const [k, col] of [[-0.6, B], [0.75, P.green]] as [number, RGBA[]][]) gem(pen, P, c0 + w * k, y, 1.3, col);
+    const ch: XY = [cx(shoulder[1] + 12) + 3, shoulder[1] + 12];
+    for (let a = 0.3; a < 12; a += 0.22) { const r = 0.5 + a * 0.55; pen.dot(ch[0] + Math.cos(a) * r, ch[1] + Math.sin(a) * r * 0.9, a > 10 ? G[2] : G[3]); }
+    // золотой кант по краям сюрко
+    for (let yy = shoulder[1] + 4; yy < hip[1] - 4; yy += 1) { const ww = body(yy), cc = cx(yy); pen.px.set(pen.X(cc - ww + 1), pen.Y(yy), tone(G, 1.6, 0, yy)); pen.px.set(pen.X(cc + ww - 1), pen.Y(yy), tone(G, 2.6, 1, yy)); }
+    pen.n++;
     // кольчужный ворот — кольца-точки
     pen.fill(neck[0] - 11, neck[1] - 3, neck[0] + 11, neck[1] + 6, (u, v, x, y2) => {
       const d = ((u - neck[0]) / 11) ** 2 + ((v - neck[1] - 1.5) / 5) ** 2;
@@ -413,13 +477,20 @@ export function drawKnight(pen: Pen, P: PagePalette, p: KnightPose, glint?: (x: 
       const r = 0.6 + a * 0.95, u = sx + Math.cos(a + 1) * r * 0.85, v = sy + 3 + Math.sin(a + 1) * r * 0.85;
       pen.dot(u, v, a > 9 ? G[2] : G[3]);
     }
+    gem(pen, P, sx, sy + 3, 1.8, Rd); // камень в середине спирали
+    for (let k = 0; k < 6; k++) pen.dot(sx - sw + 1.8 + (k % 2) * 0, sy - shh * 0.3 + k * 4.2, G[4]); // заклёпки по канту
+    for (let k = 0; k < 6; k++) pen.dot(sx + sw - 1.8, sy - shh * 0.3 + k * 4.2, G[4]);
   }
   // наплечники
   for (const [dx, r] of [[-11, 6], [11, 6.5]] as XY[]) {
     const c: XY = [shoulder[0] + dx, shoulder[1] + 2];
     pen.ell(c[0], c[1], r + 1, r * 0.8 + 1, ink);
-    pen.ell(c[0], c[1], r, r * 0.8, (x, y) => (arm > 0.5 ? steel(x, y, 3.2 - (x - pen.ox - c[0] + 2) * 0.22 - (y - pen.oy - c[1]) * 0.3) : tone(S, 2.4, x, y)));
-    if (arm > 0.5) { pen.line(c[0] - r * 0.6, c[1] + 1, c[0] + r * 0.6, c[1] + 1, St[0]); pen.dot(c[0] - 1, c[1] - 2, St[4]); }
+    pen.ell(c[0], c[1], r, r * 0.8, (x, y) => (arm > 0.5 ? steel(x, y, 3.2 - (pen.U(x) - c[0] + 2) * 0.22 - (pen.V(y) - c[1]) * 0.3) : tone(S, 2.4, x, y)));
+    if (arm > 0.5) {
+      pen.line(c[0] - r * 0.6, c[1] + 1, c[0] + r * 0.6, c[1] + 1, St[0]); pen.dot(c[0] - 1, c[1] - 2, St[4]);
+      for (let a = 0.2; a < Math.PI - 0.2; a += 0.3) pen.dot(c[0] + Math.cos(a) * (r - 0.6), c[1] + Math.sin(a) * (r * 0.8 - 0.6), tone(G, 2.4, Math.round(a * 10), 0)); // золотой кант
+      for (const q of [-0.5, 0.5]) pen.dot(c[0] + q * r, c[1] - 1, G[4]); // заклёпки
+    }
   }
   // шлем-ведро: прорезь для глаз, дырочки дыхания, золотой крест, сверху две дырки — сквозь них рожки
   const helm: XY = [helmC[0], helmC[1] + p.helmDy * (1 - arm) * 0 - (1 - arm) * 60];
@@ -445,11 +516,22 @@ export function drawKnight(pen: Pen, P: PagePalette, p: KnightPose, glint?: (x: 
     }
     return tip;
   };
+  // плюмаж: пучок перьев за шлемом, киноварь и белое, кончики отстают и качаются
+  if (helmOn) {
+    const root: XY = [helm[0] - 10 + Math.sin(lean) * 4, helm[1] - 12];
+    for (let k = 0; k < 6; k++) {
+      const a = -2.2 - k * 0.22 - p.sway * 0.6 + lean * 0.5, L = 17 - Math.abs(k - 2.5) * 1.6;
+      const mid: XY = [root[0] + Math.cos(a + 0.35) * L * 0.55, root[1] + Math.sin(a + 0.35) * L * 0.55];
+      const end: XY = [root[0] + Math.cos(a) * L, root[1] + Math.sin(a) * L + 3];
+      const col = k % 2 ? Rd : [P.page[2], eyeWhite(P, 0.2), eyeWhite(P, 0.8)];
+      for (const [q, r] of [[root, mid], [mid, end]] as [XY, XY][]) { pen.stroke(q, r, 2.2, 1.4, () => ink); pen.stroke(q, r, 1.4, 0.7, (x, y) => tone(col, 1.6 + (k % 3) * 0.4, x, y)); }
+    }
+  }
   const eyeFar = drawStalk(0);
   // голова улитки под шлемом (видна, пока доспеха нет)
   if (!helmOn || arm < 1) {
     pen.ell(neck[0] + 3 + Math.sin(lean) * 12, neck[1] - 10, 10, 9, ink);
-    pen.ell(neck[0] + 3 + Math.sin(lean) * 12, neck[1] - 10, 9, 8, (x, y) => tone(S, 2.8 - (x - pen.ox - neck[0]) * 0.05, x, y));
+    pen.ell(neck[0] + 3 + Math.sin(lean) * 12, neck[1] - 10, 9, 8, (x, y) => tone(S, 2.8 - (pen.U(x) - neck[0]) * 0.05, x, y));
   }
   if (helmOn) {
     const hw = 12, hh = 27, [hx0, hy0] = [helm[0] - hw, helm[1] - hh / 2], rot = lean * 0.9;
@@ -468,6 +550,14 @@ export function drawKnight(pen: Pen, P: PagePalette, p: KnightPose, glint?: (x: 
       if (b > -0.5 && b < 0.8) return tone(G, 2.2, x, y);
       return steel(x, y, 3.3 - (a + 4) * 0.13 - (b > 8 ? 0.6 : 0));
     });
+    // золотые обручи по верху и низу шлема, заклёпки
+    for (const bb of [-hh / 2 + 2.5, hh / 2 - 2.5]) for (let a = -hw + 1.5; a <= hw - 1.5; a += 1) {
+      const x = helm[0] + a * Math.cos(rot) - bb * Math.sin(rot), y = helm[1] + a * Math.sin(rot) + bb * Math.cos(rot);
+      pen.px.set(pen.X(x), pen.Y(y), tone(G, 2.6 - a * 0.08, Math.round(pen.X(x)), Math.round(pen.Y(y))));
+      if (Math.round(a + hw) % 4 === 0) pen.dot(x, y - 0.6, G[4]);
+    }
+    pen.n++;
+    for (let k = 0; k < 4; k++) { const [a, b] = [-hw + 2.2, -6 + k * 4.5]; pen.dot(helm[0] + a * Math.cos(rot) - b * Math.sin(rot), helm[1] + a * Math.sin(rot) + b * Math.cos(rot), St[4]); }
     // блики на шлеме — штрихами
     for (let k = 0; k < 5; k++) { const [a, b] = [-8 + k * 0.4, -10 + k * 3.2]; pen.dot(helm[0] + a * Math.cos(rot) - b * Math.sin(rot), helm[1] + a * Math.sin(rot) + b * Math.cos(rot), St[4]); }
   }
@@ -481,15 +571,35 @@ export function drawKnight(pen: Pen, P: PagePalette, p: KnightPose, glint?: (x: 
   const tip: XY = [hand[0] + dir[0] * (len + p.thrust), hand[1] + dir[1] * (len + p.thrust)];
   const butt: XY = [hand[0] - dir[0] * (24 - p.quillPen * 18), hand[1] - dir[1] * (24 - p.quillPen * 18)];
   const off: XY = [p.lanceOff, -p.lanceOff * 0.6];
-  if (p.lanceOff < 120) quill(pen, P, [butt[0] + off[0], butt[1] + off[1]], [tip[0] + off[0], tip[1] + off[1]], p.quillPen);
+  if (p.lanceOff < 120) {
+    quill(pen, P, [butt[0] + off[0], butt[1] + off[1]], [tip[0] + off[0], tip[1] + off[1]], p.quillPen);
+    // флажок под кончиком копья: киноварь с золотой каймой, хвост вьётся
+    if (p.quillPen < 0.5) pennon(pen, P, [tip[0] + off[0] - dir[0] * 10, tip[1] + off[1] - dir[1] * 10], dir, p.sway + p.thrust * 0.05);
+  }
   // латная рукавица поверх древка
   pen.ell(hand[0], hand[1], 3.8, 3.4, ink);
-  pen.ell(hand[0], hand[1], 3, 2.6, (x, y) => (arm > 0.5 ? steel(x, y, 3 - (y - pen.oy - hand[1])) : tone(S, 2.6, x, y)));
+  pen.ell(hand[0], hand[1], 3, 2.6, (x, y) => (arm > 0.5 ? steel(x, y, 3 - (pen.V(y) - hand[1])) : tone(S, 2.6, x, y)));
   return {
     head: helm, eyeNear, eyeFar, hand, lanceTip: tip, shield: handShield, shell: sc, footL: [hip[0] - 14, 0], footR: [hip[0] + 14, 0],
   };
 }
 
+/** Флажок-вымпел на копье: треугольник с вырезом, волна бежит к хвосту. */
+export function pennon(pen: Pen, P: PagePalette, at: XY, dir: XY, wave: number) {
+  const back: XY = [-dir[0], -dir[1]], side: XY = Math.abs(dir[0]) < 0.5 ? [1, 0] : [0, 1];
+  for (let i = 0; i <= 18; i++) {
+    const q = i / 18, h = 5.5 * (1 - q) + 0.6, w = Math.sin(q * 5 - wave * 3) * 2 * q;
+    const base: XY = [at[0] + back[0] * q * 2 + side[0] * q * 18 + w * side[1], at[1] + back[1] * q * 2 + side[1] * q * 18 + w * side[0]];
+    for (let j = -h; j <= h; j += 0.7) {
+      const x = base[0] + back[0] * (j + h) * 0.9 - side[0] * 0, y = base[1] + back[1] * (j + h) * 0.9;
+      const fork = q > 0.75 && Math.abs(j) < (q - 0.75) * 12;
+      if (fork) continue;
+      const edge = Math.abs(j) > h - 0.9 || i === 0 || i === 18;
+      pen.px.set(pen.X(x), pen.Y(y), edge ? P.ink : Math.abs(j) > h - 1.8 ? tone(P.gold, 2.8, Math.round(pen.X(x)), Math.round(pen.Y(y))) : tone(P.red, 2.4 - w * 0.4, Math.round(pen.X(x)), Math.round(pen.Y(y))));
+    }
+    pen.n++;
+  }
+}
 /** Гусиное перо: очин (кончик) с прорезью, ствол, опахало из бородок — мазками. pen=1: пишет (кончик чернильный). */
 export function quill(pen: Pen, P: PagePalette, butt: XY, tip: XY, writing = 0) {
   const ink = P.ink, L = Math.hypot(tip[0] - butt[0], tip[1] - butt[1]);
@@ -516,71 +626,13 @@ export function quill(pen: Pen, P: PagePalette, butt: XY, tip: XY, writing = 0) 
   pen.dot(tip[0], tip[1], writing > 0.5 ? P.text : ink);
 }
 
-// ---------------------------------------------------------------- заяц с топором (трюк рыцаря) --------------------
-export interface HareState { x: number; hop: number; axe: number; axeFly: number; scared: number; face: number }
-/** Заяц-рыцарь с полей рукописей: в рост рыцаря, в красной котте с золотым поясом, с боевым топором. */
-export function drawHare(pen: Pen, P: PagePalette, h: HareState) {
-  const F = P.fur, ink = P.ink, s = 2, f = h.face, base = -h.hop;
-  const U = (u: number) => h.x + u * s * f, V = (v: number) => base + v * s;
-  const furAt = (lv: number) => (x: number, y: number) => tone(F, lv - ((x - pen.ox - h.x) * f) * 0.012, x, y);
-  // задние лапы, тело, котта, грудка
-  for (const [u, w] of [[-5, 6], [5, 6]] as XY[]) { pen.ell(U(u), V(-2), w * s + 1, 2.4 * s + 1, ink); pen.ell(U(u), V(-2.2), w * s, 2.4 * s - 0.4, furAt(2.4)); }
-  pen.ell(U(0), V(-15), 9 * s + 1, 13 * s + 1, ink); pen.ell(U(0), V(-15), 9 * s, 13 * s, furAt(2.1));
-  pen.fill(h.x - 10 * s, V(-22), h.x + 10 * s, V(-6), (u, v, x, y) => {
-    const dx = (u - h.x) / (9 * s), dy = (v - V(-15)) / (13 * s);
-    if (dx * dx + dy * dy > 0.94) return null;
-    if (v > V(-8)) return tone(P.gold, 2.4 - dx * f, x, y);
-    return tone(P.red, 2.2 - dx * f * 0.9, x, y);
-  });
-  pen.ell(U(3), V(-17), 3.2 * s, 5 * s, furAt(3.2)); // грудка
-  pen.ell(U(-9), V(-9), 3 * s, 3 * s, ink); pen.ell(U(-9), V(-9), 3 * s - 1, 3 * s - 1, furAt(3.4)); // хвостик
-  // голова, уши (одно заломлено), глаз, нос, усы
-  pen.ell(U(4), V(-31), 7 * s + 1, 6.3 * s + 1, ink); pen.ell(U(4), V(-31), 7 * s, 6.3 * s, furAt(2.5));
-  for (const [u0, ang, len] of [[3, -0.15 - h.scared * 0.25, 17], [6, 0.12 - h.scared * 0.5, 15]] as [number, number, number][]) {
-    const b: XY = [U(u0), V(-36)], m: XY = [U(u0 + Math.sin(ang) * len * 0.55), V(-36 - Math.cos(ang) * len * 0.55)];
-    const bendA = u0 > 4 ? ang - 1.1 : ang; // второе ухо заломлено назад
-    const e: XY = [m[0] + Math.sin(bendA) * len * 0.5 * s * f, m[1] - Math.cos(bendA) * len * 0.5 * s];
-    for (const [a, c] of [[b, m], [m, e]] as [XY, XY][]) { pen.stroke(a, c, 2.6 * s + 0.8, 2 * s + 0.8, () => ink); pen.stroke(a, c, 2.6 * s, 2 * s, furAt(2.6)); }
-    pen.stroke(b, m, 1.1 * s, 0.8 * s, () => mixc(F[3], P.red[3], 0.55));
-  }
-  pen.ell(U(7.5), V(-32.5), 1.6 * s, 1.8 * s, ink); pen.dot(U(7.2), V(-33.6), WHITE);
-  if (h.scared > 0.5) pen.ell(U(7.5), V(-32.5), 2.2 * s, 2.4 * s, ink), pen.ell(U(7.5), V(-32.5), 1.4 * s, 1.6 * s, WHITE), pen.dot(U(7.5), V(-32.5), ink);
-  pen.ell(U(10.6), V(-29.6), 1.2 * s, 1 * s, P.red[2]);
-  for (const dv of [-1, 1]) pen.line(U(10.5), V(-28.5 + dv * 0.3), U(15), V(-28.5 + dv * 1.6), F[3]);
-  if (h.scared > 0.5) pen.ell(U(9), V(-26.5), 1.2 * s, 1.5 * s, ink);
-  // топор: древко и лезвие; axe — замах (0 опущен … 1 над головой); выбитый топор летит отдельно
-  if (h.axeFly <= 0) {
-    const hand: XY = [U(7), V(-19)], a = -0.35 - h.axe * 1.9;
-    const end: XY = [hand[0] + Math.cos(a) * 22 * s * f, hand[1] + Math.sin(a) * 22 * s];
-    handle(pen, P, hand, end);
-    axeHead(pen, P, end, a, f, s);
-    pen.ell(hand[0], hand[1], 2.4 * s, 2.4 * s, ink); pen.ell(hand[0], hand[1], 2.4 * s - 1, 2.4 * s - 1, furAt(3));
-  }
-}
-export function handle(pen: Pen, P: PagePalette, a: XY, b: XY) {
-  pen.stroke(a, b, 2.2, 2.2, () => P.ink); pen.stroke(a, b, 1.3, 1.3, (x, y) => tone(P.fur, 1.2 + ((x + y) % 5 === 0 ? -0.6 : 0), x, y));
-}
-export function axeHead(pen: Pen, P: PagePalette, at: XY, a: number, f: number, s = 2) {
-  // лезвие-полумесяц поперёк древка, обух назад
-  const d: XY = [Math.cos(a) * f, Math.sin(a)], n: XY = [-d[1], d[0]];
-  pen.fill(at[0] - 9 * s, at[1] - 9 * s, at[0] + 9 * s, at[1] + 9 * s, (u, v, x, y) => {
-    const du = u - at[0], dv = v - at[1], along = du * d[0] + dv * d[1], across = du * n[0] + dv * n[1];
-    const blade = across > -2 * s && across < 7 * s && Math.abs(along) < 2 * s + Math.max(0, across) * 0.65;
-    const back = across < -1 && across > -3.5 * s && Math.abs(along) < 1.4 * s;
-    if (!blade && !back) return null;
-    const edge = across > 7 * s - 1.4 || Math.abs(along) > 2 * s + Math.max(0, across) * 0.65 - 1.1 || (back && (across < -3.5 * s + 1.1 || Math.abs(along) > 1.4 * s - 1));
-    if (edge) return across > 7 * s - 2.6 && blade ? P.steel[4] : P.ink;
-    return tone(P.steel, 3.2 - across * 0.12 - along * 0.08, x, y);
-  });
-}
-
 // ---------------------------------------------------------------- рука писца с пером (трюк улитки) ----------------
 /** Рука монаха в рукаве рясы сверху, держит перо; tip — куда упирается кончик. */
 export function scribeHand(pen: Pen, P: PagePalette, tip: XY, sleeveFrom: XY) {
   const F = P.fur, ink = P.ink;
   const wrist: XY = [tip[0] - 14, tip[1] - 26];
   pen.stroke(sleeveFrom, wrist, 11, 8, () => ink);
-  pen.stroke(sleeveFrom, wrist, 10, 7, (x, y) => tone(F, 1.2 + ((x + y) % 7 === 0 ? -0.6 : 0) + (x - pen.ox - wrist[0]) * 0.02, x, y));
+  pen.stroke(sleeveFrom, wrist, 10, 7, (x, y) => tone(F, 1.2 + ((x + y) % 7 === 0 ? -0.6 : 0) + (pen.U(x) - wrist[0]) * 0.02, x, y));
   pen.ell(wrist[0] + 3, wrist[1] + 5, 6, 5, ink); pen.ell(wrist[0] + 3, wrist[1] + 5, 5, 4, (x, y) => tone(F, 3, x, y));
   for (let k = 0; k < 3; k++) pen.ell(wrist[0] + 7 + k * 1.5, wrist[1] + 8 + k * 2, 2, 1.6, (x, y) => tone(F, 2.6, x, y));
   quill(pen, P, [wrist[0] - 16, wrist[1] - 26], tip, 1);
