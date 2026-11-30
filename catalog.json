@@ -7360,6 +7360,678 @@
     ]
   },
   {
+    "id": "snail_knight",
+    "name": "Улитка в доспехах",
+    "section": "ours",
+    "rarity": "secret",
+    "color": "#1d3a96",
+    "clips": [
+      {
+        "id": "life",
+        "name": "Жизнь",
+        "frames": 2160
+      },
+      {
+        "id": "idle",
+        "name": "Покой",
+        "frames": 72
+      },
+      {
+        "id": "walk",
+        "name": "Ходьба",
+        "frames": 24
+      },
+      {
+        "id": "turn",
+        "name": "Разворот",
+        "frames": 96
+      },
+      {
+        "id": "look",
+        "name": "Смотрит на тебя",
+        "frames": 36
+      },
+      {
+        "id": "fidget_a",
+        "name": "Объедает буквы",
+        "frames": 72
+      },
+      {
+        "id": "fidget_b",
+        "name": "Прячет рожок",
+        "frames": 60
+      },
+      {
+        "id": "happy",
+        "name": "Радуется",
+        "frames": 48
+      },
+      {
+        "id": "hatch",
+        "name": "Её рисуют",
+        "frames": 48
+      },
+      {
+        "id": "sleep_in",
+        "name": "Прячется спать",
+        "frames": 36
+      },
+      {
+        "id": "sleep",
+        "name": "Сон",
+        "frames": 72
+      },
+      {
+        "id": "sleep_out",
+        "name": "Проснулась",
+        "frames": 36
+      },
+      {
+        "id": "wake_startled",
+        "name": "Вздрогнула",
+        "frames": 24
+      },
+      {
+        "id": "tired",
+        "name": "Устала",
+        "frames": 36
+      },
+      {
+        "id": "trick",
+        "name": "Перо переписчика",
+        "frames": 192
+      },
+      {
+        "id": "trick_b",
+        "name": "Колесом по рамке",
+        "frames": 192
+      },
+      {
+        "id": "phase",
+        "name": "Посвящение в рыцари",
+        "frames": 72
+      },
+      {
+        "id": "idle-f2",
+        "name": "Рыцарь на страже",
+        "frames": 72
+      },
+      {
+        "id": "happy-f2",
+        "name": "Победа",
+        "frames": 48
+      },
+      {
+        "id": "trick-f2",
+        "name": "Заяц с топором",
+        "frames": 168
+      },
+      {
+        "id": "trick_b-f2",
+        "name": "Сама дописывает строку",
+        "frames": 168
+      },
+      {
+        "id": "show",
+        "name": "Появление: её рисуют",
+        "frames": 144
+      },
+      {
+        "id": "peek",
+        "name": "Выглядывание",
+        "frames": 60
+      },
+      {
+        "id": "walk_n",
+        "name": "Шаг на север",
+        "frames": 24
+      },
+      {
+        "id": "walk_ne",
+        "name": "Шаг на северо-восток",
+        "frames": 24
+      },
+      {
+        "id": "walk_e",
+        "name": "Шаг на восток",
+        "frames": 24
+      },
+      {
+        "id": "walk_se",
+        "name": "Шаг на юго-восток",
+        "frames": 24
+      },
+      {
+        "id": "walk_s",
+        "name": "Шаг на юг",
+        "frames": 24
+      },
+      {
+        "id": "walk_sw",
+        "name": "Шаг на юго-запад",
+        "frames": 24
+      },
+      {
+        "id": "walk_w",
+        "name": "Шаг на запад",
+        "frames": 24
+      },
+      {
+        "id": "walk_nw",
+        "name": "Шаг на северо-запад",
+        "frames": 24
+      },
+      {
+        "id": "showreel",
+        "name": "Все анимации",
+        "frames": 2118
+      }
+    ],
+    "variants": [
+      {
+        "id": "snail_knight",
+        "name": "Лазурит и золото",
+        "atlas": "snail_knight",
+        "clips": [
+          {
+            "id": "life",
+            "name": "Жизнь",
+            "frames": 2160
+          },
+          {
+            "id": "idle",
+            "name": "Покой",
+            "frames": 72
+          },
+          {
+            "id": "walk",
+            "name": "Ходьба",
+            "frames": 24
+          },
+          {
+            "id": "turn",
+            "name": "Разворот",
+            "frames": 96
+          },
+          {
+            "id": "look",
+            "name": "Смотрит на тебя",
+            "frames": 36
+          },
+          {
+            "id": "fidget_a",
+            "name": "Объедает буквы",
+            "frames": 72
+          },
+          {
+            "id": "fidget_b",
+            "name": "Прячет рожок",
+            "frames": 60
+          },
+          {
+            "id": "happy",
+            "name": "Радуется",
+            "frames": 48
+          },
+          {
+            "id": "hatch",
+            "name": "Её рисуют",
+            "frames": 48
+          },
+          {
+            "id": "sleep_in",
+            "name": "Прячется спать",
+            "frames": 36
+          },
+          {
+            "id": "sleep",
+            "name": "Сон",
+            "frames": 72
+          },
+          {
+            "id": "sleep_out",
+            "name": "Проснулась",
+            "frames": 36
+          },
+          {
+            "id": "wake_startled",
+            "name": "Вздрогнула",
+            "frames": 24
+          },
+          {
+            "id": "tired",
+            "name": "Устала",
+            "frames": 36
+          },
+          {
+            "id": "trick",
+            "name": "Перо переписчика",
+            "frames": 192
+          },
+          {
+            "id": "trick_b",
+            "name": "Колесом по рамке",
+            "frames": 192
+          },
+          {
+            "id": "phase",
+            "name": "Посвящение в рыцари",
+            "frames": 72
+          },
+          {
+            "id": "idle-f2",
+            "name": "Рыцарь на страже",
+            "frames": 72
+          },
+          {
+            "id": "happy-f2",
+            "name": "Победа",
+            "frames": 48
+          },
+          {
+            "id": "trick-f2",
+            "name": "Заяц с топором",
+            "frames": 168
+          },
+          {
+            "id": "trick_b-f2",
+            "name": "Сама дописывает строку",
+            "frames": 168
+          },
+          {
+            "id": "show",
+            "name": "Появление: её рисуют",
+            "frames": 144
+          },
+          {
+            "id": "peek",
+            "name": "Выглядывание",
+            "frames": 60
+          },
+          {
+            "id": "walk_n",
+            "name": "Шаг на север",
+            "frames": 24
+          },
+          {
+            "id": "walk_ne",
+            "name": "Шаг на северо-восток",
+            "frames": 24
+          },
+          {
+            "id": "walk_e",
+            "name": "Шаг на восток",
+            "frames": 24
+          },
+          {
+            "id": "walk_se",
+            "name": "Шаг на юго-восток",
+            "frames": 24
+          },
+          {
+            "id": "walk_s",
+            "name": "Шаг на юг",
+            "frames": 24
+          },
+          {
+            "id": "walk_sw",
+            "name": "Шаг на юго-запад",
+            "frames": 24
+          },
+          {
+            "id": "walk_w",
+            "name": "Шаг на запад",
+            "frames": 24
+          },
+          {
+            "id": "walk_nw",
+            "name": "Шаг на северо-запад",
+            "frames": 24
+          },
+          {
+            "id": "showreel",
+            "name": "Все анимации",
+            "frames": 2118
+          }
+        ]
+      },
+      {
+        "id": "snail_knight_purple",
+        "name": "Пурпурный кодекс",
+        "atlas": "snail_knight_purple",
+        "clips": [
+          {
+            "id": "life",
+            "name": "Жизнь",
+            "frames": 2160
+          },
+          {
+            "id": "idle",
+            "name": "Покой",
+            "frames": 72
+          },
+          {
+            "id": "walk",
+            "name": "Ходьба",
+            "frames": 24
+          },
+          {
+            "id": "turn",
+            "name": "Разворот",
+            "frames": 96
+          },
+          {
+            "id": "look",
+            "name": "Смотрит на тебя",
+            "frames": 36
+          },
+          {
+            "id": "fidget_a",
+            "name": "Объедает буквы",
+            "frames": 72
+          },
+          {
+            "id": "fidget_b",
+            "name": "Прячет рожок",
+            "frames": 60
+          },
+          {
+            "id": "happy",
+            "name": "Радуется",
+            "frames": 48
+          },
+          {
+            "id": "hatch",
+            "name": "Её рисуют",
+            "frames": 48
+          },
+          {
+            "id": "sleep_in",
+            "name": "Прячется спать",
+            "frames": 36
+          },
+          {
+            "id": "sleep",
+            "name": "Сон",
+            "frames": 72
+          },
+          {
+            "id": "sleep_out",
+            "name": "Проснулась",
+            "frames": 36
+          },
+          {
+            "id": "wake_startled",
+            "name": "Вздрогнула",
+            "frames": 24
+          },
+          {
+            "id": "tired",
+            "name": "Устала",
+            "frames": 36
+          },
+          {
+            "id": "trick",
+            "name": "Перо переписчика",
+            "frames": 192
+          },
+          {
+            "id": "trick_b",
+            "name": "Колесом по рамке",
+            "frames": 192
+          },
+          {
+            "id": "phase",
+            "name": "Посвящение в рыцари",
+            "frames": 72
+          },
+          {
+            "id": "idle-f2",
+            "name": "Рыцарь на страже",
+            "frames": 72
+          },
+          {
+            "id": "happy-f2",
+            "name": "Победа",
+            "frames": 48
+          },
+          {
+            "id": "trick-f2",
+            "name": "Заяц с топором",
+            "frames": 168
+          },
+          {
+            "id": "trick_b-f2",
+            "name": "Сама дописывает строку",
+            "frames": 168
+          },
+          {
+            "id": "show",
+            "name": "Появление: её рисуют",
+            "frames": 144
+          },
+          {
+            "id": "peek",
+            "name": "Выглядывание",
+            "frames": 60
+          },
+          {
+            "id": "walk_n",
+            "name": "Шаг на север",
+            "frames": 24
+          },
+          {
+            "id": "walk_ne",
+            "name": "Шаг на северо-восток",
+            "frames": 24
+          },
+          {
+            "id": "walk_e",
+            "name": "Шаг на восток",
+            "frames": 24
+          },
+          {
+            "id": "walk_se",
+            "name": "Шаг на юго-восток",
+            "frames": 24
+          },
+          {
+            "id": "walk_s",
+            "name": "Шаг на юг",
+            "frames": 24
+          },
+          {
+            "id": "walk_sw",
+            "name": "Шаг на юго-запад",
+            "frames": 24
+          },
+          {
+            "id": "walk_w",
+            "name": "Шаг на запад",
+            "frames": 24
+          },
+          {
+            "id": "walk_nw",
+            "name": "Шаг на северо-запад",
+            "frames": 24
+          },
+          {
+            "id": "showreel",
+            "name": "Все анимации",
+            "frames": 2118
+          }
+        ]
+      },
+      {
+        "id": "snail_knight_black",
+        "name": "Чёрный часослов",
+        "atlas": "snail_knight_black",
+        "clips": [
+          {
+            "id": "life",
+            "name": "Жизнь",
+            "frames": 2160
+          },
+          {
+            "id": "idle",
+            "name": "Покой",
+            "frames": 72
+          },
+          {
+            "id": "walk",
+            "name": "Ходьба",
+            "frames": 24
+          },
+          {
+            "id": "turn",
+            "name": "Разворот",
+            "frames": 96
+          },
+          {
+            "id": "look",
+            "name": "Смотрит на тебя",
+            "frames": 36
+          },
+          {
+            "id": "fidget_a",
+            "name": "Объедает буквы",
+            "frames": 72
+          },
+          {
+            "id": "fidget_b",
+            "name": "Прячет рожок",
+            "frames": 60
+          },
+          {
+            "id": "happy",
+            "name": "Радуется",
+            "frames": 48
+          },
+          {
+            "id": "hatch",
+            "name": "Её рисуют",
+            "frames": 48
+          },
+          {
+            "id": "sleep_in",
+            "name": "Прячется спать",
+            "frames": 36
+          },
+          {
+            "id": "sleep",
+            "name": "Сон",
+            "frames": 72
+          },
+          {
+            "id": "sleep_out",
+            "name": "Проснулась",
+            "frames": 36
+          },
+          {
+            "id": "wake_startled",
+            "name": "Вздрогнула",
+            "frames": 24
+          },
+          {
+            "id": "tired",
+            "name": "Устала",
+            "frames": 36
+          },
+          {
+            "id": "trick",
+            "name": "Перо переписчика",
+            "frames": 192
+          },
+          {
+            "id": "trick_b",
+            "name": "Колесом по рамке",
+            "frames": 192
+          },
+          {
+            "id": "phase",
+            "name": "Посвящение в рыцари",
+            "frames": 72
+          },
+          {
+            "id": "idle-f2",
+            "name": "Рыцарь на страже",
+            "frames": 72
+          },
+          {
+            "id": "happy-f2",
+            "name": "Победа",
+            "frames": 48
+          },
+          {
+            "id": "trick-f2",
+            "name": "Заяц с топором",
+            "frames": 168
+          },
+          {
+            "id": "trick_b-f2",
+            "name": "Сама дописывает строку",
+            "frames": 168
+          },
+          {
+            "id": "show",
+            "name": "Появление: её рисуют",
+            "frames": 144
+          },
+          {
+            "id": "peek",
+            "name": "Выглядывание",
+            "frames": 60
+          },
+          {
+            "id": "walk_n",
+            "name": "Шаг на север",
+            "frames": 24
+          },
+          {
+            "id": "walk_ne",
+            "name": "Шаг на северо-восток",
+            "frames": 24
+          },
+          {
+            "id": "walk_e",
+            "name": "Шаг на восток",
+            "frames": 24
+          },
+          {
+            "id": "walk_se",
+            "name": "Шаг на юго-восток",
+            "frames": 24
+          },
+          {
+            "id": "walk_s",
+            "name": "Шаг на юг",
+            "frames": 24
+          },
+          {
+            "id": "walk_sw",
+            "name": "Шаг на юго-запад",
+            "frames": 24
+          },
+          {
+            "id": "walk_w",
+            "name": "Шаг на запад",
+            "frames": 24
+          },
+          {
+            "id": "walk_nw",
+            "name": "Шаг на северо-запад",
+            "frames": 24
+          },
+          {
+            "id": "showreel",
+            "name": "Все анимации",
+            "frames": 2118
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "rat_king",
     "name": "Крысиный король",
     "section": "bosses",
