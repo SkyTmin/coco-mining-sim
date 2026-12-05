@@ -38,6 +38,7 @@ export const form2Clips: Record<string, Animation> = {
   'idle-f2': { seconds: 3, loop: true },
   phase: { seconds: 6 },
   'happy-f2': { seconds: 3.5 },
+  show: { seconds: 8 },
 };
 
 /** Высота парения второй формы. */
@@ -345,5 +346,102 @@ export function form2Frame(anim: string, t: number, D: number): GFrame | undefin
   if (anim === 'idle-f2') return finish(f2Base(t, D));
   if (anim === 'phase') return phaseFrame(t, D);
   if (anim === 'happy-f2') return happyF2Frame(t, D);
+  if (anim === 'show') return showFrame(t);
   return undefined;
 }
+
+// ============================================================ появление (8 с, 192 кадра)
+// 0–30    пустой карниз на закате. Мотылёк сидит на любимом камне — будто картина про мотылька.
+// 24–60   камешки вздрагивают и всплывают; мотылёк срывается. По земле растёт и темнеет тень.
+// 40–108  сверху, из-за рамы, медленно опускается Гравис во второй форме: кольца, пустые светящиеся глаза.
+// 108–120 висит и смотрит на зрителя.
+// 120–152 кольца рассыпаются: камни по одному летят обратно и встают пластинами на спину, свет в глазах гаснет.
+// 136–156 тяжесть возвращается: последние пиксели он падает, камешки падают вместе с ним; мягкое приземление.
+// 156–175 выпрямляется, смотрит на зрителя и медленно моргает. 175–191 — держит позу.
+const SHOW: Keys = [
+  [0, { lift: 175 }],
+  [40, { lift: 175 }],
+  [108, { lift: HOVER, headYaw: 1.1, headPitch: -0.7, eyeX: 0, eyeY: 0.05, lid: 0.3 }],
+  [120, { lift: HOVER, headYaw: 1.15, headPitch: -0.72, eyeX: 0, eyeY: 0.05, lid: 0.35 }],
+  [136, { lift: HOVER - 1, headYaw: 1.05, headPitch: -0.55, eyeX: 0, eyeY: 0.1, lid: 0.2, earL: 0.7, earR: 0.7 }],
+  [153, { lift: 0, crouch: 0.45, headYaw: 0.9, headPitch: -0.3, eyeX: 0, eyeY: 0.2, lid: 0.25, earL: 0.2, earR: 0.2, tailUp: 0.4 }],
+  [160, { crouch: 0.05, headYaw: 0.95, headPitch: -0.4, eyeX: 0, eyeY: 0.05, lid: 0.15, earL: 0.6, earR: 0.6 }],
+  [164, { headYaw: 0.95, headPitch: -0.42, eyeX: 0, eyeY: 0.05, lid: 0.15, earL: 0.6, earR: 0.6 }],
+  // медленное моргание: знак доверия
+  [170, { headYaw: 0.92, headPitch: -0.4, eyeX: 0, eyeY: 0.05, lid: 0.95, earL: 0.55, earR: 0.55 }],
+  [176, {}],
+  [191, {}],
+];
+export function showFrame(t: number): GFrame {
+  const f = Math.min(t * 24, 191);
+  // часы второй формы идут, пока он в ней; первая форма — замершая поза покоя кадра 0 (последние 0,7 с — стоп-кадр)
+  const clock2 = f / 24;
+  const w = 1 - smooth((f - 132) / 26); // сколько в нём второй формы
+  const a = idlePose(0),
+    b = f2Pose(clock2);
+  const baseP: Pose = {};
+  for (const n of new Set([...Object.keys(a), ...Object.keys(b)])) baseP[n] = lerp(a[n] ?? 0, b[n] ?? 0, w);
+  const pose = keyed(SHOW, f, baseP);
+  // спуск: сначала быстрее, у земли всё медленнее (тормозит силой)
+  if (f >= 40 && f < 108) pose.lift = HOVER + (175 - HOVER) * (1 - (f - 40) / 68) ** 2.4;
+  // последние пиксели — уже падает: тяжесть вернулась
+  if (f >= 136 && f < 153) pose.lift = (HOVER - 1) * (1 - ((f - 136) / 17) ** 2);
+  pose.form = f < 150 ? 1 : 0;
+  pose.rings = f < 152 ? 1 : 0;
+  // пластины возвращаются: каждая из кольца по дуге на своё место (обратный полёт)
+  const ORDER = [5, 9, 8, 4, 3, 2, 7, 6, 1, 0];
+  const FLY = 10;
+  pose.ringFill = clamp(1 - (f - 120) / 32);
+  ORDER.forEach((i, n) => {
+    const at = 120 + n * 3;
+    const e = (f - at) / FLY;
+    pose['pl' + i] = f < at + FLY ? 1 : 0;
+    pose['fly' + i] = e > 0 && e < 1 ? 1 - e : 0;
+    pose['flyR' + i] = n % 2;
+    pose['flyU' + i] = clamp(1 - (at - 120) / 32);
+  });
+  // лапы: висят, пока парит; к земле тянутся
+  const hang = 1 - smooth((f - 138) / 14);
+  if (hang > 0 && pose.lift > 0.5) for (const k of ['fl', 'fr', 'hl', 'hr']) pose[k + 'Z'] = Math.max(pose[k + 'Z'] ?? 0, pose.lift * 0.9 * hang + 1.5 * hang);
+
+  const fr: GFrame = { pose, yaw: REST_YAW, feet: {}, tail: [], planted: pose.lift > 0.5 ? [] : ALL4 };
+  // мир: камешки всплывают (24–60) и падают с ним (138–153)
+  const wk = smooth((f - 24) / 36) * (1 - smooth((f - 138) / 15));
+  const W = f2World(clock2, wk);
+  const dust = [...W.dust];
+  // приземление: кольцо пыли и вмятины
+  const prints: { at: [number, number]; a: number }[] = [];
+  if (f >= 153) {
+    const G = ground();
+    const pa = 0.6 * (1 - smooth((f - 160) / 30));
+    for (const k of ['fl', 'fr', 'hl', 'hr']) prints.push({ at: field(G.p(...(feetFor(idlePose(0))[k] as [number, number, number]))), a: pa });
+    const age = f - 153;
+    if (age < 14) {
+      const c = field([0, 0, 0]);
+      for (let i = 0; i < 26; i++) {
+        const an = (i / 26) * TAU;
+        dust.push({ at: [c[0] + Math.cos(an) * (24 + age * 3), c[1] + Math.sin(an) * (24 + age * 3) * 0.3 - age * 0.5], a: 0.6 * (1 - age / 14), light: 0.4 });
+      }
+    }
+  }
+  fr.world = { erase: W.erase, stones: W.stones, dust, prints };
+  // тень: растёт и темнеет, пока он спускается
+  fr.shadows = [standShadow(pose.lift, 0, 0), ...W.shadows];
+  // любимый камень: мотылёк сидит на нём; всплывает к груди, падает на место
+  const rp = restPebble();
+  const up = f < 96 ? smooth((f - 40) / 50) * 0.6 : f < 138 ? 0.6 + 0.4 * smooth((f - 96) / 20) : 1 - smooth((f - 138) / 15);
+  const hov = hoverPebble(clock2, 1);
+  fr.pebble = { at: vlerp3(rp.at, hov.at, up), spin: hov.spin * up };
+  // мотылёк: сидит на камне — вспархивает — кружит вокруг гостя — возвращается в свой покой (кадр 0)
+  const G = ground();
+  const sit: Moth = { at: vadd3(rp.at, [0, 0, 3.2]), head: REST_YAW + 2.2, flap: 0, rest: 1, bank: 0 };
+  const flee: Moth = mothAt(G, 10, -20, 60, f, 2.4, 0, -0.4);
+  const circ = mothF2(clock2);
+  const home = mothIdle(0);
+  let moth: Moth = f < 30 ? sit : f < 60 ? mixMoth(sit, flee, smooth((f - 30) / 14)) : f < 110 ? mixMoth(flee, circ, smooth((f - 60) / 30)) : mixMoth(circ, home, smooth((f - 110) / 60));
+  if (f < 30) moth = { ...sit, flap: Math.sin(f * 0.3) > 0.85 ? 0.5 : 0 }; // изредка пошевеливает крыльями
+  fr.moth = moth;
+  return finish(fr);
+}
+const vlerp3 = (a: V3, b: V3, k: number): V3 => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)];
+const vadd3 = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
