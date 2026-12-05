@@ -168,7 +168,7 @@ const PH: Keys = [
   // всплывает с перелётом
   [84, { neck: 0.26, lift: 13, pitch: -0.05, headYaw: 0.9, headPitch: -0.56, eyeX: 0, eyeY: 0.05, lid: 0.15, earL: 0.6, earR: 0.6, tailSway: 0.8, plates: 2.4, hum: 1, form: 1, collarOut: 1.4, rings: 1 }],
   [104, { form: 1, rings: 1, hum: 1 }],
-  [144, {}],
+  [143, {}],
 ];
 export function phaseFrame(t: number, D: number): GFrame {
   const f = t * 24;
@@ -306,7 +306,7 @@ const HAPPY2: Keys = [
   [60, { headYaw: 1.2, headPitch: -0.45, eyeX: 0, eyeY: 0.05, pupil: 0.85, lid: 0.1, earL: 0.25, earR: 0.25, whisk: 0.4, frX: 12, frZ: 94, flX: 8, flZ: 64, rear: 0.72, roll: 0.04, ringWob: 0.35, ringTilt: 0.08 }],
   // как ни в чём не бывало
   [72, { headYaw: 1.1, headPitch: -0.72, headRoll: 0.06, eyeX: 0, eyeY: 0.05, lid: 0.45, earL: 0.5, earR: 0.5, whisk: 0.3 }],
-  [84, {}],
+  [83, {}],
 ];
 export function happyF2Frame(t: number, D: number): GFrame {
   const f = t * 24;
