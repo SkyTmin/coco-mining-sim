@@ -6,10 +6,11 @@ import type { Animation } from '../../tools/creatures/types';
 import { hx, mixc } from '../../tools/creatures/kit/f11-mobkit';
 import { paintWith } from './ledge_sunset';
 import { f2Base, mothF2 } from './gravis-form2';
-import { bump, clamp, feetFor, field, finish, keyed, lerp, REST_YAW, smooth, sockets, TAU, type GFrame, type Keys, type Moth } from './gravis-poses';
+import { bump, clamp, cyc, feetFor, field, finish, fromField, keyed, lerp, REST_YAW, smooth, sockets, TAU, type GFrame, type Keys, type Moth } from './gravis-poses';
 
 export const trick2Clips: Record<string, Animation> = {
   'trick-f2': { seconds: 8 },
+  'trick_b-f2': { seconds: 8 },
 };
 
 const vadd = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
@@ -328,5 +329,271 @@ function wave(px: Px, B: number, c: [number, number], age: number, t: number) {
 
 export function trick2Frame(anim: string, t: number, D: number): GFrame | undefined {
   if (anim === 'trick-f2') return wellFrame(t, D);
+  if (anim === 'trick_b-f2') return meteorFrame(t, D);
   return undefined;
+}
+
+/** Кисть поверх слоя тела: прозрачное место сначала заливается сценой, потом смешивается с цветом. */
+function painter(px: Px, B: number, t: number) {
+  let bg: Px | null = null;
+  const W = px.w - 2 * B,
+    H = px.h - 2 * B;
+  const under = (x: number, y: number): [number, number, number, number] => {
+    const i = ((y + B) * px.w + x + B) * 4;
+    if (px.data[i + 3]) return [px.data[i], px.data[i + 1], px.data[i + 2], 255];
+    if (!bg) {
+      bg = new Px(W, H);
+      paintWith(bg, t);
+    }
+    return bg.get(x, y) as [number, number, number, number];
+  };
+  return {
+    under,
+    put(x: number, y: number, c: [number, number, number, number], a = 1) {
+      x = Math.round(x);
+      y = Math.round(y);
+      if (x < 0 || y < 0 || x >= W || y >= H || a <= 0.01) return;
+      px.set(x + B, y + B, a >= 1 ? c : mixc(under(x, y), c, a));
+    },
+  };
+}
+
+// ============================================================ «Метеор» (8 с, 192 кадра)
+// 0–24    смотрит в небо: там, впереди и высоко, зажигается звезда. Зрачки — шариками.
+// 24–40   медленно тянет к ней лапу, будто цепляет когтем.
+// 40–46   рывок лапой вниз — и звезда срывается.
+// 46–78   метеор падает по дуге с огненным хвостом, всё быстрее; Гравис ведёт его взглядом, мотылёк прячется за ухо.
+// 78      удар: вспышка, кратер, комья разлетаются, кольцо пыли бежит по карнизу, волна отдувает ему уши и усы.
+// 82–110  валун лежит в кратере, раскалённый, дымит и остывает.
+// 110–124 Гравис протягивает к нему лапу: валун поднимается, трещины из оранжевых становятся лаймовыми.
+// 124–130 сжимает лапу — валун рассыпается песком; песок и разлетевшиеся комья ссыпаются в кратер и засыпают его.
+// 150–176 свежий песок светлеет и сливается с карнизом. Мотылёк возвращается на круг. 176–191 — покой.
+const METEOR: Keys = [
+  [0, {}],
+  [10, { headYaw: 0.5, headPitch: -0.75, eyeX: 0.4, eyeY: -0.6, pupil: 0.6, lid: 0.15, earL: 0.9, earR: 0.9, whisk: 0.5 }],
+  [24, { headYaw: 0.4, headPitch: -1.05, eyeX: 0.4, eyeY: -0.9, pupil: 1, lid: 0, earL: 1, earR: 1, whisk: 0.7 }],
+  // тянет лапу к звезде
+  [36, { rear: 0.5, frX: 20, frZ: 90, pawPitch_fr: 0.6, flX: 8, flZ: 60, headYaw: 0.38, headPitch: -1.1, eyeX: 0.4, eyeY: -1, pupil: 1, lid: 0, earL: 1, earR: 1, whisk: 0.8 }],
+  [40, { rear: 0.54, frX: 21, frZ: 93, pawPitch_fr: 0.9, flX: 8, flZ: 61, headYaw: 0.38, headPitch: -1.12, eyeX: 0.4, eyeY: -1, pupil: 1, lid: 0, earL: 1, earR: 1, whisk: 0.8 }],
+  // рывок вниз
+  [45, { rear: 0.12, pitch: 0.06, frX: 16, frZ: 40, pawPitch_fr: 1.1, flX: 4, flZ: 46, headYaw: 0.45, headPitch: -0.95, eyeX: 0.4, eyeY: -0.8, pupil: 1, lid: 0.05, earL: 0.7, earR: 0.7, whisk: 0.5, mouth: 0.15 }],
+  // ведёт взглядом падение
+  [60, { rear: 0.08, frX: 8, frZ: 20, flX: 3, flZ: 16, headYaw: 0.55, headPitch: -0.85, eyeX: 0.6, eyeY: -0.5, pupil: 1, lid: 0, earL: 1, earR: 1, whisk: 0.6 }],
+  [76, { rear: 0.04, frX: 4, frZ: 13, headYaw: 0.5, headPitch: -0.15, eyeX: 0.7, eyeY: 0.6, pupil: 1, lid: 0, earL: 1, earR: 1, whisk: 0.7 }],
+  // удар: волна
+  [81, { x: -3, roll: -0.05, headYaw: 0.75, headPitch: -0.05, eyeX: 0.4, eyeY: 0.4, pupil: 0.5, lid: 0.75, earL: -0.8, earR: -0.8, whisk: -0.8, mouth: 0.1, ringWob: 1, ringTilt: 0.18 }],
+  [90, { x: -1, roll: 0.02, headYaw: 0.6, headPitch: -0.2, eyeX: 0.7, eyeY: 0.6, pupil: 0.6, lid: 0.3, earL: 0.2, earR: 0.2, whisk: 0.1, ringWob: 0.5, ringTilt: 0.06 }],
+  [104, { headYaw: 0.55, headPitch: -0.25, eyeX: 0.7, eyeY: 0.7, pupil: 0.55, lid: 0.35, earL: 0.6, earR: 0.6, whisk: 0.3, ringWob: 0.15 }],
+  // поднимает валун
+  [116, { rear: 0.25, frX: 24, frZ: 44, pawPitch_fr: -1, headYaw: 0.5, headPitch: -0.3, eyeX: 0.7, eyeY: 0.7, pupil: 0.8, lid: 0.15, earL: 0.9, earR: 0.9, whisk: 0.5, glow: 1 }],
+  [124, { rear: 0.28, frX: 24, frZ: 46, pawPitch_fr: -1.05, headYaw: 0.5, headPitch: -0.32, eyeX: 0.7, eyeY: 0.6, pupil: 0.8, lid: 0.2, earL: 0.9, earR: 0.9, whisk: 0.5, glow: 1 }],
+  // сжимает
+  [128, { rear: 0.22, frX: 20, frZ: 42, pawPitch_fr: 0.5, headYaw: 0.5, headPitch: -0.3, eyeX: 0.7, eyeY: 0.6, pupil: 0.6, lid: 0.4, earL: 0.7, earR: 0.7, whisk: 0.4 }],
+  [146, { rear: 0.1, frX: 10, frZ: 24, pawPitch_fr: 0.2, headYaw: 0.6, headPitch: -0.3, eyeX: 0.6, eyeY: 0.6, pupil: 0.5, lid: 0.35, earL: 0.6, earR: 0.6 }],
+  [172, { headYaw: 1.1, headPitch: -0.7, eyeX: 0, eyeY: 0.05, lid: 0.45, earL: 0.5, earR: 0.5 }],
+  [191, {}],
+];
+const STAR: [number, number] = [224, 18]; // поле: звезда впереди и высоко
+const HIT: [number, number] = [194, 158]; // поле: место удара на карнизе
+const FALL0 = 45,
+  IMPACT = 78,
+  LIFT0 = 110,
+  CRUSH = 127,
+  FILL1 = 150;
+const meteorAt = (f: number): [number, number] => {
+  const u = clamp((f - FALL0) / (IMPACT - FALL0));
+  const e = u * u; // всё быстрее
+  // лёгкая дуга: падает не по линейке
+  return [lerp(STAR[0], HIT[0], e) + Math.sin(Math.PI * e) * 10, lerp(STAR[1], HIT[1] - 3, e)];
+};
+/** Комья из кратера: вылет по дуге, лежат, потом ссыпаются обратно в кратер. */
+const CHUNKS = Array.from({ length: 8 }, (_, i) => {
+  const a = (i / 8) * Math.PI * 2 + 0.4; // TAU из поз ещё не готов при загрузке модуля (круговой импорт)
+  const d = 14 + ((i * 5) % 7) * 2;
+  return { a, d, h: 10 + ((i * 3) % 5) * 3, r: 0.5 + ((i * 7) % 4) * 0.18 };
+});
+
+export function meteorFrame(t: number, D: number): GFrame {
+  const f = t * 24;
+  const clock = cyc(t, D) * 3;
+  const fr = f2Base(t, D);
+  fr.pose = keyed(METEOR, f, fr.pose);
+  const hit3 = fromField(HIT[0], HIT[1]);
+
+  // ---- комья
+  const stones: NonNullable<GFrame['stones']> = [];
+  if (f >= IMPACT && f < FILL1) {
+    CHUNKS.forEach((c, i) => {
+      const fly = clamp((f - IMPACT) / 14);
+      const back = smooth((f - CRUSH - 4 - i * 1.5) / 12);
+      const land: V3 = [hit3[0] + Math.cos(c.a) * c.d, hit3[1] + Math.sin(c.a) * c.d * 0.8, 0];
+      let at = vl(hit3, land, fly);
+      at = [at[0], at[1], Math.sin(Math.PI * fly) * c.h + c.r];
+      if (back > 0) at = vl(at, [hit3[0], hit3[1], -c.r], back);
+      if (back < 0.98) stones.push({ at, spin: fly * 6 + i + back * 4, r: c.r });
+    });
+  }
+  // ---- валун: лежит в кратере, поднимается к лапе, рассыпается
+  const lift = smooth((f - LIFT0) / 14) * (f < CRUSH ? 1 : 0);
+  fr.stones = stones;
+
+  // ---- мир: пыль кольцом по карнизу, дым, ямки от комьев
+  const dust: { at: [number, number]; a: number; light?: number }[] = [...(fr.world?.dust ?? [])];
+  if (f >= IMPACT && f < IMPACT + 26) {
+    const age = f - IMPACT;
+    for (let i = 0; i < 56; i++) {
+      const an = (i / 56) * TAU,
+        rr = 8 + age * 4.2;
+      dust.push({ at: [HIT[0] + Math.cos(an) * rr, HIT[1] + Math.sin(an) * rr * 0.32 - age * 0.25], a: 0.9 * (1 - age / 26), light: 0.55 });
+    }
+  }
+  fr.world = { ...fr.world, dust };
+
+  // ---- мотылёк: прячется за ухо, пока падает метеор, выглядывает, возвращается на круг
+  const ring = mothF2(clock);
+  const hideK = f < 48 ? 0 : f < 58 ? smooth((f - 48) / 10) : f < 140 ? 1 : 1 - smooth((f - 140) / 36);
+  const peek = bump(f, 96, 112);
+  fr.moth = { ...ring, stick: { socket: 'head', k: hideK, off: [-7 + peek * 3, -7, 6 + peek * 4] }, flap: lerp(ring.flap, f * 0.15, hideK), rest: hideK > 0.9 && f > 62 && f < 138 ? 1 : 0, bank: lerp(ring.bank ?? 0, -0.6, hideK) };
+
+  // ---- всё огненное и кратер — кистью поверх
+  fr.after = (px, B) => {
+    const P = painter(px, B, t);
+    const hot = hx('#fff3b0'),
+      fire = hx('#ffb040'),
+      ember = hx('#e0502a'),
+      smoke = hx('#4a3c48'),
+      sand = hx('#e2bf8c'),
+      dark = hx('#3a2418'),
+      rim = hx('#f0d2a0'),
+      lime = hx('#c6ff3a');
+    // звезда загорается и мерцает
+    if (f >= 8 && f < FALL0 + 2) {
+      const k = smooth((f - 8) / 20) * (1 + 0.6 * bump(f, 36, 46));
+      const tw = 0.7 + 0.3 * Math.sin(f * 1.3);
+      P.put(STAR[0], STAR[1], hot, Math.min(1, k * tw));
+      const L = Math.round(2 + k * 4 * tw);
+      for (let i = 1; i <= L; i++) for (const [dx, dy] of [[i, 0], [-i, 0], [0, i], [0, -i]]) P.put(STAR[0] + dx, STAR[1] + dy, hot, k * (1 - i / (L + 1)));
+      for (const [dx, dy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) P.put(STAR[0] + dx, STAR[1] + dy, fire, k * 0.6);
+      for (let a = 0; a < 16; a++) P.put(STAR[0] + Math.cos((a / 16) * TAU) * (3 + k * 2), STAR[1] + Math.sin((a / 16) * TAU) * (3 + k * 2), fire, k * 0.25);
+    }
+    // метеор с хвостом
+    if (f >= FALL0 && f < IMPACT) {
+      const [mx, my] = meteorAt(f);
+      const [px0, py0] = meteorAt(f - 1.5);
+      const vx = mx - px0,
+        vy = my - py0;
+      const vl0 = Math.hypot(vx, vy) || 1;
+      const ux = -vx / vl0,
+        uy = -vy / vl0;
+      const len = 14 + clamp((f - FALL0) / 18) * 40;
+      for (let j = 0; j < len; j++) {
+        const k = j / len;
+        const wob = Math.sin(j * 0.9 + f * 1.7) * k * 1.6;
+        const x = mx + ux * j - uy * wob,
+          y = my + uy * j + ux * wob;
+        const c = k < 0.18 ? hot : k < 0.45 ? fire : k < 0.75 ? ember : smoke;
+        const w = Math.max(0, Math.round((1 - k) * 3.2));
+        for (let o = -w; o <= w; o++) P.put(x - uy * o, y + ux * o, c, (1 - k * 0.8) * (1 - Math.abs(o) / (w + 1.5)));
+      }
+      // ореол и раскалённая голова
+      for (let dy = -6; dy <= 6; dy++)
+        for (let dx = -6; dx <= 6; dx++) {
+          const d2 = dx * dx + dy * dy;
+          if (d2 <= 8) P.put(mx + dx, my + dy, d2 <= 3 ? hot : fire);
+          else if (d2 <= 36) P.put(mx + dx, my + dy, fire, 0.3 * (1 - d2 / 36));
+        }
+    }
+    // кратер: тёмная чаша, светлый вал выброса; засыпается песком и тает
+    if (f >= IMPACT) {
+      const fill = smooth((f - CRUSH - 2) / (FILL1 - CRUSH));
+      const fade = smooth((f - FILL1) / 26);
+      const rx = 17,
+        ry = 5.8;
+      for (let y = -9; y <= 9; y++)
+        for (let x = -24; x <= 24; x++) {
+          const d = (x / rx) ** 2 + (y / ry) ** 2;
+          const X = HIT[0] + x,
+            Y = HIT[1] + y;
+          if (d < 1) {
+            // дальняя стенка в тени, ближняя на свету
+            const wall = y < 0 ? 0.75 : 0.45;
+            const base = mixc(P.under(X, Y), dark, wall * (1 - d * 0.4));
+            const filled = mixc(base, sand, fill);
+            P.put(X, Y, mixc(filled, P.under(X, Y), fade), 1);
+          } else if (d < 1.7) {
+            const a = (1 - (d - 1) / 0.7) * 0.85 * (1 - fade) * (1 - fill * 0.5);
+            P.put(X, Y, rim, a);
+          }
+        }
+    }
+    // вспышка удара
+    if (f >= IMPACT && f < IMPACT + 4) {
+      const k = 1 - (f - IMPACT) / 4;
+      for (let y = HIT[1] - 60; y <= HIT[1] + 30; y++)
+        for (let x = HIT[0] - 70; x <= HIT[0] + 60; x++) {
+          const d = Math.hypot(x - HIT[0], (y - HIT[1]) * 1.6);
+          if (d > 70) continue;
+          P.put(x, y, hot, 0.75 * k * (1 - d / 70));
+        }
+    }
+    // валун
+    if (f >= IMPACT && f < CRUSH + 3) {
+      const heat = f < LIFT0 ? 1 - 0.6 * smooth((f - IMPACT) / 30) : 0.4;
+      const grip = smooth((f - LIFT0) / 12);
+      const cx = HIT[0],
+        cy = HIT[1] - 2 - lift * 10;
+      const R = f >= CRUSH ? 7 * (1 - (f - CRUSH) / 3) : 7;
+      const rock = [hx('#2a2228'), hx('#4a3e44'), hx('#6e6066'), hx('#968890')];
+      // жар: оранжевый ореол, пока валун горячий
+      if (heat > 0.45 && grip < 0.5)
+        for (let y = -10; y <= 10; y++)
+          for (let x = -10; x <= 10; x++) {
+            const d = Math.hypot(x, y * 1.1);
+            if (d > R && d < R + 3) P.put(cx + x, cy + y, fire, 0.35 * (heat - 0.4) * (1 - (d - R) / 3));
+          }
+      const ink = hx('#120c16');
+      for (let y = -8; y <= 8; y++)
+        for (let x = -8; x <= 8; x++) {
+          const d = Math.hypot(x, y * 1.1);
+          if (d > R + 1 || R < 1) continue;
+          if (d > R) {
+            if (!(lift < 0.05 && y > 3)) P.put(cx + x, cy + y, ink);
+            continue;
+          }
+          if (lift < 0.05 && y > 3) continue; // нижняя часть ушла в кратер
+          const nx = x / R,
+            ny = y / R;
+          const l = clamp(0.55 - nx * 0.45 - ny * 0.45 + (1 - d / R) * 0.2);
+          let c = rock[Math.min(3, Math.floor(l * 4))];
+          // раскалённый: камень сам светится снизу, трещины горят; в хватке Грависа трещины становятся лаймом
+          c = mixc(c, ember, heat * 0.4 * (1 - grip) * (0.5 + 0.5 * (1 - l)));
+          const cr = Math.abs(Math.sin(x * 1.1 + Math.sin(y * 0.8) * 2.2 + y * 0.45)) + Math.abs(Math.sin(y * 1.3 - x * 0.4)) * 0.25;
+          if (cr < 0.42) c = mixc(mixc(ember, hot, heat * (cr < 0.2 ? 0.9 : 0.4)), cr < 0.2 ? hx('#e8ffb0') : lime, grip);
+          P.put(cx + x, cy + y, c);
+        }
+    }
+    // песок валуна сыплется в кратер
+    if (f >= CRUSH && f < FILL1 + 4) {
+      const cy0 = HIT[1] - 2 - 10;
+      for (let i = 0; i < 40; i++) {
+        const life = clamp((f - CRUSH - (i % 10) * 1.2) / 10);
+        if (life <= 0 || life >= 1) continue;
+        const x = HIT[0] + Math.sin(i * 2.3) * (5 + life * 5);
+        const y = cy0 + Math.cos(i * 1.7) * 3 + life * life * 12;
+        P.put(x, y, i % 3 ? sand : rim, 1 - life * 0.3);
+      }
+    }
+    // дым над кратером
+    if (f >= IMPACT + 2 && f < LIFT0 + 10) {
+      const k = 1 - smooth((f - LIFT0 + 10) / 20);
+      for (let i = 0; i < 18; i++) {
+        const life = (((f - IMPACT) * 0.025 + i * 0.13) % 1 + 1) % 1;
+        const x = HIT[0] + Math.sin(i * 3.1 + life * 3) * (2 + life * 5) + life * 6;
+        const y = HIT[1] - 4 - life * 26;
+        P.put(x, y, smoke, 0.5 * k * (1 - life));
+        P.put(x + 1, y, smoke, 0.35 * k * (1 - life));
+      }
+    }
+  };
+  return finish(fr);
 }
