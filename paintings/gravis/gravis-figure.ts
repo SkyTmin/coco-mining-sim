@@ -84,7 +84,8 @@ function mats(form: number, hum: number) {
   const furSoft = T4([C.fur[0], C.fur[1], C.fur[2], C.furSheen]);
   const ros = hx(C.rosette),
     sheen = hx(C.furSheen),
-    starLime = hx(C.power[2]);
+    starLime = hx(C.power[2]),
+    starDim = mixc(hx(C.power[0]), hx(C.fur[1]), 0.45);
   const bounce = hx(C.bounce),
     bounceDim = mixc(hx(C.bounce), hx(C.fur[0]), 0.55);
   // Шерсть: короткие пряди и призрачные розетки (у чёрной пантеры пятна видны только в отблеске). Во второй форме
@@ -102,11 +103,11 @@ function mats(form: number, hum: number) {
         if (k > 0.2) return bounceDim;
       }
       const strand = Math.sin(q[0] * 23 + q[1] * 15 + q[2] * 7) * Math.cos(q[2] * 11 - q[1] * 9);
-      if (l > 0.42 && l < 0.8 && rosettes(q)) return form > 0.5 ? starLime : ros;
+      if (l > 0.42 && l < 0.8 && rosettes(q)) return form > 0.5 ? (Math.sin(q[0] * 13 + q[1] * 11) > 0.85 ? starLime : starDim) : ros;
       if (strand > 0.93) return l > 0.74 ? sheen : l > 0.3 ? m.T[2] : null;
       return null;
     };
-    if (form > 0) m.gpat = (q) => (rosettes(q) ? form * 0.9 : 0);
+    if (form > 0) m.gpat = (q) => (rosettes(q) && Math.sin(q[0] * 13 + q[1] * 11) > 0.85 ? form * 0.9 : 0);
   }
   const lime = hx(C.power[1]),
     limeHi = hx(C.power[2]);
@@ -178,6 +179,8 @@ export interface Built {
 /** Размеры (пиксели картины). */
 /** Голова крупнее настоящей (лицо должно читаться в маленькой картине). */
 export const HEAD = 1.18;
+/** Радиус внутреннего кольца второй формы (внешнее — ×1,59). */
+export const RING_R = 37;
 export const DIM = {
   hipZ: 25,
   shoulderZ: 24,
@@ -511,6 +514,15 @@ export function drawGravis(r: Rig, p: Pose, yaw: number, feet: Record<string, V3
     }
   }
   points.shoulder = Cf.p(2.5, 8.6, 4.5);
+  // где каждая пластина сидит на теле — отсюда она слетает в кольцо (дорожка `fly<i>`)
+  const plateHome = (i: number): V3 =>
+    i === 0
+      ? crown.p(0, 0, 0)
+      : i <= 5
+        ? spineF(0.88 - (i - 1) * 0.19).p(0, 0, 10.2 - Math.abs(i - 3) * 0.5 + gap + pg(i))
+        : i <= 7
+          ? Cf.p(2.5, (i === 6 ? -1 : 1) * (8.6 + (gap + pg(i)) * 0.6), 4.5 + (gap + pg(i)) * 0.5)
+          : Pf.p(-2, (i === 8 ? -1 : 1) * (9 + (gap + pg(i)) * 0.6), 1 + (gap + pg(i)) * 0.5);
 
   // ---------------- ошейник: семь камешков на орбите шеи
   r.tag = 'collar';
@@ -544,29 +556,85 @@ export function drawGravis(r: Rig, p: Pose, yaw: number, feet: Record<string, V3
     points.plumb = vadd(bobTop, vmul(down, 2));
   }
 
-  // ---------------- кольца второй формы: плиты и осколки на двух орбитах (1 : 1,59)
+  // ---------------- кольца второй формы: плиты и осколки на двух орбитах (радиусы 1 : 1,59, обороты 2 : 1 — Кеплер).
+  // `ringFill` — сколько кольца уже собрано (камни встают по одному, когда пластины слетают со спины).
+  // Кольцо наклонено к зрителю; передняя и задняя половины сами расходятся по глубине.
   if (ringK > 0.01) {
     r.tag = 'rings';
-    const ctr = Mf.p(0, 0, 4);
-    const tilt = 0.42 + g(p, 'ringTilt');
-    const ring = (radius: number, n: number, turn: number, big: number) => {
+    const ctr = vadd(Mf.p(0, 0, 4), [0, 0, 0]);
+    // наклон к зрителю (ось «восток») и крен, как у Сатурна: со стороны морды кольцо уходит под подбородок,
+    // со стороны хвоста поднимается над спиной — морда остаётся чистой внутри эллипса
+    const tilt = 0.26 + g(p, 'ringTilt'),
+      roll = -0.24 + g(p, 'ringRoll'),
+      wob = g(p, 'ringWob');
+    const orient = (loc: V3): V3 => {
+      const a: V3 = [loc[0], loc[1] * Math.cos(tilt) - loc[2] * Math.sin(tilt), loc[1] * Math.sin(tilt) + loc[2] * Math.cos(tilt)];
+      return [a[0] * Math.cos(roll) - a[2] * Math.sin(roll), a[1], a[0] * Math.sin(roll) + a[2] * Math.cos(roll)];
+    };
+    const fill = clamp(g(p, 'ringFill', 1));
+    const ring = (radius: number, n: number, turn: number, big: number, seed: number) => {
       for (let k = 0; k < n; k++) {
+        if (k >= n * fill - 1e-6) continue;
         const a = turn * TAU + (k * TAU) / n;
-        const rr = radius * ringK;
-        const loc: V3 = [Math.cos(a) * rr, Math.sin(a) * rr, 0];
-        // наклон кольца вокруг оси «вправо» мира
-        const w: V3 = [loc[0], loc[1] * Math.cos(tilt) - loc[2] * Math.sin(tilt), loc[1] * Math.sin(tilt) + loc[2] * Math.cos(tilt)];
-        const at = vadd(ctr, w);
-        if (k % big === 0) stoneWedge(r, F3.yaw(a + Math.PI / 2, at), [0, 0, 0], 3.6, 2.8, 1.3, M.stone);
-        else r.ell(F3.yaw(a * 3, at), [0, 0, 0], [1.2, 1, 0.9], k % 2 ? M.stone : M.power);
+        // сбитое кольцо: каждый камень уходит со своей орбиты по-своему
+        const rr = radius * ringK * (1 + wob * 0.18 * Math.sin(k * 2.3 + seed));
+        const lift = wob * 4 * Math.sin(k * 1.7 + seed * 2);
+        const loc: V3 = [Math.cos(a) * rr, Math.sin(a) * rr, lift];
+        // наклон кольца вокруг оси «восток» мира
+        const at = vadd(ctr, orient(loc));
+        if (k % big === 0) stoneWedge(r, F3.yaw(a + Math.PI / 2, at).roll(0.3), [0, 0, 0], 3.4, 2.6, 1.3, M.stones[k % 5]);
+        // между плитами — камешки ошейника; светится силой только каждый шестой, иначе кольцо рябит
+        else r.ell(F3.yaw(a * 3, at), [0, 0, 0], [1.2, 1, 0.9], k % 6 === 1 ? M.power : M.gems[k % 5]);
       }
     };
-    ring(34, 18, g(p, 'ringA'), 3);
-    ring(34 * 1.59, 28, g(p, 'ringB'), 4);
-    points.ringFront = vadd(ctr, [0, 34 * ringK * Math.cos(tilt), 34 * ringK * Math.sin(tilt)]);
+    ring(RING_R, 18, g(p, 'ringA'), 3, 1);
+    ring(RING_R * 1.59, 28, g(p, 'ringB'), 4, 2);
+    // орбиты: тонкая светящаяся пыль по кругу — глаз сразу видит два кольца; собирается вместе с камнями
+    const orbitC = [mixc(hx(colors.power[0]), hx(colors.fur[2]), 0.25), mixc(hx(colors.power[1]), hx(colors.fur[2]), 0.55)];
+    for (const [rad, n, turn] of [[RING_R, 64, g(p, 'ringA')], [RING_R * 1.59, 100, g(p, 'ringB')]] as const) {
+      for (let k = 0; k < n; k++) {
+        const u = k / n;
+        // пыль гуще позади каждого камня по ходу вращения — след
+        if (u > fill) continue;
+        const a = turn * TAU + u * TAU;
+        const rr = rad * ringK;
+        const loc: V3 = [Math.cos(a) * rr, Math.sin(a) * rr, 0];
+        r.dot(vadd(ctr, orient(loc)), orbitC[k % 4 === 0 ? 1 : 0], 0.25, 1, 0.15);
+      }
+    }
+    // пластины в полёте: с тела по дуге в кольцо, кувыркаются, за ними лаймовый след; у кольца рассыпаются искрами
+    for (let i = 0; i < 10; i++) {
+      const fl = g(p, 'fly' + i);
+      if (fl <= 0 || fl >= 1) continue;
+      const outer = g(p, 'flyR' + i) > 0.5;
+      const rad = (outer ? RING_R * 1.59 : RING_R) * Math.max(ringK, 0.35);
+      const ang = (outer ? g(p, 'ringB') : g(p, 'ringA')) * TAU + g(p, 'flyU' + i) * TAU;
+      const goal = vadd(ctr, orient([Math.cos(ang) * rad, Math.sin(ang) * rad, 0]));
+      const from = plateHome(i);
+      const pos = (e: number): V3 => {
+        const k = e * e * (3 - 2 * e);
+        const q = vlerp(from, goal, k);
+        return [q[0], q[1], q[2] + Math.sin(Math.PI * e) * 9];
+      };
+      const at = pos(fl);
+      const sz = 1 - 0.35 * fl;
+      stoneWedge(r, F3.yaw(fl * 7 + i, at).roll(fl * 5 + i).pitch(fl * 3), [0, 0, 0], 3.8 * sz, 2.8 * sz, 1.4, M.stones[(i * 3) % 5]);
+      for (let j = 1; j <= 3; j++) {
+        const e = fl - j * 0.07;
+        if (e > 0) r.dot(pos(e), hx(colors.power[j === 1 ? 2 : 1]), 0.6 - j * 0.12, 1, 0.6 - j * 0.12);
+      }
+      if (fl > 0.82)
+        for (let j = 0; j < 5; j++) {
+          const sa = (j * TAU) / 5 + i;
+          const sp = (fl - 0.82) * 22;
+          r.dot(vadd(goal, [Math.cos(sa) * sp, Math.sin(sa) * sp * 0.6, Math.sin(sa * 1.7) * sp * 0.6]), hx(colors.power[2]), 0.4, 1, 0.5);
+        }
+    }
+    points.ringFront = vadd(ctr, orient([0, RING_R * ringK, 0]));
+    points.ringCtr = ctr;
   }
 
-  // ---------------- созвездие на шерсти во второй форме: точки по хребту и бокам, соединённые тонкими линиями
+  // ---------------- созвездие на шерсти во второй форме: шесть звёзд по хребту и бокам загораются по очереди
   if (form > 0.05) {
     r.tag = 'stars';
     const starC = hx(colors.power[2]);
@@ -574,8 +642,7 @@ export function drawGravis(r: Rig, p: Pose, yaw: number, feet: Record<string, V3
     for (let i = 0; i < pts.length; i++) {
       const on = clamp(form * 6 - i * 0.7);
       if (on <= 0) continue;
-      r.dot(pts[i], starC, 1, 1, 0.9);
-      if (i > 0 && on > 0.5) r.line(pts[i - 1], pts[i], hx(colors.power[1], 160), 0.7, 0.8);
+      r.dot(pts[i], starC, 0.7, 1, 0.7);
     }
   }
   r.tag = undefined;

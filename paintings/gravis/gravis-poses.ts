@@ -12,6 +12,7 @@ import { quadBob, quadFoot, type QuadLeg } from '../../tools/creatures/kit/quad-
 import { DIM, drawGravis, restFeet, type Mats, type Pose } from './gravis-figure';
 import { HOME, PEBBLES } from './ledge_sunset';
 import { trickClips, trickFrame } from './gravis-tricks';
+import { f2Base, form2Clips, phaseFrame } from './gravis-form2';
 
 export const REST_YAW = 0.38;
 /** Во сколько раз герой крупнее своих чертежей (линии и точки остаются в 1 px). */
@@ -221,6 +222,7 @@ export const clips: Record<string, Animation> = {
   sleep_out: { seconds: 1.5 },
   wake_startled: { seconds: 1.2 },
   ...trickClips,
+  ...form2Clips,
 };
 
 export const ALL4 = ['paw_fl', 'paw_fr', 'paw_hl', 'paw_hr'];
@@ -629,6 +631,8 @@ export function frameOf(anim: string, t: number, side: number, seconds: number):
       planted: ALL4,
     });
   }
+  if (anim === 'idle-f2') return finish(f2Base(t, seconds));
+  if (anim === 'phase') return phaseFrame(t, seconds);
   if (book[anim]) return keyedFrame(anim, t, seconds);
   const tr = trickFrame(anim, t, seconds);
   if (tr) return tr;
