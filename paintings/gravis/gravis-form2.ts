@@ -22,6 +22,8 @@ import {
   mixMoth,
   mothAt,
   mothIdle,
+  feetFor,
+  sockets,
   restPebble,
   REST_YAW,
   smooth,
@@ -35,6 +37,7 @@ import {
 export const form2Clips: Record<string, Animation> = {
   'idle-f2': { seconds: 3, loop: true },
   phase: { seconds: 6 },
+  'happy-f2': { seconds: 3.5 },
 };
 
 /** Высота парения второй формы. */
@@ -276,4 +279,71 @@ function lens(age: number, t: number) {
         px.set(x + B, y + B, col);
       }
   };
+}
+
+// ============================================================ радость второй формы «Бог, но кот» (3,5 с)
+// 0–18   царственно поворачивает голову к зрителю, подбородок вверх, глаза полуприкрыты.
+// 18–30  медленный кивок: «да, я бог».
+// 30–38  мотылёк с круга сворачивает и задевает ему усы. Усы дёргаются, зрачки — в шарики, уши вперёд.
+// 38–41  и бог на миг становится котом: молниеносный шлепок лапой. Мотылёк вспархивает — мимо.
+// 41–46  кольца сбиваются: камни сходят с орбит, кольцо перекашивает.
+// 46–60  замер с поднятой лапой, глаза на зрителя: «ты этого не видел».
+// 60–72  медленно опускает лапу, кольца выравниваются, снова царственный вид. 72–84 — покой.
+const HAPPY2: Keys = [
+  [0, {}],
+  [14, { headYaw: 1.15, headPitch: -0.72, headRoll: 0.06, eyeX: 0, eyeY: 0.05, lid: 0.45, earL: 0.5, earR: 0.5, whisk: 0.3 }],
+  [18, { headYaw: 1.15, headPitch: -0.74, headRoll: 0.06, eyeX: 0, eyeY: 0.05, lid: 0.45, earL: 0.5, earR: 0.5, whisk: 0.3 }],
+  [24, { headYaw: 1.12, headPitch: -0.22, headRoll: 0.04, eyeX: 0, eyeY: 0.05, lid: 0.6, earL: 0.4, earR: 0.4, whisk: 0.3 }],
+  [30, { headYaw: 1.12, headPitch: -0.68, headRoll: 0.05, eyeX: 0, eyeY: 0.05, lid: 0.45, earL: 0.5, earR: 0.5, whisk: 0.3 }],
+  // усы задеты
+  [34, { headYaw: 1.0, headPitch: -0.6, headRoll: 0.02, eyeX: 0.6, eyeY: 0.2, pupil: 0.95, lid: 0, earL: 0.95, earR: 0.95, whisk: 1 }],
+  [37, { headYaw: 0.95, headPitch: -0.55, eyeX: 0.7, eyeY: 0.35, pupil: 1, lid: 0, earL: 1, earR: 1, whisk: 1, frX: 2, frZ: 16, rear: 0.06, roll: -0.03 }],
+  // шлепок
+  [40, { headYaw: 0.9, headPitch: -0.62, eyeX: 0.5, eyeY: 0.6, pupil: 1, lid: 0, earL: 0.7, earR: 0.9, whisk: 0.9, mouth: 0.25, frX: 16, frZ: 104, flX: 9, flZ: 72, rear: 0.85, roll: 0.12, ringWob: 0.4, ringTilt: 0.1 }],
+  [43, { headYaw: 0.95, headPitch: -0.6, eyeX: 0.4, eyeY: 0.7, pupil: 1, lid: 0, earL: 0.6, earR: 0.9, whisk: 0.8, mouth: 0.15, frX: 15, frZ: 101, flX: 9, flZ: 71, rear: 0.82, roll: 0.09, ringWob: 1, ringTilt: 0.28, ringRoll: -0.12 }],
+  // замер: «ты этого не видел»
+  [47, { headYaw: 1.2, headPitch: -0.45, eyeX: 0, eyeY: 0.05, pupil: 0.9, lid: 0, earL: 0.3, earR: 0.3, whisk: 0.4, frX: 13, frZ: 96, flX: 8, flZ: 66, rear: 0.74, roll: 0.05, ringWob: 0.8, ringTilt: 0.2, ringRoll: -0.08 }],
+  [60, { headYaw: 1.2, headPitch: -0.45, eyeX: 0, eyeY: 0.05, pupil: 0.85, lid: 0.1, earL: 0.25, earR: 0.25, whisk: 0.4, frX: 12, frZ: 94, flX: 8, flZ: 64, rear: 0.72, roll: 0.04, ringWob: 0.35, ringTilt: 0.08 }],
+  // как ни в чём не бывало
+  [72, { headYaw: 1.1, headPitch: -0.72, headRoll: 0.06, eyeX: 0, eyeY: 0.05, lid: 0.45, earL: 0.5, earR: 0.5, whisk: 0.3 }],
+  [84, {}],
+];
+export function happyF2Frame(t: number, D: number): GFrame {
+  const f = t * 24;
+  const clock = cyc(t, D) * 3;
+  const fr = f2Base(t, D);
+  fr.pose = keyed(HAPPY2, f, fr.pose);
+  // мотылёк: с круга к усам (26–36), вспархивает от лапы вверх (38–48), кружит над головой и возвращается на круг
+  const ring = mothF2(clock);
+  // притяжение к носу (k) и смещение от носа: у усов → вверх от лапы; без скачков — всё плавно
+  const k = f <= 24 ? 0 : f <= 37 ? smooth((f - 24) / 13) : f <= 50 ? 1 : 1 - smooth((f - 50) / 28);
+  const up = smooth((f - 37) / 5);
+  const off: V3 = [lerp(5, -10, up), lerp(7, -4, up), lerp(3, 30, up) + Math.sin(f * 0.5) * up * 2];
+  const moth: Moth = { ...ring, stick: { socket: 'nose', k, off }, flap: ring.flap + k * Math.sin(f * 0.3) * 2, bank: lerp(ring.bank ?? 0, 0.3 * up, k) };
+  fr.moth = moth;
+  // след взмаха: дуга по пути лапы за три прошлых кадра, светлая и быстро гаснущая
+  if (f >= 38 && f <= 42) {
+    const trail = [1, 2, 3].map((d) => {
+      const b = f2Base(Math.max(0, f - d) / 24, D);
+      const pp = keyed(HAPPY2, f - d, b.pose);
+      return sockets(pp, REST_YAW, feetFor(pp)).paw_fr;
+    });
+    const k = 1 - (f - 38) / 5;
+    fr.props = (r, pts) => {
+      const path = [pts.paw_fr, ...trail];
+      for (let i = 0; i < path.length - 1; i++)
+        for (let j = 0; j < 4; j++) {
+          const q = [0, 1, 2].map((c) => lerp(path[i][c], path[i + 1][c], j / 4)) as V3;
+          r.dot(q, mixc(hx('#fff6d8'), hx('#9a8abc'), i / 3), 1.3 - i * 0.3, 1, 0.5 * k);
+        }
+    };
+  }
+  return finish(fr);
+}
+/** Кадр любой анимации второй формы (или undefined). */
+export function form2Frame(anim: string, t: number, D: number): GFrame | undefined {
+  if (anim === 'idle-f2') return finish(f2Base(t, D));
+  if (anim === 'phase') return phaseFrame(t, D);
+  if (anim === 'happy-f2') return happyF2Frame(t, D);
+  return undefined;
 }
