@@ -14,6 +14,7 @@ import { HOME, PEBBLES } from './ledge_sunset';
 import { trickClips, trickFrame } from './gravis-tricks';
 import { form2Clips, form2Frame } from './gravis-form2';
 import { trick2Clips, trick2Frame } from './gravis-tricks2';
+import { extraClips, extraFrame } from './gravis-extras';
 
 export const REST_YAW = 0.38;
 /** Во сколько раз герой крупнее своих чертежей (линии и точки остаются в 1 px). */
@@ -43,6 +44,10 @@ export interface GFrame {
   moth?: { at: V3; head: number; flap: number; rest: number; bank?: number; stick?: Stick };
   planted: string[];
   overAll?: boolean;
+  /** Части (теги рига), которые рисуются поверх рамы. */
+  overTags?: string[];
+  /** Рисует поверх рамы (на стекле): слой over, рамка, точки тела в пикселях картины. */
+  overAfter?: (over: Px, B: number, pts: Record<string, [number, number]>) => void;
   shadows?: { at: [number, number]; rx: number; ry: number; a: number }[];
   world?: {
     erase?: [number, number, number][];
@@ -225,6 +230,7 @@ export const clips: Record<string, Animation> = {
   ...trickClips,
   ...form2Clips,
   ...trick2Clips,
+  ...extraClips,
 };
 
 export const ALL4 = ['paw_fl', 'paw_fr', 'paw_hl', 'paw_hr'];
@@ -633,7 +639,7 @@ export function frameOf(anim: string, t: number, side: number, seconds: number):
       planted: ALL4,
     });
   }
-  const f2 = form2Frame(anim, t, seconds) ?? trick2Frame(anim, t, seconds);
+  const f2 = form2Frame(anim, t, seconds) ?? trick2Frame(anim, t, seconds) ?? extraFrame(anim, t, seconds);
   if (f2) return f2;
   if (book[anim]) return keyedFrame(anim, t, seconds);
   const tr = trickFrame(anim, t, seconds);

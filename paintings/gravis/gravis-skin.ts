@@ -45,8 +45,8 @@ export function gravisFrame({ animations }: { animations: Creature['animations']
       points.moth = at;
     }
     fr.props?.(rig, points, M);
-    // герой крупный: всё, что построено в его единицах, увеличено вокруг точки ног
-    scaleFigure(rig, points, S);
+    // герой крупный: всё, что построено в его единицах, увеличено вокруг точки ног; `zoom` — подошёл к стеклу
+    scaleFigure(rig, points, S * (1 + (fr.pose.zoom ?? 0)));
     const body = new Px(LW, LH);
     let lit: Px | null = null;
     let over: Px | undefined;
@@ -64,8 +64,18 @@ export function gravisFrame({ animations }: { animations: Creature['animations']
       if (fr.overAll) {
         over = new Px(LW, LH);
         blitOver(over, out.p);
+      } else if (fr.overTags?.length) {
+        // поверх рамы — только эти части (лапы на нижней раме, голова), остальное тело остаётся за рамой
+        const front = new Rig();
+        front.prims = rig.prims.filter((q) => q.t && fr.overTags!.includes(q.t));
+        over = new Px(LW, LH);
+        blitOver(over, renderRig(front, LW, LH, ANCHOR[0], ANCHOR[1], { outline: INK, inner: 3.6 }).p);
       }
       fr.after?.(body, B);
+      if (fr.overAfter) {
+        over ??= new Px(LW, LH);
+        fr.overAfter(over, B, pts);
+      }
     }
     return {
       px: body,
