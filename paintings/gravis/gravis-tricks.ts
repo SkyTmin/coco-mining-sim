@@ -345,8 +345,11 @@ const W2: Keys = [
   // видит: летит обратно
   [150, { headYaw: 0.8, headPitch: -0.5, eyeX: 0.3, eyeY: 0.7, lid: 0.05, pupil: 0.85, earL: 0.6, earR: 0.6, glow: 0 }],
   [158, { headYaw: 0.75, headPitch: -0.55, eyeX: 0, eyeY: 0.8, lid: 0.0, pupil: 0.9, earL: 0.6, earR: 0.6 }],
-  // «тук»
-  [161, { headYaw: 0.75, headPitch: 0.15, lid: 1, crouch: 0.25, earL: -0.7, earR: -0.7 }],
+  // держит взгляд на камне до самого касания — голова не «знает» про удар заранее
+  [160, { headYaw: 0.75, headPitch: -0.58, eyeX: 0, eyeY: 0.85, lid: 0.0, pupil: 0.95, earL: 0.65, earR: 0.65 }],
+  // «тук»: кивок за один кадр, потом маленькая отдача
+  [161, { headYaw: 0.75, headPitch: 0.2, lid: 1, crouch: 0.27, earL: -0.75, earR: -0.75 }],
+  [163, { headYaw: 0.75, headPitch: 0.08, lid: 0.9, crouch: 0.2, earL: -0.6, earR: -0.6 }],
   [167, { headYaw: 0.8, headPitch: -0.1, lid: 0.3, cross: 0.8, eyeY: 0.3, crouch: 0.05, earL: 0, earR: 0 }],
   [177, { headYaw: 0.85, headPitch: 0.1, cross: 1, eyeY: -0.3, pupil: 0.8, lid: 0.05, frX: 9, frZ: 10, frY: -1 }],
   [186, { headYaw: 0.85, headPitch: 0.15, cross: 0.7, eyeY: -0.45, lid: 0.1, frX: 9, frZ: 9, frY: -1 }],
