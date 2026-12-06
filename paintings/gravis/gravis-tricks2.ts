@@ -6,7 +6,7 @@ import type { Animation } from '../../tools/creatures/types';
 import { hx, mixc } from '../../tools/creatures/kit/f11-mobkit';
 import { paintWith } from './ledge_sunset';
 import { f2Base, mothF2 } from './gravis-form2';
-import { bump, clamp, cyc, feetFor, field, finish, fromField, keyed, lerp, REST_YAW, smooth, sockets, TAU, type GFrame, type Keys, type Moth } from './gravis-poses';
+import { bump, clamp, cycEnd, feetFor, field, finish, fromField, keyed, lerp, REST_YAW, smooth, sockets, TAU, type GFrame, type Keys, type Moth } from './gravis-poses';
 
 export const trick2Clips: Record<string, Animation> = {
   'trick-f2': { seconds: 8 },
@@ -415,7 +415,7 @@ const CHUNKS = Array.from({ length: 8 }, (_, i) => {
 
 export function meteorFrame(t: number, D: number): GFrame {
   const f = t * 24;
-  const clock = cyc(t, D) * 3;
+  const clock = cycEnd(t, D) * 3;
   const fr = f2Base(t, D);
   fr.pose = keyed(METEOR, f, fr.pose);
   const hit3 = fromField(HIT[0], HIT[1]);

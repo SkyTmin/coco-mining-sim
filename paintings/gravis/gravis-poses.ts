@@ -79,6 +79,12 @@ export function cyc(t: number, D: number, period = 3) {
   const n = Math.max(1, Math.round(D / period));
   return (t / D) * n;
 }
+/** То же для разового клипа: последний кадр — ровно начало круга, то есть кадр 0 покоя (шов без скачка колец). */
+export function cycEnd(t: number, D: number, period = 3) {
+  const n = Math.max(1, Math.round(D / period));
+  const last = Math.max(1, Math.round(D * 24) - 1);
+  return Math.min(1, (t * 24) / last) * n;
+}
 
 // ------------------------------------------------------------------ хвост
 export function tailShape(o: { up?: number; sway?: number; phase?: number; curl?: number; side?: number; stiff?: number }): [number, number][] {

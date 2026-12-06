@@ -32,6 +32,7 @@ import {
   type GFrame,
   type Keys,
   type Moth,
+  cycEnd,
 } from './gravis-poses';
 
 export const form2Clips: Record<string, Animation> = {
@@ -121,8 +122,8 @@ export function f2World(clock: number, k = 1): NonNullable<GFrame['world']> & { 
   }
   return w;
 }
-export function f2Base(t: number, D: number): GFrame {
-  const clock = cyc(t, D) * 3;
+export function f2Base(t: number, D: number, oneShot = true): GFrame {
+  const clock = (oneShot ? cycEnd(t, D) : cyc(t, D)) * 3;
   const pose = f2Pose(clock);
   const w = f2World(clock);
   return {
@@ -160,8 +161,8 @@ const PH: Keys = [
   [10, { headYaw: 0.98, headPitch: -0.38, eyeX: 0, eyeY: 0.05, lid: 0.14, pupil: 0.35, earL: 0.9, earR: 0.9, whisk: 0.6, tailUp: 1.0, tailSway: 0.15 }],
   [24, { headYaw: 1.0, headPitch: -0.42, eyeX: 0, eyeY: 0.05, lid: 0.1, pupil: 0.3, earL: 0.95, earR: 0.95, whisk: 0.7, tailUp: 1.1, tailSway: 0.1 }],
   // статуя: грудь вперёд, шея вверх
-  [36, { neck: 0.3, pitch: -0.07, headYaw: 0.98, headPitch: -0.5, eyeX: 0, eyeY: 0.05, lid: 0.18, earL: 0.95, earR: 0.95, whisk: 0.5, tailUp: 0.9, tailSway: 0, plates: 1, hum: 0.8, glow: 0.4, collarOut: 1 }],
-  [46, { neck: 0.34, pitch: -0.08, headYaw: 0.98, headPitch: -0.52, eyeX: 0, eyeY: 0.05, lid: 0.3, earL: 0.95, earR: 0.95, whisk: 0.5, tailUp: 0.85, tailSway: 0, plates: 2, hum: 1, glow: 1, collarOut: 2 }],
+  [36, { neck: 0.3, pitch: -0.07, headYaw: 0.98, headPitch: -0.5, eyeX: 0, eyeY: 0.05, lid: 0.18, earL: 0.95, earR: 0.95, whisk: 0.5, tailUp: 0.9, tailSway: 0, plates: 1, hum: 0.8, glow: 0.4, collarOut: 1, swing: -0.3 }],
+  [46, { neck: 0.34, pitch: -0.08, headYaw: 0.98, headPitch: -0.52, eyeX: 0, eyeY: 0.05, lid: 0.3, earL: 0.95, earR: 0.95, whisk: 0.5, tailUp: 0.85, tailSway: 0, plates: 2, hum: 1, glow: 1, collarOut: 2, swing: -0.35 }],
   // замах
   [51, { neck: 0.1, crouch: 0.3, pitch: -0.02, headYaw: 0.98, headPitch: -0.3, eyeX: 0, eyeY: 0.05, lid: 0.45, earL: 0.3, earR: 0.3, whisk: 0.2, tailUp: 0.2, tailSway: 0, plates: 2.2, hum: 1, glow: 1, collarOut: 2.2 }],
   // вспышка: отрывает
@@ -173,7 +174,7 @@ const PH: Keys = [
 ];
 export function phaseFrame(t: number, D: number): GFrame {
   const f = t * 24;
-  const clock = cyc(t, D) * 3;
+  const clock = cycEnd(t, D) * 3;
   // покой внутри превращения: первая форма плавно уступает второй (к 100-му кадру — целиком вторая)
   const w = smooth((f - 54) / 46);
   const a = idlePose(clock),
@@ -311,7 +312,7 @@ const HAPPY2: Keys = [
 ];
 export function happyF2Frame(t: number, D: number): GFrame {
   const f = t * 24;
-  const clock = cyc(t, D) * 3;
+  const clock = cycEnd(t, D) * 3;
   const fr = f2Base(t, D);
   fr.pose = keyed(HAPPY2, f, fr.pose);
   // мотылёк: с круга к усам (26–36), вспархивает от лапы вверх (38–48), кружит над головой и возвращается на круг
@@ -343,7 +344,7 @@ export function happyF2Frame(t: number, D: number): GFrame {
 }
 /** Кадр любой анимации второй формы (или undefined). */
 export function form2Frame(anim: string, t: number, D: number): GFrame | undefined {
-  if (anim === 'idle-f2') return finish(f2Base(t, D));
+  if (anim === 'idle-f2') return finish(f2Base(t, D, false));
   if (anim === 'phase') return phaseFrame(t, D);
   if (anim === 'happy-f2') return happyF2Frame(t, D);
   if (anim === 'show') return showFrame(t);

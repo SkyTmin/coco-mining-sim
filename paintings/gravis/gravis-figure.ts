@@ -36,6 +36,8 @@ export interface GravisColors {
   stones: string[][]; // породы плит
   gems: string[][]; // камешки ошейника
   gloss: string[]; // 3: прядки блеска шерсти
+  claw?: string; // кончики когтей
+  glint?: string; // блик на гранях камней ошейника
 }
 export const COLORS: Record<string, GravisColors> = {
   sunset: {
@@ -72,6 +74,8 @@ export const COLORS: Record<string, GravisColors> = {
   },
 };
 let colors = COLORS.sunset;
+const CLAW = '#cfc4d6';
+const GLINT = '#fff3dc';
 export const useColors = (k: string) => (colors = COLORS[k] ?? COLORS.sunset);
 export const gravisColors = () => colors;
 
@@ -265,6 +269,12 @@ export function drawGravis(r: Rig, p: Pose, yaw: number, feet: Record<string, V3
   gloss(r, Pf, [-1, 0, 0], [13, 9.6, 10.2], 110, 1, back(Pf), 2.2, 0.4);
   gloss(r, Mf, [0, 0, 0.4 - breathe * 0.4], [14, 8.6 + breathe * 0.5, 7.6 + breathe * 0.5], 90, 2, back(Mf), 2.2, 0.4);
   gloss(r, Cf, [0, 0, -2.2 - breathe * 0.3], [12.5, 10.4 + breathe * 0.6, 11.8 + breathe * 0.5], 110, 3, back(Cf), 2.2, 0.4);
+  shade(r, Pf, [-1, 0, 0], [13, 9.6, 10.2], 120, 11, back(Pf));
+  shade(r, Mf, [0, 0, 0.4 - breathe * 0.4], [14, 8.6 + breathe * 0.5, 7.6 + breathe * 0.5], 100, 12, back(Mf));
+  shade(r, Cf, [0, 0, -2.2 - breathe * 0.3], [12.5, 10.4 + breathe * 0.6, 11.8 + breathe * 0.5], 110, 13, back(Cf));
+  rosettes(r, Pf, [-1, 0, 0], [13, 9.6, 10.2], 16, 1);
+  rosettes(r, Mf, [0, 0, 0.4 - breathe * 0.4], [14, 8.6 + breathe * 0.5, 7.6 + breathe * 0.5], 18, 2);
+  rosettes(r, Cf, [0, 0, -2.2 - breathe * 0.3], [12.5, 10.4 + breathe * 0.6, 11.8 + breathe * 0.5], 12, 3);
   for (const sd of [-1, 1]) {
     gloss(r, Cf, [2, sd * 5.5, 7.5 + (sd < 0 ? scap : scapR) * 2], [6.2, 3.4, 4], 30, 4 + sd, back(Cf), 1.8);
     gloss(r, Pf, [-2, sd * 6.5, -2.5], [9, 4, 9], 45, 7 + sd, vmul(Pf.u, -1), 2);
@@ -308,6 +318,8 @@ export function drawGravis(r: Rig, p: Pose, yaw: number, feet: Record<string, V3
       const pf = new F3(foot, LG.f, LG.s, LG.u).turn(g(p, 'pawTurn_' + L.key)).pitch(g(p, 'pawPitch_' + L.key));
       r.ell(pf, [1.2, 0, 1.4], [3.8, 3, 1.9], M.fur);
       for (const t of [-1, 0, 1]) r.ell(pf, [3.6, t * 1.5, 1.2], [1.3, 1.05, 1.1], M.furSoft);
+      // кончики когтей чуть видны из шерсти
+      for (const t of [-1, 0, 1]) r.line(pf.p(4.5, t * 1.5, 1.0), pf.p(5.3, t * 1.6, 0.5), hx(colors.claw ?? CLAW), 0, 0.4);
       points['paw_' + L.key] = pf.p(4, 0, 1.4);
       points['wrist_' + L.key] = wrist;
     } else {
@@ -323,6 +335,7 @@ export function drawGravis(r: Rig, p: Pose, yaw: number, feet: Record<string, V3
       const pf = new F3(foot, LG.f, LG.s, LG.u).turn(g(p, 'pawTurn_' + L.key));
       r.ell(pf, [0.8, 0, 1.3], [3.6, 2.8, 1.8], M.fur);
       for (const t of [-1, 0, 1]) r.ell(pf, [3.2, t * 1.4, 1.1], [1.2, 1, 1], M.furSoft);
+      for (const t of [-1, 0, 1]) r.line(pf.p(4.1, t * 1.4, 0.9), pf.p(4.9, t * 1.5, 0.4), hx(colors.claw ?? CLAW), 0, 0.4);
       points['paw_' + L.key] = pf.p(3.5, 0, 1.3);
       points['hock_' + L.key] = hock;
     }
@@ -346,6 +359,17 @@ export function drawGravis(r: Rig, p: Pose, yaw: number, feet: Record<string, V3
       radius = r1;
       at = next;
       if (i === 5) points.tailMid = at;
+    }
+    // кисточка на кончике: шерсть распушена, светлее на изломе
+    {
+      const e1 = vnorm(vcross(dir, Math.abs(dir[2]) > 0.9 ? [1, 0, 0] : [0, 0, 1]));
+      const e2 = vcross(dir, e1);
+      const tuft = [hx('#6a5a8e'), hx('#8a7ab0')];
+      for (let k = 0; k < 6; k++) {
+        const a = (k / 6) * TAU;
+        const side = vadd(vmul(e1, Math.cos(a) * 1.6), vmul(e2, Math.sin(a) * 1.6));
+        r.line(vadd(at, vmul(side, 0.6)), vadd(vadd(at, vmul(dir, 2.4)), side), tuft[k % 2], 0, 0.45);
+      }
     }
     points.tailTip = at;
   }
@@ -377,6 +401,9 @@ export function drawGravis(r: Rig, p: Pose, yaw: number, feet: Record<string, V3
   // Лицо кошки читается тремя пятнами: светлая морда-«бабочка» под носом, два крупных глаза на передней плоскости,
   // треугольные уши. Череп короче, морда выдаётся вперёд — иначе в 3/4 голова превращается в шар.
   r.ell(Hf, [-0.6, 0, 0.8], [7.6, 8.4, 7.6], M.head); // череп
+  // шерсть на черепе: блики назад от носа, тёмные прядки на теневой щеке
+  gloss(r, Hf, [-0.6, 0, 0.8], [7.6, 8.4, 7.6], 46, 51, vmul(Hf.f, -1), 1.4, 0.45);
+  shade(r, Hf, [-0.6, 0, 0.8], [7.6, 8.4, 7.6], 50, 52, vmul(Hf.f, -1), 1.3);
   r.ell(Hf, [2.2, -5, -3.2], [5, 4.4, 3.8], M.furSoft); // скулы с «бакенбардами»
   r.ell(Hf, [2.2, 5, -3.2], [5, 4.4, 3.8], M.furSoft);
   gloss(r, Hf, [-0.6, 0, 0.8], [7.6, 8.4, 7.6], 70, 51, vmul(Hf.f, -1), 1.3, 0.3);
@@ -465,18 +492,27 @@ export function drawGravis(r: Rig, p: Pose, yaw: number, feet: Record<string, V3
     const tri = (w: number) => (q: V3) => Math.abs(q[1]) > w * (1 - ((q[2] + 1) / 2) * 0.86);
     r.ell(ef, [0, 0, 3], [1.3, 3.2, 4.8], M.fur, tri(1));
     r.ell(ef, [0.75, 0, 2.6], [0.6, 2.2, 3.6], M.inner, tri(0.95));
+    // пушок в ухе
+    for (const t of [-1, -0.3, 0.4, 1]) r.line(ef.p(1.2, t * 0.9, 0.6), ef.p(1.5, t * 1.3, 3.4 + Math.abs(t) * 0.4), hx(colors.inner[3]), 0, 0.4);
     points[sd < 0 ? 'earL' : 'earR'] = ef.p(0, 0, 7.4);
   }
   // усы: веером вперёд на охоте, прижаты при страхе
   r.tag = 'whiskers';
   const wh = g(p, 'whisk');
   const whC = hx('#7d6c8a', 170);
-  for (const sd of [-1, 1])
-    for (let k = 0; k < 2; k++) {
-      const a = Hf.p(9.6, sd * 3.2, -2.6 - k * 0.6);
-      const b = Hf.p(9.6 + wh * 3 - k * 1.2, sd * (8.4 - k * 0.6), -3.2 - k * 1.4 + wh * 0.6);
-      r.line(a, b, whC, 0, 0.4);
+  const whHi = hx('#a898b6', 190);
+  for (const sd of [-1, 1]) {
+    // четыре уса веером: верхние длиннее и светлее
+    for (let k = 0; k < 4; k++) {
+      const a = Hf.p(9.6 - k * 0.15, sd * (3.2 + k * 0.1), -2.4 - k * 0.45);
+      const b = Hf.p(9.6 + wh * 3 - k * 0.9, sd * (8.8 - k * 0.5), -2.8 - k * 1.1 + wh * 0.6);
+      r.line(a, b, k < 2 ? whHi : whC, 0, 0.4);
     }
+    // точки у основания усов
+    for (let k = 0; k < 3; k++) r.dot(Hf.p(9.2 - k * 0.5, sd * (2.6 + k * 0.5), -2.5 - (k % 2) * 0.5), hx('#07050b'), 0, 1, 0.8);
+    // брови-вибриссы над глазом
+    for (let k = 0; k < 2; k++) r.line(Hf.p(6.4, sd * (3.4 + k * 0.8), 4.4), Hf.p(7.6 + wh, sd * (6.2 + k * 1.2), 7.4 - k * 0.6), whC, 0, 0.4);
+  }
 
   // ---------------- корона и пластины
   const plates = g(p, 'plates'); // отрыв от шерсти: 0 — на месте с щелью 1,5 px
@@ -503,6 +539,8 @@ export function drawGravis(r: Rig, p: Pose, yaw: number, feet: Record<string, V3
     const wave = g(p, 'plateWave') * Math.sin(g(p, 'phaseW') * TAU - i * 0.8);
     const pf = sf.at(0, 0, 10.2 - Math.abs(i - 2) * 0.5 + gap + pg(i + 1) + wave * 1.2).pitch(0.18 + g(p, 'pt' + (i + 1))).roll(g(p, 'pr' + (i + 1)));
     stoneWedge(r, pf, [0, 0, 0], 4.4 - Math.abs(i - 2) * 0.4, 3.4, 1.5, M.stones[(i * 3) % 5]);
+    // латунные заклёпки у заднего края: пластины держатся силой, но сделаны руками
+    for (const sd of [-1, 1]) r.ball(pf.p(-2.6, sd * 1.7, 0.95), 0.45, M.brass);
     if (i === 2) points.spinePlate = pf.p(0, 0, 1);
   }
   // наплечники и щитки на бёдрах
@@ -517,6 +555,10 @@ export function drawGravis(r: Rig, p: Pose, yaw: number, feet: Record<string, V3
       const k8 = sd < 0 ? 8 : 9;
       const pf = Pf.at(-2, sd * (9 + (gap + pg(k8)) * 0.6), 1 + (gap + pg(k8)) * 0.5).roll(sd * 0.7 + g(p, 'pr' + k8));
       r.ell(pf, [0, 0, 0], [6.4, 1.6, 5], M.stones[1], (q) => q[1] * sd < -0.5);
+      // руна на щитке: две тлеющие насечки
+      r.line(pf.p(-2.5, sd * 1.8, 1.6), pf.p(0.5, sd * 1.8, -0.6), hx(colors.power[0]), 0.6);
+      r.line(pf.p(0.5, sd * 1.8, -0.6), pf.p(2.6, sd * 1.8, 1.2), hx(colors.power[0]), 0.6);
+      for (const k of [-1, 1]) r.ball(pf.p(k * 3.6, sd * 1.7, -2.2), 0.45, M.brass);
     }
   }
   points.shoulder = Cf.p(2.5, 8.6, 4.5);
@@ -544,6 +586,8 @@ export function drawGravis(r: Rig, p: Pose, yaw: number, feet: Record<string, V3
     const a = spin * TAU + (k * TAU) / 7;
     const at = vadd(collarC, vadd(vmul(nRef, Math.cos(a) * cR), vmul(nRef2, Math.sin(a) * cR)));
     r.ell(F3.yaw(a, at), [0, 0, 0], [1.9, 1.6, 1.5], M.gems[k % 5]);
+    // грань камня ловит закат
+    r.dot(vadd(at, [-0.6, -0.5, 1.1]), hx(colors.glint ?? GLINT), 0, 1, 0.9);
   }
   // ---------------- отвес: латунный грузик на шнурке под ошейником
   r.tag = 'plumb';
@@ -554,11 +598,24 @@ export function drawGravis(r: Rig, p: Pose, yaw: number, feet: Record<string, V3
     const swing = g(p, 'swing'),
       swingS = g(p, 'swingS');
     const ang = flip * Math.PI + swing;
-    const down: V3 = vnorm(rot(rot([0, 0, -1], G.s, ang), G.f, swingS + g(p, 'plumbSpin')));
+    let down: V3 = vnorm(rot(rot([0, 0, -1], G.s, ang), G.f, swingS + g(p, 'plumbSpin')));
     const len = 8.5;
+    // шнурок не проходит сквозь кота: грузик упирается в голову, щёки и грудь и скользит по ним
+    {
+      const solid: [V3, number][] = [[Hf.p(-0.6, 0, 0.8), 10.4], [Hf.p(2.2, 0, -3.2), 7.8], [Cf.p(0, 0, -2.2), 14], [collarC, 6.5]];
+      let bob = vadd(top, vmul(down, len));
+      for (let it = 0; it < 3; it++)
+        for (const [c, R] of solid) {
+          const d = vsub(bob, c),
+            l = vlen(d);
+          if (l < R && l > 1e-4) bob = vadd(c, vmul(d, R / l));
+        }
+      const dv = vsub(bob, top);
+      if (vlen(dv) > 1e-4) down = vnorm(dv);
+    }
     // `plumbIn` < 1: отвес ещё летит к ошейнику сверху (рождение); 0 — его нет
     const inK = g(p, 'plumbIn', 1);
-    const away: V3 = vmul([-6, 3, 30], (1 - inK) ** 2);
+    const away: V3 = vmul([10, 14, 28], (1 - inK) ** 2); // прилетает спереди-сверху, мимо тела
     const bobTop = vadd(vadd(top, vmul(down, len)), away);
     if (inK >= 0.98) r.line(top, bobTop, hx(colors.brass[0]), 0, 0.5);
     if (inK > 0) r.ball(bobTop, 1.4, M.brass);
@@ -689,6 +746,49 @@ export function gloss(r: Rig, F: F3, c: V3, rad: V3, n: number, seed: number, fl
     r.line(at, vadd(at, vmul(t, L)), G[tone], 0, 0.5);
   }
 }
+/** Прядки на теневой стороне: тёмно-фиолетовые, чтобы чёрная шерсть не лежала плоским пятном. */
+export function shade(r: Rig, F: F3, c: V3, rad: V3, n: number, seed: number, flow: V3, len = 2) {
+  const T = [hx(colors.fur[1]), hx(colors.fur[2])];
+  for (let i = 0; i < n; i++) {
+    const y = 1 - ((i + 0.5) / n) * 2,
+      rr = Math.sqrt(1 - y * y),
+      a = i * 2.39996 + seed * 1.7;
+    const d: V3 = [Math.cos(a) * rr, Math.sin(a) * rr, y];
+    const nrm = vnorm(F.v(d[0] / rad[0], d[1] / rad[1], d[2] / rad[2]));
+    const l = nrm[0] * LIT[0] + nrm[1] * LIT[1] + nrm[2] * LIT[2];
+    if (l >= 0.4 || l < -0.45) continue;
+    const at = F.p(c[0] + d[0] * rad[0] * 1.01, c[1] + d[1] * rad[1] * 1.01, c[2] + d[2] * rad[2] * 1.01);
+    const dot = flow[0] * nrm[0] + flow[1] * nrm[1] + flow[2] * nrm[2];
+    const t = vnorm(vsub(flow, vmul(nrm, dot)));
+    r.line(at, vadd(at, vmul(t, len * (0.7 + hash(i, seed + 9) * 0.6))), T[l > 0.05 ? 1 : 0], 0, 0.5);
+  }
+}
+/** Призрачные розетки пантеры: разорванные кольца, видны только в отблеске (на освещённой стороне). */
+export function rosettes(r: Rig, F: F3, c: V3, rad: V3, n: number, seed: number) {
+  const G = colors.gloss.map((h) => hx(h));
+  for (let i = 0; i < n; i++) {
+    const y = 0.75 - ((i + 0.5) / n) * 1.3,
+      rr = Math.sqrt(1 - y * y),
+      a = i * 2.39996 + seed * 2.3;
+    const d: V3 = [Math.cos(a) * rr, Math.sin(a) * rr, y];
+    const nrm = vnorm(F.v(d[0] / rad[0], d[1] / rad[1], d[2] / rad[2]));
+    const l = nrm[0] * LIT[0] + nrm[1] * LIT[1] + nrm[2] * LIT[2];
+    if (l < 0.15) continue;
+    const at = F.p(c[0] + d[0] * rad[0] * 1.015, c[1] + d[1] * rad[1] * 1.015, c[2] + d[2] * rad[2] * 1.015);
+    // две оси в касательной плоскости
+    const e1 = vnorm(vcross(nrm, Math.abs(nrm[2]) > 0.9 ? [1, 0, 0] : [0, 0, 1]));
+    const e2 = vcross(nrm, e1);
+    const R = 1.1 + hash(i, seed) * 0.5;
+    const tone = G[l > 0.8 ? 2 : l > 0.6 ? 1 : 0];
+    for (let k = 0; k < 4; k++) {
+      const a0 = (k / 4) * TAU + hash(k, i + seed) * 0.6,
+        a1 = a0 + 1.0;
+      const p0 = vadd(at, vadd(vmul(e1, Math.cos(a0) * R), vmul(e2, Math.sin(a0) * R)));
+      const p1 = vadd(at, vadd(vmul(e1, Math.cos(a1) * R), vmul(e2, Math.sin(a1) * R)));
+      r.line(p0, p1, tone, 0, 0.5);
+    }
+  }
+}
 /** Прядки вдоль капсулы ноги или хвоста: по освещённой стороне. */
 export function glossCap(r: Rig, a: V3, b: V3, rad: number, n: number, seed: number, len = 1.8) {
   const G = colors.gloss.map((h) => hx(h));
@@ -703,6 +803,15 @@ export function glossCap(r: Rig, a: V3, b: V3, rad: number, n: number, seed: num
     if (l < 0.2) continue;
     const at = vadd(vlerp(a, b, u), vmul(nrm, rad * 0.98));
     r.line(at, vadd(at, vmul(ax, len)), G[l > 0.7 ? 2 : l > 0.45 ? 1 : 0], 0, 0.5);
+  }
+  // теневая сторона: тёмные прядки, чтобы нога и хвост не были плоской чёрной трубкой
+  const T = [hx(colors.fur[1]), hx(colors.fur[2])];
+  for (let i = 0; i < n; i++) {
+    const u = (i + 0.5) / n,
+      w = Math.PI * 0.75 + (hash(i, seed + 5) - 0.5) * 1.5;
+    const nrm = vnorm(vadd(vmul(side, Math.cos(w)), vmul(across, Math.sin(w))));
+    const at = vadd(vlerp(a, b, u), vmul(nrm, rad * 1.0));
+    r.line(at, vadd(at, vmul(ax, len * 0.9)), T[i % 2], 0, 0.5);
   }
 }
 
