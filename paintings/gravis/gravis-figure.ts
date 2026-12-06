@@ -73,6 +73,22 @@ export const COLORS: Record<string, GravisColors> = {
     gloss: ['#382c50', '#4a3c6a', '#665490'],
   },
 };
+// облики: та же пантера, но шерсть ловит свет своего часа — отсвет земли снизу и блики прядей
+COLORS.moon = {
+  ...COLORS.sunset,
+  furSheen: '#7a88b8',
+  bounce: '#141a30',
+  gloss: ['#2a3050', '#38426c', '#52609a'],
+  inner: ['#3a2a40', '#5a3e5c', '#7a5a7e', '#9a7aa0'],
+  glint: '#e6eeff',
+};
+COLORS.dawn = {
+  ...COLORS.sunset,
+  furSheen: '#a8889a',
+  bounce: '#4a3424',
+  gloss: ['#40304a', '#584466', '#7a6088'],
+  glint: '#fff8e0',
+};
 let colors = COLORS.sunset;
 const CLAW = '#cfc4d6';
 const GLINT = '#fff3dc';

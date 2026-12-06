@@ -1,0 +1,14 @@
+{
+  "color": "#c6ff3a",
+  "baseName": "Закат",
+  "variants": [
+    {
+      "id": "gravis_moon",
+      "name": "Лунная ночь"
+    },
+    {
+      "id": "gravis_dawn",
+      "name": "Золотой рассвет"
+    }
+  ]
+}
