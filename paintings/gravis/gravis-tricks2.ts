@@ -334,7 +334,7 @@ export function trick2Frame(anim: string, t: number, D: number): GFrame | undefi
 }
 
 /** Кисть поверх слоя тела: прозрачное место сначала заливается сценой, потом смешивается с цветом. */
-function painter(px: Px, B: number, t: number) {
+export function painter(px: Px, B: number, t: number) {
   let bg: Px | null = null;
   const W = px.w - 2 * B,
     H = px.h - 2 * B;

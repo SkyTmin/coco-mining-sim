@@ -46,7 +46,15 @@ export function gravisFrame({ animations }: { animations: Creature['animations']
     }
     fr.props?.(rig, points, M);
     // герой крупный: всё, что построено в его единицах, увеличено вокруг точки ног; `zoom` — подошёл к стеклу
-    scaleFigure(rig, points, S * (1 + (fr.pose.zoom ?? 0)));
+    const zoom = fr.pose.zoom ?? 0;
+    if (zoom && fr.zoomKeep?.length) {
+      const keep = new Rig();
+      keep.prims = rig.prims.filter((q) => q.t && fr.zoomKeep!.includes(q.t));
+      scaleFigure(keep, {}, 1 / (1 + zoom));
+      // их точки (мотылёк, галька) тоже не растут
+      for (const tag of fr.zoomKeep) if (points[tag]) points[tag] = points[tag].map((v) => v / (1 + zoom)) as V3;
+    }
+    scaleFigure(rig, points, S * (1 + zoom));
     const body = new Px(LW, LH);
     let lit: Px | null = null;
     let over: Px | undefined;

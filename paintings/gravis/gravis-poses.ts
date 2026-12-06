@@ -46,6 +46,8 @@ export interface GFrame {
   overAll?: boolean;
   /** Части (теги рига), которые рисуются поверх рамы. */
   overTags?: string[];
+  /** Части рига с этими метками не растут вместе с `zoom` (галька, камни): у них свой размер. */
+  zoomKeep?: string[];
   /** Рисует поверх рамы (на стекле): слой over, рамка, точки тела в пикселях картины. */
   overAfter?: (over: Px, B: number, pts: Record<string, [number, number]>) => void;
   shadows?: { at: [number, number]; rx: number; ry: number; a: number }[];

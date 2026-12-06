@@ -523,6 +523,7 @@ export function drawGravis(r: Rig, p: Pose, yaw: number, feet: Record<string, V3
         : i <= 7
           ? Cf.p(2.5, (i === 6 ? -1 : 1) * (8.6 + (gap + pg(i)) * 0.6), 4.5 + (gap + pg(i)) * 0.5)
           : Pf.p(-2, (i === 8 ? -1 : 1) * (9 + (gap + pg(i)) * 0.6), 1 + (gap + pg(i)) * 0.5);
+  for (let i = 0; i < 10; i++) points['plate' + i] = plateHome(i);
 
   // ---------------- ошейник: семь камешков на орбите шеи
   r.tag = 'collar';
@@ -549,10 +550,13 @@ export function drawGravis(r: Rig, p: Pose, yaw: number, feet: Record<string, V3
     const ang = flip * Math.PI + swing;
     const down: V3 = vnorm(rot(rot([0, 0, -1], G.s, ang), G.f, swingS + g(p, 'plumbSpin')));
     const len = 8.5;
-    const bobTop = vadd(top, vmul(down, len));
-    r.line(top, bobTop, hx(colors.brass[0]), 0, 0.5);
-    r.ball(bobTop, 1.4, M.brass);
-    r.cap(bobTop, vadd(bobTop, vmul(down, 4.6)), 1.9, 0.25, M.brass);
+    // `plumbIn` < 1: отвес ещё летит к ошейнику сверху (рождение); 0 — его нет
+    const inK = g(p, 'plumbIn', 1);
+    const away: V3 = vmul([-6, 3, 30], (1 - inK) ** 2);
+    const bobTop = vadd(vadd(top, vmul(down, len)), away);
+    if (inK >= 0.98) r.line(top, bobTop, hx(colors.brass[0]), 0, 0.5);
+    if (inK > 0) r.ball(bobTop, 1.4, M.brass);
+    if (inK > 0) r.cap(bobTop, vadd(bobTop, vmul(down, 4.6)), 1.9, 0.25, M.brass);
     points.plumb = vadd(bobTop, vmul(down, 2));
   }
 
