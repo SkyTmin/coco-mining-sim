@@ -29,6 +29,7 @@ const gravis: Creature = {
     'trick_b-f2': 'Метеор',
     show: 'Появление: спускается с неба',
     peek: 'Нос к стеклу',
+    prepare_walk: 'Готовится шагнуть',
   },
 };
 export default gravis;

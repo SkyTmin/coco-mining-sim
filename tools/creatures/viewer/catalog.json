@@ -7360,6 +7360,698 @@
     ]
   },
   {
+    "id": "gravis",
+    "name": "Гравис, повелитель тяжести",
+    "section": "ours",
+    "rarity": "secret",
+    "color": "#c6ff3a",
+    "clips": [
+      {
+        "id": "life",
+        "name": "Жизнь",
+        "frames": 2880
+      },
+      {
+        "id": "idle",
+        "name": "Покой",
+        "frames": 72
+      },
+      {
+        "id": "walk",
+        "name": "Ходьба",
+        "frames": 24
+      },
+      {
+        "id": "turn",
+        "name": "Разворот",
+        "frames": 96
+      },
+      {
+        "id": "prepare_walk",
+        "name": "Готовится шагнуть",
+        "frames": 24
+      },
+      {
+        "id": "look",
+        "name": "Медленное моргание",
+        "frames": 36
+      },
+      {
+        "id": "fidget_a",
+        "name": "Мотылёк на носу",
+        "frames": 72
+      },
+      {
+        "id": "fidget_b",
+        "name": "Не встану",
+        "frames": 72
+      },
+      {
+        "id": "happy",
+        "name": "Кувырок",
+        "frames": 60
+      },
+      {
+        "id": "tired",
+        "name": "Устал",
+        "frames": 36
+      },
+      {
+        "id": "sleep_in",
+        "name": "Сворачивается калачиком",
+        "frames": 36
+      },
+      {
+        "id": "sleep",
+        "name": "Сон",
+        "frames": 96
+      },
+      {
+        "id": "sleep_out",
+        "name": "Потягивается",
+        "frames": 36
+      },
+      {
+        "id": "wake_startled",
+        "name": "Вздрогнул",
+        "frames": 29
+      },
+      {
+        "id": "trick",
+        "name": "Невесомость, но кот",
+        "frames": 240
+      },
+      {
+        "id": "trick_b",
+        "name": "Спихнуть со скалы",
+        "frames": 264
+      },
+      {
+        "id": "idle-f2",
+        "name": "Повелитель тяжести",
+        "frames": 72
+      },
+      {
+        "id": "phase",
+        "name": "Стал серьёзным",
+        "frames": 144
+      },
+      {
+        "id": "happy-f2",
+        "name": "Бог, но кот",
+        "frames": 84
+      },
+      {
+        "id": "show",
+        "name": "Появление: спускается с неба",
+        "frames": 192
+      },
+      {
+        "id": "trick-f2",
+        "name": "Колодец",
+        "frames": 192
+      },
+      {
+        "id": "trick_b-f2",
+        "name": "Метеор",
+        "frames": 192
+      },
+      {
+        "id": "peek",
+        "name": "Нос к стеклу",
+        "frames": 96
+      },
+      {
+        "id": "hatch",
+        "name": "Из метеорита",
+        "frames": 168
+      },
+      {
+        "id": "walk_n",
+        "name": "Шаг на север",
+        "frames": 24
+      },
+      {
+        "id": "walk_ne",
+        "name": "Шаг на северо-восток",
+        "frames": 24
+      },
+      {
+        "id": "walk_e",
+        "name": "Шаг на восток",
+        "frames": 24
+      },
+      {
+        "id": "walk_se",
+        "name": "Шаг на юго-восток",
+        "frames": 24
+      },
+      {
+        "id": "walk_s",
+        "name": "Шаг на юг",
+        "frames": 24
+      },
+      {
+        "id": "walk_sw",
+        "name": "Шаг на юго-запад",
+        "frames": 24
+      },
+      {
+        "id": "walk_w",
+        "name": "Шаг на запад",
+        "frames": 24
+      },
+      {
+        "id": "walk_nw",
+        "name": "Шаг на северо-запад",
+        "frames": 24
+      },
+      {
+        "id": "showreel",
+        "name": "Все анимации",
+        "frames": 2674
+      }
+    ],
+    "variants": [
+      {
+        "id": "gravis",
+        "name": "Закат",
+        "atlas": "gravis",
+        "clips": [
+          {
+            "id": "life",
+            "name": "Жизнь",
+            "frames": 2880
+          },
+          {
+            "id": "idle",
+            "name": "Покой",
+            "frames": 72
+          },
+          {
+            "id": "walk",
+            "name": "Ходьба",
+            "frames": 24
+          },
+          {
+            "id": "turn",
+            "name": "Разворот",
+            "frames": 96
+          },
+          {
+            "id": "prepare_walk",
+            "name": "Готовится шагнуть",
+            "frames": 24
+          },
+          {
+            "id": "look",
+            "name": "Медленное моргание",
+            "frames": 36
+          },
+          {
+            "id": "fidget_a",
+            "name": "Мотылёк на носу",
+            "frames": 72
+          },
+          {
+            "id": "fidget_b",
+            "name": "Не встану",
+            "frames": 72
+          },
+          {
+            "id": "happy",
+            "name": "Кувырок",
+            "frames": 60
+          },
+          {
+            "id": "tired",
+            "name": "Устал",
+            "frames": 36
+          },
+          {
+            "id": "sleep_in",
+            "name": "Сворачивается калачиком",
+            "frames": 36
+          },
+          {
+            "id": "sleep",
+            "name": "Сон",
+            "frames": 96
+          },
+          {
+            "id": "sleep_out",
+            "name": "Потягивается",
+            "frames": 36
+          },
+          {
+            "id": "wake_startled",
+            "name": "Вздрогнул",
+            "frames": 29
+          },
+          {
+            "id": "trick",
+            "name": "Невесомость, но кот",
+            "frames": 240
+          },
+          {
+            "id": "trick_b",
+            "name": "Спихнуть со скалы",
+            "frames": 264
+          },
+          {
+            "id": "idle-f2",
+            "name": "Повелитель тяжести",
+            "frames": 72
+          },
+          {
+            "id": "phase",
+            "name": "Стал серьёзным",
+            "frames": 144
+          },
+          {
+            "id": "happy-f2",
+            "name": "Бог, но кот",
+            "frames": 84
+          },
+          {
+            "id": "show",
+            "name": "Появление: спускается с неба",
+            "frames": 192
+          },
+          {
+            "id": "trick-f2",
+            "name": "Колодец",
+            "frames": 192
+          },
+          {
+            "id": "trick_b-f2",
+            "name": "Метеор",
+            "frames": 192
+          },
+          {
+            "id": "peek",
+            "name": "Нос к стеклу",
+            "frames": 96
+          },
+          {
+            "id": "hatch",
+            "name": "Из метеорита",
+            "frames": 168
+          },
+          {
+            "id": "walk_n",
+            "name": "Шаг на север",
+            "frames": 24
+          },
+          {
+            "id": "walk_ne",
+            "name": "Шаг на северо-восток",
+            "frames": 24
+          },
+          {
+            "id": "walk_e",
+            "name": "Шаг на восток",
+            "frames": 24
+          },
+          {
+            "id": "walk_se",
+            "name": "Шаг на юго-восток",
+            "frames": 24
+          },
+          {
+            "id": "walk_s",
+            "name": "Шаг на юг",
+            "frames": 24
+          },
+          {
+            "id": "walk_sw",
+            "name": "Шаг на юго-запад",
+            "frames": 24
+          },
+          {
+            "id": "walk_w",
+            "name": "Шаг на запад",
+            "frames": 24
+          },
+          {
+            "id": "walk_nw",
+            "name": "Шаг на северо-запад",
+            "frames": 24
+          },
+          {
+            "id": "showreel",
+            "name": "Все анимации",
+            "frames": 2674
+          }
+        ]
+      },
+      {
+        "id": "gravis_moon",
+        "name": "Лунная ночь",
+        "atlas": "gravis_moon",
+        "clips": [
+          {
+            "id": "life",
+            "name": "Жизнь",
+            "frames": 2880
+          },
+          {
+            "id": "idle",
+            "name": "Покой",
+            "frames": 72
+          },
+          {
+            "id": "walk",
+            "name": "Ходьба",
+            "frames": 24
+          },
+          {
+            "id": "turn",
+            "name": "Разворот",
+            "frames": 96
+          },
+          {
+            "id": "prepare_walk",
+            "name": "Готовится шагнуть",
+            "frames": 24
+          },
+          {
+            "id": "look",
+            "name": "Медленное моргание",
+            "frames": 36
+          },
+          {
+            "id": "fidget_a",
+            "name": "Мотылёк на носу",
+            "frames": 72
+          },
+          {
+            "id": "fidget_b",
+            "name": "Не встану",
+            "frames": 72
+          },
+          {
+            "id": "happy",
+            "name": "Кувырок",
+            "frames": 60
+          },
+          {
+            "id": "tired",
+            "name": "Устал",
+            "frames": 36
+          },
+          {
+            "id": "sleep_in",
+            "name": "Сворачивается калачиком",
+            "frames": 36
+          },
+          {
+            "id": "sleep",
+            "name": "Сон",
+            "frames": 96
+          },
+          {
+            "id": "sleep_out",
+            "name": "Потягивается",
+            "frames": 36
+          },
+          {
+            "id": "wake_startled",
+            "name": "Вздрогнул",
+            "frames": 29
+          },
+          {
+            "id": "trick",
+            "name": "Невесомость, но кот",
+            "frames": 240
+          },
+          {
+            "id": "trick_b",
+            "name": "Спихнуть со скалы",
+            "frames": 264
+          },
+          {
+            "id": "idle-f2",
+            "name": "Повелитель тяжести",
+            "frames": 72
+          },
+          {
+            "id": "phase",
+            "name": "Стал серьёзным",
+            "frames": 144
+          },
+          {
+            "id": "happy-f2",
+            "name": "Бог, но кот",
+            "frames": 84
+          },
+          {
+            "id": "show",
+            "name": "Появление: спускается с неба",
+            "frames": 192
+          },
+          {
+            "id": "trick-f2",
+            "name": "Колодец",
+            "frames": 192
+          },
+          {
+            "id": "trick_b-f2",
+            "name": "Метеор",
+            "frames": 192
+          },
+          {
+            "id": "peek",
+            "name": "Нос к стеклу",
+            "frames": 96
+          },
+          {
+            "id": "hatch",
+            "name": "Из метеорита",
+            "frames": 168
+          },
+          {
+            "id": "walk_n",
+            "name": "Шаг на север",
+            "frames": 24
+          },
+          {
+            "id": "walk_ne",
+            "name": "Шаг на северо-восток",
+            "frames": 24
+          },
+          {
+            "id": "walk_e",
+            "name": "Шаг на восток",
+            "frames": 24
+          },
+          {
+            "id": "walk_se",
+            "name": "Шаг на юго-восток",
+            "frames": 24
+          },
+          {
+            "id": "walk_s",
+            "name": "Шаг на юг",
+            "frames": 24
+          },
+          {
+            "id": "walk_sw",
+            "name": "Шаг на юго-запад",
+            "frames": 24
+          },
+          {
+            "id": "walk_w",
+            "name": "Шаг на запад",
+            "frames": 24
+          },
+          {
+            "id": "walk_nw",
+            "name": "Шаг на северо-запад",
+            "frames": 24
+          },
+          {
+            "id": "showreel",
+            "name": "Все анимации",
+            "frames": 2674
+          }
+        ]
+      },
+      {
+        "id": "gravis_dawn",
+        "name": "Золотой рассвет",
+        "atlas": "gravis_dawn",
+        "clips": [
+          {
+            "id": "life",
+            "name": "Жизнь",
+            "frames": 2880
+          },
+          {
+            "id": "idle",
+            "name": "Покой",
+            "frames": 72
+          },
+          {
+            "id": "walk",
+            "name": "Ходьба",
+            "frames": 24
+          },
+          {
+            "id": "turn",
+            "name": "Разворот",
+            "frames": 96
+          },
+          {
+            "id": "prepare_walk",
+            "name": "Готовится шагнуть",
+            "frames": 24
+          },
+          {
+            "id": "look",
+            "name": "Медленное моргание",
+            "frames": 36
+          },
+          {
+            "id": "fidget_a",
+            "name": "Мотылёк на носу",
+            "frames": 72
+          },
+          {
+            "id": "fidget_b",
+            "name": "Не встану",
+            "frames": 72
+          },
+          {
+            "id": "happy",
+            "name": "Кувырок",
+            "frames": 60
+          },
+          {
+            "id": "tired",
+            "name": "Устал",
+            "frames": 36
+          },
+          {
+            "id": "sleep_in",
+            "name": "Сворачивается калачиком",
+            "frames": 36
+          },
+          {
+            "id": "sleep",
+            "name": "Сон",
+            "frames": 96
+          },
+          {
+            "id": "sleep_out",
+            "name": "Потягивается",
+            "frames": 36
+          },
+          {
+            "id": "wake_startled",
+            "name": "Вздрогнул",
+            "frames": 29
+          },
+          {
+            "id": "trick",
+            "name": "Невесомость, но кот",
+            "frames": 240
+          },
+          {
+            "id": "trick_b",
+            "name": "Спихнуть со скалы",
+            "frames": 264
+          },
+          {
+            "id": "idle-f2",
+            "name": "Повелитель тяжести",
+            "frames": 72
+          },
+          {
+            "id": "phase",
+            "name": "Стал серьёзным",
+            "frames": 144
+          },
+          {
+            "id": "happy-f2",
+            "name": "Бог, но кот",
+            "frames": 84
+          },
+          {
+            "id": "show",
+            "name": "Появление: спускается с неба",
+            "frames": 192
+          },
+          {
+            "id": "trick-f2",
+            "name": "Колодец",
+            "frames": 192
+          },
+          {
+            "id": "trick_b-f2",
+            "name": "Метеор",
+            "frames": 192
+          },
+          {
+            "id": "peek",
+            "name": "Нос к стеклу",
+            "frames": 96
+          },
+          {
+            "id": "hatch",
+            "name": "Из метеорита",
+            "frames": 168
+          },
+          {
+            "id": "walk_n",
+            "name": "Шаг на север",
+            "frames": 24
+          },
+          {
+            "id": "walk_ne",
+            "name": "Шаг на северо-восток",
+            "frames": 24
+          },
+          {
+            "id": "walk_e",
+            "name": "Шаг на восток",
+            "frames": 24
+          },
+          {
+            "id": "walk_se",
+            "name": "Шаг на юго-восток",
+            "frames": 24
+          },
+          {
+            "id": "walk_s",
+            "name": "Шаг на юг",
+            "frames": 24
+          },
+          {
+            "id": "walk_sw",
+            "name": "Шаг на юго-запад",
+            "frames": 24
+          },
+          {
+            "id": "walk_w",
+            "name": "Шаг на запад",
+            "frames": 24
+          },
+          {
+            "id": "walk_nw",
+            "name": "Шаг на северо-запад",
+            "frames": 24
+          },
+          {
+            "id": "showreel",
+            "name": "Все анимации",
+            "frames": 2674
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "snail_knight",
     "name": "Улитка в доспехах",
     "section": "ours",
