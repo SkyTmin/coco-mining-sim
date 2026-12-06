@@ -10,7 +10,7 @@ import { base, bump, clamp, feetFor, field, finish, ground, keyed, mixMoth, moth
 
 export const extraClips: Record<string, Animation> = {
   peek: { seconds: 4 },
-  hatch: { seconds: 6 },
+  hatch: { seconds: 7 },
 };
 
 // ============================================================ «Выглядывание» (4 с, 96 кадров)
@@ -109,41 +109,55 @@ export function extraFrame(anim: string, t: number, D: number): GFrame | undefin
 }
 export type { V3 };
 
-// ============================================================ рождение «Из метеорита» (6 с, 144 кадра)
+// ============================================================ рождение «Из метеорита» (7 с, 168 кадров)
 // 0–14   на карнизе лежит метеорит и дымит. Его корка — десять тёмно-золотых плит, по швам тлеют лаймовые трещины.
 // 14–40  изнутри три толчка: камень подпрыгивает и оседает, трещины после каждого толчка разгораются ярче.
 // 40–47  камень набухает, как перед вдохом, и на миг приседает.
 // 48     раскол: вспышка, плиты корки разлетаются, тормозят и зависают вокруг; чёрное ядро крошится осколками.
 // 48–60  внутри — свернувшийся калачиком котёнок Гравис, меньше взрослого, от шерсти идёт пар. Плиты медленно кружат.
-// 60–74  открывает глаза; первое, что он видит, — мотылёк, который садится ему прямо на нос.
-// 74–86  глаза съезжаются к носу (косит на мотылька), усы дрожат.
-// 86–90  вдох — голова назад, глаза жмурятся; 90 — ЧИХ: голова вниз, уши назад, облачко пыли.
-// 90–100 мотылька сдувает кувырком; он выравнивается и улетает. Плиты от чиха вздрагивают —
-// 92–126 и одна за другой слетаются котёнку на спину, сжимаются в пластины; он растёт и встаёт.
-// 124–134 последним прилетает отвес и защёлкивается на ошейнике, качается. 134–143 — покой.
+// 60–80  открывает глаза, поднимает голову и трясёт ею — с ушей и макушки слетает метеоритная пыль.
+// 80–94  прилетает мотылёк и делает круг у его головы; котёнок ведёт его глазами.
+// 94–102 мотылёк садится на висящую плиту справа вверху. Котёнок смотрит на неё снизу.
+// 102–110 глаза впервые загораются лаймом, от глаз к плите бегут искры — и плита с мотыльком плывёт к нему;
+//        мотылёк вспархивает. Первая плита ложится на спину пластиной: он понял, что умеет.
+// 112–141 остальные плиты слетаются одна за другой; котёнок растёт (набирает массу) и встаёт.
+// 142–152 последним прилетает отвес и защёлкивается на ошейнике, качается. 153–167 — покой.
 // ключи собираются при первом кадре: SLEEP из поз ещё не готов при загрузке модуля (круговой импорт)
 let HATCH_K: Keys | null = null;
 const hatchKeys = (): Keys => (HATCH_K ??= [
   [0, { ...SLEEP, plates: -1.3 }],
-  [59, { ...SLEEP, plates: -1.3 }],
-  // открывает глаза, поднимает голову и поворачивает её к нам, следит за мотыльком
-  [66, { ...SLEEP, lid: 0.25, neck: -0.6, headPitch: 0.15, headRoll: 0.1, headYaw: -0.2, earL: 0.6, earR: 0.6, flopL: 0, eyeX: -0.3, eyeY: -0.4, pupil: 0.9, plates: -1.3 }],
-  [73, { ...SLEEP, lid: 0.05, neck: -0.15, headPitch: -0.12, headRoll: 0, headYaw: -0.6, earL: 0.9, earR: 0.9, flopL: 0, eyeX: -0.2, eyeY: -0.6, pupil: 1.05, whisk: 0.6, plates: -1.3 }],
-  // мотылёк сел на нос: косит на него
-  [77, { ...SLEEP, lid: 0, neck: -0.15, headPitch: -0.02, headRoll: 0, headYaw: -0.6, earL: 1, earR: 1, flopL: 0, eyeX: 0, eyeY: 0.5, cross: 1, pupil: 1.2, whisk: 0.8, plates: -1.3 }],
-  [85, { ...SLEEP, lid: 0.1, neck: -0.15, headPitch: 0, headRoll: 0.06, headYaw: -0.6, earL: 0.9, earR: 1, flopL: 0, eyeX: 0, eyeY: 0.55, cross: 1, pupil: 1.2, whisk: 1, plates: -1.3 }],
-  // вдох перед чихом
-  [89, { ...SLEEP, lid: 0.75, neck: 0, headPitch: -0.35, headRoll: -0.04, headYaw: -0.6, earL: 0.6, earR: 0.6, flopL: 0, eyeX: 0, eyeY: 0, cross: 0.3, pupil: 1, mouth: 0.25, whisk: 1, plates: -1.3 }],
-  // чих
-  [91, { ...SLEEP, lid: 1, neck: -0.3, headPitch: 0.3, headRoll: 0.08, headYaw: -0.5, earL: -0.6, earR: -0.6, flopL: 0, mouth: 0.55, whisk: 0.2, plates: -1.2 }],
-  [96, { ...SLEEP, lid: 0.35, neck: -0.2, headPitch: 0.05, headRoll: -0.1, headYaw: -0.5, earL: 0.2, earR: 0.4, flopL: 0, eyeX: 0.3, eyeY: -0.6, pupil: 0.9, mouth: 0, whisk: 0.5, plates: -1.2 }],
+  [60, { ...SLEEP, plates: -1.3 }],
+  // открывает глаза, поднимает голову
+  [66, { ...SLEEP, lid: 0.2, neck: -0.35, headPitch: 0.05, headRoll: 0, headYaw: -0.45, earL: 0.5, earR: 0.5, flopL: 0, eyeX: 0, eyeY: -0.2, pupil: 0.9, plates: -1.3 }],
+  // трясёт головой: перекат влево-вправо, уши хлопают, глаза зажмурены
+  [68, { ...SLEEP, lid: 0.7, neck: -0.3, headPitch: 0, headRoll: 0.38, headYaw: -0.45, earL: -0.3, earR: 0.9, flopL: 0, plates: -1.3 }],
+  [70, { ...SLEEP, lid: 0.8, neck: -0.3, headPitch: 0, headRoll: -0.38, headYaw: -0.45, earL: 0.9, earR: -0.3, flopL: 0, plates: -1.3 }],
+  [72, { ...SLEEP, lid: 0.8, neck: -0.3, headPitch: 0, headRoll: 0.32, headYaw: -0.45, earL: -0.2, earR: 0.9, flopL: 0, plates: -1.3 }],
+  [74, { ...SLEEP, lid: 0.7, neck: -0.3, headPitch: 0, headRoll: -0.24, headYaw: -0.45, earL: 0.8, earR: -0.1, flopL: 0, plates: -1.3 }],
+  [76, { ...SLEEP, lid: 0.5, neck: -0.3, headPitch: 0, headRoll: 0.12, headYaw: -0.45, earL: 0.3, earR: 0.6, flopL: 0, plates: -1.3 }],
+  [80, { ...SLEEP, lid: 0.05, neck: -0.25, headPitch: -0.05, headRoll: 0, headYaw: -0.5, earL: 0.9, earR: 0.9, flopL: 0, eyeX: -0.5, eyeY: -0.3, pupil: 1, whisk: 0.6, plates: -1.3 }],
+  // ведёт мотылька глазами и головой
+  [85, { ...SLEEP, lid: 0, neck: -0.2, headPitch: -0.15, headRoll: 0.06, headYaw: -0.7, earL: 1, earR: 0.8, flopL: 0, eyeX: -0.6, eyeY: -0.6, pupil: 1.1, whisk: 0.8, plates: -1.3 }],
+  [89, { ...SLEEP, lid: 0, neck: -0.2, headPitch: -0.1, headRoll: -0.06, headYaw: -0.4, earL: 0.8, earR: 1, flopL: 0, eyeX: 0.6, eyeY: -0.5, pupil: 1.1, whisk: 0.8, plates: -1.3 }],
+  [93, { ...SLEEP, lid: 0, neck: -0.15, headPitch: -0.2, headRoll: 0, headYaw: -0.5, earL: 1, earR: 1, flopL: 0, eyeX: 0.2, eyeY: -0.8, pupil: 1.1, whisk: 0.8, plates: -1.3 }],
+  // смотрит вверх на плиту, где сел мотылёк
+  [99, { ...SLEEP, lid: 0, neck: 0, headPitch: -0.42, headRoll: 0.05, headYaw: -0.2, earL: 1, earR: 1, flopL: 0, eyeX: 0.6, eyeY: -1, pupil: 1.2, whisk: 0.7, plates: -1.3 }],
+  // глаза загораются: сила
+  [103, { ...SLEEP, lid: 0, neck: 0, headPitch: -0.45, headRoll: 0.05, headYaw: -0.2, earL: 1, earR: 1, flopL: 0, eyeX: 0.6, eyeY: -1, pupil: 0.8, glow: 1, eyeLime: 1, whisk: 1, plates: -1.3 }],
+  [110, { ...SLEEP, lid: 0.05, neck: -0.05, headPitch: -0.3, headRoll: 0.08, headYaw: -0.2, earL: 1, earR: 1, flopL: 0, eyeX: 0.3, eyeY: -0.6, pupil: 1, glow: 0.9, eyeLime: 1, whisk: 0.8, plates: -1.2 }],
+  [116, { ...SLEEP, lid: 0.1, neck: -0.1, headPitch: -0.2, headRoll: 0, headYaw: -0.1, earL: 0.9, earR: 0.9, flopL: 0, eyeX: 0, eyeY: -0.3, pupil: 1, glow: 0.2, whisk: 0.6, plates: -1.2 }],
   // встаёт, пока пластины слетаются
-  [106, { lie: 0.6, curl: 0.1, stretch: 0.5, flX: 8, frX: 8, neck: -0.3, headPitch: -0.3, lid: 0.2, earL: 0.7, earR: 0.7, plates: -0.6, tailUp: 0.3, eyeX: 0.2, eyeY: -0.4 }],
-  [118, { lie: 0, crouch: 0.25, lid: 0.2, earL: 0.8, earR: 0.8, plates: 0.6, tailUp: 0.3, headYaw: 0.8, headPitch: -0.35 }],
-  [128, { crouch: 0.05, lid: 0.15, earL: 0.6, earR: 0.6, plates: 0.2, headYaw: 0.75, headPitch: -0.3, swing: 1.2 }],
-  [134, { swing: -0.6 }],
-  [143, {}],
+  [126, { lie: 0.6, curl: 0.1, stretch: 0.5, flX: 8, frX: 8, neck: -0.3, headPitch: -0.3, lid: 0.2, earL: 0.7, earR: 0.7, plates: -0.6, tailUp: 0.3, eyeX: 0.2, eyeY: -0.4 }],
+  [138, { lie: 0, crouch: 0.25, lid: 0.2, earL: 0.8, earR: 0.8, plates: 0.6, tailUp: 0.3, headYaw: 0.8, headPitch: -0.35 }],
+  [148, { crouch: 0.05, lid: 0.15, earL: 0.6, earR: 0.6, plates: 0.2, headYaw: 0.75, headPitch: -0.3, swing: 1.2 }],
+  [154, { swing: -0.6 }],
+  [167, {}],
 ]);
+/** Плита, на которую сядет мотылёк, — её котёнок притянет первой. Остальные — по порядку. */
+const FIRST = 5;
+const ORDER = [8, 3, 0, 2, 7, 1, 4, 6, 9];
+const go0 = (i: number) => (i === FIRST ? 106 : 112 + ORDER.indexOf(i) * 2.4);
+const flyOf = (i: number) => (i === FIRST ? 16 : 10);
 const BURST = 48;
 const THUMPS = [16, 28, 37];
 /** Десять плит корки: место на камне (нормаль), где зависнут, и в какую пластину сожмутся. */
@@ -182,15 +196,13 @@ export function hatchFrame(t: number, D: number): GFrame {
   const f = t * 24;
   const fr = base(t, D);
   fr.pose = keyed(hatchKeys(), f, fr.pose);
-  const go0 = (i: number) => 92 + i * 2.4;
-  const FLY = 10;
   // пластины прячутся, пока их плита не прилетела
-  for (let i = 0; i < 10; i++) fr.pose['pl' + i] = f < go0(i) + FLY ? 1 : 0;
+  for (let i = 0; i < 10; i++) fr.pose['pl' + i] = f < go0(i) + flyOf(i) ? 1 : 0;
   // ошейник: камешки появляются вместе с последней пластиной
-  for (let k = 0; k < 7; k++) fr.pose['c' + k] = f < 118 + k ? 1 : 0;
-  fr.pose.plumbIn = f < 124 ? 0 : smooth((f - 124) / 8);
-  fr.pose.hum = Math.max(fr.pose.hum ?? 0, f < BURST ? 0.2 + 0.8 * smooth(f / BURST) : 0.7 * (1 - smooth((f - 124) / 18)));
-  fr.planted = f > 112 ? fr.planted : [];
+  for (let k = 0; k < 7; k++) fr.pose['c' + k] = f < 136 + k ? 1 : 0;
+  fr.pose.plumbIn = f < 142 ? 0 : smooth((f - 142) / 8);
+  fr.pose.hum = Math.max(fr.pose.hum ?? 0, f < BURST ? 0.2 + 0.8 * smooth(f / BURST) : 0.7 * (1 - smooth((f - 142) / 18)));
+  fr.planted = f > 130 ? fr.planted : [];
   // трещины: тлеют, после каждого толчка прибавляют
   let glow = 0.25;
   for (const T of THUMPS) glow += 0.18 * smooth((f - T) / 3);
@@ -206,9 +218,24 @@ export function hatchFrame(t: number, D: number): GFrame {
   };
   // котёнок меньше взрослого: растёт (набирает массу), пока к нему слетаются пластины.
   // Риг масштабируется вокруг ног; плиты, осколки и галька — своего размера (`zoomKeep`).
-  fr.pose.zoom = f < BURST ? 0 : -0.24 * (1 - smooth((f - 94) / 34));
+  fr.pose.zoom = f < BURST ? 0 : -0.24 * (1 - smooth((f - 108) / 40));
   const z = 1 + fr.pose.zoom;
   fr.zoomKeep = ['shell', 'pebble', 'moth'];
+
+  /** Где висит плита i (до того, как полетит к нему). */
+  const shellAt = (i: number): V3 => {
+    const c = SHELL[i];
+    const from = W([ROCK_C[0] + c.n[0] * ROCK_R[0], ROCK_C[1] + c.n[1] * ROCK_R[1], ROCK_C[2] + c.n[2] * ROCK_R[2]]);
+    const e = clamp((f - BURST) / 14);
+    // быстрый вылет, лёгкий перелёт и возврат на место зависания
+    const out = 1 - (1 - e) ** 3 + Math.sin(Math.PI * e) * 0.12 * e;
+    // плавно качаются; когда загораются глаза — все вздрагивают
+    const bob = Math.sin(f * 0.13 + i * 1.7) * 1.4 * smooth((f - BURST - 8) / 10) + Math.sin(f * 2.7 + i) * 0.7 * bump(f, 101, 112);
+    let hw = W([c.hang[0], c.hang[1], c.hang[2] + bob]);
+    // над головой котёнка не висит ничего: такие плиты уходят назад и выше (иначе читаются как рог)
+    if (hw[1] > 15) hw = [hw[0], hw[1] - 18, hw[2] + 8];
+    return vl3(from, hw, out);
+  };
 
   fr.props = (r, pts) => {
     const M = gravisMats(0, crack);
@@ -235,18 +262,11 @@ export function hatchFrame(t: number, D: number): GFrame {
       return;
     }
     // плиты: вылет с тормозом, кружат, потом каждая слетает на спину и сжимается в пластину
+    let firstAt: V3 | null = null;
     SHELL.forEach((c, i) => {
       r.tag = 'shell';
-      const from = W([ROCK_C[0] + c.n[0] * ROCK_R[0], ROCK_C[1] + c.n[1] * ROCK_R[1], ROCK_C[2] + c.n[2] * ROCK_R[2]]);
-      const e = clamp((f - BURST) / 14);
-      // быстрый вылет, лёгкий перелёт и возврат на место зависания
-      const out = 1 - (1 - e) ** 3 + Math.sin(Math.PI * e) * 0.12 * e;
-      const bob = Math.sin(f * 0.13 + i * 1.7) * 1.4 * smooth((f - BURST - 8) / 10) + bump(f, 90, 95) * (i % 2 ? 2.5 : -2);
-      let hw = W([c.hang[0], c.hang[1], c.hang[2] + bob]);
-      // над головой котёнка не висит ничего: такие плиты уходят назад и выше (иначе читаются как рог)
-      if (hw[1] > 15) hw = [hw[0], hw[1] - 18, hw[2] + 8];
-      let at = vl3(from, hw, out);
-      const go = (f - go0(i)) / FLY;
+      let at = shellAt(i);
+      const go = (f - go0(i)) / flyOf(i);
       if (go >= 1) return;
       let size = 1;
       if (go > 0) {
@@ -257,14 +277,29 @@ export function hatchFrame(t: number, D: number): GFrame {
         size = lerp(1, 0.587 * z, smooth((go - 0.4) / 0.6)); // гравитация сжимает плиту в пластину
       }
       const spinK = f - BURST;
-      const spin = go > 0 ? (spinK + (f - go0(i)) * 2) * 0.12 : 1.2 * (1 - Math.exp(-spinK * 0.25)) + spinK * 0.03;
+      const spin = 1.2 * (1 - Math.exp(-spinK * 0.25)) + spinK * 0.03 + (go > 0 ? (f - go0(i)) * 0.24 * (i === FIRST ? 0.5 : 1) : 0);
       const nw = G.v(c.n[0], c.n[1], c.n[2]);
+      if (i === FIRST) firstAt = at;
       const Fw = normalFrame(at, nw).turn(i * 1.3).pitch(spin * (i % 2 ? 1 : -1)).roll(spin * 0.6);
       stoneWedge(r, Fw, [0, 0, 0], 7.5 * size, 5.6 * size, 2.4 * size, M.stones[(i * 3) % 5]);
       r.tag = undefined;
       // лаймовая искра в момент, когда встаёт на место
       if (go > 0.82) r.dot(pts['plate' + i], [198, 255, 58, 255], 1.4, 1, 0.8); // точка — часть кота, растёт с ним
     });
+    // взгляд-сила: от глаз к первой плите бегут лаймовые искры, плита отвечает и плывёт
+    if (firstAt && f >= 102 && f < 114) {
+      const n = pts.nose;
+      const eye: V3 = [(n[0] - 1) * z, (n[1] - 1) * z, (n[2] + 3.5) * z];
+      const fade = smooth((f - 101) / 3) * (1 - smooth((f - 109) / 5));
+      r.tag = 'shell';
+      for (let j = 0; j < 10; j++) {
+        const u = ((f - 101) * 0.09 + j / 10) % 1;
+        if (u > smooth((f - 101.5) / 3)) continue; // луч дотягивается от глаз до плиты за 3 кадра
+        const q = vl3(eye, firstAt, u);
+        r.dot([q[0], q[1], q[2] + Math.sin(Math.PI * u) * 4], j % 3 ? [198, 255, 58, 255] : [240, 255, 190, 255], 0.9 * fade + 0.1, 1.7, 0.9 * fade);
+      }
+      r.tag = undefined;
+    }
   };
   // осколки ядра: вылетают по дуге, падают и рассыпаются пылью
   const stones: NonNullable<GFrame['stones']> = [];
@@ -347,37 +382,40 @@ export function hatchFrame(t: number, D: number): GFrame {
   const enter = mothAt(G, -60, -10, 70, f, 0.2);
   const far: V3 = [enter.at[0] - 80, enter.at[1], enter.at[2]];
   const flut: V3 = [Math.sin(f * 0.9) * 0.4, Math.cos(f * 1.3) * 0.4, Math.sin(f * 0.7) * 0.5];
-  const ON: V3 = [3, 3, 2]; // сидит на кончике носа
-  const BLOWN: V3 = [30, 14, 20]; // куда его сдуло
-  const AWAY: V3 = [14, -8, 40]; // откуда улетает к своему кругу
+  const headC = (): V3 => vadd3(sc(sk.head), [0, 4, 12]); // центр круга мотылька над головой
+  const ring = (th: number): V3 => vadd3(headC(), [Math.cos(th) * 13, Math.sin(th) * 8, Math.sin(th) * 3]);
+  const perch = vadd3(shellAt(FIRST), [0, 0, 3.5]);
   let moth: Moth;
-  if (f < 51) moth = { ...enter, at: far };
-  else if (f < 74) {
-    // подлетает, последние метры — по дуге сверху, садится
-    const k = smooth((f - 51) / 23);
-    const at = vl3(far, nose(ON), k);
-    moth = { ...enter, at: vadd3(at, [0, 0, Math.sin(Math.PI * k) * 12]), head: lerp(enter.head, REST_YAW + Math.PI * 0.85, smooth((f - 64) / 10)), flap: f * 0.42 * (1 - smooth((f - 70) / 4)) };
-  } else if (f < 90) {
-    // сидит, крылья сложены; на вдохе котёнка крылышки вздрагивают
-    moth = { ...enter, at: nose(ON), head: REST_YAW + Math.PI * 0.85, flap: 0, rest: f < 86 ? 1 : 0.6, bank: 0 };
-  } else if (f < 100) {
-    // сдуло кувырком
-    const k = 1 - (1 - clamp((f - 90) / 8)) ** 3;
-    moth = { ...enter, at: vadd3(nose(vl3(ON, BLOWN, k)), [0, 0, Math.sin(Math.PI * k) * 6]), head: REST_YAW + Math.PI * 0.85 + k * 5, flap: f * 0.9, rest: 0, bank: (1 - k) * 2.6 + 0.3 };
-  } else {
-    // выровнялся, отлетает вверх и потом к своему кругу покоя
-    const k1 = smooth((f - 100) / 12);
-    const own: Moth = { ...enter, at: vadd3(nose(vl3(BLOWN, AWAY, k1)), flut), head: REST_YAW + Math.PI * 0.85 + 5 + k1 * 0.6, flap: f * 0.6, rest: 0, bank: 0.3 };
-    moth = mixMoth(own, resolve(base(t, D).moth!), smooth((f - 108) / 34));
+  if (f < 60) moth = { ...enter, at: far };
+  else if (f < 80) {
+    // подлетает к голове
+    const k = smooth((f - 60) / 20);
+    moth = { ...enter, at: vadd3(vl3(far, ring(Math.PI), k), [0, 0, Math.sin(Math.PI * k) * 8]), flap: f * 0.42 };
+  } else if (f < 94) {
+    // круг у головы
+    const th = Math.PI + ((f - 80) / 14) * TAU;
+    moth = { ...enter, at: vadd3(ring(th), flut), head: th + Math.PI / 2, flap: f * 0.5, bank: 0.5 };
+  } else if (f < 102) {
+    // перелетает на плиту и садится
+    const k = smooth((f - 94) / 8);
+    moth = { ...enter, at: vadd3(vl3(ring(Math.PI + TAU), perch, k), [0, 0, Math.sin(Math.PI * k) * 6]), head: lerp(Math.PI * 1.5, REST_YAW, k), flap: f * 0.5 * (1 - smooth((f - 99) / 3)), rest: f > 100 ? 1 : 0, bank: 0.3 * (1 - k) };
+  } else if (f < 107) moth = { ...enter, at: perch, head: REST_YAW, flap: 0, rest: 1, bank: 0 };
+  else {
+    // плита поплыла — мотылёк вспорхнул и улетает на свой круг
+    const k1 = smooth((f - 107) / 10);
+    const own: Moth = { ...enter, at: vadd3(vl3(perch, vadd3(perch, [-6, -4, 18]), k1), flut), head: REST_YAW + k1 * 0.8, flap: f * 0.6, rest: 0, bank: 0.3 };
+    moth = mixMoth(own, resolve(base(t, D).moth!), smooth((f - 114) / 36));
     moth.stick = undefined;
   }
-  // облачко от чиха
-  if (f >= 90 && f < 102) {
-    const age = (f - 90) / 12;
-    const [nx, ny] = field(nose([6, 4, -2]));
-    for (let i = 0; i < 9; i++) {
-      const an = -0.6 + (i / 8) * 1.4;
-      dust.push({ at: [nx + Math.cos(an) * (3 + age * 14), ny + Math.sin(an) * (2 + age * 6) - age * 2], a: 0.6 * (1 - age), light: 0.7 });
+  // метеоритная пыль слетает с головы, пока он трясёт ею
+  if (f >= 67 && f < 84) {
+    const [hx0, hy0] = field(sc(vadd3(sk.head, [0, 0, 4])));
+    for (let i = 0; i < 12; i++) {
+      const born = 67 + (i % 6) * 2;
+      const age = (f - born) / 9;
+      if (age < 0 || age > 1) continue;
+      const side = i % 2 ? 1 : -1;
+      dust.push({ at: [hx0 + side * (4 + age * 14), hy0 - 4 - Math.sin(Math.PI * age) * 6 + age * 8], a: 0.65 * (1 - age), light: 0.35 });
     }
   }
   fr.moth = moth;

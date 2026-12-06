@@ -435,7 +435,7 @@ export function drawGravis(r: Rig, p: Pose, yaw: number, feet: Record<string, V3
       pat: (q, l) => {
         const ex = q[1] - (look[0] + sd * -cross * 0.55),
           ey = q[2] - look[1];
-        if (form > 0.5) return Math.hypot(ex, ey) < 0.35 ? limeHi : lime;
+        if (form > 0.5 || g(p, 'eyeLime') > 0.5) return Math.hypot(ex, ey) < 0.35 ? limeHi : lime;
         const w = 0.12 + pupilRound * 0.38,
           h = 0.62 - pupilRound * 0.2;
         if ((ex / w) ** 2 + (ey / h) ** 2 < 1) return ink;
