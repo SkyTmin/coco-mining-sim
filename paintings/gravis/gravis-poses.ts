@@ -440,12 +440,12 @@ book.happy = {
   keys: [
     [0, {}],
     [6, { crouch: 0.9, earL: -0.5, earR: -0.5, eyeX: 0, eyeY: 0.1, lid: 0.1, pupil: 0.7, tailUp: 0.5, headPitch: -0.1, rear: 0 }],
-    [9, { crouch: 0, lift: 8, pitch: -0.4, earL: -0.7, earR: -0.7, lid: 0.1, pupil: 0.8, tailUp: 0.2, headPitch: -0.4, flX: 6, frX: 6, hlX: -8, hrX: -8, flZ: 4, frZ: 4 }],
-    [14, { lift: 20, pitch: -1.2, grav: 0.5, earL: -0.4, earR: -0.4, mouth: 0.25, lid: 0.15, collarOut: 1.5, flX: 4, frX: 4, hlX: -4, hrX: -4, flZ: 10, frZ: 10, hlZ: 8, hrZ: 8, tailCurl: 0.8 }],
-    [20, { lift: 26, pitch: -2.6, grav: 1, earL: 0, earR: 0, mouth: 0.35, lid: 0.1, collarOut: 2.5, flX: 2, frX: 2, hlX: -2, hrX: -2, flZ: 13, frZ: 13, hlZ: 12, hrZ: 12, tailCurl: 1.4, glow: 0.6 }],
-    [28, { lift: 27, pitch: -4.2, grav: 1, earL: 0.2, earR: 0.2, mouth: 0.35, lid: 0.1, collarOut: 2.5, flX: 2, frX: 2, hlX: -2, hrX: -2, flZ: 13, frZ: 13, hlZ: 12, hrZ: 12, tailCurl: 1.6, glow: 0.6 }],
+    [9, { crouch: 0, lift: 8, pitch: -0.4, footBody: 0.55, earL: -0.7, earR: -0.7, lid: 0.1, pupil: 0.8, tailUp: 0.2, headPitch: -0.4, flX: 6, frX: 6, hlX: -8, hrX: -8, flZ: 4, frZ: 4 }],
+    [14, { lift: 20, pitch: -1.2, footBody: 1, grav: 0.5, earL: -0.4, earR: -0.4, mouth: 0.25, lid: 0.15, collarOut: 1.5, flX: 4, frX: 4, hlX: -4, hrX: -4, flZ: 10, frZ: 10, hlZ: 8, hrZ: 8, tailCurl: 0.8 }],
+    [20, { lift: 26, pitch: -2.6, footBody: 1, grav: 1, earL: 0, earR: 0, mouth: 0.35, lid: 0.1, collarOut: 2.5, flX: 2, frX: 2, hlX: -2, hrX: -2, flZ: 13, frZ: 13, hlZ: 12, hrZ: 12, tailCurl: 1.4, glow: 0.6 }],
+    [28, { lift: 27, pitch: -4.2, footBody: 1, grav: 1, earL: 0.2, earR: 0.2, mouth: 0.35, lid: 0.1, collarOut: 2.5, flX: 2, frX: 2, hlX: -2, hrX: -2, flZ: 13, frZ: 13, hlZ: 12, hrZ: 12, tailCurl: 1.6, glow: 0.6 }],
     // тяжесть вернулась: передняя половина разворачивается первой
-    [33, { lift: 16, pitch: -5.7, grav: 0, earL: -0.3, earR: -0.3, lid: 0.2, collarOut: 1.5, flX: 6, frX: 6, flZ: 2, frZ: 2, hlX: -3, hrX: -3, hlZ: 10, hrZ: 10, tailCurl: 0.6 }],
+    [33, { lift: 16, pitch: -5.7, footBody: 0.6, grav: 0, earL: -0.3, earR: -0.3, lid: 0.2, collarOut: 1.5, flX: 6, frX: 6, flZ: 2, frZ: 2, hlX: -3, hrX: -3, hlZ: 10, hrZ: 10, tailCurl: 0.6 }],
     [37, { lift: 3, pitch: -2 * Math.PI, earL: -0.2, earR: -0.2, collarOut: 0.6, hlZ: 3, hrZ: 3, tailUp: 0.5 }],
     [40, { crouch: 0.75, pitch: -2 * Math.PI, earL: -0.3, earR: -0.3, lid: 0.3, collarOut: 0, tailUp: 0.3, headPitch: -0.15 }],
     [47, { crouch: 0.15, pitch: -2 * Math.PI, headYaw: 0.9, headPitch: -0.4, eyeX: 0, eyeY: 0.05, lid: 0.45, earL: 0.4, earR: 0.4, mouth: 0.15 }],
@@ -580,8 +580,8 @@ book.wake_startled = {
   keys: [
     [0, SLEEP],
     [3, { ...SLEEP, lid: 0, pupil: 1, earL: 1, earR: 1, flopL: 0, curl: 0.6 }],
-    [9, { lie: 0, curl: 0, lift: 18, arch: 1, plates: 3.5, collarOut: 5, lid: 0, pupil: 1, earL: -0.8, earR: -0.8, mouth: 0.5, snarl: 1, tailUp: 1.4, tailStiff: 1, whisk: -0.6, swing: -1.4 }],
-    [13, { lift: 16, arch: 1, plates: 3.8, collarOut: 5.5, lid: 0, pupil: 1, earL: -0.8, earR: -0.8, mouth: 0.4, snarl: 1, tailUp: 1.4, tailStiff: 1, swing: 1.1 }],
+    [9, { lie: 0, curl: 0, lift: 18, footBody: 1, flZ: 3, frZ: 3, hlZ: 2, hrZ: 2, arch: 1, plates: 3.5, collarOut: 5, lid: 0, pupil: 1, earL: -0.8, earR: -0.8, mouth: 0.5, snarl: 1, tailUp: 1.4, tailStiff: 1, whisk: -0.6, swing: -1.4 }],
+    [13, { lift: 16, footBody: 0.9, flZ: 1, frZ: 1, arch: 1, plates: 3.8, collarOut: 5.5, lid: 0, pupil: 1, earL: -0.8, earR: -0.8, mouth: 0.4, snarl: 1, tailUp: 1.4, tailStiff: 1, swing: 1.1 }],
     [18, { crouch: 0.5, arch: 0.6, plates: 1.5, collarOut: 2, lid: 0.05, pupil: 1, earL: -0.5, earR: -0.5, tailUp: 1, tailStiff: 0.6, swing: -0.8 }],
     [23, { crouch: 0.1, arch: 0.1, plates: -0.2, collarOut: 0, lid: 0.2, pupil: 0.6, earL: 0.4, earR: 0.4, swing: 0.45 }],
     [26, { swing: -0.2 }],

@@ -282,24 +282,30 @@ export function drawGravis(r: Rig, p: Pose, yaw: number, feet: Record<string, V3
     { key: 'hl', hip: Pf.p(-1, -6.2, -3), fore: false, side: -1 },
     { key: 'hr', hip: Pf.p(-1, 6.2, -3), fore: false, side: 1 },
   ];
+  // В прыжке и кувырке лапы привязаны к телу (поджаты и кувыркаются с ним), на земле — к земле.
+  // footBody 0 — земля, 1 — тело; оси ноги смешиваются так же, поэтому переход плавный.
+  const fb = clamp(g(p, 'footBody'));
+  const mixAx = (a: V3, b: V3) => (fb ? vnorm(vlerp(a, b, fb)) : a);
+  const LG = new F3(G.o, mixAx(G.f, B.f), mixAx(G.s, B.s), mixAx(G.u, B.u));
   for (const L of legs) {
     const fp = feet[L.key];
-    const foot: V3 = G.p(fp[0], fp[1], fp[2]);
+    const onGround: V3 = G.p(fp[0], fp[1], fp[2]);
+    const foot: V3 = fb ? vlerp(onGround, B.p(fp[0], fp[1], fp[2] - (31 - drop - lift)), fb) : onGround;
     // поворот кисти: вытянута вперёд, когда лапа лежит (сфинкс) или тянется
     const reach = g(p, 'reach_' + L.key);
     r.tag = L.key;
     if (L.fore) {
-      const wrist: V3 = vadd(foot, vadd(vmul(G.u, 2.6 * (1 - lie * 0.6)), vmul(G.f, -1.2 + lie * -2.5 - reach * 2)));
+      const wrist: V3 = vadd(foot, vadd(vmul(LG.u, 2.6 * (1 - lie * 0.6)), vmul(LG.f, -1.2 + lie * -2.5 - reach * 2)));
       // локоть назад; лёжа — назад и вбок
-      const pole = vadd(vmul(B.f, -1), vmul(G.s, L.side * (0.25 + lie * 0.9)));
+      const pole = vadd(vmul(B.f, -1), vmul(LG.s, L.side * (0.25 + lie * 0.9)));
       const elbow = ik(L.hip, wrist, DIM.upperFore, DIM.lowerFore, pole);
       r.cap(L.hip, elbow, 4.8, 3.4, M.fur);
       r.cap(elbow, wrist, 3.3, 2.6, M.fur);
       glossCap(r, L.hip, elbow, 4.1, 9, 11 + L.side);
       glossCap(r, elbow, wrist, 2.9, 7, 13 + L.side, 1.4);
-      r.cap(wrist, vadd(foot, vmul(G.u, 0.8)), 2.6, 2.6, M.fur);
+      r.cap(wrist, vadd(foot, vmul(LG.u, 0.8)), 2.6, 2.6, M.fur);
       // лапа: подушка и три пальца
-      const pf = F3.yaw(yaw + g(p, 'turn') + g(p, 'pawTurn_' + L.key), foot).pitch(g(p, 'pawPitch_' + L.key));
+      const pf = new F3(foot, LG.f, LG.s, LG.u).turn(g(p, 'pawTurn_' + L.key)).pitch(g(p, 'pawPitch_' + L.key));
       r.ell(pf, [1.2, 0, 1.4], [3.8, 3, 1.9], M.fur);
       for (const t of [-1, 0, 1]) r.ell(pf, [3.6, t * 1.5, 1.2], [1.3, 1.05, 1.1], M.furSoft);
       points['paw_' + L.key] = pf.p(4, 0, 1.4);
@@ -307,14 +313,14 @@ export function drawGravis(r: Rig, p: Pose, yaw: number, feet: Record<string, V3
     } else {
       // задняя: ступня, плюсна вверх-назад к скакательному суставу, голень, бедро
       const sitFold = Math.max(sit, lie);
-      const hock: V3 = vadd(foot, vadd(vmul(G.u, 7.5 * (1 - sitFold) + 1.8 * sitFold), vmul(G.f, -3.2 - sitFold * 6)));
-      const knee = ik(L.hip, hock, DIM.thigh, DIM.shin, vadd(vmul(B.f, 1), vmul(G.s, L.side * 0.15)));
+      const hock: V3 = vadd(foot, vadd(vmul(LG.u, 7.5 * (1 - sitFold) + 1.8 * sitFold), vmul(LG.f, -3.2 - sitFold * 6)));
+      const knee = ik(L.hip, hock, DIM.thigh, DIM.shin, vadd(vmul(B.f, 1), vmul(LG.s, L.side * 0.15)));
       r.cap(L.hip, knee, 6, 4.2, M.fur);
       r.cap(knee, hock, 3.9, 2.5, M.fur);
       glossCap(r, L.hip, knee, 5.1, 10, 21 + L.side);
       glossCap(r, knee, hock, 3.2, 7, 23 + L.side, 1.4);
-      r.cap(hock, vadd(foot, vmul(G.u, 1.2)), 2.4, 2.4, M.fur);
-      const pf = F3.yaw(yaw + g(p, 'turn') + g(p, 'pawTurn_' + L.key), foot);
+      r.cap(hock, vadd(foot, vmul(LG.u, 1.2)), 2.4, 2.4, M.fur);
+      const pf = new F3(foot, LG.f, LG.s, LG.u).turn(g(p, 'pawTurn_' + L.key));
       r.ell(pf, [0.8, 0, 1.3], [3.6, 2.8, 1.8], M.fur);
       for (const t of [-1, 0, 1]) r.ell(pf, [3.2, t * 1.4, 1.1], [1.2, 1, 1], M.furSoft);
       points['paw_' + L.key] = pf.p(3.5, 0, 1.3);
