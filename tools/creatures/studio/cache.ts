@@ -101,6 +101,7 @@ export function inputsOf(id: string, theme: string, rarity: string) {
     ...own,
     ...imported,
     join(tools, 'viewer/behavior.mjs'),
+    join(tools, 'viewer/improv.mjs'),
     join(tools, 'viewer/scenery.mjs'),
     join(tools, 'viewer/water.mjs'),
     ownFile(id, '.behavior.json'),

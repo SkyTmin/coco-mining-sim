@@ -184,6 +184,7 @@ export function attachMotion(c: Creature, plan: MotionPlan): Creature {
 // first fixed-seed excursion so a render may seek backwards or sample in parallel.
 const previews = new WeakMap<Creature, PetSample[]>();
 export function lifeCycleCount(c: Creature) {
+  if (c.behavior?.mode === 'improv') return 1;
   const tricks = c.behavior?.tricks;
   return tricks ? Math.max(tricks.f1.length, tricks.f2?.length ?? 0) : 1;
 }
@@ -201,6 +202,7 @@ function petPreview(c: Creature) {
 
 export function attachPetBehavior(raw: Creature, plan: MotionPlan, behavior: BehaviorConfig): Creature {
   const c = { ...raw, behavior, motion: plan, animations: { ...raw.animations } };
+  if (behavior.mode === 'improv') return attachImprov(c, behavior);
   for (const d of directions) c.animations['walk_' + d] ??= { seconds: 1, loop: true };
   for (const [name, spec] of Object.entries(c.animations))
     c.animations[name] = { ...spec, interrupt: interruptFrames(Math.round(spec.seconds * 24), name) };
@@ -218,6 +220,31 @@ export function attachPetBehavior(raw: Creature, plan: MotionPlan, behavior: Beh
       throw Error(c.id + ' trick scenery and walking route must share the same home');
     c.portraitOrigin = home;
   }
+  const preview = petPreview(c).slice(0, behavior.previewSeconds * 24);
+  const chapters = reelChapters(c);
+  const reelTicks = chapters.at(-1)!.end;
+  c.animations.life = {
+    seconds: behavior.previewSeconds, loop: true, interrupt: interruptFrames(preview.length),
+    hits: preview.flatMap(({anim, frame}, i) =>
+      (c.animations[anim].hits ?? []).filter(t => Math.round(24 * t) === frame).map(() => i / 24)),
+  };
+  c.animations.showreel = {
+    seconds: reelTicks / 24, loop: true, interrupt: interruptFrames(reelTicks),
+    hits: chapters.flatMap(({name,start}) => (c.animations[name].hits ?? []).map(t => (start + Math.round(t * 24)) / 24)),
+  };
+  return c;
+}
+// A painting that improvises (viewer/improv.mjs): every clip, walking included, is drawn about the home mark and the
+// behavior moves it; there is no eight-way walk, no turn atlas and no stop/route bookkeeping.
+function attachImprov(c: Creature, behavior: BehaviorConfig): Creature {
+  for (const [name, spec] of Object.entries(c.animations))
+    c.animations[name] = { ...spec, interrupt: interruptFrames(Math.round(spec.seconds * 24), name) };
+  const problems = validateBehavior(behavior, c.animations);
+  if (problems.length) throw Error(c.id + ' behavior: ' + problems.join(', '));
+  const [width, height] = sizeOf(c);
+  if (behavior.field[0] !== width || behavior.field[1] !== height || behavior.depthScale !== SE)
+    throw Error(c.id + ' behavior coordinate system differs from the card');
+  c.portraitOrigin = [...(behavior.home as XY)];
   const preview = petPreview(c).slice(0, behavior.previewSeconds * 24);
   const chapters = reelChapters(c);
   const reelTicks = chapters.at(-1)!.end;
@@ -270,6 +297,12 @@ function routePlacement(
     duration: c.animations[anim]?.seconds ?? 1,
     beat: -1,
   };
+  if (anim === 'life' && c.behavior?.mode === 'improv') {
+    const rows = petPreview(c), i = wrap(Math.round(t * 24), rows.length);
+    const state = rows[i];
+    return { ...fixed, feet: [state.at[0] * w, state.at[1] * h], anim: state.anim, side: 0, headSide: 0,
+      t: state.elapsed, start: (i - state.frame) / 24, duration: c.animations[state.anim].seconds };
+  }
   if (anim === 'life' && c.behavior && plan) {
     const rows = petPreview(c), i = wrap(Math.round(t * 24), rows.length);
     const state = rows[i];

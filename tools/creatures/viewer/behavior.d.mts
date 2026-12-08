@@ -1,4 +1,8 @@
 export interface BehaviorConfig {
+  /** 'improv': the life improvises (viewer/improv.mjs) and the pet fields below may be absent. */
+  mode?: 'improv';
+  home?: [number, number];
+  [key: string]: unknown;
   seed: number;
   previewSeconds: number;
   field: [number, number];

@@ -150,6 +150,11 @@ export interface TailSet {
   up: number;
   sway: number;
   phase: number;
+  /** Хвосты обвиты вокруг тела вбок-вперёд и лежат на земле (сон калачиком); знак — в какую сторону. */
+  wrap?: number;
+  /** Загнутый уголок на кончике хвоста `kinkAt` (0…1 — насколько загнут). */
+  kink?: number;
+  kinkAt?: number;
 }
 
 /**
@@ -399,11 +404,11 @@ function drawHead(r: Rig, Hf: F3, p: Pose, form: number, glow: number, jit: (v: 
   for (const sd of [-1, 1]) {
     const e = sd < 0 ? g(p, 'earL') : g(p, 'earR');
     const fold = sd < 0 ? g(p, 'foldL') : g(p, 'foldR');
-    const EF = Hf.at(-2.0, sd * 3.6, 4.4).roll(sd * (0.2 + Math.max(0, -e) * 0.9)).pitch(-e * 0.35).turn(sd * (0.08 - e * 0.25));
+    const EF = Hf.at(-2.0, sd * 3.6, 4.4).roll(sd * (0.12 + Math.max(0, -e) * 0.9)).pitch(-e * 0.35).turn(sd * (0.08 - e * 0.25));
     r.tag = sd < 0 ? 'earL' : 'earR';
     // основание идёт поперёк головы: красная сторона смотрит вперёд, как раструб
-    const bF = EF.p(0.9, -sd * 2.9, 0),
-      bB = EF.p(-1.1, sd * 3.3, -0.6),
+    const bF = EF.p(0.3, -sd * 2.9, 0),
+      bB = EF.p(-0.5, sd * 3.3, -0.6),
       tip0 = EF.p(-1.6, sd * 1.9, 12.5);
     // загнутое ухо: кончик складывается вперёд-вниз по линии середины
     const midF = vlerp(bF, tip0, 0.55),
@@ -411,7 +416,7 @@ function drawHead(r: Rig, Hf: F3, p: Pose, form: number, glow: number, jit: (v: 
     const hinge = vlerp(midF, midB, 0.5);
     const tip = fold ? vadd(hinge, vmul(vsub(tip0, hinge), Math.cos(fold * Math.PI * 0.9))) : tip0;
     const tipF = fold ? vadd(tip, vmul(EF.f, Math.sin(fold * Math.PI * 0.9) * 6)) : tip;
-    const ridge = vadd(vlerp(bF, bB, 0.5), vmul(EF.f, -2.0));
+    const ridge = vadd(vlerp(bF, bB, 0.5), vmul(EF.f, -1.1));
     const back = facet('e', BR, 400 + sd, glow);
     const inner = paperMat(form > 0.4 ? RED.map((c, i) => mix(c, LANTERN[i], 0.25)) : RED, 0.05, glow * 0.6);
     // тыльная сторона (бумага) чуть позади
@@ -497,8 +502,9 @@ function drawTails(r: Rig, Pf: F3, p: Pose, T: TailSet, form: number, glow: numb
     const slot = count === 1 ? 0 : (i / (count - 1)) * 2 - 1;
     const grow = i < Math.floor(T.count) ? 1 : clamp(T.count - Math.floor(T.count));
     const spread = lerp(0.55, 1.25, n9) * (0.35 + T.fan * 0.65);
-    const yawT = slot * spread + T.sway * 0.18 * Math.sin(T.phase - i * 0.6);
-    const pitchT = 0.65 + T.up * 0.55 + (1 - Math.abs(slot)) * 0.25 * (0.5 + T.fan) - Math.abs(slot) * 0.15;
+    const wr = T.wrap ?? 0;
+    const yawT = slot * spread * (1 - Math.abs(wr) * 0.6) + T.sway * 0.18 * Math.sin(T.phase - i * 0.6) + wr * 1.1;
+    const pitchT = (0.65 + T.up * 0.55 + (1 - Math.abs(slot)) * 0.25 * (0.5 + T.fan) - Math.abs(slot) * 0.15) * (1 - Math.abs(wr)) + Math.abs(wr) * (0.08 + i * 0.05);
     // ось хвоста: назад, вверх по pitchT, вбок по yawT
     let dir: V3 = vnorm(vadd(vadd(vmul(Pf.f, -Math.cos(pitchT) * Math.cos(yawT)), vmul(Pf.s, Math.sin(yawT) * Math.cos(pitchT) * 1.1)), vmul(Pf.u, Math.sin(pitchT))));
     const len = (lerp(27, 30, n9) + T.fan * 2) * (0.2 + 0.8 * grow);
@@ -511,7 +517,11 @@ function drawTails(r: Rig, Pf: F3, p: Pose, T: TailSet, form: number, glow: numb
     for (let k = 0; k <= N; k++) {
       const u = k / N;
       // ось изгибается: к кончику чуть вниз и с запаздыванием качания
-      const bendDir = vnorm(vadd(dir, vadd(vmul(Pf.u, -0.18 * u * u), vmul(Pf.s, wobble * Math.sin(T.phase - i * 0.6 - u * 2.2)))));
+      // обвитый хвост загибается вперёд вдоль бока: ось поворачивает вокруг вертикали к кончику
+      const curlA = wr * u * 1.9;
+      const dirC: V3 = curlA ? vnorm(vadd(vmul(dir, Math.cos(curlA)), vmul(vnorm(vcross(Pf.u, dir)), Math.sin(curlA)))) : dir;
+      const kinked = T.kink && i === (T.kinkAt ?? count - 1) && u > 0.7 ? T.kink * 2.4 : 0;
+      const bendDir = vnorm(vadd(vadd(dirC, vmul(Pf.u, -kinked)), vadd(vmul(Pf.u, -0.18 * u * u * (1 - Math.abs(wr))), vmul(Pf.s, wobble * Math.sin(T.phase - i * 0.6 - u * 2.2)))));
       const wid = widthMax * (u < 0.55 ? 0.35 + (u / 0.55) * 0.65 : 1 - ((u - 0.55) / 0.45) ** 1.6) * (u === 1 ? 0 : 1);
       const side = vnorm(vcross(bendDir, Pf.u));
       const thick = vnorm(vcross(side, bendDir));

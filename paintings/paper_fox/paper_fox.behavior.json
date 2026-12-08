@@ -1,0 +1,292 @@
+{
+ "$comment": "Жизнь-импровизация (tools/creatures/viewer/improv.mjs). Координаты — пиксели поля; скорость, шаг и радиус — в мире (глубина без сжатия 0,6).",
+ "mode": "improv",
+ "seed": 1208,
+ "previewSeconds": 120,
+ "field": [
+  256,
+  208
+ ],
+ "depthScale": 0.6,
+ "stride": 35.2,
+ "yaw": 0.7854,
+ "home": [
+  104,
+  176
+ ],
+ "homeHeading": 2,
+ "walk": {
+  "clip": {
+   "f1": "walk_h",
+   "f2": "walkf2_h"
+  },
+  "headings": 16,
+  "cycle": 18,
+  "haltA": 18,
+  "haltB": 22,
+  "start": 26,
+  "stride": 35.2,
+  "speed": 47,
+  "radius": 24,
+  "turnRate": 2.4
+ },
+ "floor": [
+  [
+   6,
+   80.6
+  ],
+  [
+   250,
+   105.4
+  ],
+  [
+   250,
+   210.8
+  ],
+  [
+   6,
+   163.2
+  ]
+ ],
+ "obstacles": [
+  [
+   22,
+   80,
+   22
+  ],
+  [
+   40,
+   120,
+   30
+  ],
+  [
+   212,
+   158,
+   30
+  ],
+  [
+   216,
+   100,
+   22
+  ],
+  [
+   244,
+   128,
+   12
+  ]
+ ],
+ "wander": [
+  40,
+  100,
+  236,
+  196
+ ],
+ "wants": {
+  "rest": {
+   "start": 0.4,
+   "rate": {
+    "f1": 0.02,
+    "f2": 0.02
+   }
+  },
+  "curious": {
+   "start": 0.5,
+   "rate": {
+    "f1": 0.012,
+    "f2": 0.01
+   }
+  },
+  "play": {
+   "start": 0.3,
+   "rate": {
+    "f1": 0.01,
+    "f2": 0.014
+   }
+  },
+  "vanity": {
+   "start": 0.2,
+   "rate": {
+    "f1": 0.009,
+    "f2": 0.009
+   }
+  },
+  "sleepy": {
+   "start": 0.0,
+   "rate": {
+    "f1": 0.004,
+    "f2": 0.0
+   }
+  },
+  "fire": {
+   "start": 0.1,
+   "rate": {
+    "f1": 0.006,
+    "f2": 0.0
+   }
+  },
+  "home": {
+   "start": 0.0,
+   "rate": {
+    "f1": 0.0,
+    "f2": 0.02
+   }
+  }
+ },
+ "acts": {
+  "idle": {
+   "clips": {
+    "2": "idle",
+    "6": "l-idle"
+   },
+   "repeat": [
+    1,
+    3
+   ],
+   "want": "rest",
+   "weight": 3,
+   "roam": 0.55
+  },
+  "look": {
+   "clips": {
+    "2": "look",
+    "6": "l-look"
+   },
+   "want": "curious",
+   "weight": 2,
+   "roam": 0.35
+  },
+  "fidget_a": {
+   "clips": {
+    "2": "fidget_a",
+    "6": "l-fidget_a"
+   },
+   "want": "vanity",
+   "weight": 2,
+   "roam": 0.3
+  },
+  "fidget_b": {
+   "clips": {
+    "2": "fidget_b",
+    "6": "l-fidget_b"
+   },
+   "want": "curious",
+   "weight": 1,
+   "roam": 0.2
+  },
+  "happy": {
+   "clips": {
+    "2": "happy",
+    "6": "l-happy"
+   },
+   "want": "play",
+   "weight": 2,
+   "roam": 0.3
+  },
+  "tired": {
+   "clips": {
+    "2": "tired",
+    "6": "l-tired"
+   },
+   "want": "sleepy",
+   "weight": 2,
+   "satisfy": 1.0,
+   "feeds": {
+    "sleepy": 0.25
+   },
+   "roam": 0.2
+  },
+  "sleep_in": {
+   "clips": {
+    "2": "sleep_in",
+    "6": "l-sleep_in"
+   },
+   "want": "sleepy",
+   "weight": 1.5,
+   "to": "sleep",
+   "satisfy": 1.0,
+   "after": "tired"
+  },
+  "sleep": {
+   "clips": {
+    "2": "sleep",
+    "6": "l-sleep"
+   },
+   "from": "sleep",
+   "to": "sleep",
+   "repeat": [
+    3,
+    7
+   ],
+   "weight": 4,
+   "want": "sleepy",
+   "satisfy": 0.5,
+   "again": true
+  },
+  "sleep_out": {
+   "clips": {
+    "2": "sleep_out",
+    "6": "l-sleep_out"
+   },
+   "from": "sleep",
+   "weight": 2,
+   "want": "rest"
+  },
+  "wake_startled": {
+   "clips": {
+    "2": "wake_startled",
+    "6": "l-wake_startled"
+   },
+   "from": "sleep",
+   "weight": 1,
+   "want": "rest"
+  },
+  "idle-f2": {
+   "form": "f2",
+   "clips": {
+    "2": "idle-f2",
+    "6": "l-idle-f2"
+   },
+   "repeat": [
+    1,
+    3
+   ],
+   "want": "rest",
+   "weight": 3,
+   "roam": 0.55
+  },
+  "happy-f2": {
+   "form": "f2",
+   "clips": {
+    "2": "happy-f2",
+    "6": "l-happy-f2"
+   },
+   "want": "play",
+   "weight": 2,
+   "roam": 0.3
+  }
+ },
+ "events": {
+  "tap": [
+   "happy",
+   "happy-f2",
+   "wake_startled"
+  ],
+  "like": [
+   "happy",
+   "happy-f2"
+  ],
+  "double_tap": [
+   "happy",
+   "happy-f2"
+  ],
+  "idle_owner": [
+   "tired"
+  ],
+  "owner_back": [
+   "sleep_out"
+  ],
+  "approach": [
+   "look"
+  ]
+ }
+}

@@ -1,3 +1,4 @@
+import { createImprovBehavior, validateImprov } from './improv.mjs';
 // The PNG viewer and the offline painter advance this clock at the same 24 Hz.
 // Coordinates denote the center of the planted feet, inside the unframed field.
 export const petFPS = 24;
@@ -42,6 +43,8 @@ function attackFits(bounds, at) {
 
 export function validateBehavior(data, animations) {
   if (!data || typeof data !== 'object') return ['expected a behavior object'];
+  // A painting that improvises its life has no cycle, walking share or clip caps (owner 08.12).
+  if (data.mode === 'improv') return validateImprov(data, animations);
   const issues = [];
   // The life window is at least 30 s and grows with the tricks: long tricks get a longer window, never a shorter trick.
   if (!Number.isInteger(data.seed) || !Number.isInteger(data.previewSeconds) || data.previewSeconds < 30)
@@ -256,6 +259,7 @@ function trickPlan(config, animations, bearings = turnBearings(config, animation
 }
 
 export function createPetBehavior(config, animations, seed = config.seed) {
+  if (config.mode === 'improv') return createImprovBehavior(config, animations, seed);
   const random = randomSource(seed);
   const choose = list => list[Math.floor(random() * list.length)];
   const between = range => range[0] + random() * (range[1] - range[0]);
