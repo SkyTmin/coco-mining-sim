@@ -19,7 +19,8 @@ W, H = 256, 208
 COLORS = 28
 
 
-def main() -> None:
+def load():
+    """Эталон 01, фон 02 и маски: лис (с ленточками), летающие журавлики, бумага (для очистки журавликов)."""
     a = np.asarray(Image.open(REFS / '01-master-f1.jpg').convert('RGB')).astype(np.int16)
     b = np.asarray(Image.open(REFS / '02-background.jpg').convert('RGB')).astype(np.int16)
     diff = np.abs(a - b).max(axis=2)
@@ -40,39 +41,52 @@ def main() -> None:
     lab, n = nd.label(m)
     sizes = nd.sum(m, lab, range(1, n + 1))
     order = np.argsort(sizes)[::-1]
-    fox_id = order[0] + 1
-    fox = lab == fox_id
-    cranes = np.zeros_like(m)
+    fox = lab == order[0] + 1
+    cranes = []
     for i in order[1:]:
         if sizes[i] > 1500:
-            cranes |= lab == i + 1
-    # тень на лаке: насколько эталон темнее фона там, где нет героя (в слой — чёрный с прозрачностью)
+            c = lab == i + 1
+            # у журавликов на эталоне ореол свечения — в маску идёт только сама бумага с контуром
+            cranes.append(nd.binary_fill_holes(c & nd.binary_dilation(paper & c, iterations=4)))
+    # тень на лаке: насколько эталон темнее фона там, где нет героя
     l02 = (b[..., 0] * 3 + b[..., 1] * 6 + b[..., 2]) / 10
     dark = np.clip(1 - (lum + 1) / (l02 + 1), 0, 1)
     dark[nd.binary_dilation(m, iterations=2)] = 0
     dark = nd.gaussian_filter(dark, 3)
-    dark[: H * 0 + 520] = 0  # тень только на столешнице, ниже середины лиса
+    dark[:520] = 0  # тень только на столешнице, ниже середины лиса
+    return a, fox, cranes, dark
+
+
+def shadow_layer(dark: np.ndarray) -> np.ndarray:
     sh = Image.fromarray((dark * 255).astype(np.uint8)).resize((W, H), Image.BOX)
     sa = np.asarray(sh).astype(np.float32)
     shadow = np.zeros((H, W, 4), np.uint8)
     shadow[..., :3] = (20, 11, 10)
     shadow[..., 3] = np.where(sa > 18, np.minimum(sa * 1.8, 210), 0).astype(np.uint8)
-    Image.fromarray(shadow).save(HERE / 'shadow-cut.png')
-    for name, mask in (('fox', fox), ('cranes', cranes)):
-        if name == 'cranes':
-            # у журавликов на эталоне ореол свечения — в маску идёт только сама бумага с контуром
-            mask = nd.binary_fill_holes(mask & nd.binary_dilation(paper & mask, iterations=4))
+    return shadow
+
+
+def main() -> None:
+    a, fox, cranes, dark = load()
+    Image.fromarray(shadow_layer(dark)).save(HERE / 'shadow-cut.png')
+    cr = np.zeros_like(fox)
+    for c in cranes:
+        cr |= c
+    for name, mask in (('fox', fox), ('cranes', cr)):
         rgba = np.dstack([a.astype(np.float32), mask.astype(np.float32) * 255])
-        out = shrink(rgba, sharp=name == 'fox')
+        out, _ = shrink(rgba, sharp=name == 'fox')
         if name == 'fox':
-            paint_eyes(out)
-            paint_nose(out)
+            paint_eyes(out, EYES)
+            paint_nose(out, NOSE)
         Image.fromarray(out).save(HERE / f'{name}-cut.png')
         print(name, 'px', int((out[..., 3] > 0).sum()), 'rows', bbox(out))
 
 
-def shrink(rgba: np.ndarray, sharp: bool = True) -> np.ndarray:
-    """Усреднить в сетку W×H с учётом прозрачности, жёсткий край, короткая палитра."""
+def shrink(rgba: np.ndarray, sharp: bool = True, pal=None):
+    """Усреднить в сетку W×H с учётом прозрачности, жёсткий край, короткая палитра.
+
+    `pal` — готовая палитра (бумага, акценты) из первого кадра: кадры анимации берут её же, чтобы цвета не
+    мерцали. Возвращает (кадр RGBA, палитра)."""
     h, w = rgba.shape[:2]
     al = rgba[..., 3:4] / 255
     pre = np.dstack([rgba[..., :3] * al, al * 255]).astype(np.float32)
@@ -95,15 +109,22 @@ def shrink(rgba: np.ndarray, sharp: bool = True) -> np.ndarray:
     mx, mn = px.max(axis=2), px.min(axis=2)
     sat = (mx - mn) / np.maximum(mx, 1)
     accent = keep & (sat > 0.32)
-    for sel, n in ((keep & ~accent, COLORS), (accent, 24)):
-        if not sel.any():
+    made = []
+    for idx, (sel, n) in enumerate(((keep & ~accent, COLORS), (accent, 24))):
+        if pal is not None:
+            P = pal[idx].astype(np.float32)
+            if sel.any():
+                d = ((px[sel][:, None, :] - P[None, :, :]) ** 2).sum(axis=2)
+                out[sel, :3] = P[np.argmin(d, axis=1)].astype(np.uint8)
+            made.append(pal[idx])
             continue
         pts = px[sel].astype(np.uint8)
         strip = Image.fromarray(pts.reshape(1, -1, 3), 'RGB')
-        q = strip.quantize(colors=n, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert('RGB')
-        out[sel, :3] = np.asarray(q).reshape(-1, 3)
+        q = strip.quantize(colors=n, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+        out[sel, :3] = np.asarray(q.convert('RGB')).reshape(-1, 3)
+        made.append(np.asarray(q.getpalette()[: 3 * n], np.uint8).reshape(-1, 3))
     out[keep, 3] = 255
-    return out
+    return out, made
 
 
 # Глаза эталона — несколько точек сетки, янтарь в них при уменьшении теряется. Рисуем по точкам: тёмный миндаль
@@ -114,13 +135,16 @@ AMBER = ((96, 58, 14), (150, 98, 26), (205, 146, 46), (234, 186, 82))
 INK = (18, 10, 9)
 
 
-def paint_eyes(o: np.ndarray) -> None:
-    for cx, cy, rx, ry in EYES:
+def paint_eyes(o: np.ndarray, eyes, lid: float = 0.0) -> None:
+    """Радужка, зрачок, блик; `lid` 0…1 — веко опускается сверху (бумага), у края — линия туши; ≥0,85 — закрыт."""
+    for cx, cy, rx, ry in eyes:
+        almond = set()
         for y in range(int(cy - ry - 2), int(cy + ry + 3)):
             for x in range(int(cx - rx - 2), int(cx + rx + 3)):
                 r, g, b, a = o[y, x]
                 if not a or (int(r) * 3 + int(g) * 6 + int(b)) / 10 > 90:
                     continue  # только тёмный миндаль
+                almond.add((x, y))
                 dx, dy = (x + 0.5 - cx) / rx, (y + 0.5 - cy) / ry
                 d = dx * dx + dy * dy
                 if d > 1:
@@ -130,19 +154,41 @@ def paint_eyes(o: np.ndarray) -> None:
                 o[y, x, :3] = AMBER[min(3, int(k * 2.7 + (0.5 if d < 0.4 else 0)))]
                 if abs(dx) * rx < 0.75 and abs(dy) < 0.85:
                     o[y, x, :3] = INK
-        hx, hy = int(cx - rx * 0.45), int(cy - ry * 0.55)
-        o[hy, hx, :3] = (255, 252, 240)
-        if rx > 3:
-            o[hy, hx + 1, :3] = (255, 252, 240)
-            o[hy + 1, hx, :3] = (236, 226, 206)
+        if lid < 0.4:
+            hx, hy = int(cx - rx * 0.45), int(cy - ry * 0.55)
+            o[hy, hx, :3] = (255, 252, 240)
+            if rx > 3:
+                o[hy, hx + 1, :3] = (255, 252, 240)
+                o[hy + 1, hx, :3] = (236, 226, 206)
+        if lid > 0.05:
+            close_lid(o, cx, cy, rx, ry, lid, almond)
+
+
+LID = ((236, 226, 206), (214, 200, 176))
+
+
+def close_lid(o: np.ndarray, cx: float, cy: float, rx: float, ry: float, lid: float, almond: set) -> None:
+    """Веко — бумага сверху вниз по миндалю; линия туши по нижнему краю века."""
+    top, bot = int(cy - ry - 1.5), int(cy + ry + 1.5)
+    edge = top + (bot - top) * min(1.0, lid) * (0.82 if lid < 0.85 else 0.62)
+    for x in range(int(cx - rx - 2), int(cx + rx + 3)):
+        col = [y for y in range(top, bot + 1) if (x, y) in almond]
+        if not col:
+            continue
+        shut = lid >= 0.85
+        for y in col:
+            if y < edge or shut:
+                o[y, x, :3] = LID[0] if (y < edge - 1 or (shut and y > edge)) else LID[1]
+        ly = int(min(max(col), max(min(col), round(edge))))
+        o[ly, x, :3] = INK
 
 
 NOSE = (154, 84, 166, 96)
 
 
-def paint_nose(o: np.ndarray) -> None:
+def paint_nose(o: np.ndarray, box) -> None:
     """Нос — чёрная капля туши с бликом (при уменьшении он сереет в синеву)."""
-    x0, y0, x1, y1 = NOSE
+    x0, y0, x1, y1 = box
     pts = []
     for y in range(y0, y1):
         for x in range(x0, x1):
