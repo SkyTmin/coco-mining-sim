@@ -130,6 +130,11 @@ export interface Mat {
   spec?: boolean;
   /** Без внутреннего контура (свечение, пламя, дым). */
   soft?: boolean;
+  /**
+   * Сгиб бумаги: на стыке двух граней с этим свойством (без разрыва глубины) пиксель темнеет на эту долю и уходит
+   * в холодное — тонкая линия складки, как у оригами. Не задано — стыков не видно (как раньше).
+   */
+  crease?: number;
   /** Ровный тон без света: номер ступени. */
   flat?: number;
   /** Свечение по точке тела 0…1 (трещины с магмой) — сверх `glow`. */
@@ -631,6 +636,27 @@ export function renderRig(
         out[j + 2] = c[2];
       }
   }
+  // Сгибы: стык двух граней-«бумаги» на одной поверхности — линия в пиксель (по правому и нижнему соседу).
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      const pid = id[i];
+      if (pid < 0) continue;
+      const m = mats[pid];
+      const k = m?.crease;
+      if (!k || gl[i] > 160) continue;
+      let hit = false;
+      for (const n of [x < w - 1 ? i + 1 : -1, y < h - 1 ? i + w : -1]) {
+        if (n < 0 || id[n] < 0 || id[n] === pid || !mats[id[n]]?.crease) continue;
+        if (Math.abs(zb[n] - zb[i]) > thr) continue;
+        hit = true;
+      }
+      if (!hit) continue;
+      const j = i * 4;
+      out[j] = Math.round(out[j] * (1 - k * 1.1));
+      out[j + 1] = Math.round(out[j + 1] * (1 - k));
+      out[j + 2] = Math.round(out[j + 2] * (1 - k * 0.7));
+    }
   // Внешний контур по силуэту (полупрозрачное не обводится).
   const oc = opt.outline === undefined ? ([10, 6, 20, 255] as RGBA) : opt.outline;
   if (oc) {

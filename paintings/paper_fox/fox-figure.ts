@@ -37,9 +37,37 @@ const pick = (R: Ramp, l: number) => {
   while (i < LTH.length && l > LTH[i]) i++;
   return R[i];
 };
-/** Материал бумаги по свету: лестница из шести тонов, `form` 0…1 — бумага → фонарь. */
+/** Лестница в 11 тонов из шести: промежуточные — смесь соседних (полутон на сгибе, у пола, у края света). */
+const fine = new WeakMap<Ramp, Ramp>();
+function fineOf(R: Ramp): Ramp {
+  let F = fine.get(R);
+  if (!F) {
+    F = [];
+    for (let i = 0; i < R.length; i++) {
+      F.push(R[i]);
+      if (i + 1 < R.length) F.push(mix(R[i], R[i + 1], 0.5));
+    }
+    fine.set(R, F);
+  }
+  return F;
+}
+const FTH = [-0.42, -0.3, -0.14, 0.02, 0.16, 0.3, 0.43, 0.56, 0.69, 0.82];
+const pickFine = (R: Ramp, l: number) => {
+  let i = 0;
+  while (i < FTH.length && l > FTH[i]) i++;
+  return R[i];
+};
+/** Материал бумаги по свету: лестница из 11 тонов, у стола бумага темнеет (тень от столешницы, первые 14 единиц
+ * высоты), стыки граней — линии сгиба. */
 function paperMat(R: Ramp, bias: number, glow = 0): Mat {
-  return { T: [R[0], R[1], R[3], R[5]], bias, glow, pat: (_q, l) => pick(R, l) };
+  const F = fineOf(R);
+  return {
+    T: [R[0], R[1], R[3], R[5]],
+    bias,
+    glow,
+    crease: 0.13,
+    pat: (q, l) => pickFine(F, l - 0.2 * (1 - clamp(q[2] / 14))),
+  };
 }
 const cache = new Map<string, Mat>();
 /** Материал с маленьким сдвигом света — соседние грани разного тона. */
@@ -229,9 +257,9 @@ function foxBody(r: Rig, p: Pose, yaw: number, feet: Record<string, V3>, tails: 
     [15.5, 5.2, 7.2, -2.0],
     [18, 2.6, 4.4, -2.4],
   ];
-  const torsoRings = SEC.map(([f, rs, ru, du], i) => ring(spineAt(f), 0, rs * (1 + unfold * 0.35), ru * (1 + unfold * 0.3), 6, du).map((v, j) => jit(v, i * 10 + j)));
+  const torsoRings = SEC.map(([f, rs, ru, du], i) => ring(spineAt(f), 0, rs * (1 + unfold * 0.35), ru * (1 + unfold * 0.3), 8, du).map((v, j) => jit(v, i * 10 + j)));
   r.tag = 'torso';
-  loft(r, torsoRings, (i, j) => body(i * 6 + j), true, true);
+  loft(r, torsoRings, (i, j) => body(i * 8 + j), true, true);
   const Pf = spineAt(-12),
     Mf = spineAt(0),
     Cf = spineAt(10);
@@ -509,11 +537,13 @@ function drawTails(r: Rig, Pf: F3, p: Pose, T: TailSet, form: number, glow: numb
     let dir: V3 = vnorm(vadd(vadd(vmul(Pf.f, -Math.cos(pitchT) * Math.cos(yawT)), vmul(Pf.s, Math.sin(yawT) * Math.cos(pitchT) * 1.1)), vmul(Pf.u, Math.sin(pitchT))));
     const len = (lerp(27, 30, n9) + T.fan * 2) * (0.2 + 0.8 * grow);
     const widthMax = lerp(7.4, 6.0, n9) * (0.4 + 0.6 * grow);
-    const N = 6;
-    // плоскость веера: «ширина» — горизонтально поперёк оси, «толщина» — нормаль к ней
+    const N = 9,
+      RN = 8;
+    // хвост — объёмная складка: сечение-восьмигранник (ширина поперёк оси, толщина — по нормали), грани гофрированы
     const sections: V3[][] = [];
     let at = vadd(base, vmul(Pf.s, slot * 1.5));
     const wobble = T.sway * 0.08;
+    let tip: V3 = at;
     for (let k = 0; k <= N; k++) {
       const u = k / N;
       // ось изгибается: к кончику чуть вниз и с запаздыванием качания
@@ -522,29 +552,41 @@ function drawTails(r: Rig, Pf: F3, p: Pose, T: TailSet, form: number, glow: numb
       const dirC: V3 = curlA ? vnorm(vadd(vmul(dir, Math.cos(curlA)), vmul(vnorm(vcross(Pf.u, dir)), Math.sin(curlA)))) : dir;
       const kinked = T.kink && i === (T.kinkAt ?? count - 1) && u > 0.7 ? T.kink * 2.4 : 0;
       const bendDir = vnorm(vadd(vadd(dirC, vmul(Pf.u, -kinked)), vadd(vmul(Pf.u, -0.18 * u * u * (1 - Math.abs(wr))), vmul(Pf.s, wobble * Math.sin(T.phase - i * 0.6 - u * 2.2)))));
-      const wid = widthMax * (u < 0.55 ? 0.35 + (u / 0.55) * 0.65 : 1 - ((u - 0.55) / 0.45) ** 1.6) * (u === 1 ? 0 : 1);
+      const wid = widthMax * (u < 0.5 ? 0.38 + (u / 0.5) * 0.62 : 1 - ((u - 0.5) / 0.5) ** 1.5);
       const side = vnorm(vcross(bendDir, Pf.u));
       const thick = vnorm(vcross(side, bendDir));
-      const pleat = 1.4 * (0.5 + T.fan * 0.5) * (1 - u * 0.4);
-      const sec: V3[] = [];
-      for (let z = -2; z <= 2; z++) sec.push(jit(vadd(at, vadd(vmul(side, (z / 2) * wid), vmul(thick, (z % 2 ? 1 : -1) * pleat * (u === 1 ? 0 : 1)))), 500 + i * 40 + k * 5 + z));
-      sections.push(sec);
+      const th = wid * (0.4 + 0.1 * T.fan) + 0.3;
+      if (k === N) tip = at;
+      else {
+        const sec: V3[] = [];
+        for (let j = 0; j < RN; j++) {
+          const ang = Math.PI / 2 - (j / RN) * TAU;
+          const pl = j % 2 ? 0.8 : 1;
+          sec.push(jit(vadd(at, vadd(vmul(side, Math.cos(ang) * wid * pl), vmul(thick, Math.sin(ang) * th * pl))), 500 + i * 90 + k * 9 + j));
+        }
+        sections.push(sec);
+      }
       at = vadd(at, vmul(bendDir, len / N));
     }
-    for (let k = 0; k < N; k++) {
-      const u = (k + 0.5) / N;
-      const R = u > 0.68 ? tipR : BR;
-      for (let z = 0; z < 4; z++) {
-        const a = sections[k],
-          b = sections[k + 1];
-        const m = facet(u > 0.68 ? 'ti' : 't', R, i * 50 + k * 4 + z, glow * (u > 0.68 ? 0.2 : 1));
-        const mm = z % 2 ? facetShift(m) : m;
-        r.poly([a[z], a[z + 1], b[z + 1], b[z]], mm);
-      }
+    // кончик в индиго: граница мазка неровная (у каждой грани свой порог)
+    const tipFace = (k: number, j: number) => (k + 0.5) / N + 0.07 * (((j * 7 + k * 3 + i) % 3) - 1) > 0.66;
+    const tm = (k: number, j: number) => {
+      const ink = tipFace(k, j);
+      return facet(ink ? 'ti' : 't', ink ? tipR : BR, i * 97 + k * 8 + j, glow * (ink ? 0.2 : 1));
+    };
+    loft(r, sections, tm);
+    const last = sections[sections.length - 1];
+    for (let j = 0; j < RN; j++) r.poly([last[j], last[(j + 1) % RN], tip], j % 2 ? facetShift(tm(N - 1, j)) : tm(N - 1, j));
+    // у корня — шов к телу
+    {
+      const first = sections[0];
+      const c = vmul(first.reduce((q, v) => vadd(q, v), [0, 0, 0] as V3), 1 / RN);
+      for (let j = 0; j < RN; j++) r.poly([c, first[(j + 1) % RN], first[j]], tm(0, j));
     }
+    void tip;
     // зубчатая кромка индиго: мазок кисти неровный
-    const edge = sections[Math.round(N * 0.68)];
-    for (let z = 0; z < 5; z++) r.line(edge[z], vadd(edge[z], vmul(dir, -1.6 - (z % 2) * 1.4)), tipR[2], 0, 0.3);
+    const edge = sections[Math.round(N * 0.62)];
+    for (let z = 0; z < RN; z += 2) r.line(edge[z], vadd(edge[z], vmul(dir, -1.4 - (z % 4) * 0.6)), tipR[2], 0, 0.3);
     points['tail' + i] = at;
     if (i === Math.floor(count / 2)) points.tailTip = at;
     void dir;
