@@ -1,0 +1,12 @@
+{
+ "idle": {
+  "frames": 96,
+  "loop": true
+ },
+ "walk": {
+  "frames": 36
+ },
+ "turn": {
+  "frames": 18
+ }
+}

@@ -12,9 +12,11 @@ const paperFox: Creature = {
   animations: clips,
   frame: paperFoxFrame(),
   props: foxProps,
-  reelGroups: [['idle'], ['look'], ['fidget_a'], ['fidget_b'], ['happy'], ['tired'], ['sleep_in', 'sleep', 'wake_startled'], ['sleep_out']],
+  reelGroups: [['idle'], ['walk'], ['turn']],
   titles: {
     hatch: 'Оживлённый лист',
+    walk: 'Шаг',
+    turn: 'Разворот листом',
     look: 'Ухо-закладка',
     fidget_a: 'Складочка',
     fidget_b: 'Сквозняк',

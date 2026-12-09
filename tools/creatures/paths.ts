@@ -29,9 +29,22 @@ export function paintingIds() {
     .sort();
 }
 /** The files of one painting, names only. */
+/** Files of a painting, sub-folders included (`frames/idle/000.png` — pre-drawn frames are inputs too); cache and dot
+ *  folders are skipped. Paths are relative to the painting's folder. */
 export function paintingFiles(id: string) {
   const dir = paintingDir(id);
-  return existsSync(dir) ? readdirSync(dir).sort() : [];
+  if (!existsSync(dir)) return [];
+  const out: string[] = [];
+  const visit = (rel: string) => {
+    for (const e of readdirSync(join(dir, rel), { withFileTypes: true })) {
+      if (e.name.startsWith('.') || e.name === '__pycache__') continue;
+      const path = rel ? rel + '/' + e.name : e.name;
+      if (e.isDirectory()) visit(path);
+      else out.push(path);
+    }
+  };
+  visit('');
+  return out.sort();
 }
 
 /** A file of a painting whose body became a body type: in its folder, or frozen in the tool library (bodies/base/). */

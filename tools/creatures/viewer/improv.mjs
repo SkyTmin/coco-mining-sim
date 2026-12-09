@@ -32,7 +32,13 @@ export function validateImprov(data, animations) {
   if (!Number.isInteger(data.seed) || !Number.isInteger(data.previewSeconds) || data.previewSeconds < 30) issues.push('seed/previewSeconds');
   if (!Array.isArray(data.field) || !(data.depthScale > 0)) issues.push('field/depthScale');
   const w = data.walk;
-  if (!w || !(w.speed > 0) || !(w.stride > 0) || !(w.radius > 0) || !Number.isInteger(w.headings) || !w.clip) issues.push('walk');
+  if (w?.lateral) {
+    // ход вбок: шаг вправо (`clip`), его зеркало `l-` — влево; разворот на месте (`turn`, `l-turn`)
+    if (!(w.speed > 0) || !(w.stride > 0) || !w.clip || !w.turn || !Array.isArray(data.wander)) issues.push('walk');
+    else
+      for (const form of Object.keys(w.clip))
+        for (const n of [w.clip[form], 'l-' + w.clip[form], w.turn[form], 'l-' + w.turn[form]]) if (!has(n)) issues.push('missing walk clip ' + n);
+  } else if (!w || !(w.speed > 0) || !(w.stride > 0) || !(w.radius > 0) || !Number.isInteger(w.headings) || !w.clip) issues.push('walk');
   else
     for (const form of Object.keys(w.clip))
       for (let h = 0; h < w.headings; h++) if (!has(w.clip[form] + h)) issues.push('missing walk clip ' + w.clip[form] + h);
@@ -61,7 +67,8 @@ export function createImprovBehavior(config, animations, seed = config.seed) {
   const [W, H] = config.field;
   const ds = config.depthScale;
   const walk = config.walk;
-  const step = Math.PI * 2 / walk.headings;
+  const lateral = !!walk.lateral;
+  const step = lateral ? Math.PI / 4 : Math.PI * 2 / walk.headings; // вбок: курс 2 — вправо, 6 — влево
   const dt = 1 / improvFPS;
   const clipLen = name => ticks(animations[name].seconds);
   const acts = config.acts;
@@ -71,7 +78,7 @@ export function createImprovBehavior(config, animations, seed = config.seed) {
   const toWorld = ([x, y]) => [x, y / ds];
   const me = {
     pos: toWorld(config.home),
-    th: config.homeHeading * step,
+    th: lateral ? (config.homeHeading === 6 ? Math.PI : 0) : config.homeHeading * step,
     h: config.homeHeading,
     base: 'stand',
     form: 'f1',
@@ -85,7 +92,7 @@ export function createImprovBehavior(config, animations, seed = config.seed) {
   const row = (anim, frame, pos, th) => ({
     anim, frame, at: atOf(pos), direction: dirName(th), elapsed: frame / improvFPS, form: me.form,
   });
-  const walkClip = h => walk.clip[me.form] + h;
+  const walkClip = h => lateral ? (h === 6 ? 'l-' : '') + walk.clip[me.form] : walk.clip[me.form] + h;
   const headingOf = th => ((Math.round(th / step) % walk.headings) + walk.headings) % walk.headings;
 
   // ---- пол и препятствия
@@ -260,6 +267,55 @@ export function createImprovBehavior(config, animations, seed = config.seed) {
     me.pos = [...target]; me.th = hFinal * step; me.h = hFinal;
   }
 
+  // ---- ход вбок (опция `walk.lateral`): крупный герой в профиль ходит вдоль стола влево-вправо, по прямой; чтобы
+  // пойти в другую сторону, сначала разворачивается на месте клипом `turn` (вправо → влево; `l-turn` — обратно)
+  function turnRows(rows) {
+    const clip = (me.h === 6 ? 'l-' : '') + walk.turn[me.form];
+    const n = clipLen(clip);
+    for (let i = 0; i < n; i++) rows.push(row(clip, i, me.pos, me.th));
+    me.h = me.h === 6 ? 2 : 6;
+    me.th = me.h === 6 ? Math.PI : 0;
+  }
+  function lateralSpot() {
+    const [x0, y0, x1, y1] = config.wander;
+    for (let i = 0; i < 60; i++) {
+      const P = toWorld([x0 + random() * (x1 - x0), y0 + random() * (y1 - y0)]);
+      if (Math.abs(P[0] - me.pos[0]) >= 30) return P;
+    }
+    return toWorld(config.home);
+  }
+  function walkLateral(target, hT, rows) {
+    const dx = target[0] - me.pos[0];
+    if (Math.abs(dx) >= 6) {
+      const hWalk = dx > 0 ? 2 : 6;
+      if (hWalk !== me.h) turnRows(rows);
+      const p0 = me.pos, L = Math.hypot(target[0] - p0[0], target[1] - p0[1]);
+      const at = s => [p0[0] + ((target[0] - p0[0]) * s) / L, p0[1] + ((target[1] - p0[1]) * s) / L];
+      const v0 = walk.speed, half = walk.stride / 2;
+      let scale = 1, N = 1;
+      for (let it = 0; it < 3; it++) {
+        const cruise = L - 4 * v0 * scale * dt;
+        N = Math.max(1, Math.round(cruise / half));
+        scale = clamp(cruise / (N * half), 0.7, 1.35);
+      }
+      const v = v0 * scale, ease = [0.2, 0.4, 0.6, 0.8];
+      let s = 0;
+      for (let k = 0; k < 4; k++) { s += v * ease[k] * dt; rows.push(row(walkClip(me.h), walk.start + k, at(Math.min(s, L)), me.th)); }
+      const sStart = s, cruiseLen = Math.max(0, L - 2 * v * dt - s);
+      const frames = Math.max(1, Math.round(cruiseLen / (v * dt)));
+      for (let k = 1; k <= frames; k++) {
+        const u = k / frames;
+        const fr = Math.round((((N / 2) * u) % 1) * walk.cycle * 1e6) / 1e6;
+        rows.push(row(walkClip(me.h), Math.floor(fr) % walk.cycle, at(sStart + cruiseLen * u), me.th));
+      }
+      s = sStart + cruiseLen;
+      const rest = L - s, w = [0.4, 0.3, 0.2, 0.1];
+      for (let k = 0; k < 4; k++) { s += rest * w[k]; rows.push(row(walkClip(me.h), (N % 2 ? walk.haltB : walk.haltA) + k, at(Math.min(L, s)), me.th)); }
+      me.pos = [...target];
+    }
+    if (hT != null && hT !== me.h) turnRows(rows);
+  }
+
   // ---- выбор действия
   const formOk = a => (a.form ?? 'f1') === me.form || a.form === 'any';
   const baseOk = a => (a.from ?? 'stand') === me.base;
@@ -294,7 +350,13 @@ export function createImprovBehavior(config, animations, seed = config.seed) {
   function perform(name, rows) {
     const a = acts[name];
     // куда идти: к месту действия нужным курсом; бытовое — нужным курсом покоя, иногда сначала побродить
-    if (a.place) {
+    if (lateral && a.place) {
+      walkLateral(toWorld(a.place), a.heading, rows);
+    } else if (lateral && me.base === 'stand') {
+      const headings = a.clips ? Object.keys(a.clips).map(Number) : [a.heading];
+      if (random() < (a.roam ?? 0.45)) walkLateral(lateralSpot(), null, rows);
+      if (!headings.includes(me.h)) turnRows(rows);
+    } else if (a.place) {
       const P = toWorld(a.place);
       if (Math.hypot(P[0] - me.pos[0], P[1] - me.pos[1]) > 2 || me.h !== a.heading) walkTo(P, a.heading, rows);
     } else if (me.base === 'stand') {
@@ -319,7 +381,7 @@ export function createImprovBehavior(config, animations, seed = config.seed) {
         if (a.formTo && l === loops - 1 && i === count - 1) rows.at(-1).form = a.formTo;
       }
     me.pos = [start[0] + mx, start[1] + my / ds];
-    if (a.headingTo != null) { me.h = a.headingTo; me.th = me.h * step; }
+    if (a.headingTo != null) { me.h = a.headingTo; me.th = lateral ? (me.h === 6 ? Math.PI : 0) : me.h * step; }
     me.base = a.to ?? 'stand';
     if (a.formTo) me.form = a.formTo;
     if (a.want) wants[a.want] *= a.satisfy ?? 0.15;

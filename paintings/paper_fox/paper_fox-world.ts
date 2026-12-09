@@ -2,9 +2,9 @@
 // и луны; треск воска в свече, когда лис вздрагивает во сне. Рисуется пером `backdrop` под героем.
 import type { FxInput } from '../../tools/creatures/types';
 import { Px } from '../../tools/creatures/rig/px';
-import { paintDark, W, H } from './desk_night';
-import { foxFrame } from './paper_fox-skin';
-import { candleCrack } from './paper_fox-ambient';
+import { hx } from '../../tools/creatures/kit/f11-mobkit';
+import { paintDark, W, H, WICK } from './desk_night';
+import { clipOf, darkOf, frameIndex } from './paper_fox-skin';
 
 const darkCache = new Map<number, ReturnType<Px['canvas']>>();
 /** Тёмная комната; дым над фитилём — 24 фазы по кругу (одинаковые кадры атлас хранит один раз). */
@@ -20,20 +20,42 @@ function darkRoom(phase: number, smoke: number) {
   return c;
 }
 
+/** Треск свечи: из фитиля вылетают три искры, пламя на миг вспыхивает. Кадры `from`…`from + 12`. */
+export function candleCrack(px: Px, f: number, from = 2) {
+  if (f < from || f > from + 12) return;
+  const g = f - from;
+  const k = 1 - g / 12;
+  const [wx, wy] = WICK;
+  const spark = hx('#fff2b0'),
+    hot = hx('#ffb347');
+  for (let i = 0; i < 3; i++) {
+    const a = -Math.PI / 2 + (i - 1) * 0.6;
+    const d = 2 + g * (1.2 + i * 0.3);
+    const x = Math.round(wx + Math.cos(a) * d),
+      y = Math.round(wy - 6 + Math.sin(a) * d + g ** 2 * 0.05);
+    px.set(x, y, [...(i === 1 ? spark : hot).slice(0, 3), Math.round(255 * k)] as any);
+  }
+  if (g < 4)
+    for (let dy = -14; dy < -4; dy++)
+      for (let dx = -3; dx <= 3; dx++) {
+        if (Math.abs(dx) > 3 - (dy + 14) * 0.15) continue;
+        px.set(wx + dx, wy + dy, [255, 226, 150, Math.round(90 * k)] as any);
+      }
+}
+
 export function foxProps(input: FxInput) {
-  const f = Math.round(input.t * 24);
-  let name = input.anim;
+  const name = input.anim;
   if (!name || name === 'life' || name === 'showreel') return;
-  let fr;
+  let clip;
   try {
-    fr = foxFrame(name, f);
+    clip = clipOf(name);
   } catch {
     return;
   }
-  const dark = fr.dark ?? 0;
+  const f = frameIndex(clip.meta, input.t);
+  const dark = darkOf(name, input.t);
   if (dark > 0.5) input.backdrop.img(darkRoom(f % 24, dark >= 1 ? 0.35 : 1), 0, 0);
-  if (name.startsWith('l-')) name = name.slice(2);
-  if (name === 'wake_startled') {
+  if (clip.name === 'wake_startled') {
     const px = new Px(W, H);
     candleCrack(px, f);
     input.backdrop.img(px.canvas(), 0, 0);

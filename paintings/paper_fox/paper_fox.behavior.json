@@ -1,5 +1,5 @@
 {
- "$comment": "Жизнь-импровизация (tools/creatures/viewer/improv.mjs). Координаты — пиксели поля; скорость, шаг и радиус — в мире (глубина без сжатия 0,6).",
+ "$comment": "Жизнь-импровизация (tools/creatures/viewer/improv.mjs), ход вбок (walk.lateral): лис крупный, ходит вдоль стола влево-вправо, в другую сторону — через разворот листом. Курс 2 — смотрит вправо, 6 — влево. Координаты — пиксели поля.",
  "mode": "improv",
  "seed": 1208,
  "previewSeconds": 120,
@@ -8,7 +8,7 @@
   208
  ],
  "depthScale": 0.6,
- "stride": 35.2,
+ "stride": 34.3,
  "yaw": 0.7854,
  "home": [
   104,
@@ -16,19 +16,19 @@
  ],
  "homeHeading": 2,
  "walk": {
+  "lateral": true,
   "clip": {
-   "f1": "walk_h",
-   "f2": "walkf2_h"
+   "f1": "walk"
   },
-  "headings": 16,
-  "cycle": 18,
-  "haltA": 18,
-  "haltB": 22,
-  "start": 26,
-  "stride": 35.2,
-  "speed": 47,
-  "radius": 24,
-  "turnRate": 2.4
+  "turn": {
+   "f1": "turn"
+  },
+  "cycle": 24,
+  "haltA": 24,
+  "haltB": 28,
+  "start": 32,
+  "stride": 34.3,
+  "speed": 34.3
  },
  "floor": [
   [
@@ -76,10 +76,10 @@
   ]
  ],
  "wander": [
-  40,
-  100,
-  236,
-  196
+  88,
+  170,
+  166,
+  182
  ],
  "wants": {
   "rest": {
@@ -145,148 +145,7 @@
    "want": "rest",
    "weight": 3,
    "roam": 0.55
-  },
-  "look": {
-   "clips": {
-    "2": "look",
-    "6": "l-look"
-   },
-   "want": "curious",
-   "weight": 2,
-   "roam": 0.35
-  },
-  "fidget_a": {
-   "clips": {
-    "2": "fidget_a",
-    "6": "l-fidget_a"
-   },
-   "want": "vanity",
-   "weight": 2,
-   "roam": 0.3
-  },
-  "fidget_b": {
-   "clips": {
-    "2": "fidget_b",
-    "6": "l-fidget_b"
-   },
-   "want": "curious",
-   "weight": 1,
-   "roam": 0.2
-  },
-  "happy": {
-   "clips": {
-    "2": "happy",
-    "6": "l-happy"
-   },
-   "want": "play",
-   "weight": 2,
-   "roam": 0.3
-  },
-  "tired": {
-   "clips": {
-    "2": "tired",
-    "6": "l-tired"
-   },
-   "want": "sleepy",
-   "weight": 2,
-   "satisfy": 1.0,
-   "feeds": {
-    "sleepy": 0.25
-   },
-   "roam": 0.2
-  },
-  "sleep_in": {
-   "clips": {
-    "2": "sleep_in",
-    "6": "l-sleep_in"
-   },
-   "want": "sleepy",
-   "weight": 1.5,
-   "to": "sleep",
-   "satisfy": 1.0,
-   "after": "tired"
-  },
-  "sleep": {
-   "clips": {
-    "2": "sleep",
-    "6": "l-sleep"
-   },
-   "from": "sleep",
-   "to": "sleep",
-   "repeat": [
-    3,
-    7
-   ],
-   "weight": 4,
-   "want": "sleepy",
-   "satisfy": 0.5,
-   "again": true
-  },
-  "sleep_out": {
-   "clips": {
-    "2": "sleep_out",
-    "6": "l-sleep_out"
-   },
-   "from": "sleep",
-   "weight": 2,
-   "want": "rest"
-  },
-  "wake_startled": {
-   "clips": {
-    "2": "wake_startled",
-    "6": "l-wake_startled"
-   },
-   "from": "sleep",
-   "weight": 1,
-   "want": "rest"
-  },
-  "idle-f2": {
-   "form": "f2",
-   "clips": {
-    "2": "idle-f2",
-    "6": "l-idle-f2"
-   },
-   "repeat": [
-    1,
-    3
-   ],
-   "want": "rest",
-   "weight": 3,
-   "roam": 0.55
-  },
-  "happy-f2": {
-   "form": "f2",
-   "clips": {
-    "2": "happy-f2",
-    "6": "l-happy-f2"
-   },
-   "want": "play",
-   "weight": 2,
-   "roam": 0.3
   }
  },
- "events": {
-  "tap": [
-   "happy",
-   "happy-f2",
-   "wake_startled"
-  ],
-  "like": [
-   "happy",
-   "happy-f2"
-  ],
-  "double_tap": [
-   "happy",
-   "happy-f2"
-  ],
-  "idle_owner": [
-   "tired"
-  ],
-  "owner_back": [
-   "sleep_out"
-  ],
-  "approach": [
-   "look"
-  ]
- }
+ "events": {}
 }
