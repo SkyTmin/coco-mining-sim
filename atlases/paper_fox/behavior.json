@@ -1,0 +1,430 @@
+{
+ "$comment": "Жизнь-импровизация (tools/creatures/viewer/improv.mjs), ход вбок (walk.lateral): лис крупный, ходит вдоль стола влево-вправо, в другую сторону — через разворот листом. Курс 2 — смотрит вправо, 6 — влево. Координаты — пиксели поля.",
+ "mode": "improv",
+ "seed": 1208,
+ "previewSeconds": 152,
+ "field": [
+  256,
+  208
+ ],
+ "depthScale": 0.6,
+ "stride": 34.3,
+ "yaw": 0.7854,
+ "home": [
+  104,
+  176
+ ],
+ "homeHeading": 2,
+ "walk": {
+  "lateral": true,
+  "clip": {
+   "f1": "walk",
+   "f2": "walk-f2"
+  },
+  "turn": {
+   "f1": "turn",
+   "f2": "turn-f2"
+  },
+  "cycle": 24,
+  "haltA": 24,
+  "haltB": 28,
+  "start": 32,
+  "stride": 34.3,
+  "speed": 34.3
+ },
+ "floor": [
+  [
+   6,
+   80.6
+  ],
+  [
+   250,
+   105.4
+  ],
+  [
+   250,
+   210.8
+  ],
+  [
+   6,
+   163.2
+  ]
+ ],
+ "obstacles": [
+  [
+   22,
+   80,
+   22
+  ],
+  [
+   40,
+   120,
+   30
+  ],
+  [
+   212,
+   158,
+   30
+  ],
+  [
+   216,
+   100,
+   22
+  ],
+  [
+   244,
+   128,
+   12
+  ]
+ ],
+ "wander": [
+  88,
+  170,
+  166,
+  182
+ ],
+ "wants": {
+  "rest": {
+   "start": 0.4,
+   "rate": {
+    "f1": 0.02,
+    "f2": 0.02
+   }
+  },
+  "curious": {
+   "start": 0.5,
+   "rate": {
+    "f1": 0.012,
+    "f2": 0.01
+   }
+  },
+  "play": {
+   "start": 0.3,
+   "rate": {
+    "f1": 0.01,
+    "f2": 0.014
+   }
+  },
+  "vanity": {
+   "start": 0.2,
+   "rate": {
+    "f1": 0.009,
+    "f2": 0.009
+   }
+  },
+  "sleepy": {
+   "start": 0.0,
+   "rate": {
+    "f1": 0.006,
+    "f2": 0.0
+   }
+  },
+  "fire": {
+   "start": 0.15,
+   "rate": {
+    "f1": 0.008,
+    "f2": 0.0
+   }
+  },
+  "home": {
+   "start": 0.0,
+   "rate": {
+    "f1": 0.0,
+    "f2": 0.011
+   }
+  },
+  "craft": {
+   "start": 0.45,
+   "rate": {
+    "f1": 0.012,
+    "f2": 0.0
+   }
+  },
+  "magic": {
+   "start": 0.5,
+   "rate": {
+    "f1": 0.0,
+    "f2": 0.02
+   }
+  }
+ },
+ "acts": {
+  "idle": {
+   "clips": {
+    "2": "idle",
+    "6": "l-idle"
+   },
+   "repeat": [
+    1,
+    2
+   ],
+   "want": "rest",
+   "weight": 3,
+   "roam": 0.55
+  },
+  "look": {
+   "clips": {
+    "2": "look",
+    "6": "l-look"
+   },
+   "want": "curious",
+   "weight": 2,
+   "roam": 0.35
+  },
+  "fidget_a": {
+   "clips": {
+    "2": "fidget_a",
+    "6": "l-fidget_a"
+   },
+   "want": "vanity",
+   "weight": 2,
+   "roam": 0.3
+  },
+  "fidget_b": {
+   "clips": {
+    "2": "fidget_b",
+    "6": "l-fidget_b"
+   },
+   "want": "curious",
+   "weight": 1,
+   "roam": 0.2
+  },
+  "happy": {
+   "clips": {
+    "2": "happy",
+    "6": "l-happy"
+   },
+   "want": "play",
+   "weight": 2,
+   "roam": 0.3
+  },
+  "tired": {
+   "clips": {
+    "2": "tired",
+    "6": "l-tired"
+   },
+   "want": "sleepy",
+   "weight": 2,
+   "satisfy": 1.0,
+   "feeds": {
+    "sleepy": 0.25
+   },
+   "roam": 0.2
+  },
+  "sleep_in": {
+   "clips": {
+    "2": "sleep_in",
+    "6": "l-sleep_in"
+   },
+   "want": "sleepy",
+   "weight": 6,
+   "to": "sleep",
+   "satisfy": 0.7,
+   "after": "tired"
+  },
+  "sleep": {
+   "clips": {
+    "2": "sleep",
+    "6": "l-sleep"
+   },
+   "from": "sleep",
+   "to": "sleep",
+   "repeat": [
+    2,
+    5
+   ],
+   "weight": 8,
+   "want": "sleepy",
+   "satisfy": 0.6,
+   "again": true
+  },
+  "sleep_out": {
+   "clips": {
+    "2": "sleep_out",
+    "6": "l-sleep_out"
+   },
+   "from": "sleep",
+   "weight": 2,
+   "want": "rest",
+   "after": "sleep"
+  },
+  "wake_startled": {
+   "clips": {
+    "2": "wake_startled",
+    "6": "l-wake_startled"
+   },
+   "from": "sleep",
+   "weight": 0.6,
+   "want": "rest",
+   "after": "sleep"
+  },
+  "transform": {
+   "clip": "l-transform",
+   "place": [
+    92,
+    176
+   ],
+   "heading": 6,
+   "want": "fire",
+   "weight": 4,
+   "satisfy": 0.0,
+   "formTo": "f2",
+   "feeds": {
+    "home": 0.0
+   },
+   "need": 0.7
+  },
+  "idle-f2": {
+   "form": "f2",
+   "clips": {
+    "2": "idle-f2",
+    "6": "l-idle-f2"
+   },
+   "repeat": [
+    1,
+    2
+   ],
+   "want": "rest",
+   "weight": 3,
+   "roam": 0.55
+  },
+  "happy-f2": {
+   "form": "f2",
+   "clips": {
+    "2": "happy-f2",
+    "6": "l-happy-f2"
+   },
+   "want": "play",
+   "weight": 2,
+   "roam": 0.3
+  },
+  "look-f2": {
+   "form": "f2",
+   "clips": {
+    "2": "look-f2",
+    "6": "l-look-f2"
+   },
+   "want": "curious",
+   "weight": 2,
+   "roam": 0.35
+  },
+  "fidget_b-f2": {
+   "form": "f2",
+   "clips": {
+    "2": "fidget_b-f2",
+    "6": "l-fidget_b-f2"
+   },
+   "want": "curious",
+   "weight": 1,
+   "roam": 0.25
+  },
+  "revert": {
+   "form": "f2",
+   "clip": "l-revert",
+   "place": [
+    92,
+    176
+   ],
+   "heading": 6,
+   "want": "home",
+   "weight": 4,
+   "formTo": "f1",
+   "feeds": {
+    "fire": -1.0
+   },
+   "need": 0.7
+  },
+  "trick": {
+   "clip": "l-trick",
+   "place": [
+    110,
+    176
+   ],
+   "heading": 6,
+   "want": "craft",
+   "weight": 3,
+   "satisfy": 0.3,
+   "need": 0.6
+  },
+  "trick_b": {
+   "clip": "trick_b",
+   "place": [
+    148,
+    162
+   ],
+   "heading": 2,
+   "want": "craft",
+   "weight": 3,
+   "satisfy": 0.3,
+   "need": 0.6
+  },
+  "trick-f2": {
+   "form": "f2",
+   "clips": {
+    "2": "trick-f2",
+    "6": "l-trick-f2"
+   },
+   "want": "magic",
+   "weight": 3,
+   "satisfy": 0.3,
+   "roam": 0.4,
+   "need": 0.6
+  },
+  "trick_b-f2": {
+   "form": "f2",
+   "clips": {
+    "2": "trick_b-f2",
+    "6": "l-trick_b-f2"
+   },
+   "want": "magic",
+   "weight": 3,
+   "satisfy": 0.3,
+   "roam": 0.4,
+   "need": 0.6
+  },
+  "peek": {
+   "clips": {
+    "2": "peek",
+    "6": "l-peek"
+   },
+   "want": "curious",
+   "weight": 0.6,
+   "roam": 0.3
+  }
+ },
+ "events": {
+  "tap": [
+   "happy",
+   "happy-f2",
+   "wake_startled"
+  ],
+  "like": [
+   "happy",
+   "happy-f2"
+  ],
+  "double_tap": [
+   "happy",
+   "happy-f2"
+  ],
+  "idle_owner": [
+   "tired"
+  ],
+  "owner_back": [
+   "sleep_out"
+  ],
+  "approach": [
+   "peek",
+   "look-f2"
+  ]
+ },
+ "tricks": {
+  "f1": [
+   "trick",
+   "trick_b"
+  ],
+  "f2": [
+   "trick-f2",
+   "trick_b-f2"
+  ]
+ }
+}
