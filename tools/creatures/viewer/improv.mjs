@@ -323,6 +323,8 @@ export function createImprovBehavior(config, animations, seed = config.seed) {
     const a = acts[name];
     if (!formOk(a) || !baseOk(a) || a.eventOnly) return 0;
     if (a.after && memory[0] !== a.after) return 0;
+    // порог: действие возможно, только когда желание созрело (превращение — не чаще, чем накопится тяга)
+    if (a.need != null && (wants[a.want] ?? 0) < a.need) return 0;
     let s = a.weight ?? 1;
     const want = a.want ? wants[a.want] ?? 0 : 0.3;
     s *= 0.15 + want;

@@ -128,7 +128,8 @@ export function detailBar(painting: Awaited<ReturnType<typeof loadPainting>>, co
   const smooth = typeof config.smoothSurface === 'string' && config.smoothSurface.trim().length > 0;
   if (!smooth && m.edge < 0.85) detail.push(`edge ${m.edge.toFixed(2)} < 0.85`);
   if (!smooth && m.flat > 0.03) detail.push(`flat ${(m.flat * 100).toFixed(1)}% > 3%`);
-  if (minPrimitives && rest.primitives < minPrimitives) detail.push(`primitives ${rest.primitives} < ${minPrimitives}`);
+  const cutout = typeof config.cutoutFrames === 'string' && config.cutoutFrames.trim().length > 0;
+  if (!cutout && minPrimitives && rest.primitives < minPrimitives) detail.push(`primitives ${rest.primitives} < ${minPrimitives}`);
   const sized = typeof config.sizeReason === 'string' && config.sizeReason.trim().length > 0;
   if (!sized && (extent < canvas * 0.8 || extent > canvas * 0.9)) detail.push(`extent ${extent} not in 80–90% of ${canvas}`);
   if (!sized && (m.height < minHeight || m.height > maxHeight))

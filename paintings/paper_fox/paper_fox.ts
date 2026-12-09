@@ -12,7 +12,9 @@ const paperFox: Creature = {
   animations: clips,
   frame: paperFoxFrame(),
   props: foxProps,
-  reelGroups: [['idle'], ['walk'], ['turn']],
+  reelGroups: [['idle'], ['walk'], ['turn'], ['look'], ['fidget_a'], ['fidget_b'], ['happy'], ['tired'],
+    ['sleep_in', 'sleep', 'wake_startled'], ['sleep_out'], ['transform', 'idle-f2'], ['happy-f2'], ['look-f2'],
+    ['fidget_b-f2'], ['walk-f2'], ['revert']],
   titles: {
     hatch: 'Оживлённый лист',
     walk: 'Шаг',
@@ -23,10 +25,16 @@ const paperFox: Creature = {
     happy: 'Веер',
     tired: 'Устал',
     sleep_in: 'Сворачивается',
+    sleep: 'Спит, журавлики на спине',
     sleep_out: 'Потягивается гармошкой',
     wake_startled: 'Треск свечи',
+    transform: 'Глоток огня',
     'idle-f2': 'Бумажный фонарь',
     'happy-f2': 'Павлиний веер',
+    'look-f2': 'Ухо-закладка (фонарь)',
+    'fidget_b-f2': 'Сквозняк (фонарь)',
+    'walk-f2': 'Шаг фонаря',
+    revert: 'Отдаёт огонь свече',
   },
 };
 export default paperFox;

@@ -49,6 +49,10 @@ export interface StudioConfig {
   /** Detail floor: rig primitives in `idle` frame 0. Owner 19.11: the colossus (663) is the bar, the penguin (77)
    *  is too plain; new creatures start at 250 (`ws new` writes it). */
   minPrimitives?: number;
+  /** The hero is not a rig but a paper puppet cut from the accepted reference and drawn into frames in advance (the
+   *  skin only copies the picture): the reason, in Russian. The detail bar then skips the primitive count, which only
+   *  measures a rig, and keeps colours, edge, flat, size and height [владелец: Фальц, «Да похож, продолжай»]. */
+  cutoutFrames?: string;
   /** Accepted native idle silhouette to preserve when only the field is expanded around the original rig. */
   nativeIdleHeight?: number;
   /** Hero is a smooth manufactured object (enamel, glass, lacquer), not fur or scales: the reason, in Russian. The

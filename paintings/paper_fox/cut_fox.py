@@ -135,7 +135,7 @@ AMBER = ((96, 58, 14), (150, 98, 26), (205, 146, 46), (234, 186, 82))
 INK = (18, 10, 9)
 
 
-def paint_eyes(o: np.ndarray, eyes, lid: float = 0.0) -> None:
+def paint_eyes(o: np.ndarray, eyes, lid: float = 0.0, look: float = 0.0) -> None:
     """Радужка, зрачок, блик; `lid` 0…1 — веко опускается сверху (бумага), у края — линия туши; ≥0,85 — закрыт."""
     for cx, cy, rx, ry in eyes:
         almond = set()
@@ -152,10 +152,10 @@ def paint_eyes(o: np.ndarray, eyes, lid: float = 0.0) -> None:
                     continue
                 k = (dy + 1) / 2  # 0 сверху … 1 снизу
                 o[y, x, :3] = AMBER[min(3, int(k * 2.7 + (0.5 if d < 0.4 else 0)))]
-                if abs(dx) * rx < 0.75 and abs(dy) < 0.85:
+                if abs(dx * rx - look) < 0.75 and abs(dy) < 0.85:
                     o[y, x, :3] = INK
         if lid < 0.4:
-            hx, hy = int(cx - rx * 0.45), int(cy - ry * 0.55)
+            hx, hy = int(cx - rx * 0.45 + look * 0.5), int(cy - ry * 0.55)
             o[hy, hx, :3] = (255, 252, 240)
             if rx > 3:
                 o[hy, hx + 1, :3] = (255, 252, 240)

@@ -121,6 +121,12 @@ export function paintLit(p: Px, t: number) {
   paintFlame(p, t);
   motes(p, t);
 }
+/** Комната со свечой, но пламя рисует вызывающий (его тянет к себе лис): фон, ореол, пылинки. */
+export function paintLitBare(p: Px, t: number) {
+  blitPng(p, LIT);
+  haloBreath(p, t);
+  motes(p, t);
+}
 /** Комната без огня (второй облик): фитиль, тонкая струйка дыма, свет — от самого лиса. */
 export function paintDark(p: Px, t: number, smoke = 1) {
   blitPng(p, DARK);

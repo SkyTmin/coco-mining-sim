@@ -20,6 +20,12 @@ export interface ClipMeta {
   loop?: boolean;
   /** Второй облик: 1 — вся комната тёмная; массив — по кадрам (превращение). */
   dark?: number | number[];
+  /** Свет фонаря на столе вокруг лиса (0…1, или по кадрам). */
+  glow?: number | number[];
+  /** Сколько огня у свечи по кадрам (превращение: лис втягивает пламя, обратное — отдаёт). */
+  flame?: number[];
+  /** Пламя тянется к лису (превращение). */
+  pull?: number;
 }
 const ROOT = new URL('./frames/', import.meta.url);
 export const META: Record<string, ClipMeta> = JSON.parse(readFileSync(new URL('clips.json', ROOT), 'utf8'));
@@ -56,6 +62,25 @@ function image(name: string, f: number): Uint8Array {
   return d;
 }
 
+/** Тёплое пятно света вокруг фонаря: полупрозрачная дымка поверх стола (слой света кладётся над картиной обычным
+ *  слоем), самого лиса не закрывает — он светится своими красками. */
+function halo(lit: Px, body: Px, cx: number, cy: number, R: number, k: number) {
+  for (let y = Math.floor(cy - R * 0.85); y <= cy + R * 0.85; y++)
+    for (let x = Math.floor(cx - R); x <= cx + R; x++) {
+      if (x < 0 || y < 0 || x >= lit.w || y >= lit.h) continue;
+      const d = Math.hypot((x - cx) / R, (y - cy) / (R * 0.85));
+      if (d >= 1) continue;
+      const i = (y * lit.w + x) * 4;
+      if (body.data[i + 3] === 255) continue;
+      const a = k * 0.34 * (1 - d) ** 1.6;
+      if (a < 0.02) continue;
+      lit.data[i] = 255;
+      lit.data[i + 1] = 196;
+      lit.data[i + 2] = 112;
+      lit.data[i + 3] = Math.round(255 * a);
+    }
+}
+
 // глаз для взгляда/студии: правый глаз на эталоне (сетка картины)
 const EYE: XY = [163, 76];
 
@@ -78,9 +103,18 @@ export function paperFoxFrame() {
         d[o + 3] = src[i + 3];
       }
     const eye: XY = [(mirror ? MIRROR - EYE[0] : EYE[0]) + B, EYE[1] + B];
+    const g = meta.glow ?? 0;
+    const glow = Array.isArray(g) ? g[frameIndex(meta, t)] ?? 0 : g;
+    let lit: Px | null = null;
+    if (glow > 0.01) {
+      lit = new Px(LW, LH);
+      // фонарь светит дыханием: пятно тёплого света на столе и в воздухе вокруг него
+      const pulse = 1 + 0.06 * Math.sin((t / 2) * Math.PI * 2);
+      halo(lit, body, ANCHOR[0] + (mirror ? 6 : -6), ANCHOR[1] - 40, 100 * pulse, glow);
+    }
     return {
       px: body,
-      lit: null,
+      lit,
       anchor: ANCHOR,
       eye,
       points: { eyeR: eye },

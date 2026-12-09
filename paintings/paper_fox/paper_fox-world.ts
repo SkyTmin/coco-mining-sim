@@ -3,7 +3,7 @@
 import type { FxInput } from '../../tools/creatures/types';
 import { Px } from '../../tools/creatures/rig/px';
 import { hx } from '../../tools/creatures/kit/f11-mobkit';
-import { paintDark, W, H, WICK } from './desk_night';
+import { paintDark, paintFlame, paintLitBare, W, H, WICK } from './desk_night';
 import { clipOf, darkOf, frameIndex } from './paper_fox-skin';
 
 const darkCache = new Map<number, ReturnType<Px['canvas']>>();
@@ -54,7 +54,16 @@ export function foxProps(input: FxInput) {
   }
   const f = frameIndex(clip.meta, input.t);
   const dark = darkOf(name, input.t);
-  if (dark > 0.5) input.backdrop.img(darkRoom(f % 24, dark >= 1 ? 0.35 : 1), 0, 0);
+  const flame = Array.isArray(clip.meta.flame) ? clip.meta.flame[f] ?? 1 : 1;
+  if (flame < 1) {
+    // у свечи: лис втягивает пламя (оно тянется к нему и тает) или отдаёт его обратно (разгорается в темноте)
+    const p = new Px(W, H);
+    if (dark > 0.5) paintDark(p, (f / 24) % 3, 0.35);
+    else paintLitBare(p, (f / 24) % 3);
+    const pull = clip.meta.pull ? 1 - flame : 0;
+    paintFlame(p, (f / 24) % 3, { k: flame, lean: 4 * pull, stretch: 1 + 0.9 * pull });
+    input.backdrop.img(p.canvas(), 0, 0);
+  } else if (dark > 0.5) input.backdrop.img(darkRoom(f % 24, dark >= 1 ? 0.35 : 1), 0, 0);
   if (clip.name === 'wake_startled') {
     const px = new Px(W, H);
     candleCrack(px, f);
