@@ -8052,6 +8052,160 @@
     ]
   },
   {
+    "id": "paper_fox",
+    "name": "Фальц, бумажный лис-фонарь",
+    "section": "ours",
+    "rarity": "secret",
+    "color": "#f6cf7a",
+    "clips": [
+      {
+        "id": "life",
+        "name": "Жизнь",
+        "frames": 3648
+      },
+      {
+        "id": "idle",
+        "name": "Покой",
+        "frames": 96
+      },
+      {
+        "id": "walk",
+        "name": "Шаг",
+        "frames": 36
+      },
+      {
+        "id": "turn",
+        "name": "Разворот листом",
+        "frames": 18
+      },
+      {
+        "id": "look",
+        "name": "Ухо-закладка",
+        "frames": 96
+      },
+      {
+        "id": "fidget_a",
+        "name": "Складочка",
+        "frames": 72
+      },
+      {
+        "id": "fidget_b",
+        "name": "Сквозняк",
+        "frames": 72
+      },
+      {
+        "id": "happy",
+        "name": "Веер",
+        "frames": 72
+      },
+      {
+        "id": "tired",
+        "name": "Устал",
+        "frames": 84
+      },
+      {
+        "id": "sleep_in",
+        "name": "Сворачивается",
+        "frames": 72
+      },
+      {
+        "id": "sleep",
+        "name": "Спит, журавлики на спине",
+        "frames": 96
+      },
+      {
+        "id": "sleep_out",
+        "name": "Потягивается гармошкой",
+        "frames": 96
+      },
+      {
+        "id": "wake_startled",
+        "name": "Треск свечи",
+        "frames": 48
+      },
+      {
+        "id": "transform",
+        "name": "Глоток огня",
+        "frames": 96
+      },
+      {
+        "id": "revert",
+        "name": "Отдаёт огонь свече",
+        "frames": 72
+      },
+      {
+        "id": "idle-f2",
+        "name": "Бумажный фонарь",
+        "frames": 96
+      },
+      {
+        "id": "happy-f2",
+        "name": "Павлиний веер",
+        "frames": 72
+      },
+      {
+        "id": "walk-f2",
+        "name": "Шаг фонаря",
+        "frames": 36
+      },
+      {
+        "id": "turn-f2",
+        "name": "Разворот фонаря",
+        "frames": 18
+      },
+      {
+        "id": "look-f2",
+        "name": "Ухо-закладка (фонарь)",
+        "frames": 96
+      },
+      {
+        "id": "fidget_b-f2",
+        "name": "Сквозняк (фонарь)",
+        "frames": 72
+      },
+      {
+        "id": "trick",
+        "name": "Журавлик",
+        "frames": 348
+      },
+      {
+        "id": "trick_b",
+        "name": "Чернильные следы",
+        "frames": 312
+      },
+      {
+        "id": "trick-f2",
+        "name": "Тысяча журавлей",
+        "frames": 222
+      },
+      {
+        "id": "trick_b-f2",
+        "name": "Энсо",
+        "frames": 192
+      },
+      {
+        "id": "hatch",
+        "name": "Оживлённый лист",
+        "frames": 324
+      },
+      {
+        "id": "show",
+        "name": "Бумажный самолётик",
+        "frames": 148
+      },
+      {
+        "id": "peek",
+        "name": "Нос к стеклу",
+        "frames": 120
+      },
+      {
+        "id": "showreel",
+        "name": "Все анимации",
+        "frames": 3226
+      }
+    ]
+  },
+  {
     "id": "snail_knight",
     "name": "Улитка в доспехах",
     "section": "ours",

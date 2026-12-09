@@ -140,13 +140,17 @@ function atlas(id: string) {
  * [владелец 30.11: «у тебя есть анимация ходьбы для свечи, зачем ей это надо? для стоящих картинок это не нужно»].
  * The engine still keeps them internally (the behavior pivots through `turn`). */
 const walkClips = (key: string) => key === 'walk' || key === 'turn' || key.startsWith('walk_');
+/** A mirrored twin `l-<clip>` of an improvising painting (paper_fox, 09.12): the hero faces left with its own drawn
+ * frames, not a flipped sprite. The atlas keeps them for the life engine; the clip buttons show only `<clip>`. */
+const mirrorTwin = (key: string, keys: string[]) => key.startsWith('l-') && keys.includes(key.slice(2));
 async function nativeEntry(id: string, name: string, color: string, section: string, stationary = false): Promise<Entry> {
   const [{ c }, packed, meta] = await Promise.all([
     loadPainting(id),
     atlas(id),
     readJson(join(import.meta.dirname, '../../assets/creatures', id, 'meta.json')),
   ]);
-  const order = ['life', ...Object.keys(meta.animations).filter((clip) => clip !== 'life' && !(stationary && walkClips(clip)))];
+  const keys = Object.keys(meta.animations);
+  const order = ['life', ...keys.filter((clip) => clip !== 'life' && !(stationary && walkClips(clip)) && !mirrorTwin(clip, keys))];
   const clips = order.map((key) => ({
     id: key,
     name:
@@ -215,7 +219,7 @@ for (const entry of entries) {
     const own = clips ?? entry.clips;
     // A standing painting hides its walk and turn buttons; the atlas keeps those frames for the engine.
     const hidden = Object.keys(packed.clips).filter((key) => !own.some((clip) => clip.id === key));
-    if (packed.rarity !== entry.rarity || Object.keys(packed.clips).length - hidden.length !== own.length || !hidden.every(walkClips))
+    if (packed.rarity !== entry.rarity || Object.keys(packed.clips).length - hidden.length !== own.length || !hidden.every((key) => walkClips(key) || mirrorTwin(key, Object.keys(packed.clips))))
       throw Error(id + ' atlas and catalog differ');
     for (const clip of own) {
       if (

@@ -34,6 +34,9 @@ DEF = dict(crouch=0.0, hx=0.0, hy=0.0, hr=0.0, el=0.0, er=0.0, fold=0.0, tm=0.0,
            **{f'{l}_{a}': 0.0 for l in LEGS for a in ('x', 'y')}, fn_f=0.0, ff_f=0.0)
 
 
+END = dict(DEF)  # покой: все параметры позы и лица на месте (REST = {} только держит прежнее)
+
+
 def ease(u: float) -> float:
     u = min(1.0, max(0.0, u))
     return u * u * (3 - 2 * u)
@@ -151,7 +154,7 @@ FOLD_PAW = dict(fn_x=26, fn_y=-74, fn_f=45, hy=3, hx=1, look=0.6, lid=0.35)
 FIDGET_A = clip([
     (0, REST), (12, FOLD_PAW), (18, dict(mouth=0.45, hy=4)), (24, dict(mouth=0.15, hy=3)), (30, dict(mouth=0.45, hy=4)),
     (36, dict(mouth=0.15, hy=3)), (42, dict(mouth=0.45, hy=4)), (48, dict(mouth=0.0, hy=2, lid=0.0)),
-    (56, dict(fn_x=0, fn_y=0, fn_f=0, hy=0, hx=0, look=0)), (62, dict(tl=5)), (72, REST)], ones=((50, 58),))
+    (56, dict(fn_x=0, fn_y=0, fn_f=0, hy=0, hx=0, look=0)), (62, dict(tl=5)), (70, END), (72, END)], ones=((50, 58),))
 
 # Сквозняк: из окна дует — ленточки рвутся, уши прижаты, лис щурится и упирается; журавликов сдувает в сторону;
 # ветер стих — встряхивается всем листом, журавлики возвращаются.
@@ -176,7 +179,7 @@ HAPPY = clip([
 TIRED = clip([
     (0, REST), (12, dict(hy=-1, mouth=0.3, lid=0.4)), (22, dict(mouth=1.0, lid=1.0, el=-8, er=-8, hy=-2)),
     (40, dict(mouth=0.0, lid=0.5, hy=0)), (52, dict(hy=2, el=-18, er=16, lid=0.6, tm=-6, tr=-5, tl=-8, crouch=1, wag=0.4)),
-    (62, dict(lid=0.95)), (68, dict(lid=0.6)), (76, dict(hy=1)), (84, REST)], ones=((74, 80),))
+    (62, dict(lid=0.95)), (68, dict(lid=0.6)), (72, dict(hy=1)), (80, END), (84, END)], ones=((70, 76),))
 
 # Сворачивается: веки тяжелеют, лис ложится — передние лапы вперёд, задние под себя, хвосты на стол; голова на
 # лапы; журавлики садятся: двое ему на спину, двое рядом на стол.
@@ -310,4 +313,5 @@ def main(names):
 
 
 if __name__ == '__main__':
+    import puppet_tricks  # noqa: F401,E402 — трюки, появление, выход, «нос к стеклу»
     main(sys.argv[1:] or list(P.CLIPS))

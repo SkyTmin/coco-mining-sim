@@ -132,6 +132,20 @@
     "f1": 0.0,
     "f2": 0.011
    }
+  },
+  "craft": {
+   "start": 0.45,
+   "rate": {
+    "f1": 0.012,
+    "f2": 0.0
+   }
+  },
+  "magic": {
+   "start": 0.5,
+   "rate": {
+    "f1": 0.0,
+    "f2": 0.02
+   }
   }
  },
  "acts": {
@@ -231,7 +245,8 @@
    },
    "from": "sleep",
    "weight": 2,
-   "want": "rest"
+   "want": "rest",
+   "after": "sleep"
   },
   "wake_startled": {
    "clips": {
@@ -240,7 +255,8 @@
    },
    "from": "sleep",
    "weight": 0.6,
-   "want": "rest"
+   "want": "rest",
+   "after": "sleep"
   },
   "transform": {
    "clip": "l-transform",
@@ -317,6 +333,63 @@
     "fire": -1.0
    },
    "need": 0.7
+  },
+  "trick": {
+   "clip": "l-trick",
+   "place": [
+    110,
+    176
+   ],
+   "heading": 6,
+   "want": "craft",
+   "weight": 3,
+   "satisfy": 0.3,
+   "need": 0.6
+  },
+  "trick_b": {
+   "clip": "trick_b",
+   "place": [
+    148,
+    162
+   ],
+   "heading": 2,
+   "want": "craft",
+   "weight": 3,
+   "satisfy": 0.3,
+   "need": 0.6
+  },
+  "trick-f2": {
+   "form": "f2",
+   "clips": {
+    "2": "trick-f2",
+    "6": "l-trick-f2"
+   },
+   "want": "magic",
+   "weight": 3,
+   "satisfy": 0.3,
+   "roam": 0.4,
+   "need": 0.6
+  },
+  "trick_b-f2": {
+   "form": "f2",
+   "clips": {
+    "2": "trick_b-f2",
+    "6": "l-trick_b-f2"
+   },
+   "want": "magic",
+   "weight": 3,
+   "satisfy": 0.3,
+   "roam": 0.4,
+   "need": 0.6
+  },
+  "peek": {
+   "clips": {
+    "2": "peek",
+    "6": "l-peek"
+   },
+   "want": "curious",
+   "weight": 0.6,
+   "roam": 0.3
   }
  },
  "events": {
@@ -340,8 +413,18 @@
    "sleep_out"
   ],
   "approach": [
-   "look",
+   "peek",
    "look-f2"
+  ]
+ },
+ "tricks": {
+  "f1": [
+   "trick",
+   "trick_b"
+  ],
+  "f2": [
+   "trick-f2",
+   "trick_b-f2"
   ]
  }
 }

@@ -5,8 +5,11 @@ import { HOME } from './desk_night';
 
 const plan: MotionPlan = {
   stride: 34.3,
-  yaw: Math.PI / 4,
+  yaw: 0.7854,
   story: true,
-  beats: [{ seconds: 12, at: [HOME[0] / 256, HOME[1] / 208], anim: 'idle' }],
+  beats: [
+    { seconds: 6, at: [HOME[0] / 256, HOME[1] / 208], anim: 'idle', side: 0 },
+    { seconds: 6, at: [HOME[0] / 256, HOME[1] / 208], anim: 'look', side: 0 },
+  ],
 };
 export default plan;

@@ -12,9 +12,9 @@ const paperFox: Creature = {
   animations: clips,
   frame: paperFoxFrame(),
   props: foxProps,
-  reelGroups: [['idle'], ['walk'], ['turn'], ['look'], ['fidget_a'], ['fidget_b'], ['happy'], ['tired'],
+  reelGroups: [['hatch'], ['idle'], ['walk'], ['turn'], ['look'], ['fidget_a'], ['fidget_b'], ['happy'], ['tired'],
     ['sleep_in', 'sleep', 'wake_startled'], ['sleep_out'], ['transform', 'idle-f2'], ['happy-f2'], ['look-f2'],
-    ['fidget_b-f2'], ['walk-f2'], ['revert']],
+    ['fidget_b-f2'], ['walk-f2'], ['turn-f2'], ['trick-f2'], ['trick_b-f2'], ['revert'], ['trick'], ['trick_b'], ['peek'], ['show']],
   titles: {
     hatch: 'Оживлённый лист',
     walk: 'Шаг',
@@ -34,7 +34,14 @@ const paperFox: Creature = {
     'look-f2': 'Ухо-закладка (фонарь)',
     'fidget_b-f2': 'Сквозняк (фонарь)',
     'walk-f2': 'Шаг фонаря',
+    'turn-f2': 'Разворот фонаря',
     revert: 'Отдаёт огонь свече',
+    trick: 'Журавлик',
+    trick_b: 'Чернильные следы',
+    'trick-f2': 'Тысяча журавлей',
+    'trick_b-f2': 'Энсо',
+    peek: 'Нос к стеклу',
+    show: 'Бумажный самолётик',
   },
 };
 export default paperFox;

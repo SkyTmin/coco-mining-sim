@@ -7,6 +7,7 @@ import schema from '../bodies/behavior.schema.json' with { type: 'json' };
 import { validateBehavior } from '../viewer/behavior.mjs';
 import type { BehaviorConfig } from '../viewer/behavior.mjs';
 import { studioConfig } from './checks';
+import { improvPetIssues } from './improv-gate';
 import type { Px } from '../rig/px';
 import type { Rig } from '../rig/f15-rig';
 import type { loadPainting } from '../render';
@@ -183,6 +184,8 @@ export function petGate(painting: Painting, references: string[], hatchKeys: num
   const { c } = painting;
   if (approvedBeforePets.has(c.id) && !c.behavior) return [];
   if (!c.behavior) return ['new paintings require behavior.json'];
+  // An improvising hero has its own contract: no cycle, no eight headings, no clip ceilings (studio/improv-gate.ts).
+  if ((c.behavior as { mode?: string }).mode === 'improv') return improvPetIssues(painting);
   const { bodyClips, multiActTrick } = studioConfig(c.id);
   const tricks = c.behavior.tricks;
   if (c.rarity === 'secret' && !tricks && c.id !== 'rat_king')

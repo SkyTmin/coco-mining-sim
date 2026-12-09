@@ -590,5 +590,30 @@
   "frames": 72,
   "dark": 1,
   "glow": 1
+ },
+ "trick": {
+  "frames": 348
+ },
+ "trick_b": {
+  "frames": 312
+ },
+ "trick-f2": {
+  "frames": 222,
+  "dark": 1,
+  "glow": 1
+ },
+ "trick_b-f2": {
+  "frames": 192,
+  "dark": 1,
+  "glow": 1
+ },
+ "hatch": {
+  "frames": 324
+ },
+ "show": {
+  "frames": 148
+ },
+ "peek": {
+  "frames": 120
  }
 }

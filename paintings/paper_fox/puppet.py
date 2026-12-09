@@ -146,7 +146,10 @@ def build_parts():
             # лежит у самого шарнира и почти не сдвигается, прямого среза поперёк груди не видно
             hx_, hy_ = LEGS[leg]['H']
             shoulder = fox & ((xs - hx_) ** 2 + (ys - hy_) ** 2 < 52 ** 2) & (ys >= 548) & ~legs_area & ~(rib | hd)
-            parts['leg_fn_up'] = make_part('leg_fn_up', a, up | shoulder, LEGS[leg]['H'])
+            # плечо — своя часть: поворачивается втрое слабее лапы, иначе при лапе далеко вперёд его угол торчит под
+            # грудью прямоугольником
+            parts['leg_fn_sh'] = make_part('leg_fn_sh', a, shoulder & ~up, LEGS[leg]['H'])
+            parts['leg_fn_up'] = make_part('leg_fn_up', a, up, LEGS[leg]['H'])
         elif leg != 'hn':
             parts[f'leg_{leg}_up'] = make_part(f'leg_{leg}_up', a, up, LEGS[leg]['H'], up_ext(up, 40) & fox & ~legs_area)
     parts['leg_hn_up'] = make_part('leg_hn_up', a, haunch | (poly_mask(LEG_HN) & fox & ~lower_side('hn')), LEGS['hn']['H'])
@@ -159,6 +162,11 @@ def build_parts():
     # под головой (шея) и под бедром (когда ляжка качается) — достроенная бумага корпуса
     # и под верхом лап у живота: когда лапа уходит, там бумага корпуса, а не дыра
     belly = legs_area & nd.binary_dilation(body_own, iterations=30)
+    # под ближней передней лапой грудь кончается у плеча: ниже — пустота между лапами (иначе, когда лапа уходит
+    # вперёд, открывается прямоугольная заплатка с прямыми краями); углы заплатки скруглены
+    belly &= ~(poly_mask(LEG_FN) & (ys > 604))
+    rnd = np.hypot(*np.mgrid[-14:15, -14:15]) <= 14
+    belly &= nd.binary_opening(body_own | belly, structure=rnd) | body_own
     parts['body'] = make_part('body', a, body_own, (600, FEET_Y), fox & ((hd & neck) | haunch | belly))
     # концы ленточек оторваны от лиса на эталоне (между ними фон) — это ленточки, а не журавлики
     rib_zone = nd.binary_dilation(rib, iterations=30)
@@ -232,7 +240,7 @@ def place(canvas: np.ndarray, part: Part, tf: Tf) -> None:
 
 
 ORDER = ['tail_mid', 'tail_right', 'leg_hf_lo', 'leg_hf_up', 'leg_ff_lo', 'leg_ff_up', 'tail_left', 'leg_fn_lo',
-         'leg_hn_lo', 'body', 'leg_fn_up', 'leg_hn_up', 'ribbons', 'ear_l', 'ear_r', 'ear_r_tip', 'head']
+         'leg_hn_lo', 'body', 'leg_fn_sh', 'leg_fn_up', 'leg_hn_up', 'ribbons', 'ear_l', 'ear_r', 'ear_r_tip', 'head']
 LEG_PARTS = [n for n in ORDER if n.startswith('leg_')]
 
 
@@ -243,6 +251,9 @@ def shadow_grid() -> np.ndarray:
     global SHADOW
     if SHADOW is None:
         SHADOW = np.asarray(Image.open(HERE / 'shadow-cut.png').convert('RGBA')).copy()
+        # нижняя строка вырезки — край картинки эталона, не тень: полоса во всю ширину перечёркивала бы лак,
+        # когда лис стоит глубже домашней точки
+        SHADOW[204:] = 0
     return SHADOW
 
 
@@ -282,15 +293,17 @@ MOUTH_INK = (52, 16, 18)
 TONGUE = (206, 96, 92)
 
 
-def paint_face(out: np.ndarray, parts, htf: Tf, face: dict, sx: float = 1.0) -> None:
+def paint_face(out: np.ndarray, parts, htf: Tf, face: dict, sx: float = 1.0, zm=None) -> None:
     """Лицо по точкам сетки (с эталона 04): глаза — lid (веко), look (зрачок вбок, точки), wide (испуг — глаза
     круглее и крупнее), happy (радость — глаза дугами вверх); рот — mouth 0…1 (зев с языком); нос."""
     head = parts['head']
-    mx = lambda X: AXIS + (X - AXIS) * sx  # noqa: E731
+    kx, ky, zx, zy = zm if zm is not None else (1.0, 1.0, 0.0, 0.0)  # лис крупнее/мельче вокруг точки (zx, zy)
+    mx = lambda X: zx + (AXIS + (X - AXIS) * sx - zx) * kx  # noqa: E731
+    my = lambda Y: zy + (Y - zy) * ky  # noqa: E731
     eyes = []
     for cx, cy, rx, ry in EYES:
         X, Y = forward(head, htf, cx * SX, cy * SY)
-        eyes.append((mx(X / SX), Y / SY, rx, ry))
+        eyes.append((mx(X / SX), my(Y / SY), rx * kx, ry * ky))
     wide = face.get('wide', 0.0)
     if wide > 0.05:
         # испуг: миндаль раскрывается вверх и вниз на точку — радужка круглая
@@ -304,6 +317,15 @@ def paint_face(out: np.ndarray, parts, htf: Tf, face: dict, sx: float = 1.0) -> 
             grown.append((cx, cy, gx, gy))
         eyes = grown
     look = face.get('look', 0.0) * (1 if sx > 0 else -1)
+    seen = face.get('eyes', (1, 1))
+    blank = [e for e, v in zip(eyes, seen) if not v]
+    eyes = [e for e, v in zip(eyes, seen) if v]
+    for cx, cy, rx, ry in blank:
+        # глаз ещё не нарисован: чистая бумага на месте глаза (появление — кисть ставит зрачки)
+        for y in range(int(cy - ry - 1), int(cy + ry + 2)):
+            for x in range(int(cx - rx - 1), int(cx + rx + 2)):
+                if ((x + 0.5 - cx) / (rx + 0.6)) ** 2 + ((y + 0.5 - cy) / (ry + 0.6)) ** 2 <= 1 and out[y, x, 3]:
+                    out[y, x, :3] = LID[0]
     if face.get('happy', 0.0) > 0.5:
         paint_eyes(out, eyes, 1.0)
         for cx, cy, rx, ry in eyes:
@@ -320,14 +342,14 @@ def paint_face(out: np.ndarray, parts, htf: Tf, face: dict, sx: float = 1.0) -> 
     else:
         paint_eyes(out, eyes, face.get('lid', 0.0), look=look)
     nx, ny = forward(head, htf, (NOSE[0] + NOSE[2]) / 2 * SX, (NOSE[1] + NOSE[3]) / 2 * SY)
-    ox, oy = round(mx(nx / SX) - (NOSE[0] + NOSE[2]) / 2), round(ny / SY - (NOSE[1] + NOSE[3]) / 2)
+    ox, oy = round(mx(nx / SX) - (NOSE[0] + NOSE[2]) / 2), round(my(ny / SY) - (NOSE[1] + NOSE[3]) / 2)
     paint_nose(out, (NOSE[0] + ox, NOSE[1] + oy, NOSE[2] + ox, NOSE[3] + oy))
     m = face.get('mouth', 0.0)
     if m > 0.08:
         # пасть под носом: щель от носа назад вдоль челюсти, нижняя челюсть опускается на m·5 точек
         poly = [(158, 95), (146, 94), (147, 95 + 1.5 * m), (154, 96 + 5 * m), (158, 96 + 1.5 * m)]
         hx_ = nx / SX - (NOSE[0] + NOSE[2]) / 2
-        poly = [(mx(x + hx_), y + oy) for x, y in poly]
+        poly = [(mx(x + hx_), my(y + round(ny / SY - (NOSE[1] + NOSE[3]) / 2))) for x, y in poly]
         im = Image.new('L', (W, H), 0)
         ImageDraw.Draw(im).polygon(poly, fill=255)
         hole = np.asarray(im) > 0
@@ -453,22 +475,46 @@ def render(parts: dict[str, Part], pose: dict[str, Tf], lid: float, pal, world: 
         # веер из девяти хвостов: копии среднего хвоста расходятся от него, как бумажный веер раскрывается
         base = pose.get('tail_mid', Tf())
         wave = world.get('fanwave', [0.0] * 9)
+        tmp = np.zeros_like(fox)
         for j in reversed(range(9)):  # дальние (вверх, за спиной) — первыми
-            place(fox, parts['tail_mid'], Tf(rot=base.rot + FAN9[j] * fan + wave[j], dx=base.dx, dy=base.dy))
+            # каждая лопасть веера — со своей кромкой туши (эталон 06): иначе девять хвостов сливаются в гребёнку
+            tmp[...] = 0
+            place(tmp, parts['tail_mid'], Tf(rot=base.rot + FAN9[j] * fan + wave[j], dx=base.dx, dy=base.dy))
+            on_ = tmp[..., 3] > 127
+            ys_, xs_ = np.nonzero(on_)
+            if not len(ys_):
+                continue
+            y0, y1, x0, x1 = max(0, ys_.min() - 2), ys_.max() + 3, max(0, xs_.min() - 2), xs_.max() + 3
+            sub = on_[y0:y1, x0:x1]
+            edge = sub & ~nd.binary_erosion(sub, iterations=5)
+            tmp[y0:y1, x0:x1][edge, :3] = (70, 48, 36)
+            fox[on_] = tmp[on_]
     skip = {'tail_right', 'tail_left'} if fan > 0.45 else set()
     for n in ORDER:
         if n not in skip:
             place(fox, parts[n], pose.get(n, Tf()))
     cr = np.zeros((RH, RW, 4), np.float32)
+    ck = world.get('crane_k', 1.0)
     for n in parts:
-        if n.startswith('crane'):
-            place(cr, parts[n], pose.get(n, Tf()))
+        if n.startswith('crane') and ck > 0.05:
+            t_ = pose.get(n, Tf())
+            if ck < 0.999:
+                t_ = Tf(rot=t_.rot, dx=t_.dx, dy=t_.dy, sx=t_.sx * ck, sy=t_.sy * ck)
+            place(cr, parts[n], t_)
+    # новые журавлики трюков: копии нарисованных (имя части, поворот) — тот же вид, что у эталона
+    for n, t_ in world.get('extra', ()):
+        if t_.sx > 0.05 and t_.sy > 0.05:
+            place(cr, parts[n], t_)
+    z = world.get('zoom')
+    if z is not None:
+        fox, cr = zoom(fox, *z), zoom(cr, *z)
     if sx != 1.0:
         fox = hscale(fox, sx, AXIS * SX)
         cr = hscale(cr, sx, AXIS * SX)
     out, _ = shrink(fox, sharp=True, pal=pal['fox'])
-    if abs(sx) > 0.8:
-        paint_face(out, parts, pose.get('head', Tf()), face, sx)
+    zm = None if z is None else (z[0], z[1], z[2] / SX, z[3] / SY)
+    if abs(sx) > 0.8 and (z is None or min(z[0], z[1]) > 0.5):
+        paint_face(out, parts, pose.get('head', Tf()), face, sx, zm)
     crs, _ = shrink(cr, sharp=False, pal=pal['cranes'])
     on_ = crs[..., 3] > 0
     out[on_] = crs[on_]
@@ -487,15 +533,38 @@ def render(parts: dict[str, Part], pose: dict[str, Tf], lid: float, pal, world: 
             out[:dy] = 0
     # тень на лаке — под лисом; от лиса в воздухе бледнее
     sh = shadow_grid().copy()
+    if z is not None:
+        sh = zoom(sh, z[0], world.get('shadow_ky', 1.0), z[2] / SX, z[3] / SY)
     ssx = world.get('shadow_sx', math.copysign(max(abs(sx), 0.55), sx))
     if ssx != 1.0:
         sh = hscale(sh, ssx, AXIS)
     k = world.get('shadow', 1.0) * (1 - min(0.6, 0.12 * max(0, -dy)))
     sh[..., 3] = (sh[..., 3] * k).astype(np.uint8)
     res = sh.copy()
+    # реквизит трюка: под лисом (лист на столе, следы туши) и над ним (брызги, круг, кисть); рисует в сетке
+    for fn in world.get('under', ()):
+        fn(res, out)
     m = out[..., 3] > 0
     res[m] = out[m]
+    for fn in world.get('over', ()):
+        fn(res, out)
     return res
+
+
+def zoom(img: np.ndarray, kx: float, ky: float, cx: float, cy: float) -> np.ndarray:
+    """Растянуть картинку вокруг точки (cx, cy) в kx, ky раз (ближайший пиксель): лист раскрывается в лиса,
+    лис подходит к стеклу."""
+    if abs(kx - 1) < 1e-3 and abs(ky - 1) < 1e-3:
+        return img
+    h, w = img.shape[:2]
+    out = np.zeros_like(img)
+    if kx < 0.02 or ky < 0.02:
+        return out
+    xs = np.rint(cx + (np.arange(w) + 0.5 - cx) / kx - 0.5).astype(np.int32)
+    ys = np.rint(cy + (np.arange(h) + 0.5 - cy) / ky - 0.5).astype(np.int32)
+    okx, oky = (xs >= 0) & (xs < w), (ys >= 0) & (ys < h)
+    out[np.ix_(oky, okx)] = img[np.ix_(ys[oky], xs[okx])]
+    return out
 
 
 def palettes(parts):
@@ -633,8 +702,11 @@ def leg_pose(leg: str, foot, hip_dy: float = 0.0, flex: float = 0.0) -> dict[str
     Ja = Ht + np.array([c * v1[0] - sn * v1[1], sn * v1[0] + c * v1[1]])
     v2 = (P - J) * (1, s2)
     r2 = (_ang(Pt - Ja) if L['hind'] else lo) - _ang(v2)
-    return {f'leg_{leg}_up': Tf(rot=math.degrees(r1), dx=Ht[0] - H[0], dy=Ht[1] - H[1], sy=s1),
-            f'leg_{leg}_lo': Tf(rot=math.degrees(r2), dx=Ja[0] - J[0], dy=Ja[1] - J[1], sy=s2)}
+    out = {f'leg_{leg}_up': Tf(rot=math.degrees(r1), dx=Ht[0] - H[0], dy=Ht[1] - H[1], sy=s1),
+           f'leg_{leg}_lo': Tf(rot=math.degrees(r2), dx=Ja[0] - J[0], dy=Ja[1] - J[1], sy=s2)}
+    if leg == 'fn':
+        out['leg_fn_sh'] = Tf(rot=math.degrees(r1) * 0.3, dx=Ht[0] - H[0], dy=Ht[1] - H[1])
+    return out
 
 
 def rest_feet() -> dict[str, tuple[float, float]]:
