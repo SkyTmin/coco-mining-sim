@@ -1,0 +1,754 @@
+// Мозг Сциллы: импровизация жизни и мир вокруг. Он — метроном: ведёт время, выбирает
+// следующее действие по желаниям, состоянию мира и памяти (без повторов подряд), двигает
+// добычу, рыбью тень, летящие предметы и шлёт события в моменты из таблицы acts.ts.
+// Рисовальщики только читают Scene. Случайность — только здесь, своим генератором с семенем.
+
+import { ACTS, BODY, WALK, type ActName } from './acts';
+import {
+  DOOR,
+  FIELD,
+  MIDDEN,
+  STONE_BED,
+  type ActData,
+  type Base,
+  type Ev,
+  type EvType,
+  type Obj,
+  type Points,
+  type Prey,
+  type PreyKind,
+  type Scene,
+  toScreen,
+} from './state';
+import { clamp, rng, seg, wrapA } from './track';
+
+/** Сутки картины, с: день, сумерки, ночь, рассвет. */
+export const DAY = { day: 170, dusk: 12, night: 34, dawn: 12 };
+const CYCLE = DAY.day + DAY.dusk + DAY.night + DAY.dawn;
+
+export interface Step {
+  name: ActName;
+  /** Данные считаются в момент начала шага (мир к этому времени изменился). */
+  plan: (S: Scene) => ActData | null;
+  /** Длительность для действий без своей (ход, поворот, сон). */
+  dur?: (S: Scene, d: ActData) => number;
+}
+
+const dist = (ax: number, ay: number, bx: number, by: number) => Math.hypot(bx - ax, by - ay);
+
+/** Запасные точки тела по положению героя (пока «Тело» не нарисовало кадр). */
+export function fallbackPoints(S: Scene): Points {
+  const h = S.hero;
+  const c = Math.cos(h.yaw);
+  const s = Math.sin(h.yaw);
+  const sinkZ = -h.sink * 30;
+  const P = (f: number, side: number, z: number) => {
+    const [x, y] = toScreen(h.x + c * f - s * side, h.y + s * f + c * side, z + sinkZ);
+    return { x, y, z: z + sinkZ };
+  };
+  return {
+    center: P(0, 0, 8),
+    head: P(30, 0, 12),
+    mouth: P(BODY.mouth, 0, BODY.mouthZ),
+    eyeL: P(BODY.eyes, -4, BODY.eyesZ),
+    eyeR: P(BODY.eyes, 4, BODY.eyesZ),
+    clubL: P(26, -7, 5),
+    clubR: P(26, 7, 5),
+    scaleL: P(32, -9, 14),
+    scaleR: P(32, 9, 14),
+    telson: P(BODY.tail + 6, 0, 6),
+    tail: P(BODY.tail, 0, 4),
+  };
+}
+
+export class Brain {
+  S: Scene;
+  private r: () => number;
+  private plan: Step[] = [];
+  private nextId = 1;
+  private last: ActName[] = [];
+  private actStartT = 0;
+  private hunger = 0.35;
+  private lastVision = -200;
+  private lastSlow = -200;
+  private nextSnail = 6;
+  private nextCrab = 70;
+  private nextClam = 95;
+  private nextFish = 40;
+  private alarm = false;
+  private poked = false;
+  /** Сценарий листа: мир не живёт сам (добыча не приходит), идут только заданные шаги. */
+  scripted = false;
+
+  constructor(seed = 1) {
+    this.r = rng(seed);
+    const S: Scene = {
+      T: 0,
+      wt: 0,
+      ts: 1,
+      day: 1,
+      vision: 0,
+      act: { name: 'peek', t: 0, dur: ACTS.peek.dur, n: 0, data: {} },
+      hero: { x: DOOR.x, y: DOOR.y, yaw: 0.35, sink: 1, base: 'hid', walked: 0, turned: 0, held: null },
+      world: { rim: [], seal: [], stones: [], midden: [], fill: 0.25, prey: [], fish: null, flying: [] },
+      events: [],
+      pts: null as unknown as Points,
+      seed,
+    };
+    this.S = S;
+    S.pts = fallbackPoints(S);
+    // Вал у входа, россыпь камней, старая куча раковин.
+    for (let i = 0; i < 3; i++) S.world.rim.push(this.obj('stone', ...this.rimSpot(), 0.9 + this.r() * 0.4));
+    for (let i = 0; i < 6; i++)
+      S.world.stones.push(
+        this.obj('stone', STONE_BED.x + (this.r() - 0.5) * 40, STONE_BED.y + (this.r() - 0.5) * 30, 0.8 + this.r() * 0.6),
+      );
+    for (let i = 0; i < 5; i++)
+      S.world.midden.push(
+        this.obj(i % 3 === 2 ? 'clamShell' : 'shell', MIDDEN.x + (this.r() - 0.5) * 22, MIDDEN.y + (this.r() - 0.5) * 12, 0.8 + this.r() * 0.4),
+      );
+    this.begin({ name: 'peek', plan: () => ({ yaw0: 0.35, yaw1: 0.35 }) });
+  }
+
+  private obj(kind: Obj['kind'], x: number, y: number, size = 1): Obj {
+    return { id: this.nextId++, kind, x, y, rot: this.r() * Math.PI * 2, size, look: Math.floor(this.r() * 1000), at: this.S?.T ?? 0 };
+  }
+
+  /** Свободное место на валу у входа (по кругу, со стороны от выхода). */
+  private rimSpot(): [number, number] {
+    const used = this.S.world.rim.map((o) => Math.atan2(o.y - DOOR.y, o.x - DOOR.x));
+    let best = 0;
+    let bestD = -1;
+    for (let k = 0; k < 16; k++) {
+      const a = (k / 16) * Math.PI * 2;
+      const d = used.reduce((m, u) => Math.min(m, Math.abs(wrapA(a - u))), 9);
+      const front = Math.abs(wrapA(a - this.S.hero.yaw)) < 0.6 ? -1 : 0; // не на пути выхода
+      if (d + front > bestD) {
+        bestD = d + front;
+        best = a;
+      }
+    }
+    const R = DOOR.r + 5;
+    return [DOOR.x + Math.cos(best) * R, DOOR.y + Math.sin(best) * R * 0.9];
+  }
+
+  // ——— Внешнее ———
+  /** Зритель тронул картину. */
+  poke(): void {
+    this.poked = true;
+    this.emit('poke', this.S.hero.x, this.S.hero.y);
+  }
+  /** Сценарий: заменить план (листы, проверка действий). */
+  setPlan(steps: Step[], now = true): void {
+    this.plan = [...steps];
+    if (now) this.next();
+  }
+  spawn(kind: PreyKind, x: number, y: number, mode: Prey['mode'] = 'stop', yaw = Math.PI): Prey {
+    const p: Prey = { id: this.nextId++, kind, x, y, yaw, mode, t0: this.S.T, crack: 0, look: Math.floor(this.r() * 1000), tx: x, ty: y, speed: 0 };
+    this.S.world.prey.push(p);
+    return p;
+  }
+
+  // ——— Ход времени ———
+  tick(dt: number): void {
+    const S = this.S;
+    S.T += dt;
+    const a = S.act;
+    a.t = S.T - this.actStartT;
+    const def = ACTS[a.name];
+    // Рапид: масштаб времени мира по окну действия.
+    S.ts = 1;
+    if (def.slow) {
+      const [t0, t1, t2, t3] = def.slow.t;
+      const k = a.t < t1 ? seg(a.t, t0, t1) : a.t < t2 ? 1 : 1 - seg(a.t, t2, t3);
+      S.ts = 1 + (def.slow.k - 1) * k;
+    }
+    S.wt += dt * S.ts;
+    // Облик «его глазами».
+    if (a.name === 'vision') S.vision = a.t < 2.6 ? seg(a.t, 1.6, 2.6) : 1 - seg(a.t, 8.6, 9.6);
+    else S.vision = Math.max(0, S.vision - dt);
+    // Сутки.
+    const p = this.phase();
+    S.day =
+      p < DAY.day ? 1 : p < DAY.day + DAY.dusk ? 1 - seg(p, DAY.day, DAY.day + DAY.dusk) : p < DAY.day + DAY.dusk + DAY.night ? 0 : seg(p, CYCLE - DAY.dawn, CYCLE);
+    this.hunger = clamp(this.hunger + dt * 0.007, 0, 1);
+    S.world.fill = clamp(S.world.fill + dt * 0.0025, 0, 1);
+    this.moveHero(dt);
+    this.fireEvents(a.t - dt, a.t);
+    this.world(dt);
+    S.events = S.events.filter((e) => S.T - e.T < 20);
+    if (a.t >= a.dur && !(def.loop && this.plan.length === 0 && this.scripted)) this.next();
+  }
+
+  private phase(): number {
+    return (this.S.T + 4) % CYCLE;
+  }
+
+  // ——— Герой по действию ———
+  private moveHero(dt: number): void {
+    const S = this.S;
+    const a = S.act;
+    const d = a.data;
+    const h = S.hero;
+    const k = clamp(a.t / (a.dur || 1));
+    if ((a.name === 'walk' || a.name === 'stalk') && d.x0 !== undefined) {
+      // Разгон и торможение по четверть секунды; ноги считают пройденный путь.
+      const L = dist(d.x0, d.y0!, d.x1!, d.y1!);
+      const acc = Math.min(0.25, a.dur / 3);
+      const v = L / (a.dur - acc);
+      const t = a.t;
+      const s =
+        t < acc ? (0.5 * v * t * t) / acc : t < a.dur - acc ? v * (t - acc / 2) : L - (0.5 * v * (a.dur - t) ** 2) / acc;
+      const sc = clamp(s / (L || 1));
+      const nx = d.x0 + (d.x1! - d.x0) * sc;
+      const ny = d.y0! + (d.y1! - d.y0!) * sc;
+      h.walked += Math.hypot(nx - h.x, ny - h.y);
+      h.x = nx;
+      h.y = ny;
+    } else if (a.name === 'turn' && d.yaw0 !== undefined) {
+      const ny = d.yaw0 + wrapA(d.yaw1! - d.yaw0) * (k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2);
+      h.turned += Math.abs(wrapA(ny - h.yaw));
+      h.yaw = ny;
+    } else if (a.name === 'emerge' || a.name === 'enter' || a.name === 'hide') {
+      // Между входом и местом «у норы»: точка ног идёт по оси норы.
+      const out = a.name === 'emerge' ? seg(a.t, 0.2, 2.2) : a.name === 'enter' ? 1 - seg(a.t, 0.3, 2.1) : 1 - seg(a.t, 0.05, 0.4);
+      const f = BODY.doorFront * out;
+      const nx = DOOR.x + Math.cos(h.yaw) * f;
+      const ny = DOOR.y + Math.sin(h.yaw) * f;
+      h.walked += Math.hypot(nx - h.x, ny - h.y);
+      h.x = nx;
+      h.y = ny;
+      h.sink =
+        a.name === 'emerge'
+          ? BODY.doorSink * (1 - seg(a.t, 0.2, 1.9))
+          : a.name === 'enter'
+            ? BODY.doorSink * seg(a.t, 0.6, 2.4)
+            : seg(a.t, 0.15, 0.7);
+    } else if (a.name === 'peek') h.sink = 1 - (1 - BODY.doorSink) * seg(a.t, 0.2, 4.4);
+    else if (a.name === 'sink' || a.name === 'seal') h.sink = BODY.doorSink + (1 - BODY.doorSink) * seg(a.t, a.name === 'seal' ? 4.6 : 0.1, a.dur);
+    else if (a.name === 'bust') h.sink = 1 - (1 - BODY.doorSink) * seg(a.t, 2.5, 3.5);
+    void dt;
+  }
+
+  // ——— События по таблице ———
+  private fireEvents(t0: number, t1: number): void {
+    const S = this.S;
+    const def = ACTS[S.act.name];
+    for (const e of def.ev ?? []) {
+      if (!(e.t > t0 && e.t <= t1) && !(t0 <= 0 && e.t === 0)) continue;
+      const p = this.evPoint(e.at);
+      this.emit(e.type, p.x, p.y, { power: e.power, sx: p.sx, sy: p.sy, z: p.z, id: S.act.data.id, dir: S.hero.yaw, kind: this.targetKind() });
+      this.onEvent(e.type);
+    }
+  }
+
+  private targetKind(): string | undefined {
+    const id = this.S.act.data.id;
+    const p = this.S.world.prey.find((q) => q.id === id);
+    return p?.kind;
+  }
+
+  private evPoint(at: string | undefined): { x: number; y: number; z: number; sx?: number; sy?: number } {
+    const S = this.S;
+    const d = S.act.data;
+    if (at === 'door') return { x: DOOR.x, y: DOOR.y, z: 0 };
+    if (at === 'target') {
+      if (S.act.name === 'toss') return { x: MIDDEN.x, y: MIDDEN.y, z: 0 };
+      return { x: d.tx ?? S.hero.x, y: d.ty ?? S.hero.y, z: BODY.reachZ };
+    }
+    const pt = S.pts[(at ?? 'center') as keyof Points];
+    // Экранная точка → песок под ней (для пыли и следов): y мира по высоте z.
+    const c = Math.cos(S.hero.yaw);
+    const s = Math.sin(S.hero.yaw);
+    const f = at === 'mouth' ? BODY.mouth : at === 'tail' || at === 'telson' ? BODY.tail : at?.startsWith('club') ? BODY.reach * 0.6 : 0;
+    return { x: S.hero.x + c * f, y: S.hero.y + s * f, z: pt?.z ?? 0, sx: pt?.x, sy: pt?.y };
+  }
+
+  private emit(type: EvType, x: number, y: number, more: Partial<Ev> = {}): void {
+    this.S.events.push({ type, T: this.S.T, wt: this.S.wt, x, y, ...more });
+  }
+
+  /** Мир откликается на событие (рисунок отклика — у «Мира» и «Техник»). */
+  private onEvent(type: EvType): void {
+    const S = this.S;
+    const W = S.world;
+    const d = S.act.data;
+    const prey = W.prey.find((q) => q.id === d.id);
+    const setMode = (p: Prey | undefined, m: Prey['mode']) => {
+      if (!p) return;
+      p.mode = m;
+      p.t0 = S.T;
+    };
+    switch (type) {
+      case 'hit':
+        if (!prey) break;
+        if (prey.kind === 'snail') setMode(prey, 'stunned');
+        else if (prey.kind === 'clam') setMode(prey, 'open');
+        else if (prey.kind === 'crab') {
+          setMode(prey, 'tumble');
+          prey.tx = prey.x + Math.cos(S.hero.yaw) * 40;
+          prey.ty = prey.y + Math.sin(S.hero.yaw) * 40;
+        }
+        break;
+      case 'crack':
+        if (prey) prey.crack = 1;
+        break;
+      case 'grab':
+        if (prey) {
+          setMode(prey, 'held');
+          S.hero.held = { kind: prey.kind === 'clam' ? 'clam' : 'snail', look: prey.look, crack: prey.crack };
+          W.prey = W.prey.filter((q) => q !== prey);
+        }
+        break;
+      case 'crumbs':
+        if (S.act.t > 4 && S.hero.held) S.hero.held = { ...S.hero.held, kind: S.hero.held.kind === 'clam' ? 'clamShell' : 'shell' };
+        break;
+      case 'toss': {
+        const held = S.hero.held;
+        S.hero.held = null;
+        const m = this.S.pts.mouth;
+        void m;
+        const c = Math.cos(S.hero.yaw);
+        const s = Math.sin(S.hero.yaw);
+        const o = this.obj(held?.kind === 'clamShell' || held?.kind === 'clam' ? 'clamShell' : 'shell', S.hero.x + c * BODY.mouth, S.hero.y + s * BODY.mouth);
+        const tx = MIDDEN.x + (this.r() - 0.5) * 20;
+        const ty = MIDDEN.y + (this.r() - 0.5) * 10;
+        const def = ACTS.toss;
+        o.fly = { x0: o.x, y0: o.y, x1: tx, y1: ty, T0: S.T, T1: S.T + (def.ev![1].t - def.ev![0].t), h: 34 };
+        W.flying.push(o);
+        this.hunger = Math.max(0, this.hunger - 0.7);
+        break;
+      }
+      case 'stoneLift': {
+        const st = W.stones.find((o) => o.id === d.id);
+        if (st) {
+          W.stones = W.stones.filter((o) => o !== st);
+          S.hero.held = { kind: 'stone', look: st.look, crack: st.size };
+        }
+        break;
+      }
+      case 'stoneDrop': {
+        const held = S.hero.held;
+        if (held?.kind === 'stone') {
+          const c = Math.cos(S.hero.yaw);
+          const s = Math.sin(S.hero.yaw);
+          const o = this.obj('stone', S.hero.x + c * BODY.mouth, S.hero.y + s * BODY.mouth, held.crack);
+          o.look = held.look;
+          W.rim.push(o);
+          S.hero.held = null;
+        }
+        break;
+      }
+      case 'sandThrow':
+        W.fill = Math.max(0, W.fill - 0.18);
+        break;
+      case 'sealStone': {
+        const st = W.rim.shift();
+        if (st) {
+          st.x = DOOR.x + (W.seal.length - 1) * 6;
+          st.y = DOOR.y + (W.seal.length % 2) * 3 - 1;
+          st.at = S.T;
+          W.seal.push(st);
+        }
+        break;
+      }
+      case 'doorBurst':
+        for (const st of W.seal) {
+          const a = this.r() * Math.PI * 2;
+          const R = 26 + this.r() * 30;
+          st.fly = { x0: st.x, y0: st.y, x1: DOOR.x + Math.cos(a) * R, y1: DOOR.y + Math.sin(a) * R * 0.8, T0: S.T, T1: S.T + 0.7 + this.r() * 0.3, h: 22 + this.r() * 16 };
+          W.flying.push(st);
+        }
+        W.seal = [];
+        break;
+      case 'threat':
+        if (prey && prey.kind === 'crab') setMode(prey, 'hide');
+        break;
+    }
+  }
+
+  // ——— Мир живёт ———
+  private world(dt: number): void {
+    const S = this.S;
+    const W = S.world;
+    const T = S.T;
+    const wdt = dt * S.ts;
+    for (const p of W.prey) {
+      const age = T - p.t0;
+      if (p.mode === 'crawl' || p.mode === 'flee') {
+        const d = dist(p.x, p.y, p.tx, p.ty);
+        if (d < 1) {
+          if (p.mode === 'flee') p.mode = 'held'; // ушёл — снимаем ниже
+          else {
+            p.mode = 'stop';
+            p.t0 = T;
+          }
+        } else {
+          const want = Math.atan2(p.ty - p.y, p.tx - p.x);
+          p.yaw += wrapA(want - p.yaw) * Math.min(1, wdt * 3);
+          const v = Math.min(d, p.speed * wdt);
+          p.x += Math.cos(p.yaw) * v;
+          p.y += Math.sin(p.yaw) * v;
+        }
+      } else if (p.mode === 'stop' && !this.scripted) {
+        // Улитка постоит и поползёт дальше; краб идёт к герою.
+        if (age > 6 + (p.look % 5)) {
+          p.mode = 'crawl';
+          p.t0 = T;
+          if (p.kind === 'crab') {
+            p.tx = S.hero.x + Math.cos(S.hero.yaw) * 30;
+            p.ty = S.hero.y + Math.sin(S.hero.yaw) * 30;
+          } else {
+            p.tx = clamp(p.x + (this.r() - 0.5) * 70, FIELD.x0, FIELD.x1);
+            p.ty = clamp(p.y + (this.r() - 0.5) * 40, FIELD.y0, FIELD.y1);
+          }
+        }
+      } else if (p.mode === 'stunned' && age > 3.5 && !this.busyWith(p)) {
+        p.mode = 'hide';
+        p.t0 = T;
+      } else if (p.mode === 'hide' && age > 2.2 && p.kind === 'crab') {
+        p.mode = 'flee';
+        p.t0 = T;
+        const a = Math.atan2(p.y - S.hero.y, p.x - S.hero.x);
+        p.tx = p.x + Math.cos(a) * 400;
+        p.ty = clamp(p.y + Math.sin(a) * 60, 100, 240);
+        p.speed = 14;
+      } else if (p.mode === 'tumble' && age > 1.3) {
+        p.x = p.tx;
+        p.y = p.ty;
+        p.mode = 'hide';
+        p.t0 = T;
+      }
+    }
+    W.prey = W.prey.filter((p) => !(p.mode === 'held' || p.x < -60 || p.x > 350));
+    // Летящие предметы: долетели — легли.
+    for (const o of W.flying) {
+      if (o.fly && T >= o.fly.T1) {
+        o.x = o.fly.x1;
+        o.y = o.fly.y1;
+        o.at = T;
+        const toMidden = dist(o.x, o.y, MIDDEN.x, MIDDEN.y) < 20 && o.kind !== 'stone';
+        o.fly = undefined;
+        if (toMidden) W.midden.push(o);
+        else W.stones.push(o);
+        this.emit('land', o.x, o.y, { power: o.kind === 'stone' ? 0.5 : 0.3, kind: o.kind, id: o.id });
+      }
+    }
+    W.flying = W.flying.filter((o) => o.fly);
+    if (W.midden.length > 18) W.midden.shift();
+    // Рыбья тень.
+    if (W.fish && T - W.fish.T0 > W.fish.dur) W.fish = null;
+    if (this.scripted) return;
+    if (!W.fish && T > this.nextFish && S.day > 0.6) {
+      W.fish = { T0: T, dur: 7 + this.r() * 3, dir: this.r() < 0.5 ? 1 : -1, y: 120 + this.r() * 90, size: 0.8 + this.r() * 0.6 };
+      this.nextFish = T + 45 + this.r() * 50;
+      this.emit('fishShadow', S.hero.x, W.fish.y);
+      if (S.hero.base === 'out') this.alarm = true;
+    }
+    // Гости.
+    const has = (k: PreyKind) => W.prey.some((p) => p.kind === k);
+    if (S.day > 0.7 && !has('snail') && T > this.nextSnail) {
+      const left = this.r() < 0.5;
+      const p = this.spawn('snail', left ? -12 : 300, 140 + this.r() * 70, 'crawl', left ? 0 : Math.PI);
+      p.tx = left ? 40 + this.r() * 60 : 190 + this.r() * 60;
+      p.ty = p.y + (this.r() - 0.5) * 20;
+      p.speed = 4;
+      this.nextSnail = T + 50 + this.r() * 30;
+    }
+    if (S.day > 0.7 && !has('crab') && T > this.nextCrab && S.hero.base === 'out') {
+      const left = S.hero.x > 144;
+      const p = this.spawn('crab', left ? -14 : 302, clamp(S.hero.y + (this.r() - 0.5) * 30, 120, 220), 'crawl', left ? 0 : Math.PI);
+      p.tx = S.hero.x + (left ? -36 : 36);
+      p.ty = S.hero.y;
+      p.speed = 9;
+      this.nextCrab = T + 80 + this.r() * 40;
+    }
+    if (S.day > 0.7 && !has('clam') && T > this.nextClam) {
+      this.spawn('clam', 70 + this.r() * 150, 180 + this.r() * 40, 'filter', this.r() * 6);
+      this.nextClam = T + 150 + this.r() * 60;
+    }
+  }
+
+  private busyWith(p: Prey): boolean {
+    return this.S.act.data.id === p.id || this.plan.length > 0;
+  }
+
+  // ——— Выбор следующего ———
+  private next(): void {
+    if (!this.plan.length) this.plan = this.choose();
+    while (this.plan.length) {
+      const st = this.plan.shift()!;
+      if (this.begin(st)) return;
+    }
+    // План развалился (добыча ушла) — простой покой своей базы.
+    const b = this.S.hero.base;
+    this.begin({ name: b === 'out' ? 'idle' : b === 'door' ? 'doorIdle' : 'sleep', plan: () => ({}), dur: () => 3 });
+  }
+
+  /** Начать шаг. false — шаг невозможен (нечего делать). */
+  private begin(st: Step): boolean {
+    const S = this.S;
+    const data = st.plan(S);
+    if (!data) return false;
+    const def = ACTS[st.name];
+    const dur = def.dur || (st.dur ? st.dur(S, data) : 1);
+    if (dur <= 0.02) return false;
+    if (data.yaw0 !== undefined && st.name !== 'turn') S.hero.yaw = data.yaw0;
+    if (st.name === 'walk' || st.name === 'stalk') {
+      S.hero.x = data.x0!;
+      S.hero.y = data.y0!;
+    }
+    S.hero.base = def.from;
+    if (def.from === 'out') S.hero.sink = 0;
+    else {
+      S.hero.x = DOOR.x;
+      S.hero.y = DOOR.y;
+      S.hero.sink = def.from === 'door' ? BODY.doorSink : 1;
+    }
+    S.act = { name: st.name, t: 0, dur, n: S.act.n + 1, data };
+    this.actStartT = S.T;
+    this.endBase = def.to;
+    this.last.push(st.name);
+    if (this.last.length > 6) this.last.shift();
+    if (st.name === 'vision') this.lastVision = S.T;
+    if (st.name === 'slowmo') this.lastSlow = S.T;
+    return true;
+  }
+  endBase: Base = 'hid';
+
+  private choose(): Step[] {
+    const S = this.S;
+    const h = S.hero;
+    const W = S.world;
+    const p = this.phase();
+    const evening = p >= DAY.day - 6 && p < CYCLE - DAY.dawn;
+    const base = this.endBase;
+    const last = this.last[this.last.length - 1];
+    const pick = (opts: [number, () => Step[]][]): Step[] => {
+      const tot = opts.reduce((s, o) => s + Math.max(0, o[0]), 0);
+      let x = this.r() * tot;
+      for (const [w, f] of opts) {
+        x -= Math.max(0, w);
+        if (x <= 0) return f();
+      }
+      return opts[opts.length - 1][1]();
+    };
+    const one = (name: ActName, plan: Step['plan'] = () => ({}), dur?: Step['dur']): Step => ({ name, plan, dur });
+
+    if (base === 'hid') {
+      if (evening) return [one('sleep', () => ({}), () => Math.max(1, CYCLE - DAY.dawn + 2 - this.phase()))];
+      if (W.seal.length) return [one('bust'), one('doorLook')];
+      return [one('peek')];
+    }
+    if (base === 'door') {
+      if (evening) return [one('seal')];
+      if (this.alarm) {
+        this.alarm = false;
+        return [one('sink'), one('peek')];
+      }
+      return pick([
+        [last === 'peek' || last === 'bust' ? 0.5 : 3, () => [one('emerge')]],
+        [last === 'doorLook' ? 0 : 1, () => [one('doorLook')]],
+        [W.fill > 0.35 && last !== 'dig' ? 2.5 : 0, () => [one('dig')]],
+        [last === 'doorIdle' ? 0 : 0.6, () => [one('doorIdle')]],
+      ]);
+    }
+    // На песке.
+    if (evening) return [...this.goDoorFront(), one('enter')];
+    if (this.alarm) {
+      this.alarm = false;
+      const df = this.doorFront();
+      const near = dist(h.x, h.y, df.x, df.y) < 6 && Math.abs(wrapA(h.yaw - df.yaw)) < 0.3;
+      return near ? [one('hide'), one('peek')] : [one('freeze')];
+    }
+    if (this.poked) {
+      this.poked = false;
+      if (S.T - this.lastVision > 40) return [...this.faceViewer(), one('vision')];
+      return [one('look', () => ({ tx: h.x, ty: 400 }))];
+    }
+    const crab = W.prey.find((q) => q.kind === 'crab' && (q.mode === 'crawl' || q.mode === 'stop') && dist(q.x, q.y, h.x, h.y) < 70);
+    if (crab) return this.crabPlan(crab);
+    const clam = W.prey.find((q) => q.kind === 'clam' && q.mode === 'filter');
+    if (clam && this.hunger > 0.3 && S.T - this.lastSlow > 80) return this.huntPlan(clam);
+    const snail = W.prey.find((q) => q.kind === 'snail' && (q.mode === 'stop' || q.mode === 'crawl') && q.x > 20 && q.x < 268);
+    if (snail && this.hunger > 0.45) return this.huntPlan(snail);
+    return pick([
+      [last === 'idle' ? 0.3 : 1.4, () => [one('idle')]],
+      [last === 'look' ? 0 : 1.2, () => [one('look', () => ({ tx: h.x + (this.r() - 0.5) * 200, ty: h.y + 40 + this.r() * 80 }))]],
+      [last === 'groom' ? 0 : 1, () => [one('groom')]],
+      [W.rim.length < 5 && W.stones.length ? 2.2 : 0, () => this.carryPlan()],
+      [W.fill > 0.5 ? 1.6 : 0, () => [...this.goDoorFront(), one('enter'), one('dig')]],
+      [S.T - this.lastVision > 110 ? 1.2 : 0, () => [...this.faceViewer(), one('vision')]],
+      [1.4, () => this.wander()],
+    ]);
+  }
+
+  // ——— Планы ———
+  private doorFront() {
+    // Место «у норы»: на линии выхода в сторону центра поля.
+    const yaw = Math.atan2(186 - DOOR.y, 140 - DOOR.x);
+    return { x: DOOR.x + Math.cos(yaw) * BODY.doorFront, y: DOOR.y + Math.sin(yaw) * BODY.doorFront, yaw };
+  }
+
+  /** Повернуть (если нужно) и дойти до точки; finalYaw — повернуть в конце. */
+  goTo(x: number, y: number, finalYaw?: number, crouch = false): Step[] {
+    const steps: Step[] = [];
+    const turnTo = (getYaw: (S: Scene) => number): Step => ({
+      name: 'turn',
+      plan: (S) => {
+        const y1 = getYaw(S);
+        const dY = Math.abs(wrapA(y1 - S.hero.yaw));
+        return dY < 0.12 ? null : { yaw0: S.hero.yaw, yaw1: S.hero.yaw + wrapA(y1 - S.hero.yaw) };
+      },
+      dur: (_S, d) => Math.max(0.5, Math.abs(d.yaw1! - d.yaw0!) / WALK.turnRate),
+    });
+    steps.push(turnTo((S) => Math.atan2(y - S.hero.y, x - S.hero.x)));
+    steps.push({
+      name: crouch ? 'stalk' : 'walk',
+      plan: (S) => {
+        const L = dist(S.hero.x, S.hero.y, x, y);
+        if (L < 2) return null;
+        return { x0: S.hero.x, y0: S.hero.y, x1: x, y1: y, yaw0: Math.atan2(y - S.hero.y, x - S.hero.x), speed: crouch ? WALK.stalk : WALK.speed, crouch: crouch ? 1 : 0 };
+      },
+      dur: (_S, d) => Math.max(0.6, dist(d.x0!, d.y0!, d.x1!, d.y1!) / d.speed!),
+    });
+    if (finalYaw !== undefined) steps.push(turnTo(() => finalYaw));
+    return steps;
+  }
+
+  private goDoorFront(): Step[] {
+    const df = this.doorFront();
+    return this.goTo(df.x, df.y, df.yaw);
+  }
+
+  private faceViewer(): Step[] {
+    // Встать на свободное место и повернуться к зрителю (к нам — это +y).
+    const h = this.S.hero;
+    const x = clamp(h.x, 90, 200);
+    const y = clamp(h.y, 175, 200);
+    return this.goTo(x, y, Math.PI / 2);
+  }
+
+  private wander(): Step[] {
+    const x = FIELD.x0 + 20 + this.r() * (FIELD.x1 - FIELD.x0 - 40);
+    const y = FIELD.y0 + 20 + this.r() * (FIELD.y1 - FIELD.y0 - 40);
+    if (Math.abs(x - DOOR.x) < 20 && Math.abs(y - DOOR.y) < 14) return this.wander();
+    return [...this.goTo(x, y), { name: 'idle', plan: () => ({}) }];
+  }
+
+  /** Встать на длину удара от цели лицом к ней. */
+  private strikeSpot(px: number, py: number) {
+    const h = this.S.hero;
+    let a = Math.atan2(py - h.y, px - h.x);
+    if (!Number.isFinite(a)) a = 0;
+    return { x: px - Math.cos(a) * BODY.reach, y: py - Math.sin(a) * BODY.reach, yaw: a };
+  }
+
+  private huntPlan(p: Prey): Step[] {
+    const sp = this.strikeSpot(p.x, p.y);
+    const at = (name: ActName): Step => ({
+      name,
+      plan: (S) => {
+        const q = S.world.prey.find((o) => o.id === p.id) ?? null;
+        if (!q && name !== 'eat' && name !== 'toss') return null;
+        const tgt = q ?? p;
+        return { id: p.id, tx: tgt.x, ty: tgt.y, yaw0: S.hero.yaw };
+      },
+    });
+    const freeze: Step = {
+      name: 'turn',
+      plan: (S) => {
+        // Добыча могла сдвинуться — довернуть точно на неё.
+        const q = S.world.prey.find((o) => o.id === p.id);
+        if (!q) return null;
+        q.mode = q.mode === 'crawl' ? 'stop' : q.mode;
+        const a = Math.atan2(q.y - S.hero.y, q.x - S.hero.x);
+        return Math.abs(wrapA(a - S.hero.yaw)) < 0.05 ? null : { yaw0: S.hero.yaw, yaw1: S.hero.yaw + wrapA(a - S.hero.yaw) };
+      },
+      dur: (_S, d) => Math.max(0.4, Math.abs(d.yaw1! - d.yaw0!) / WALK.turnRate),
+    };
+    const toMidden: Step = {
+      name: 'turn',
+      plan: (S) => {
+        const a = Math.atan2(MIDDEN.y - S.hero.y, MIDDEN.x - S.hero.x);
+        return Math.abs(wrapA(a - S.hero.yaw)) < 0.1 ? null : { yaw0: S.hero.yaw, yaw1: S.hero.yaw + wrapA(a - S.hero.yaw) };
+      },
+      dur: (_S, d) => Math.max(0.5, Math.abs(d.yaw1! - d.yaw0!) / WALK.turnRate),
+    };
+    const stopPrey = (q: Prey) => {
+      if (q.mode === 'crawl') {
+        q.mode = 'stop';
+        q.t0 = this.S.T;
+      }
+    };
+    stopPrey(p);
+    const strikes: Step[] = p.kind === 'clam' ? [at('slowmo')] : [at('strike'), at('strike2')];
+    return [...this.goTo(sp.x, sp.y, undefined, true), freeze, ...strikes, at('grab'), at('eat'), toMidden, at('toss')];
+  }
+
+  private crabPlan(c: Prey): Step[] {
+    const plan = (S: Scene): ActData | null => {
+      const q = S.world.prey.find((o) => o.id === c.id);
+      return q ? { id: c.id, tx: q.x, ty: q.y, yaw0: S.hero.yaw } : null;
+    };
+    const face: Step = {
+      name: 'turn',
+      plan: (S) => {
+        const q = S.world.prey.find((o) => o.id === c.id);
+        if (!q) return null;
+        q.mode = 'stop';
+        q.t0 = S.T;
+        const a = Math.atan2(q.y - S.hero.y, q.x - S.hero.x);
+        return Math.abs(wrapA(a - S.hero.yaw)) < 0.1 ? null : { yaw0: S.hero.yaw, yaw1: S.hero.yaw + wrapA(a - S.hero.yaw) };
+      },
+      dur: (_S, d) => Math.max(0.5, Math.abs(d.yaw1! - d.yaw0!) / WALK.turnRate),
+    };
+    const steps: Step[] = [face, { name: 'spread', plan }];
+    if (this.r() < 0.5) {
+      // Отшельник не понял — подойти и щёлкнуть.
+      steps.push({
+        name: 'stalk',
+        plan: (S) => {
+          const q = S.world.prey.find((o) => o.id === c.id);
+          if (!q) return null;
+          const sp = this.strikeSpot(q.x, q.y);
+          if (dist(S.hero.x, S.hero.y, sp.x, sp.y) < 3) return null;
+          return { x0: S.hero.x, y0: S.hero.y, x1: sp.x, y1: sp.y, yaw0: sp.yaw, speed: WALK.stalk, crouch: 1 };
+        },
+        dur: (_S, d) => Math.max(0.5, dist(d.x0!, d.y0!, d.x1!, d.y1!) / d.speed!),
+      });
+      steps.push({ name: 'tap', plan });
+    }
+    return steps;
+  }
+
+  private carryPlan(): Step[] {
+    const W = this.S.world;
+    const h = this.S.hero;
+    const st = [...W.stones].sort((a, b) => dist(a.x, a.y, h.x, h.y) - dist(b.x, b.y, h.x, h.y))[0];
+    if (!st) return [];
+    // Рот над камнем: точка ног отстоит на BODY.mouth.
+    const a = Math.atan2(st.y - h.y, st.x - h.x);
+    const sx = st.x - Math.cos(a) * BODY.mouth;
+    const sy = st.y - Math.sin(a) * BODY.mouth;
+    const [rx, ry] = this.rimSpot();
+    const b = Math.atan2(ry - sy, rx - sx);
+    const tx = rx - Math.cos(b) * BODY.mouth;
+    const ty = ry - Math.sin(b) * BODY.mouth;
+    return [
+      ...this.goTo(sx, sy),
+      { name: 'pick', plan: () => ({ id: st.id, tx: st.x, ty: st.y }) },
+      ...this.goTo(tx, ty),
+      { name: 'place', plan: () => ({ tx: rx, ty: ry }) },
+    ];
+  }
+}
+
+/** Сценарий для листов: заданный мир и шаги подряд, без гостей и рыб. */
+export function scripted(seed: number, setup: (b: Brain) => void, steps: Step[]): Brain {
+  const b = new Brain(seed);
+  b.scripted = true;
+  setup(b);
+  b.setPlan(steps);
+  return b;
+}
