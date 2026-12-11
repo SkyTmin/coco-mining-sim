@@ -16,6 +16,8 @@ export interface Rec {
   /** Точка контакта на экране (кулак в кадр события) — ставится в первом кадре после Тела. */
   cx?: number;
   cy?: number;
+  /** Кадр действия, в котором событие пришло. */
+  f: number;
   /** Песок под событием (экран). */
   gx: number;
   gy: number;
@@ -65,6 +67,7 @@ export function sync(S: Scene): void {
       seed: (Math.round(e.T * 240) % 50021) + TYPES.indexOf(e.type) * 0.173 + (Math.round(e.x * 3) % 97) * 0.0131,
       act: S.act.name,
       actN: S.act.n,
+      f: Math.round(S.act.t * 24),
       gx,
       gy,
     };

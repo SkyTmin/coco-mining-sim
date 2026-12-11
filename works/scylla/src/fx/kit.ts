@@ -117,8 +117,26 @@ export function puffImg(r: number, v: number, pal = MURK): Px {
     [Math.cos(rot) * R * 0.5, Math.sin(rot) * R * 0.32, R * 0.62],
     [Math.cos(rot + 2.4) * R * 0.52, Math.sin(rot + 2.4) * R * 0.3, R * 0.56],
   ];
+  if (R === 2) {
+    // Маленький клуб — приплюснутый комок 5×3 (круг радиуса 2 растрируется «ромбом-искрой»).
+    p = new Px(5, 4);
+    for (const [x, y, t] of [[1, 0, 3], [2, 0, 3], [3, 0, 2], [0, 1, 3], [1, 1, 3], [2, 1, 2], [3, 1, 2], [4, 1, 2], [1, 2, 1], [2, 2, 1], [3, 2, 1]] as const)
+      p.set(x, y + 1, pal[t]);
+    puffCache.set(key, p);
+    return p;
+  }
+  if (R <= 1) {
+    // Крошечный клуб — комок 2×2: свет сверху-слева, тень снизу (не «плюсик»-искра).
+    p = new Px(4, 4);
+    p.set(1, 1, pal[3]);
+    p.set(2, 1, pal[2]);
+    p.set(1, 2, pal[2]);
+    p.set(2, 2, pal[1]);
+    puffCache.set(key, p);
+    return p;
+  }
   const inside = (x: number, y: number) =>
-    lobes.some(([ox, oy, rr]) => (x + 0.5 - c - ox) ** 2 + (y + 0.5 - c - oy) ** 2 <= rr * rr);
+    lobes.some(([ox, oy, rr]) => (x + 0.5 - c - ox) ** 2 + ((y + 0.5 - c - oy) * 1.18) ** 2 <= rr * rr);
   for (let y = 0; y < s; y++)
     for (let x = 0; x < s; x++) {
       if (!inside(x, y)) continue;
@@ -171,6 +189,12 @@ export function murk(
     cur?: number;
     delay?: number;
     pal?: typeof MURK;
+    /** За сколько секунд клуб поднимается (по умолчанию — за всю жизнь). */
+    riseT?: number;
+    /** Какую долю подъёма клуб теряет, оседая к концу жизни. */
+    sink?: number;
+    /** Нижняя доля подъёма (0,6 — все клубы почти на одной высоте; 0,15 — столбом). */
+    rf?: number;
   },
 ): void {
   for (let i = 0; i < o.n; i++) {
@@ -188,7 +212,9 @@ export function murk(
     const grow = eOut(k01(t / (L * 0.45)));
     const settle = 1 - 0.4 * k01((k - 0.55) / 0.45);
     const r = (o.r[0] + (o.r[1] - o.r[0]) * (0.5 + 0.6 * hz(seed, i, 25)) * grow) * settle;
-    const z = o.rise * (0.6 + 0.4 * h2) * eOut(k) - o.rise * 0.35 * k01((k - 0.6) / 0.4);
+    // Подъём — за riseT (рывок вверх), потом клуб тяжелеет и опускается.
+    const rf = o.rf ?? 0.6;
+    const z = o.rise * (rf + (1 - rf) * h2) * eOut(k01(t / (o.riseT ?? L))) - o.rise * (o.sink ?? 0.35) * k01((k - 0.5) / 0.5);
     const im = puffImg(r, i, o.pal);
     const a = (o.a ?? 0.8) * (k < 0.15 ? 1 : 1 - Math.pow((k - 0.15) / 0.85, 0.9));
     const cx = x + Math.cos(th) * d + (o.cur ?? 0) * t;

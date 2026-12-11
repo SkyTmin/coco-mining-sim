@@ -190,14 +190,28 @@ function stampEvent(S: Scene, r: Rec): void {
       break;
     }
     case 'thud': {
-      // Корка песка вокруг входа лопается трещинками; второй удар — длиннее.
+      // Пробку снизу толкнули — корка песка вокруг входа вспучилась и лопнула: дуги вокруг
+      // входа (кольцевой разлом, как у вспученного грунта) и пара коротких поперечных.
+      // Второй удар — длиннее и дальше.
       const [dx, dy] = toScreen(DOOR.x, DOOR.y);
-      const n = 4 + Math.round(p * 4);
+      const n = p >= 0.55 ? 3 : 2;
       for (let i = 0; i < n; i++) {
-        const a = (i / n) * TAU + hz(seed, i, 1) * 0.8;
-        const x = dx + Math.cos(a) * (DOOR.r + 1);
-        const y = dy + Math.sin(a) * (DOOR.r + 1) * CAM_SE;
-        sandCrack(x, y, a, 3 + p * 8 * (0.6 + 0.6 * hz(seed, i, 2)), 0.55, seed + i);
+        const R = DOOR.r + 2.5 + p * 4 + hz(seed, i, 3) * 2;
+        const a0 = hz(seed, i, 1) * TAU;
+        const span = 0.5 + 0.9 * p * (0.6 + 0.6 * hz(seed, i, 2));
+        const steps = Math.ceil(span * R);
+        for (let s = 0; s <= steps; s++) {
+          const a = a0 + (span * s) / steps;
+          const rr = R + Math.sin(s * 0.9 + seed) * 0.6;
+          const x = dx + Math.cos(a) * rr;
+          const y = dy + Math.sin(a) * rr * CAM_SE;
+          addAt(slow, x, y, -0.6);
+          addAt(slow, x + 1, y + 1, 0.3);
+        }
+        if (hz(seed, i, 4) < 0.7) {
+          const a = a0 + span * hz(seed, i, 5);
+          sandCrack(dx + Math.cos(a) * (DOOR.r + 1), dy + Math.sin(a) * (DOOR.r + 1) * CAM_SE, a, 2 + 4 * p, 0.5, seed + i);
+        }
       }
       break;
     }
@@ -217,7 +231,7 @@ function stampEvent(S: Scene, r: Rec): void {
           else {
             const k = 1 - (d - 1.35) / 1.05;
             addAt(slow, x, y, 0.9 * k * (dl < 0 ? 1 : dl > 0.55 ? -0.7 : 0.35));
-            if (hz(seed, x * 7 + y * 131, 4) < 0.55 * k) addAt(fresh, x, y, 0.5 + 0.6 * k);
+            if (hz(seed, x * 7 + y * 131, 4) < 0.35 + 0.6 * k) addAt(fresh, x, y, 0.45 + 0.6 * k);
           }
         }
       break;
@@ -305,8 +319,8 @@ const SHADE: [number, number, number][] = [
 ];
 const LIGHT = SEA.sand[3];
 const LIGHT_K = [0.2, 0.38, 0.55];
-const FRESH_C: RGBA = [255, 246, 220, 255];
-const FRESH_K = [0.16, 0.28, 0.4];
+const FRESH_C: RGBA = [255, 248, 226, 255];
+const FRESH_K = [0.24, 0.42, 0.58];
 
 function decay(S: Scene): void {
   const dt = S.T - lastDecay;
@@ -387,7 +401,7 @@ function paintFloorNow(px: Px, S: Scene): void {
     if (e.type === 'collapse') {
       // Волна давления бежит по дну тёмным кольцом (эллипс — круг, лёгший на песок).
       const p = e.power ?? 0.6;
-      const R = 30 + 95 * p * p;
+      const R = 18 + 105 * p * p;
       const rr = R * (1 - Math.exp(-age / 0.045));
       const a = 1 - k01(rr / R);
       if (a <= 0.05 || rr < 2) continue;

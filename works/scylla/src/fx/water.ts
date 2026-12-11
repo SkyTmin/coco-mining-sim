@@ -29,15 +29,15 @@ const shardOf = (r: Rec, i: number): ShardP => {
   const h = (c: number) => hz(r.seed, i, c);
   return {
     // Разлёт от героя (по ходу удара) веером, часть — вбок.
-    th: (r.e.dir ?? 0) + (h(1) - 0.5) * 2.6,
-    v: 14 + 34 * h(2),
-    vz: 12 + 30 * h(3),
-    sz: h(4) < 0.25 ? 3 : h(4) < 0.65 ? 2 : 1,
+    th: (r.e.dir ?? 0) + (h(1) - 0.5) * 2.8,
+    v: 24 + 40 * h(2),
+    vz: 18 + 30 * h(3),
+    sz: h(4) < 0.3 ? 3 : h(4) < 0.75 ? 2 : 1,
     spin: 7 + 9 * h(5),
   };
 };
-const SHARD_K = 2.6;
-const SHARD_G = 46;
+const SHARD_K = 2.2;
+const SHARD_G = 40;
 const SHARDS = 10;
 
 /** Крошки еды: тонут ещё медленнее, течение уносит. */
@@ -76,8 +76,8 @@ export function schedule(S: Scene, r: Rec): void {
     for (let i = 0; i < GRAINS; i++) {
       const g = grainOf(r, i, p);
       const fl = waterFly(30, g.v, g.vz, g.z0, 3.2, 60);
-      const x = r.gx + Math.cos(g.th) * fl.d + CUR * 0.5 * fl.tl;
-      const y = r.gy + Math.sin(g.th) * fl.d * CAM_SE;
+      const x = g.ox + Math.cos(g.th) * fl.d + CUR * 0.5 * fl.tl;
+      const y = g.oy + Math.sin(g.th) * fl.d * CAM_SE;
       later(e.wt + fl.tl, () => {
         // Комок лёг: свежий песок пятном и чуть выше рельеф.
         for (let q = 0; q < 3; q++) {
@@ -92,14 +92,25 @@ export function schedule(S: Scene, r: Rec): void {
 }
 
 
+/**
+ * Откуда летит песок: из ногочелюстей (точка рта в кадр события); песок под ней — по высоте
+ * точки. Рот ещё под песком (в норе) — песок вылетает из входа.
+ */
+function jetFrom(r: Rec): { ox: number; oy: number; z0: number } {
+  const e = r.e;
+  if (e.sx === undefined || e.sy === undefined) return { ox: r.gx, oy: r.gy, z0: 3 };
+  const z = e.z ?? 0;
+  return { ox: e.sx, oy: e.sy + z * CE, z0: Math.max(1.5, z) };
+}
+
 /** Зерно струи песка: вперёд по взгляду героя веером, вверх дугой. */
 function grainOf(r: Rec, i: number, p: number) {
   const h = (c: number) => hz(r.seed, i, c);
   return {
-    th: (r.e.dir ?? 0) + (h(1) - 0.5) * 1.3,
-    v: (22 + 36 * h(2)) * (0.6 + 0.6 * p),
-    vz: 14 + 26 * h(3),
-    z0: Math.max(3, (r.e.z ?? 6) + 2),
+    ...jetFrom(r),
+    th: (r.e.dir ?? 0) + (h(1) - 0.5) * 1.1,
+    v: (50 + 60 * h(2)) * (0.6 + 0.6 * p),
+    vz: 18 + 26 * h(3),
     c: h(4) < 0.3 ? 3 : h(4) < 0.75 ? 2 : 1,
   };
 }
@@ -133,11 +144,18 @@ function crumbsFly(px: Px, r: Rec, age: number): void {
     const th = hz(r.seed, i, 1) * TAU;
     const fl = waterFly(t, 4 + 10 * hz(r.seed, i, 2), 2 + 8 * hz(r.seed, i, 3), Math.max(2, r.e.z ?? 8), CRUMB_K, CRUMB_G);
     if (fl.down) continue;
-    const x = x0 + Math.cos(th) * fl.d + CUR * t + Math.sin(t * 4 + i) * 0.6;
-    const y = r.gy + Math.sin(th) * fl.d * CAM_SE - fl.z * CE;
-    const c = i & 1 ? FLESH[2] : i % 3 === 0 ? FLESH[3] : shardPal('snail')[2];
-    px.set(x, y, c);
-    if (hz(r.seed, i, 8) < 0.3) px.set(x + 1, y, FLESH[1]);
+    const x = Math.round(x0 + Math.cos(th) * fl.d + CUR * t + Math.sin(t * 4 + i) * 0.6);
+    const y = Math.round(r.gy + Math.sin(th) * fl.d * CAM_SE - fl.z * CE);
+    // Мякоть — розовая с тенью снизу; осколок перламутра — светлый.
+    if (i % 3 === 2) {
+      const sp = shardPal('snail');
+      px.set(x, y, sp[3]);
+      px.set(x + 1, y, sp[2]);
+    } else {
+      px.set(x, y, FLESH[3]);
+      px.set(x, y + 1, FLESH[1]);
+      if (hz(r.seed, i, 8) < 0.5) px.set(x + 1, y, FLESH[2]);
+    }
   }
 }
 
@@ -149,17 +167,19 @@ function sandJet(px: Px, r: Rec, age: number): void {
     if (t < 0) continue;
     const fl = waterFly(t, g.v, g.vz, g.z0, 3.2, 60);
     if (fl.down) continue;
-    const x = r.gx + Math.cos(g.th) * fl.d + CUR * 0.5 * t;
-    const y = r.gy + Math.sin(g.th) * fl.d * CAM_SE - fl.z * CE;
-    px.set(x, y, GRAIN[g.c]);
-    // Комья побольше — с тенью снизу (плотный песок, не пыль).
-    if (i % 4 === 0) {
-      px.set(x + 1, y, GRAIN[g.c]);
-      px.set(x, y + 1, GRAIN[1]);
+    const x = Math.round(g.ox + Math.cos(g.th) * fl.d + CUR * 0.5 * t);
+    const y = Math.round(g.oy + Math.sin(g.th) * fl.d * CAM_SE - fl.z * CE);
+    // Комок: свет сверху, фиолетовая тень снизу — читается и на песке, и на воде.
+    px.set(x, y, GRAIN[g.c === 1 ? 2 : 3]);
+    px.set(x, y + 1, GRAIN[1]);
+    if (i % 3 === 0) {
+      px.set(x + 1, y, GRAIN[2]);
+      px.set(x + 1, y + 1, GRAIN[0], 0.67);
     }
   }
   // Муть по ходу струи: раздувается и оседает 1–2 с, течение сносит.
-  murk(px, r.seed, age, r.gx, r.gy - (r.e.z ?? 4) * CE, { n: 7, ang: r.e.dir ?? 0, spread: 0.6, v: [10, 30 * p], r: [1.5, 6], rise: 3, life: 1.9, a: 0.75, cur: CUR, delay: 0.25 });
+  const o = jetFrom(r);
+  murk(px, r.seed, age, o.ox, o.oy - o.z0 * CE, { n: 8, ang: r.e.dir ?? 0, spread: 0.45, v: [10, 50 * p], r: [1.5, 4.5], rise: 5, life: 1.9, a: 0.6, cur: CUR, delay: 0.3 });
 }
 
 /** Облако вышибленной затворки: рвётся вверх из норы, оседает 3–4 с; взвесь держится дольше. */
@@ -179,8 +199,10 @@ function burstCloud(px: Px, r: Rec, age: number): void {
     if (i % 3 === 0) px.set(x, y + 1, GRAIN[1]);
   }
   // Столб: клубы рвутся вверх и в стороны, садятся.
-  murk(px, r.seed, age, dx, dy, { n: 12, v: [6, 20], r: [3, 11], rise: 36, life: 3.6, a: 0.85, cur: CUR, delay: 0.25 });
-  murk(px, r.seed + 7, age, dx, dy, { n: 6, v: [16, 30], r: [2, 7], rise: 8, life: 2.6, a: 0.8, cur: CUR });
+  // Столб рвётся вверх за ~0,7 с, расползается и оседает к 3,5 с.
+  murk(px, r.seed, age, dx, dy - 2, { n: 22, v: [4, 24], r: [3, 10], rise: 56, rf: 0.1, riseT: 0.9, sink: 0.4, life: 3.8, a: 0.85, cur: CUR, delay: 0.35 });
+  // Низом — кольцо мути наружу по песку.
+  murk(px, r.seed + 7, age, dx, dy, { n: 8, v: [18, 34], r: [2, 7], rise: 4, riseT: 0.5, life: 2.8, a: 0.8, cur: CUR });
   // Тонкая взвесь: пылинки висят и медленно опускаются (до 8 с).
   for (let i = 0; i < 40; i++) {
     const t = age - 0.4 - 0.8 * hz(r.seed, i, 11);
@@ -228,7 +250,7 @@ function thudAbove(px: Px, S: Scene, r: Rec, age: number): void {
     gaps.push(toScreen(sorted[0].x - 4, sorted[0].y), toScreen(sorted[sorted.length - 1].x + 4, sorted[sorted.length - 1].y));
   } else for (let k = 0; k < 3; k++) gaps.push([dx + (k - 1) * DOOR.r * 0.7, dy - 1]);
   gaps.forEach(([x, y], k) =>
-    murk(px, r.seed + k * 3.1, age, x, y - 1, { n: 2, ang: -Math.PI / 2, spread: 1.4, v: [2, 6], r: [1, 2 + 2 * p], rise: 7 + 6 * p, life: 1.1, a: 0.8, cur: CUR }),
+    murk(px, r.seed + k * 3.1, age, x, y - 1, { n: 2, ang: -Math.PI / 2, spread: 1.4, v: [2, 6], r: [1.5, 2.5 + 2 * p], rise: 8 + 8 * p, riseT: 0.4, life: 1.2, a: 0.8, cur: CUR }),
   );
 }
 

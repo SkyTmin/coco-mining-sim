@@ -228,7 +228,7 @@ export function wave(px: Px, cx: number, cy: number, r: number, w: number, amp: 
 
 /** Радиус волны схлопывания и её доля силы. */
 export function shockR(p: number, age: number): { r: number; R: number; a: number } {
-  const R = 30 + 95 * p * p;
+  const R = 18 + 105 * p * p;
   const r = R * (1 - Math.exp(-age / 0.045));
   return { r, R, a: 1 - k01(r / R) };
 }
@@ -243,8 +243,9 @@ export function strikeAbove(px: Px, S: Scene): void {
   const colNow = M.recs.find((r) => r.e.type === 'collapse' && r.actN === S.act.n);
   // Пузырь: до контакта — шапка пара у кулака; от контакта до схлопывания — пузырь удара.
   if (pr) {
-    const fh = evFrame(pr.th);
-    const fc = evFrame(pr.tc);
+    // Кадр контакта — где событие на самом деле пришло (мозг может прислать его кадром позже).
+    const fh = hitNow ? hitNow.f : evFrame(pr.th);
+    const fc = Math.max(fh + 1, evFrame(pr.tc));
     if (!hitNow && f < fh) preBubble(px, S, f, fh, pr.p);
     if (S.act.name === 'slowmo') trailSpecks(px, S, colNow ? 1 : -1);
     if (hitNow && !colNow && f >= fh && f < fc) strikeBubble(px, S, hitNow, (f - fh) / Math.max(1, fc - fh), pr.p, f);
