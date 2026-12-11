@@ -1,0 +1,326 @@
+// «Техники» — общий набор: палитра отклика, шум, полёт в воде, клубы мути, осколки, кольца,
+// линза (сдвиг пикселей уже нарисованной картины). Приёмы — по эталону боссов 12–14
+// (coco-instruments f14-boss-fx.ts: puffImg, chipImg, fly/drag, ring; f12-boss-fx.ts: spray,
+// shards): частица не копит состояние по кадрам — её место считается формулой от зерна и
+// возраста, поэтому стоп-кадр, лист и живая картина рисуют одно и то же.
+
+import { Px, mix, rgb, type RGBA } from '../engine/px';
+import { CAM_SE, H, W } from '../engine/state';
+import { hash } from '../engine/track';
+import { SEA } from '../palette';
+
+export const CE = Math.sqrt(1 - CAM_SE * CAM_SE);
+export const TAU = Math.PI * 2;
+export const k01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
+export const eOut = (u: number) => 1 - (1 - u) * (1 - u);
+export const eOut3 = (u: number) => 1 - (1 - u) ** 3;
+export const eIn = (u: number) => u * u;
+
+/** Шум 0…1 по номеру частицы i, каналу c и зерну события s (только hash из track.ts). */
+export const hz = (s: number, i: number, c: number) => hash(i * 7.31 + c * 1013.7, s);
+
+// ---- Палитра отклика (свои цвета роли: 4 ступени, тень — сдвиг к фиолетовому) ----------
+
+/** Муть песка в воде: светлее дна, в тени — сизо-фиолетовая, а не серая. */
+export const MURK: [RGBA, RGBA, RGBA, RGBA] = [rgb('#6f6a94'), rgb('#a89a9c'), rgb('#d9c8a6'), rgb('#f6ead0')];
+/** Зёрна песка в полёте (крупнее и плотнее мути). */
+export const GRAIN: [RGBA, RGBA, RGBA, RGBA] = [SEA.sand[0], SEA.sand[1], SEA.sand[2], SEA.sand[3]];
+/** Воздух/пар в воде: кромка пузыря серебрится (полное внутреннее отражение). */
+export const BUB = {
+  rim: rgb('#e6fbff'),
+  rimDim: rgb('#9fdde4'),
+  shade: rgb('#0f4a5c'),
+  hi: rgb('#ffffff'),
+};
+/** Свет схлопывания: тёплая белизна (слабая, ≤ 32 %). */
+export const FLASH: RGBA = rgb('#fff1d6');
+/** Мякоть добычи в крошках. */
+export const FLESH: [RGBA, RGBA, RGBA, RGBA] = [rgb('#7a3a4a'), rgb('#c4707a'), rgb('#f0aeaa'), rgb('#ffe0d4')];
+/** Осколки раковин по виду добычи. */
+export const SHARD: Record<string, [RGBA, RGBA, RGBA, RGBA]> = {
+  snail: [rgb('#4e2e3e'), rgb('#9a6a62'), rgb('#e0b48c'), rgb('#fff0d8')],
+  clam: [SEA.shell[0], SEA.shell[1], SEA.shell[2], SEA.shell[3]],
+  crab: [rgb('#4a2a3a'), rgb('#9a4a4a'), rgb('#e08a6a'), rgb('#ffd0b0')],
+};
+export const shardPal = (kind?: string) => SHARD[kind ?? 'snail'] ?? SHARD.snail;
+
+/** Прозрачность ступенями (без мыла): 0, ⅓, ⅔, 1. */
+export const stepA = (a: number) => (a < 0.17 ? 0 : a < 0.5 ? 0.34 : a < 0.83 ? 0.67 : 1);
+
+/** Порядковый дизеринг 4×4: порог пикселя. */
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+export const bayer = (x: number, y: number) => (BAYER[((y & 3) << 2) | (x & 3)] + 0.5) / 16;
+
+/** Пиксель «дизерингом»: ставится целиком, если доля a выше порога клетки. */
+export function ditherSet(px: Px, x: number, y: number, c: RGBA, a: number): void {
+  x = Math.floor(x);
+  y = Math.floor(y);
+  if (a >= 1 || a > bayer(x, y)) px.set(x, y, c);
+}
+
+// ---- Полёт в воде -----------------------------------------------------------------------
+
+export interface WaterFly {
+  /** Пройдено по песку, пикс. */
+  d: number;
+  /** Высота над песком, пикс мира. */
+  z: number;
+  /** Лежит на песке. */
+  down: boolean;
+  /** Когда лёг (возраст), иначе −1. */
+  tl: number;
+}
+
+/**
+ * Полёт частицы в воде: вязкое сопротивление k (1/с), тонет с ускорением g (пикс/с²) до
+ * скорости g/k. Путь гаснет, подъём гаснет, дальше — медленное оседание. Всё — от возраста.
+ */
+export function waterFly(t: number, v: number, vz: number, z0: number, k: number, g: number): WaterFly {
+  const pos = (tt: number) => {
+    const e = 1 - Math.exp(-k * tt);
+    return { d: (v / k) * e, z: z0 + ((vz + g / k) / k) * e - (g / k) * tt };
+  };
+  const p = pos(t);
+  if (p.z > 0) return { d: p.d, z: p.z, down: false, tl: -1 };
+  // Когда коснулся песка: делением отрезка (z монотонно падает после вершины).
+  let lo = 0;
+  let hi = t;
+  const top = Math.max(0, Math.log((vz + g / k) / (g / k)) / k);
+  if (pos(top).z > 0) lo = top;
+  for (let i = 0; i < 18; i++) {
+    const m = (lo + hi) / 2;
+    if (pos(m).z > 0) lo = m;
+    else hi = m;
+  }
+  return { d: pos(hi).d, z: 0, down: true, tl: hi };
+}
+
+// ---- Клубы мути -------------------------------------------------------------------------
+
+const puffCache = new Map<number, Px>();
+
+/**
+ * Клуб мути радиуса r (1…14), вариант v: три доли — край рваный, не циркульный; тень снизу,
+ * основа, свет сверху-слева (эталон: puffImg f14-boss-fx.ts 867).
+ */
+export function puffImg(r: number, v: number, pal = MURK): Px {
+  const R = Math.max(1, Math.min(14, Math.round(r)));
+  const key = R * 8 + (v & 7) + (pal === MURK ? 0 : 1000);
+  let p = puffCache.get(key);
+  if (p) return p;
+  const s = 2 * R + 3;
+  p = new Px(s, s);
+  const c = R + 1.5;
+  const rot = (v & 7) * 0.785 + 0.4;
+  const lobes: [number, number, number][] = [
+    [0, 0, R],
+    [Math.cos(rot) * R * 0.5, Math.sin(rot) * R * 0.32, R * 0.62],
+    [Math.cos(rot + 2.4) * R * 0.52, Math.sin(rot + 2.4) * R * 0.3, R * 0.56],
+  ];
+  const inside = (x: number, y: number) =>
+    lobes.some(([ox, oy, rr]) => (x + 0.5 - c - ox) ** 2 + (y + 0.5 - c - oy) ** 2 <= rr * rr);
+  for (let y = 0; y < s; y++)
+    for (let x = 0; x < s; x++) {
+      if (!inside(x, y)) continue;
+      const l = ((x + 0.5 - c) * -0.55 + (y + 0.5 - c) * -0.83) / Math.max(1, R);
+      const low = !inside(x, y + 2) && l < 0.1;
+      p.set(x, y, R <= 1 ? pal[2] : low && R > 2 ? pal[1] : l > 0.35 ? pal[3] : pal[2]);
+    }
+  puffCache.set(key, p);
+  return p;
+}
+
+/**
+ * Наложить клуб с прозрачностью ступенями: ⅓, ⅔ или целиком (без мыла — три уровня, как
+ * разрешает правило; дизеринг на мути читался решёткой).
+ */
+export function blitPuff(px: Px, im: Px, x: number, y: number, a: number): void {
+  const al = stepA(a);
+  if (al <= 0) return;
+  x = Math.round(x);
+  y = Math.round(y);
+  const d = im.data;
+  for (let j = 0; j < im.h; j++)
+    for (let i = 0; i < im.w; i++) {
+      const q = (j * im.w + i) * 4;
+      if (!d[q + 3]) continue;
+      px.set(x + i, y + j, [d[q], d[q + 1], d[q + 2], 255], al);
+    }
+}
+
+/**
+ * Муть клубами (эталон: dust f14-boss-fx.ts 1042): n клубов из точки (экран) в сторону `ang`
+ * по песку ± spread, путь с сопротивлением, растут r0 → r1, поднимаются на `rise`, тают за
+ * `life`, течение сносит на `cur` пикс/с. Пыль раздувается, садится и тает — не висит камнем.
+ */
+export function murk(
+  px: Px,
+  seed: number,
+  age: number,
+  x: number,
+  y: number,
+  o: {
+    n: number;
+    ang?: number;
+    spread?: number;
+    v: [number, number];
+    r: [number, number];
+    rise: number;
+    life: number;
+    a?: number;
+    cur?: number;
+    delay?: number;
+    pal?: typeof MURK;
+  },
+): void {
+  for (let i = 0; i < o.n; i++) {
+    const h1 = hz(seed, i, 21);
+    const h2 = hz(seed, i, 22);
+    const h3 = hz(seed, i, 23);
+    const t = age - (o.delay ?? 0) * hz(seed, i, 24);
+    if (t < 0) continue;
+    const L = o.life * (0.75 + 0.4 * h3);
+    if (t >= L) continue;
+    const k = t / L;
+    const th = o.spread === undefined ? h1 * TAU : (o.ang ?? 0) + (h1 - 0.5) * 2 * o.spread;
+    const v = o.v[0] + (o.v[1] - o.v[0]) * h2;
+    const d = (v / 3.2) * (1 - Math.exp(-3.2 * t));
+    const grow = eOut(k01(t / (L * 0.45)));
+    const settle = 1 - 0.4 * k01((k - 0.55) / 0.45);
+    const r = (o.r[0] + (o.r[1] - o.r[0]) * (0.5 + 0.6 * hz(seed, i, 25)) * grow) * settle;
+    const z = o.rise * (0.6 + 0.4 * h2) * eOut(k) - o.rise * 0.35 * k01((k - 0.6) / 0.4);
+    const im = puffImg(r, i, o.pal);
+    const a = (o.a ?? 0.8) * (k < 0.15 ? 1 : 1 - Math.pow((k - 0.15) / 0.85, 0.9));
+    const cx = x + Math.cos(th) * d + (o.cur ?? 0) * t;
+    const cy = y + Math.sin(th) * d * CAM_SE - z * CE;
+    blitPuff(px, im, cx - im.w / 2, cy - im.h / 2, a);
+  }
+}
+
+// ---- Осколки ---------------------------------------------------------------------------
+
+const chipCache = new Map<string, Px>();
+
+/**
+ * Осколок размера 1…4 и поворота f (0…7): острый клин, а не галька (круглая крошка с
+ * контуром читалась бусинами — эталон chipImg f14 987); свет сверху-слева, контур только
+ * у крупных.
+ */
+export function chipImg(sz: number, f: number, pal: [RGBA, RGBA, RGBA, RGBA]): Px {
+  const key = sz * 100 + (f & 7) + ':' + pal[2].join(',');
+  let p = chipCache.get(key);
+  if (p) return p;
+  const s = sz * 2 + 3;
+  p = new Px(s, s);
+  const c = s / 2;
+  if (sz <= 1) {
+    const a = f & 3;
+    p.set(2, 2, pal[3]);
+    p.set(a & 1 ? 3 : 2, a & 2 ? 3 : 1, pal[1]);
+    chipCache.set(key, p);
+    return p;
+  }
+  const rx = 0.6 + 0.75 * sz;
+  const ry = 0.35 + 0.32 * sz;
+  const a = (f & 7) * (Math.PI / 4) + 0.3;
+  const ca = Math.cos(a);
+  const sa = Math.sin(a);
+  for (let y = 0; y < s; y++)
+    for (let x = 0; x < s; x++) {
+      const dx = x + 0.5 - c;
+      const dy = y + 0.5 - c;
+      const u = (dx * ca + dy * sa) / rx;
+      const w = (-dx * sa + dy * ca) / ry;
+      if (Math.abs(u) > 1 || Math.abs(w) > (1 - u) * 0.6 + 0.1) continue;
+      const l = -dx * 0.6 - dy * 0.8 + (w < 0 ? 0.5 : -0.4);
+      p.set(x, y, l > 0.7 ? pal[3] : l > -0.1 ? pal[2] : l > -0.9 ? pal[1] : pal[0]);
+    }
+  if (sz >= 3) {
+    // Контур тёмной ступенью своей же раковины (не чёрный).
+    const q = p.clone();
+    for (let y = 0; y < s; y++)
+      for (let x = 0; x < s; x++) {
+        if (q.get(x, y)[3]) continue;
+        if (q.get(x - 1, y)[3] || q.get(x + 1, y)[3] || q.get(x, y - 1)[3] || q.get(x, y + 1)[3]) p.set(x, y, pal[0], 0.85);
+      }
+  }
+  chipCache.set(key, p);
+  return p;
+}
+
+// ---- Кольца и дуги ----------------------------------------------------------------------
+
+/**
+ * Кольцо-эллипс пикселями (без сглаживания): центр, радиус, сжатие по y, цвет, доля, фильтр
+ * по углу и номеру точки (пунктир, дуга).
+ */
+export function ring(
+  px: Px,
+  cx: number,
+  cy: number,
+  r: number,
+  sq: number,
+  c: RGBA,
+  a: number,
+  keep?: (ang: number, i: number) => boolean,
+  add = false,
+): void {
+  if (r < 0.5 || a <= 0) return;
+  const n = Math.max(8, Math.ceil(TAU * r * 1.3));
+  let lx = -9999;
+  let ly = -9999;
+  for (let i = 0; i < n; i++) {
+    const ang = (i / n) * TAU;
+    const x = Math.floor(cx + Math.cos(ang) * r);
+    const y = Math.floor(cy + Math.sin(ang) * r * sq);
+    if (x === lx && y === ly) continue;
+    lx = x;
+    ly = y;
+    if (keep && !keep(ang, i)) continue;
+    if (add) px.add(x, y, c, a);
+    else px.set(x, y, c, a);
+  }
+}
+
+// ---- Линза: сдвиг пикселей уже нарисованной картины -------------------------------------
+
+let lensBuf = new Uint8ClampedArray(0);
+
+/** Снять копию прямоугольника кадра (чтобы читать «до», а писать «после»). */
+export function grab(px: Px, x0: number, y0: number, x1: number, y1: number): { d: Uint8ClampedArray; x0: number; y0: number; w: number; h: number } {
+  x0 = Math.max(0, Math.floor(x0));
+  y0 = Math.max(0, Math.floor(y0));
+  x1 = Math.min(W - 1, Math.ceil(x1));
+  y1 = Math.min(H - 1, Math.ceil(y1));
+  const w = Math.max(0, x1 - x0 + 1);
+  const h = Math.max(0, y1 - y0 + 1);
+  if (lensBuf.length < w * h * 4) lensBuf = new Uint8ClampedArray(w * h * 4);
+  for (let y = 0; y < h; y++) {
+    const s = ((y0 + y) * px.w + x0) * 4;
+    lensBuf.set(px.data.subarray(s, s + w * 4), y * w * 4);
+  }
+  return { d: lensBuf, x0, y0, w, h };
+}
+
+/** Прочитать пиксель копии (вне копии — ближайший край). */
+export function sample(g: ReturnType<typeof grab>, x: number, y: number): [number, number, number] {
+  let i = Math.floor(x) - g.x0;
+  let j = Math.floor(y) - g.y0;
+  if (i < 0) i = 0;
+  else if (i >= g.w) i = g.w - 1;
+  if (j < 0) j = 0;
+  else if (j >= g.h) j = g.h - 1;
+  const q = (j * g.w + i) * 4;
+  return [g.d[q], g.d[q + 1], g.d[q + 2]];
+}
+
+export const put = (px: Px, x: number, y: number, c: readonly number[]) => {
+  if (x < 0 || y < 0 || x >= px.w || y >= px.h) return;
+  const j = (y * px.w + x) * 4;
+  px.data[j] = c[0];
+  px.data[j + 1] = c[1];
+  px.data[j + 2] = c[2];
+  px.data[j + 3] = 255;
+};
+
+export { mix };

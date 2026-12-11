@@ -1,0 +1,332 @@
+// «Техники» — слой воды (4): всё, что отделилось от действий героя и летит или висит в воде:
+// осколки раковин, крошки еды, струя песка из норы и муть, облачка песка, облако вышибленной
+// затворки, завихрение у входа, подпрыгнувший песок от удара изнутри, возмущение воды
+// угрожающей стойкой, рябь перехода «его глазами». В воде всё тонет медленно (сопротивление
+// и малая тяжесть — waterFly), течение сносит вправо. Эталон: chips/fly f14 958–1040,
+// shards f12 834 (полёт с вращением и тенью на полу), dust f14 1042.
+
+import type { Px } from '../engine/px';
+import { CAM_SE, DOOR, type Scene, toScreen } from '../engine/state';
+import { SEA } from '../palette';
+import { CE, FLESH, GRAIN, MURK, TAU, chipImg, eOut, grab, hz, k01, murk, put, sample, shardPal, waterFly } from './kit';
+import { addFresh, addSlow, lay, later } from './floor';
+import { M, type Rec } from './memo';
+import { wave } from './strike';
+
+/** Течение у дна, пикс/с (сносит муть и крошки вправо). */
+const CUR = 4;
+
+// ---- Осколки раковины --------------------------------------------------------------
+
+interface ShardP {
+  th: number;
+  v: number;
+  vz: number;
+  sz: number;
+  spin: number;
+}
+const shardOf = (r: Rec, i: number): ShardP => {
+  const h = (c: number) => hz(r.seed, i, c);
+  return {
+    // Разлёт от героя (по ходу удара) веером, часть — вбок.
+    th: (r.e.dir ?? 0) + (h(1) - 0.5) * 2.6,
+    v: 14 + 34 * h(2),
+    vz: 12 + 30 * h(3),
+    sz: h(4) < 0.25 ? 3 : h(4) < 0.65 ? 2 : 1,
+    spin: 7 + 9 * h(5),
+  };
+};
+const SHARD_K = 2.6;
+const SHARD_G = 46;
+const SHARDS = 10;
+
+/** Крошки еды: тонут ещё медленнее, течение уносит. */
+const CRUMB_K = 3;
+const CRUMB_G = 13;
+
+/** Зёрна выброшенного песка. */
+const GRAINS = 30;
+
+/** Запланировать, что ляжет на песок (осколки, крошки, выброшенный песок). */
+export function schedule(S: Scene, r: Rec): void {
+  const e = r.e;
+  if (e.type === 'crack') {
+    const pal = shardPal(e.kind);
+    for (let i = 0; i < SHARDS; i++) {
+      const s = shardOf(r, i);
+      const fl = waterFly(30, s.v, s.vz, e.z ?? 4, SHARD_K, SHARD_G);
+      const x = r.gx + Math.cos(s.th) * fl.d + CUR * 0.3 * fl.tl;
+      const y = r.gy + Math.sin(s.th) * fl.d * CAM_SE;
+      later(e.wt + fl.tl, () =>
+        lay({ x: Math.round(x), y: Math.round(y), sz: s.sz, f: Math.floor(fl.tl * s.spin + i) & 7, pal, T0: S.T, bury: 120 + 140 * hz(r.seed, i, 8) }),
+      );
+    }
+  } else if (e.type === 'crumbs') {
+    const [x0, y0g] = [e.sx ?? r.gx, r.gy];
+    for (let i = 0; i < 7; i++) {
+      if (hz(r.seed, i, 9) < 0.5) continue;
+      const fl = waterFly(30, 4 + 10 * hz(r.seed, i, 2), 2 + 8 * hz(r.seed, i, 3), Math.max(2, e.z ?? 8), CRUMB_K, CRUMB_G);
+      const th = hz(r.seed, i, 1) * TAU;
+      const x = x0 + Math.cos(th) * fl.d + CUR * fl.tl;
+      const y = y0g + Math.sin(th) * fl.d * CAM_SE;
+      later(e.wt + fl.tl, () => lay({ x: Math.round(x), y: Math.round(y), sz: 1, f: i, pal: i & 1 ? FLESH : shardPal('snail'), T0: S.T, bury: 3 + 4 * hz(r.seed, i, 4) }));
+    }
+  } else if (e.type === 'sandThrow') {
+    const p = e.power ?? 0.7;
+    for (let i = 0; i < GRAINS; i++) {
+      const g = grainOf(r, i, p);
+      const fl = waterFly(30, g.v, g.vz, g.z0, 3.2, 60);
+      const x = r.gx + Math.cos(g.th) * fl.d + CUR * 0.5 * fl.tl;
+      const y = r.gy + Math.sin(g.th) * fl.d * CAM_SE;
+      later(e.wt + fl.tl, () => {
+        // Комок лёг: свежий песок пятном и чуть выше рельеф.
+        for (let q = 0; q < 3; q++) {
+          const ox = Math.round((hz(r.seed, i * 3 + q, 5) - 0.5) * 3);
+          const oy = Math.round((hz(r.seed, i * 3 + q, 6) - 0.5) * 2);
+          addFresh(x + ox, y + oy, 0.45 + 0.25 * p);
+        }
+        addSlow(x, y, 0.4);
+      });
+    }
+  }
+}
+
+
+/** Зерно струи песка: вперёд по взгляду героя веером, вверх дугой. */
+function grainOf(r: Rec, i: number, p: number) {
+  const h = (c: number) => hz(r.seed, i, c);
+  return {
+    th: (r.e.dir ?? 0) + (h(1) - 0.5) * 1.3,
+    v: (22 + 36 * h(2)) * (0.6 + 0.6 * p),
+    vz: 14 + 26 * h(3),
+    z0: Math.max(3, (r.e.z ?? 6) + 2),
+    c: h(4) < 0.3 ? 3 : h(4) < 0.75 ? 2 : 1,
+  };
+}
+
+// ---- Рисунок -----------------------------------------------------------------------
+
+function shardsFly(px: Px, S: Scene, r: Rec, age: number): void {
+  const pal = shardPal(r.e.kind);
+  for (let i = 0; i < SHARDS; i++) {
+    const s = shardOf(r, i);
+    const fl = waterFly(age, s.v, s.vz, r.e.z ?? 4, SHARD_K, SHARD_G);
+    if (fl.down) continue;
+    const gx = r.gx + Math.cos(s.th) * fl.d + CUR * 0.3 * age;
+    const gy = r.gy + Math.sin(s.th) * fl.d * CAM_SE;
+    // Тень под летящим осколком на песке (выше — бледнее).
+    if (fl.z < 24) {
+      px.mul(gx, gy + 1, 0.84, 0.78, 0.94);
+      if (s.sz >= 2) px.mul(gx - 1, gy + 1, 0.84, 0.78, 0.94);
+    }
+    const im = chipImg(s.sz, Math.floor(age * s.spin + i) & 7, pal);
+    px.blit(im, Math.round(gx - im.w / 2), Math.round(gy - fl.z * CE - im.h / 2));
+  }
+  void S;
+}
+
+function crumbsFly(px: Px, r: Rec, age: number): void {
+  const x0 = r.e.sx ?? r.gx;
+  for (let i = 0; i < 7; i++) {
+    const t = age - 0.08 * hz(r.seed, i, 7);
+    if (t < 0) continue;
+    const th = hz(r.seed, i, 1) * TAU;
+    const fl = waterFly(t, 4 + 10 * hz(r.seed, i, 2), 2 + 8 * hz(r.seed, i, 3), Math.max(2, r.e.z ?? 8), CRUMB_K, CRUMB_G);
+    if (fl.down) continue;
+    const x = x0 + Math.cos(th) * fl.d + CUR * t + Math.sin(t * 4 + i) * 0.6;
+    const y = r.gy + Math.sin(th) * fl.d * CAM_SE - fl.z * CE;
+    const c = i & 1 ? FLESH[2] : i % 3 === 0 ? FLESH[3] : shardPal('snail')[2];
+    px.set(x, y, c);
+    if (hz(r.seed, i, 8) < 0.3) px.set(x + 1, y, FLESH[1]);
+  }
+}
+
+function sandJet(px: Px, r: Rec, age: number): void {
+  const p = r.e.power ?? 0.7;
+  for (let i = 0; i < GRAINS; i++) {
+    const g = grainOf(r, i, p);
+    const t = age - 0.12 * hz(r.seed, i, 7);
+    if (t < 0) continue;
+    const fl = waterFly(t, g.v, g.vz, g.z0, 3.2, 60);
+    if (fl.down) continue;
+    const x = r.gx + Math.cos(g.th) * fl.d + CUR * 0.5 * t;
+    const y = r.gy + Math.sin(g.th) * fl.d * CAM_SE - fl.z * CE;
+    px.set(x, y, GRAIN[g.c]);
+    // Комья побольше — с тенью снизу (плотный песок, не пыль).
+    if (i % 4 === 0) {
+      px.set(x + 1, y, GRAIN[g.c]);
+      px.set(x, y + 1, GRAIN[1]);
+    }
+  }
+  // Муть по ходу струи: раздувается и оседает 1–2 с, течение сносит.
+  murk(px, r.seed, age, r.gx, r.gy - (r.e.z ?? 4) * CE, { n: 7, ang: r.e.dir ?? 0, spread: 0.6, v: [10, 30 * p], r: [1.5, 6], rise: 3, life: 1.9, a: 0.75, cur: CUR, delay: 0.25 });
+}
+
+/** Облако вышибленной затворки: рвётся вверх из норы, оседает 3–4 с; взвесь держится дольше. */
+function burstCloud(px: Px, r: Rec, age: number): void {
+  const [dx, dy] = toScreen(DOOR.x, DOOR.y);
+  // Комья песка разлетаются из пролома и падают обратно.
+  for (let i = 0; i < 26; i++) {
+    const t = age - 0.03 * hz(r.seed, i, 7);
+    if (t < 0) continue;
+    const th = hz(r.seed, i, 1) * TAU;
+    const fl = waterFly(t, 18 + 30 * hz(r.seed, i, 2), 30 + 40 * hz(r.seed, i, 3), 1, 3.4, 70);
+    if (fl.down) continue;
+    const R0 = DOOR.r * 0.7 * hz(r.seed, i, 4);
+    const x = dx + Math.cos(th) * (R0 + fl.d);
+    const y = dy + Math.sin(th) * (R0 + fl.d) * CAM_SE - fl.z * CE;
+    px.set(x, y, GRAIN[1 + (i % 3)]);
+    if (i % 3 === 0) px.set(x, y + 1, GRAIN[1]);
+  }
+  // Столб: клубы рвутся вверх и в стороны, садятся.
+  murk(px, r.seed, age, dx, dy, { n: 12, v: [6, 20], r: [3, 11], rise: 36, life: 3.6, a: 0.85, cur: CUR, delay: 0.25 });
+  murk(px, r.seed + 7, age, dx, dy, { n: 6, v: [16, 30], r: [2, 7], rise: 8, life: 2.6, a: 0.8, cur: CUR });
+  // Тонкая взвесь: пылинки висят и медленно опускаются (до 8 с).
+  for (let i = 0; i < 40; i++) {
+    const t = age - 0.4 - 0.8 * hz(r.seed, i, 11);
+    if (t < 0) continue;
+    const life = 5 + 3 * hz(r.seed, i, 12);
+    if (t > life) continue;
+    const th = hz(r.seed, i, 13) * TAU;
+    const R = 6 + 26 * Math.sqrt(hz(r.seed, i, 14));
+    const z = 10 + 40 * hz(r.seed, i, 15) - 3.5 * t;
+    if (z < 0) continue;
+    const x = dx + Math.cos(th) * R + CUR * t + Math.sin(t * 1.3 + i) * 1.2;
+    const y = dy + Math.sin(th) * R * CAM_SE - z * CE;
+    const c = t > life * 0.7 ? MURK[1] : MURK[2];
+    if (t > life * 0.85 && hz(r.seed, i, 16) < 0.5) continue;
+    px.set(x, y, c);
+  }
+}
+
+/** Удар изнутри: из щелей затворки — облачка; песок у входа подпрыгивает на кадр-два. */
+function thudAbove(px: Px, S: Scene, r: Rec, age: number): void {
+  const [dx, dy] = toScreen(DOOR.x, DOOR.y);
+  const p = r.e.power ?? 0.5;
+  // Подскок: кольцо вокруг входа (с камнями затворки) — вверх на 1–2 пикс, 2 кадра.
+  const fr = Math.floor((S.T - r.e.T) * 24 + 1e-6);
+  if (fr <= 1) {
+    const up = fr === 0 ? (p >= 0.55 ? 2 : 1) : 1;
+    const R = DOOR.r + 10;
+    const g = grab(px, dx - R - 1, dy - R * CAM_SE - 3, dx + R + 1, dy + R * CAM_SE + 3);
+    for (let y = Math.floor(dy - R * CAM_SE - 2); y <= dy + R * CAM_SE + 1; y++)
+      for (let x = Math.floor(dx - R); x <= dx + R; x++) {
+        const u = (x + 0.5 - dx) / R;
+        const v = (y + 0.5 - dy) / (R * CAM_SE);
+        const d = u * u + v * v;
+        if (d > 1) continue;
+        const s = d > 0.75 ? Math.min(1, up) : up;
+        put(px, x, y, sample(g, x, y + s));
+      }
+  }
+  // Облачка из щелей: между камнями затворки (или по кругу входа, если камней не видно).
+  const seal = S.world.seal;
+  const gaps: [number, number][] = [];
+  if (seal.length >= 2) {
+    const sorted = [...seal].sort((a, b) => a.x - b.x);
+    for (let i = 0; i + 1 < sorted.length; i++) gaps.push(toScreen((sorted[i].x + sorted[i + 1].x) / 2, (sorted[i].y + sorted[i + 1].y) / 2));
+    gaps.push(toScreen(sorted[0].x - 4, sorted[0].y), toScreen(sorted[sorted.length - 1].x + 4, sorted[sorted.length - 1].y));
+  } else for (let k = 0; k < 3; k++) gaps.push([dx + (k - 1) * DOOR.r * 0.7, dy - 1]);
+  gaps.forEach(([x, y], k) =>
+    murk(px, r.seed + k * 3.1, age, x, y - 1, { n: 2, ang: -Math.PI / 2, spread: 1.4, v: [2, 6], r: [1, 2 + 2 * p], rise: 7 + 6 * p, life: 1.1, a: 0.8, cur: CUR }),
+  );
+}
+
+/** Завихрение у входа: рывок хвоста закрутил воду — песок кругом, вверх, и тает. */
+function swirl(px: Px, r: Rec, age: number): void {
+  if (age > 1.5) return;
+  const [dx, dy] = toScreen(DOOR.x, DOOR.y);
+  for (let i = 0; i < 30; i++) {
+    const t = age - 0.12 * hz(r.seed, i, 1);
+    if (t < 0) continue;
+    const k = t / 1.4;
+    if (k >= 1) continue;
+    const pos = (tt: number): [number, number] => {
+      const th = hz(r.seed, i, 2) * TAU + (8 / 2.2) * (1 - Math.exp(-2.2 * tt));
+      const R = DOOR.r * (0.7 + 0.7 * hz(r.seed, i, 3)) + 7 * tt;
+      const z = (2 + 16 * hz(r.seed, i, 4)) * eOut(k01(tt / 1.2));
+      return [dx + Math.cos(th) * R, dy + Math.sin(th) * R * CAM_SE - z * CE];
+    };
+    const [x, y] = pos(t);
+    const [bx, by] = pos(Math.max(0, t - 0.05));
+    const c = GRAIN[1 + (i % 3)];
+    if (k < 0.7 || hz(r.seed, i, 5) < 1 - (k - 0.7) / 0.3) {
+      px.line(bx, by, x, y, c);
+    }
+  }
+}
+
+/** Рябь перехода облика: волнистая полоса пробегает по воде сверху вниз (не вспышка). */
+function visionRipple(px: Px, age: number, down: boolean): void {
+  const dur = 0.7;
+  if (age > dur) return;
+  const k = age / dur;
+  const H = px.h;
+  const yc = down ? -16 + (H + 32) * k : H + 16 - (H + 32) * k;
+  const hw = 12;
+  const g = grab(px, 0, yc - hw - 1, px.w - 1, yc + hw + 1);
+  for (let y = Math.max(0, Math.floor(yc - hw)); y <= Math.min(H - 1, Math.ceil(yc + hw)); y++) {
+    const w = 1 - Math.abs(y + 0.5 - yc) / hw;
+    if (w <= 0) continue;
+    const off = Math.round(Math.sin(y * 0.55 + age * 26) * 2 * w);
+    if (!off) continue;
+    for (let x = 0; x < px.w; x++) put(px, x, y, sample(g, x + off, y));
+  }
+}
+
+export function waterAbove(px: Px, S: Scene): void {
+  for (const r of M.recs) {
+    const e = r.e;
+    const age = S.wt - e.wt;
+    if (age < 0) continue;
+    const p = e.power ?? 0.5;
+    switch (e.type) {
+      case 'crack':
+        shardsFly(px, S, r, age);
+        break;
+      case 'crumbs':
+        crumbsFly(px, r, age);
+        break;
+      case 'sandThrow':
+        sandJet(px, r, age);
+        break;
+      case 'sandPuff': {
+        const [x, y] = toScreen(e.x, e.y);
+        murk(px, r.seed, age, x, y, { n: 3 + Math.round(5 * p), v: [3, 6 + 16 * p], r: [1 + p, 2.5 + 5 * p], rise: 3 + 7 * p, life: 1.0 + 1.0 * p, a: 0.8, cur: CUR });
+        if (r.act === 'hide' && p >= 0.9) swirl(px, r, age);
+        break;
+      }
+      case 'stoneLift':
+      case 'stoneDrop':
+        murk(px, r.seed, age, r.gx, r.gy, { n: 3, v: [3, 9], r: [1, 3], rise: 3, life: 1.0, a: 0.7, cur: CUR });
+        break;
+      case 'grab':
+        murk(px, r.seed, age, r.gx, r.gy, { n: 2, v: [2, 6], r: [1, 2], rise: 3, life: 0.8, a: 0.7, cur: CUR });
+        break;
+      case 'land':
+        murk(px, r.seed, age, r.gx, r.gy, { n: e.kind === 'stone' ? 4 : 3, v: [4, 12], r: [1, e.kind === 'stone' ? 4 : 3], rise: 3, life: 1.1, a: 0.75, cur: CUR });
+        break;
+      case 'thud':
+        if (age < 1.4) thudAbove(px, S, r, age);
+        break;
+      case 'doorBurst':
+        burstCloud(px, r, age);
+        break;
+      case 'threat': {
+        // Стойка толкнула воду: едва заметное кольцо возмущения, сдвиг на пиксель, без света.
+        if (age > 0.8) break;
+        const c = S.pts.center;
+        const cx = c ? c.x : r.gx;
+        const cy = c ? c.y : r.gy - 8;
+        const k = age / 0.8;
+        wave(px, cx, cy, 10 + 42 * eOut(k), 3, 1.2 * (1 - k) + 0.2, 0);
+        break;
+      }
+      case 'visionOn':
+      case 'visionOff':
+        visionRipple(px, age, e.type === 'visionOn');
+        break;
+    }
+  }
+  void SEA;
+}
