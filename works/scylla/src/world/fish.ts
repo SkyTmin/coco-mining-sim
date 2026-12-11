@@ -20,12 +20,12 @@ export function fishNow(S: Scene): FishNow | null {
   const f = S.world.fish;
   if (!f) return null;
   const k = clamp01((S.T - f.T0) / f.dur);
-  const L = 74 * f.size;
+  const L = 88 * f.size;
   const span = 288 + L * 2.4;
   const x = f.dir > 0 ? -L * 1.2 + k * span : 288 + L * 1.2 - k * span;
   // Рыба плывёт волной: тень чуть гуляет поперёк хода.
   const y = f.y + Math.sin(S.wt * 0.9 + f.T0) * 4;
-  return { x, y, dir: f.dir, L, Wd: 11 * f.size, wag: Math.sin(S.wt * 3.1 + f.T0) };
+  return { x, y, dir: f.dir, L, Wd: 17 * f.size, wag: Math.sin(S.wt * 3.1 + f.T0) };
 }
 
 /** 0 — вне тени, 1 — край (полутень), 2 — ядро. wx, wy — точка песка (мир). */

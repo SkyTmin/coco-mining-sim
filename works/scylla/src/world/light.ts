@@ -13,7 +13,7 @@ import { DAY } from '../engine/brain';
 import { H, HORIZ, W, type Scene } from '../engine/state';
 import { NIGHT, VISION } from '../palette';
 import type { Drawable } from '../engine/stage';
-import { clamp01, fbm, h3, voronoi } from './kit';
+import { clamp01, fbm, h3, sstep, voronoi } from './kit';
 import { WP } from './pal';
 import { fishNow, fishShade } from './fish';
 import { bayer } from './back';
@@ -110,9 +110,10 @@ export function dayLight(S: Scene): DayLight {
   const n = 1 - S.day;
   let dusk = 0;
   let dawn = 0;
-  if (p >= DAY.day && p < DAY.day + DAY.dusk) dusk = Math.sin(Math.PI * Math.min(1, ((p - DAY.day) / DAY.dusk) * 1.25)) ** 0.8;
-  if (p >= DAY.day - 6 && p < DAY.day) dusk = Math.max(dusk, (p - (DAY.day - 6)) / 6 * 0.45);
-  if (p >= CYCLE - DAY.dawn) dawn = Math.sin(Math.PI * ((p - (CYCLE - DAY.dawn)) / DAY.dawn) * 0.85 + 0.25);
+  // Закат: тёплый свет нарастает ещё днём, держится почти всю смену и гаснет к ночи.
+  const kd = (p - DAY.day) / DAY.dusk;
+  if (kd > -0.6 && kd < 1.25) dusk = sstep(-0.6, 0.15, kd) * (1 - sstep(0.55, 1.25, kd) * 0.85);
+  if (p >= CYCLE - DAY.dawn) dawn = Math.min(1, 1.25 * Math.sin(Math.PI * ((p - (CYCLE - DAY.dawn)) / DAY.dawn) * 0.8 + 0.3));
   if (p < 10) dawn = Math.max(dawn, 0.3 * (1 - p / 10)) * (S.T > 50 ? 1 : 0);
   return { n, dusk, dawn };
 }
@@ -181,9 +182,9 @@ export function grade(px: Px, S: Scene): void {
         shade = fishShade(fish, x, wy);
         if (shade) {
           const k = shade === 2 ? 1 : 0.55;
-          r *= 1 - 0.38 * k;
-          g *= 1 - 0.31 * k;
-          b *= 1 - 0.16 * k;
+          r *= 1 - 0.5 * k;
+          g *= 1 - 0.42 * k;
+          b *= 1 - 0.22 * k;
         }
       }
       if (floor && cK > 0.02 && !shade) {
@@ -196,23 +197,25 @@ export function grade(px: Px, S: Scene): void {
           b += (WP.caustic[2] - b) * a;
         }
       }
+      if (D.n > 0.001) {
+        const L = (0.3 * r + 0.59 * g + 0.11 * b) / 255;
+        const [nr, ng, nb] = nightOf(L * (hero ? 1.25 : 1));
+        // В сумерки ночь наступает не сразу: сначала тёплый свет, синева — к концу.
+        const nn = D.dusk > 0.01 || D.dawn > 0.01 ? D.n ** 2.6 : D.n;
+        const k = nn * (hero ? 0.78 : 0.92);
+        r += (nr - r) * k;
+        g += (ng - g) * k;
+        b += (nb - b) * k;
+      }
       if (warm) {
         // Тёплый свет на светлое, фиолет — в тени; сверху (вода) теплее.
         const L = (0.3 * r + 0.59 * g + 0.11 * b) / 255;
         const top = y < HORIZ ? 1 - y / HORIZ : 0;
-        const kh = warm.k * (0.26 * L + top * 0.22) * (hero ? 0.6 : 1);
-        const ks = warm.k * 0.32 * (1 - L);
+        const kh = warm.k * (0.42 * L + top * top * 0.5) * (hero ? 0.55 : 1);
+        const ks = warm.k * 0.4 * (1 - L);
         r += (warm.c[0] - r) * kh + (warm.s[0] - r) * ks;
         g += (warm.c[1] - g) * kh + (warm.s[1] - g) * ks;
         b += (warm.c[2] - b) * kh + (warm.s[2] - b) * ks;
-      }
-      if (D.n > 0.001) {
-        const L = (0.3 * r + 0.59 * g + 0.11 * b) / 255;
-        const [nr, ng, nb] = nightOf(L * (hero ? 1.25 : 1));
-        const k = D.n * (hero ? 0.78 : 0.92);
-        r += (nr - r) * k;
-        g += (ng - g) * k;
-        b += (nb - b) * k;
       }
       d[j] = r;
       d[j + 1] = g;
@@ -257,24 +260,24 @@ function visionGrade(px: Px, S: Scene): void {
       let nb: number;
       if (y < HORIZ || (bg && y < HORIZ + 3)) {
         // Вода в ультрафиолете + ровные полосы интерференции, медленно поворачиваются.
-        nr = VISION.water[0] + L * 170;
-        ng = VISION.water[1] + L * 90;
-        nb = VISION.water[2] + L * 230;
+        nr = VISION.water[0] + L * 95;
+        ng = VISION.water[1] + L * 60;
+        nb = VISION.water[2] + L * 150;
         const s = Math.sin((x * cs + y * sn) * 0.11 + S.wt * 0.25);
         const band = Math.floor((s + 1) * 2 + bayer(x, y) * 0.25) & 3;
         const c = pol[band];
-        nr += (c[0] - nr) * 0.16;
-        ng += (c[1] - ng) * 0.16;
-        nb += (c[2] - nb) * 0.16;
+        nr += (c[0] - nr) * 0.1;
+        ng += (c[1] - ng) * 0.1;
+        nb += (c[2] - nb) * 0.1;
       } else if (bg) {
         // Песок: проступает скрытый узор.
-        nr = VISION.sand[0] + L * 120;
-        ng = VISION.sand[1] + L * 70;
-        nb = VISION.sand[2] + L * 150;
+        nr = VISION.sand[0] * 0.7 + L * 70;
+        ng = VISION.sand[1] * 0.7 + L * 45;
+        nb = VISION.sand[2] * 0.7 + L * 95;
         const k = hp[i];
         if (k) {
-          const c = k === 1 ? pol[1] : k === 2 ? pol[2] : [230, 210, 255];
-          const a = k === 1 ? 0.42 : k === 2 ? 0.3 : 0.5;
+          const c = k === 1 ? pol[1] : k === 2 ? pol[2] : [210, 190, 255];
+          const a = k === 1 ? 0.26 : k === 2 ? 0.18 : 0.3;
           nr += (c[0] - nr) * a;
           ng += (c[1] - ng) * a;
           nb += (c[2] - nb) * a;
@@ -282,9 +285,9 @@ function visionGrade(px: Px, S: Scene): void {
       } else {
         // Предметы и гости: та же яркость, ультрафиолетовый сдвиг (скрытые полосы
         // они рисуют сами).
-        nr = VISION.water[0] + L * 200;
-        ng = VISION.water[1] + L * 150;
-        nb = VISION.water[2] + L * 215;
+        nr = VISION.water[0] + L * 165;
+        ng = VISION.water[1] + L * 125;
+        nb = VISION.water[2] + L * 190;
       }
       d[j] = nr;
       d[j + 1] = ng;

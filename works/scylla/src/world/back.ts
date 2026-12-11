@@ -66,16 +66,6 @@ function reefBranch(x: number, y: number): number {
     const fTop = top + h3(finger, cx, 5) * 4 + (Math.abs(dx) / r) * 4;
     if (y >= fTop && Math.abs(x - fx) < 0.9) return x < fx ? 2 : 1;
   }
-  // Веер горгонарии: решётка в круге на ножке, ребром почти к нам.
-  const fx = 230;
-  const fy = 54;
-  const u = (x - fx) / 13;
-  const v = (y - fy) / 11;
-  if (u * u + v * v < 1 && y < fy + 6) {
-    const lat = (Math.abs((x * 0.7 + y * 0.5) % 3) < 0.9 ? 1 : 0) + (Math.abs((x * 0.7 - y * 0.6 + 40) % 3.4) < 0.9 ? 1 : 0);
-    if (v < 0.35 && (lat === 2 || u * u + v * v > 0.86)) return u < -0.4 ? 2 : 1;
-  }
-  if (Math.abs(x - fx) < 0.8 && y >= fy + 3 && y < fy + 14) return 1;
   return 0;
 }
 
@@ -119,13 +109,16 @@ function rubbleAt(x: number, y: number, far: number): RGBA | null {
   return null;
 }
 
+/** Вода: ряд вдвое гуще (промежуточные тона), чтобы ступени были узкими и спокойными. */
+const WATER: RGBA[] = WP.water.flatMap((c, i) => (i < WP.water.length - 1 ? [c, mixc(c, WP.water[i + 1], 0.5)] : [c]));
+
 function buildStatic(): Px {
   const p = new Px(W, H);
   // Вода: от поверхности (светлее) к дымке у дальнего края.
   for (let y = 0; y < HORIZ + 4; y++)
     for (let x = 0; x < W; x++) {
       const k = Math.pow(y / HORIZ, 0.9) + (fbm(x, y, 70, 2) - 0.5) * 0.06;
-      p.set(x, y, rampD(WP.water, k, x, y));
+      p.set(x, y, rampD(WATER, k, x, y));
     }
   // Три плана рифа.
   const planes: [0 | 1 | 2, RGBA[], number][] = [
@@ -158,8 +151,8 @@ function buildStatic(): Px {
       const top = reefTop(x, 2);
       const br = reefBranch(x, y);
       if (br && y < top + 2) {
-        const T = x > 200 && x < 250 ? WP.reefSoft : WP.reefSage;
-        p.set(x, y, mixc(br === 2 ? T[2] : T[1], WP.haze, x > 200 && x < 250 ? 0.55 : 0.25));
+        const T = WP.reefSage;
+        p.set(x, y, mixc(br === 2 ? T[2] : T[1], WP.haze, 0.25));
         continue;
       }
       if (y < top || y > HORIZ) continue;

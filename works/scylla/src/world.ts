@@ -14,7 +14,7 @@ import { paintBurrow, paintMiddenBase, paintRays, paintSchool, staticBack } from
 import { buildObj, contactShadow, MID_Z, objSprite, type ObjKind } from './world/items';
 import { drawPrey } from './world/guests';
 import { frontLeaves, marineSnow, plantProps } from './world/plants';
-import { grade as gradeAll, heroSentinels, snapBack, visAt } from './world/light';
+import { dayLight, grade as gradeAll, heroSentinels, snapBack, visAt } from './world/light';
 import { clamp01 } from './world/kit';
 
 export function paintBack(px: Px, S: Scene): void {
@@ -57,7 +57,9 @@ function objDrawable(S: Scene, o: Obj, sunk = 0): Drawable {
       // Тень на песке: под летящим — меньше и бледнее.
       const lift = clamp01(p.z / 30);
       const rad = (kind === 'stone' ? 4.2 * o.size : 5.5) * (1 - lift * 0.4);
-      if (!sunk) contactShadow(px, gx + 1.5, gy + 1, rad, rad * 0.4, 1 - lift * 0.6);
+      // В сумерки свет низкий — тени длинные, тянутся вправо.
+      const long = dayLight(S).dusk;
+      if (!sunk) contactShadow(px, gx + 1.5 + rad * long * 0.9, gy + 1, rad * (1 + long * 0.9), rad * 0.4, 1 - lift * 0.6);
       px.blit(sp.p, Math.round(sx - sp.ax), Math.round(sy - sp.ay));
     },
   };

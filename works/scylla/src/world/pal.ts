@@ -64,11 +64,11 @@ export const WP = {
   antenna: hx('#bcb894'),
 
   // ——— Моллюск (тридакна, полузарыт) ———
-  valve: tn('#4a4258', '#867c8e', '#beb4ba', '#e8e2dc'),
+  valve: tn('#3e3a50', '#76708a', '#a8a2b0', '#d4cfd2'),
   valveIn: tn('#6a5a7a', '#b4a8b8', '#e6e0e4', '#fbf8f6'),
   mantle: tn('#183438', '#2a5654', '#447e72', '#7cb498'),
   mantleSpot: hx('#b4d4c0'),
-  meat: tn('#5e4e62', '#a48e9c', '#d6c2c2', '#f6e8e4'),
+  meat: tn('#4a3048', '#8a5a78', '#c08aa0', '#e8c4cc'),
 
   // ——— Растения и кораллы на песке ———
   grass: tn('#123a2a', '#2a6a3a', '#5aa04a', '#a8d86a'),

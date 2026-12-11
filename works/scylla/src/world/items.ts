@@ -214,11 +214,12 @@ export function clamPrims(r: Rig, F: F3, look: number, o: ClamOpt): void {
         // Рёбра вдоль оси f (волной по q[0]); край створки зубчатый — кайма темнее.
         const rib = Math.sin(q[0] * ribs * Math.PI);
         if (o.vis) return rib > 0 ? WP.valveIn[3] : WP.mantle[0];
-        // Край створки у щели — волнистый зубчатый, светлый (как у тридакны).
-        if (q[2] > 0.78 - 0.12 * rib) return rib > 0 ? WP.valveIn[2] : WP.valve[1];
-        // Широкие складки: гребень светлее, ложбина темнее; чешуйки по гребню.
-        if (rib > 0.45) return Math.sin(q[2] * 16) > 0.6 ? WP.valveIn[2] : band(WP.valve, l + 0.1);
-        if (rib < -0.55) return band(WP.valve, l - 0.5);
+        // Край створки у щели — волнистый, с чешуйками-«черепицей» по гребням складок.
+        if (q[2] > 0.8 - 0.12 * rib) return rib > 0.2 ? WP.valveIn[2] : WP.valve[1];
+        if (rib > 0.5 && q[2] > 0.35 && Math.sin(q[2] * 18) > 0.7) return WP.valveIn[1];
+        // Складки: гребень — ступень светлее, ложбина — темнее; у песка зеленеет налёт.
+        if (q[2] < -0.1 && h3(Math.floor(q[0] * 12 + 20), Math.floor(q[2] * 6 + 9), look) < 0.4) return band(WP.algae, l);
+        if (rib < -0.7) return band(WP.valve, l - 0.3);
         return null;
       },
     };
@@ -227,26 +228,38 @@ export function clamPrims(r: Rig, F: F3, look: number, o: ClamOpt): void {
   }
   // Мантия в щели (и сифон) — или мясо, если створки разбиты.
   if (o.meat) {
-    r.ell(F, [0, 0, 1.6 + o.open * 0.6], [6.6, 2.6 + o.open * 2.2, 2.2], {
+    // Мясо: розовато-лиловое, по середине тёмная складка жабр; по краям створок — рваная мантия.
+    r.ell(F, [0, 0, 1.8 + o.open * 0.8], [6.8, 2.4 + o.open * 2.4, 2.3], {
       T: WP.meat,
-      pat: (q, l) => (Math.sin(q[0] * 9 + q[1] * 4) > 0.8 ? WP.meat[1] : band(WP.meat, l + 0.1)),
+      pat: (q, l) => {
+        if (Math.abs(q[1]) < 0.12) return WP.meat[0];
+        if (Math.sin(q[0] * 10 + q[1] * 5) > 0.82) return WP.meat[1];
+        return band(WP.meat, l + 0.1);
+      },
     });
+    for (const s of [-1, 1]) {
+      const V = F.roll(s * ang0);
+      r.ell(V, [0, s * 0.9, 4.9], [7.4, 0.8, 0.7], { T: WP.mantle, pat: (q) => (h3(Math.floor(q[0] * 10 + 20), 1, look) < 0.3 ? WP.mantleSpot : null) });
+    }
     return;
   }
-  const gap = 1.4 + o.breathe * 1.1 - o.flinch * 1.2;
+  const gap = 2.2 + o.breathe * 1.0 - o.flinch * 1.9;
   if (gap > 0.25)
-    r.ell(F, [0, 0, 4.4 - o.flinch * 1.4], [7.6, gap, 1.2], {
+    r.ell(F, [0, 0, 5.4 - o.flinch * 1.8], [7.9, gap, 1.5], {
       T: WP.mantle,
       pat: (q, l) => {
         if (o.vis) return Math.sin(q[0] * 12) > 0.2 ? WP.mantleSpot : WP.mantle[0];
-        const g = h3(Math.floor(q[0] * 14 + 20), Math.floor(q[1] * 3 + 5), look);
-        if (g < 0.22) return WP.mantleSpot;
-        return band(WP.mantle, l - 0.1);
+        // Мантия: волнистая кромка темнее, по полю — бледные «глазки».
+        if (Math.abs(q[1]) > 0.8 + Math.sin(q[0] * 9) * 0.1) return WP.mantle[0];
+        const g = h3(Math.floor(q[0] * 12 + 20), Math.floor(q[1] * 4 + 5), look);
+        if (g < 0.2) return WP.mantleSpot;
+        if (g > 0.85) return WP.mantle[3];
+        return band(WP.mantle, l - 0.15);
       },
     });
   // Вводной сифон: тёмная щёлочка с бледной губой.
   if (gap > 0.5) {
-    const sp = F.p(-4.4, 0, 5.3 - o.flinch * 1.4);
+    const sp = F.p(-4.4, 0, 6.6 - o.flinch * 1.8);
     r.ell(new F3(sp, F.f, F.s, F.u), [0, 0, 0], [1.3, 0.35 + o.breathe * 0.45, 0.5], { T: WP.mantle, flat: 0 });
   }
 }
