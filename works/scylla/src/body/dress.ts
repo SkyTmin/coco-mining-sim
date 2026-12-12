@@ -7,7 +7,6 @@ import { F3, Rig, vadd, vcross, vdot, vlerp, vmul, vnorm, vsub, type Mat, type R
 import { rgb } from '../engine/px';
 import { HERO, VISION } from '../palette';
 import { TAU, hash } from '../engine/track';
-import { objPrims } from '../world';
 import type { Scene } from '../engine/state';
 import { CF, LP, NSEG, SEG, type Arm, type Skel } from './skel';
 import type { EyeGeo } from './eyes';
@@ -16,9 +15,12 @@ import type { Pose } from './pose';
 const band = (T: Tones, l: number): RGBA => (l > 0.78 ? T[3] : l > 0.38 ? T[2] : l > -0.02 ? T[1] : T[0]);
 
 /** Свои тона «Тела» (те же 4 ступени, тень — со сдвигом к синему). */
-const PROPO: Tones = [rgb('#4a2a40'), rgb('#a07a86'), rgb('#ecd4cc'), rgb('#fff6ee')];
+const PROPO: Tones = [rgb('#4a1e2e'), rgb('#b04a58'), rgb('#f2938e'), rgb('#ffe0d6')];
 const MOUTHP: Tones = [rgb('#4a1a24'), rgb('#9a3a3a'), rgb('#e06a4a'), rgb('#ffb48a')];
-const EYE: Tones = [rgb('#1b2a2c'), rgb('#3c5a50'), rgb('#6f9a7c'), rgb('#b8d8b4')];
+/** Шар глаза: тёплая бронза (не путается ни с зелёным панцирем, ни с синими чешуями). */
+const EYE: Tones = [rgb('#2a1a16'), rgb('#6e4a2a'), rgb('#b8823e'), rgb('#f2cf86')];
+/** Пояс глаза: светлая бирюзовая лента с тёмными краями. */
+const MIDB: Tones = [rgb('#1c3a44'), rgb('#5aa6b0'), rgb('#bff0ec'), rgb('#f4fffc')];
 const ANT_TIP: RGBA = rgb('#5f9fb8');
 const MIDB_D: RGBA = rgb('#8a9a3a');
 const PLEO: Tones = [rgb('#4a1420'), rgb('#9c2c2a'), rgb('#e8583a'), rgb('#ffa070')];
@@ -48,14 +50,29 @@ function leopard(T: Tones, seed: number, k: number, r: number, frontLight = fals
   };
 }
 
-/** Сегмент брюшка: пятна + красная нитка по заднему краю. */
+/** Сегмент брюшка: крупные леопардовые пятна, тёмная щель спереди (под краем предыдущего), красная нитка по заднему краю. */
 function segMat(i: number): Mat {
-  const sp = leopard(HERO.shell, 40 + i, 2.0, 0.26, false, 0.35);
+  const sp = leopard(HERO.shell, 40 + i, 1.7, 0.36, false, 0.62);
   return {
     T: HERO.shell,
-    bias: -0.18,
+    bias: -0.22,
     pat: (q, l) => {
-      if (q[0] < -0.8 && q[2] > -0.6) return band(HERO.segEdge, l + 0.15);
+      if (q[0] < -0.74 && q[2] > -0.7) return band(HERO.segEdge, l + 0.2);
+      if (q[0] > 0.8) return HERO.shell[0];
+      return sp.pat!(q, l);
+    },
+  };
+}
+
+/** Щиток головогруди: пятна, тёмный кант по краям (отдельный панцирь над телом). */
+function shieldMat(): Mat {
+  const sp = leopard(HERO.shell, 7, 2.2, 0.34, false, 0.7);
+  return {
+    T: HERO.shell,
+    bias: -0.16,
+    pat: (q, l) => {
+      if (Math.abs(q[1]) > 0.9 || q[0] < -0.86) return HERO.shell[0];
+      if (q[0] < -0.72 && q[2] > -0.3) return band(HERO.segEdge, l + 0.2);
       return sp.pat!(q, l);
     },
   };
@@ -122,6 +139,8 @@ export interface DressCtx {
   held: { kind: string; look: number; crack: number } | null;
   /** Предмет лежит не в лапах, а здесь (мир рамки героя). */
   heldAt?: V3 | null;
+  /** Выход: рамка предмета в лапах (единицы тела) — его рисует paintHero уже в мировом размере. */
+  heldF?: F3 | null;
   /** Песок в ногочелюстях (копает): 0…1. */
   sand: number;
   /** Тонкие линии без контура (жгутики антеннул) — рисуются после рига с проверкой глубины. */
@@ -144,22 +163,22 @@ export function dress(rig: Rig, k: Skel, c: DressCtx): void {
   const { root, car, ab, tel } = k;
   const vis = S.vision;
   // ——— Брюшко: шесть широких сегментов, шире головогруди ———
-  const W = [7.2, 7.8, 8.2, 8.3, 7.9, 7.0];
+  const W = [7.0, 7.9, 8.7, 9.3, 9.6, 9.2];
   for (let i = 0; i < NSEG; i++) {
     const F = ab[i];
     const n = ab[i + 1];
     const mid = vlerp(F.o, n.o, 0.5);
     const Fs = frameAlong(mid, vsub(F.o, n.o), vadd(F.u, n.u));
     // черепицей: задний край сегмента чуть выше переднего края следующего
-    rig.ell(Fs.pitch(0.06), [-0.4, 0, 0.3], [SEG * 0.86, W[i], 3.0 - i * 0.1], segMat(i));
+    rig.ell(Fs.pitch(0.07), [-0.4, 0, 0.3], [SEG * 0.88, W[i], 2.5 - i * 0.08], segMat(i));
     // плавнички (плеоподы) под сегментами 1–5: мерно гребут, волна сзади вперёд
     if (i < 5) {
       const ph = c.wt * TAU * 1.7 + (4 - i) * 0.95;
       const sw = Math.sin(ph);
       for (const sd of [-1, 1]) {
-        const a = Fs.p(0.5, sd * (W[i] - 2.2), -2.3);
-        const b = Fs.p(-1.2 + sw * 1.9, sd * (W[i] - 0.6), -4.6 + Math.max(0, -sw) * 0.8);
-        rig.cap(a, b, 0.9, 0.55, { T: PLEO });
+        const a = Fs.p(0.5, sd * (W[i] - 2.6), -1.6);
+        const b = Fs.p(-1.4 + sw * 2.0, sd * (W[i] + 0.9), -3.6 + Math.max(0, -sw) * 0.9);
+        rig.cap(a, b, 1.0, 0.6, { T: PLEO });
       }
     }
   }
@@ -193,32 +212,35 @@ export function dress(rig: Rig, k: Skel, c: DressCtx): void {
     const pts: V3[] = [];
     for (let i = 0; i < 10; i++) {
       const a = (i / 10) * TAU;
-      pts.push(P(5.6 + 6 * Math.cos(a), 3.1 * Math.sin(a), -0.3 * Math.cos(a)));
+      pts.push(P(6.4 + 6.8 * Math.cos(a), 3.6 * Math.sin(a), -0.3 * Math.cos(a)));
     }
     const edge = (q: V3) => {
-      const x = vdot(vsub(q, o), d) - 5.6;
+      const x = vdot(vsub(q, o), d) - 6.4;
       const y = vdot(vsub(q, o), n);
-      return (x / 6) ** 2 + (y / 3.1) ** 2;
+      return (x / 6.8) ** 2 + (y / 3.6) ** 2;
     };
     const um: Mat = polOn
       ? { T: HERO.uropod, glow: vis * 0.85, pat: (q) => pol!(q) }
-      : { T: HERO.uropod, pat: (q, l) => (edge(q) > 0.55 && vdot(vsub(q, o), d) > 4 ? HERO.uropodEdge : band(HERO.uropod, l - 0.35)) };
+      : { T: HERO.uropod, pat: (q, l) => (edge(q) > 0.5 && vdot(vsub(q, o), d) > 4 ? HERO.uropodEdge : band(HERO.uropod, l - 0.15)) };
     rig.poly(pts, um, 0.3);
     // основание уроподы
     rig.ell(frameAlong(P(1.4, 0), d, tl.u), [0, 0, 0], [2.2, 1.6, 1.2], { T: HERO.telson });
   }
   // ——— Грудь (свободные сегменты) ———
-  rig.ell(root, [0.6, 0, 0.6], [3, 5.8, 3.3], leopard(HERO.shell, 21, 2.4, 0.28));
-  rig.ell(root, [-1.9, 0, 0.4], [2.4, 6.3, 3.2], leopard(HERO.shell, 22, 2.4, 0.28));
+  rig.ell(root, [0.6, 0, 0.5], [3, 5.6, 2.8], segMat(7));
+  rig.ell(root, [-1.9, 0, 0.4], [2.4, 6.3, 2.7], segMat(8));
   // ——— Ходильные ноги: тонкие, горячие ———
   for (const L of k.legs) {
     rig.cap(L.hip, L.knee, 0.95, 0.8, { T: HERO.leg });
     rig.cap(L.knee, L.foot, 0.8, 0.45, { T: HERO.leg });
   }
   // ——— Головогрудь: щиток в пятнах, голова, рострум ———
-  rig.ell(car, [12.5, 0, 1.8], [13.6, 6.6, 4.6], leopard(HERO.shell, 7, 2.6, 0.26));
-  rig.ell(car, [25.2, 0, 1.6], [3.6, 4.4, 3.0], { T: HERO.shell, bias: -0.1 });
-  rig.ell(car, [28.2, 0, 3.4], [2.8, 1.6, 1.0], { T: HERO.shell, bias: 0.1 });
+  // щиток — уже брюшка и площе, отдельной пластиной; под ним — тёмное тело
+  rig.ell(car, [12.5, 0, 0.4], [12.6, 5.4, 3.4], { T: HERO.shell, bias: -0.45 });
+  rig.ell(car, [13.2, 0, 1.6], [13.4, 5.8, 3.4], shieldMat());
+  rig.ell(car, [25.2, 0, 1.4], [3.4, 4.0, 2.7], { T: HERO.shell, bias: -0.1 });
+  // рострум — светлая пластинка спереди между глазами
+  rig.ell(car, [28.4, 0, 3.0], [3.0, 1.8, 0.8], { T: HERO.shell, bias: 0.25 });
   // ——— Ногочелюсти у рта (держат еду, камень; жуют) ———
   const chew = p.chew * Math.sin(S.act.t * TAU * 3.2);
   for (const sd of [-1, 1]) {
@@ -236,7 +258,7 @@ export function dress(rig: Rig, k: Skel, c: DressCtx): void {
     const em = vlerp(k.arms[0].E, k.arms[1].E, 0.5);
     const under = vadd(vlerp(em, mid, 0.4), vmul(car.f, 3.5));
     const at = c.heldAt ?? vlerp(under, vadd(mid, vmul(car.u, -0.5)), p.hold);
-    objPrims(rig, c.held.kind, c.held.look, c.held.crack, new F3(at, car.f, car.s, car.u));
+    c.heldF = new F3(at, car.f, car.s, car.u);
   }
   if (c.sand > 0.02) {
     const at = vadd(k.mouth, vmul(car.f, 1.5));
@@ -250,41 +272,43 @@ export function dress(rig: Rig, k: Skel, c: DressCtx): void {
   for (const A of k.arms) arm(rig, A, car, p, c.sec.shake);
   // ——— Антенные чешуи — лопатки с розовой бахромой ———
   for (const sd of [-1, 1]) {
-    const o = car.p(24.6, sd * 4.6, 0.9);
-    const ang = 0.95 + p.sc * 0.45 + c.sec.sc + 0.12 * Math.sin(c.wt * TAU * 0.8 + (sd > 0 ? 1.3 : 0));
-    const lift = 0.12 + p.sc * 0.3 + c.sec.sc * 0.5;
+    const o = car.p(24.2, sd * 4.4, 1.4);
+    const ang = 1.15 + p.sc * 0.4 + c.sec.sc + 0.12 * Math.sin(c.wt * TAU * 0.8 + (sd > 0 ? 1.3 : 0));
+    const lift = 0.28 + p.sc * 0.3 + c.sec.sc * 0.5;
     const d = vnorm(vadd(vadd(vmul(car.f, Math.cos(ang)), vmul(car.s, sd * Math.sin(ang))), vmul(car.u, lift)));
     const n = vnorm(vcross(car.u, d));
     const nn = vnorm(vadd(n, vmul(car.u, sd * 0.25)));
     const pts: V3[] = [];
     for (let i = 0; i < 10; i++) {
       const a = (i / 10) * TAU;
-      pts.push(vadd(vadd(o, vmul(d, 5.2 + 5.2 * Math.cos(a) - 0.6 * Math.sin(a) ** 2)), vmul(nn, 2.5 * Math.sin(a) * (1 + 0.25 * Math.cos(a)))));
+      pts.push(vadd(vadd(o, vmul(d, 6.4 + 6.4 * Math.cos(a) - 0.8 * Math.sin(a) ** 2)), vmul(nn, 3.3 * Math.sin(a) * (1 + 0.3 * Math.cos(a)))));
     }
     const sm: Mat = {
       T: HERO.scale,
       pat: (q, l) => {
-        const x = (vdot(vsub(q, o), d) - 5.2) / 5.2;
-        const y = vdot(vsub(q, o), nn) / 2.5;
-        if (x * x + y * y > 0.5 && x > -0.3) return HERO.scaleFringe;
-        return band(HERO.scale, l - 0.42);
+        const x = (vdot(vsub(q, o), d) - 6.4) / 6.4;
+        const y = vdot(vsub(q, o), nn) / 3.3;
+        if (x * x + y * y > 0.42 && x > -0.45) return HERO.scaleFringe;
+        // жилка вдоль лопатки — темнее
+        if (Math.abs(y) < 0.12 && x < 0.5) return HERO.scale[0];
+        return band(HERO.scale, l - 0.05);
       },
     };
     rig.poly(pts, sm, 0.4);
   }
   // ——— Антеннулы: короткий стебель и три тонких жгутика вперёд ———
   for (const sd of [-1, 1]) {
-    const a = car.p(28.6, sd * 1.4, 2.8);
-    const up = 0.55 + p.an * 0.5 + c.sec.an * 0.06;
-    const pd = vnorm(vadd(vadd(car.f, vmul(car.u, up)), vmul(car.s, sd * 0.22)));
+    const a = car.p(29.4, sd * 1.2, 1.6);
+    const up = 0.2 + p.an * 0.5 + c.sec.an * 0.06;
+    const pd = vnorm(vadd(vadd(car.f, vmul(car.u, up)), vmul(car.s, sd * 0.75)));
     const b = vadd(a, vmul(pd, 5));
     rig.cap(a, b, 0.7, 0.5, { T: HERO.eyeStalk });
     for (let j = 0; j < 3; j++) {
       const sw = Math.sin(c.wt * TAU * (0.55 + j * 0.13) + j * 2.1 + sd) * 0.9;
-      const spr = (j - 1) * 0.28 + sd * 0.12;
+      const spr = (j - 1) * 0.3 + sd * 0.2;
       const dir = vnorm(vadd(vadd(pd, vmul(car.s, spr)), vmul(car.u, (j - 1) * 0.12)));
-      const m1 = vadd(vadd(b, vmul(dir, 6)), vmul(car.u, 0.5 + sw * 0.4 - c.sec.an * 0.2));
-      const t1 = vadd(vadd(m1, vmul(dir, 6.5 - j * 0.8)), vadd(vmul(car.u, -0.6 + sw * 1.2 - c.sec.an * 0.5), vmul(car.s, sw * 0.6)));
+      const m1 = vadd(vadd(b, vmul(dir, 7)), vmul(car.u, 0.8 + sw * 0.4 - c.sec.an * 0.2));
+      const t1 = vadd(vadd(m1, vmul(dir, 8 - j * 0.9)), vadd(vmul(car.u, -0.6 + sw * 1.2 - c.sec.an * 0.5), vmul(car.s, sw * 0.6)));
       c.lines.push([b, m1, HERO.antennule], [m1, t1, ANT_TIP]);
     }
   }
@@ -316,26 +340,30 @@ function arm(rig: Rig, A: Arm, car: F3, p: Pose, shake: number): void {
   rig.cap(vadd(W, vmul(A.face, 0.6)), vadd(vadd(W, vmul(back, LP * 0.72)), vmul(A.face, 1.2)), 0.85, 0.35, { T: HERO.club, bias: 0.1 });
   // кулак — округлая пятка дактиля
   const cc = vadd(W, vmul(A.face, CF * 0.45));
-  rig.ell(new F3(cc, A.face, A.nrm, A.dir), [0, 0, 0], [2.4, 2.0, 2.5], clubMat);
+  rig.ell(new F3(cc, A.face, A.nrm, A.dir), [0, 0, 0], [3.0, 2.5, 3.1], clubMat);
 }
 
 function eye(rig: Rig, E: EyeGeo, lag: number, car: F3): void {
   const st = vadd(E.c, vmul(car.f, -lag));
-  rig.cap(E.base, vadd(st, vmul(E.stalk, -1.5)), 1.25, 1.0, { T: HERO.eyeStalk });
+  // стебелёк: толстый у основания, видно его над головой
+  rig.cap(E.base, vadd(st, vmul(E.stalk, -2.6)), 1.5, 1.15, { T: HERO.eyeStalk, bias: 0.05 });
   const F = new F3(st, E.F.f, E.F.s, E.F.u);
-  const P1 = Math.cos(0.62);
-  const P2 = Math.sin(0.62);
+  const P1 = Math.cos(0.5);
+  const P2 = Math.sin(0.5);
   const m: Mat = {
-    T: HERO.eyeBall,
+    T: EYE,
     pat: (q, l) => {
-      // три псевдозрачка: в поясе и над/под ним — смотрят туда, куда глаз
+      // три псевдозрачка — тёмные точки там, куда глаз смотрит: в поясе и над/под ним
       const d0 = q[0];
       const d1 = q[0] * P1 + q[2] * P2;
       const d2 = q[0] * P1 - q[2] * P2;
-      if (d0 > 0.93 || d1 > 0.95 || d2 > 0.95) return HERO.pupil;
-      if (Math.abs(q[2]) < 0.22) return l > 0.25 ? HERO.midband : MIDB_D;
-      return band(EYE, l + (q[2] > 0 ? 0.1 : -0.1));
+      if (d0 > 0.97 || d1 > 0.975 || d2 > 0.975) return HERO.pupil;
+      const z = Math.abs(q[2]);
+      if (z < 0.24) return band(MIDB, l + 0.4);
+      if (z < 0.33) return MIDB[0];
+      // полушария: верхнее светлее (свет сверху), фасеточная рябь — редкие тёмные точки
+      return band(EYE, l + (q[2] > 0 ? 0.12 : -0.12));
     },
   };
-  rig.ell(F, [0, 0, 0], [3.5, 3.5, 4.3], m);
+  rig.ell(F, [0, 0, 0], [4.1, 4.0, 4.9], m);
 }

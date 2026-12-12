@@ -4,6 +4,7 @@
 //
 // Оси: f — вперёд по курсу, s — вправо, u — вверх; пиксели мира от точки ног; углы — радианы.
 
+import { BODY, HERO_K } from '../engine/acts';
 export const CH = [
   // корпус: сдвиг точки груди, тангаж (нос вверх +), крен, подъём головогруди над грудью
   'bx',
@@ -59,7 +60,7 @@ export type Ch = (typeof CH)[number];
 export type Pose = Record<Ch, number>;
 
 /** Сложенная ударная нога: мерус вперёд-вниз, проподус вверх — кулак у «подбородка». */
-export const ARM = { m: -0.78, p: 1.25 };
+export const ARM = { m: -0.62, p: 1.6 };
 
 /** Покой на песке. */
 export const REST: Pose = {
@@ -73,7 +74,7 @@ export const REST: Pose = {
   ab: 0.025,
   abY: 0,
   tl: 0.06,
-  tsp: 0.35,
+  tsp: 0.75,
   mL: ARM.m,
   pL: ARM.p,
   oL: 0.05,
@@ -105,8 +106,8 @@ export const REST: Pose = {
 /** Путь норы (см. skel.ts): грудь на нём в позе «высунулся», глубоко внутри, совсем снаружи. */
 export const U_DOOR = -13;
 export const U_HID = -50;
-/** Грудь на горизонтали пути у места «у норы» (BODY.doorFront = 44). */
-export const U_OUT = 14 + 44 - 14 * Math.sin(1);
+/** Грудь на горизонтали пути у места «у норы» (BODY.doorFront в единицах тела). */
+export const U_OUT = 14 + BODY.doorFront / HERO_K - 14 * Math.sin(1);
 
 /** Высунулся из входа: путь норы, головогрудь подалась вперёд над краем. */
 export const DOOR_P: Pose = {

@@ -9,10 +9,16 @@
 
 import { F3, vadd, vcross, vdot, vlerp, vmul, vnorm, vsub, type V3 } from '../engine/rig';
 import { DOOR, type Scene, toScreen } from '../engine/state';
-import { WALK } from '../engine/acts';
+import { HERO_K, WALK } from '../engine/acts';
 import { TAU, ease } from '../engine/track';
 import type { Pose } from './pose';
 
+/**
+ * Весь скелет и рисунок считаются в «единицах тела» (первая мерка героя); в мир они переходят
+ * умножением на K = HERO_K (сводящий увеличил героя). Входы из мира (цели, вход норы, пройденный
+ * путь) делятся на K, выходы (риг, точки, смаз) умножаются на K.
+ */
+export const K = HERO_K;
 /** Высота груди над песком в покое. */
 export const ROOT_Z = 6;
 /** Путь норы: наклон хода, радиус дуги выхода. */
@@ -29,8 +35,8 @@ export const LP = 8.5;
 export const CF = 3.2;
 const L2 = Math.hypot(LP, CF);
 const DEL = Math.atan2(CF, LP);
-/** Длина шага (WALK.cycle · скорость) и радиус, по которому считается переступание. */
-export const STRIDE = WALK.cycle * WALK.speed;
+/** Длина шага (WALK.cycle · скорость, в единицах тела) и радиус, по которому считается переступание. */
+export const STRIDE = (WALK.cycle * WALK.speed) / K;
 export const TURN_R = 10;
 
 /** Точка пути норы по длине u (0 — у дна отверстия): x вперёд от центра входа, z вверх, угол. */
@@ -134,7 +140,7 @@ export function skel(p: Pose, c: SkelCtx): Skel {
   const rOut = R.at(p.bx, p.by, ROOT_Z + p.bz).pitch(-p.pitch).roll(p.roll);
   let root = rOut;
   // ——— В норе: путь от центра входа по курсу ———
-  const Rd = F3.yaw(h.yaw, [DOOR.x - h.x, DOOR.y - h.y, 0]);
+  const Rd = F3.yaw(h.yaw, [(DOOR.x - h.x) / K, (DOOR.y - h.y) / K, 0]);
   const onPath = (u: number, dz = 0) => {
     const q = pathAt(u);
     return Rd.at(q.x, 0, q.z + dz).pitch(-q.a);
@@ -238,6 +244,6 @@ export function skel(p: Pose, c: SkelCtx): Skel {
 
 /** Мир рамки героя → пиксели картины. */
 export function toPx(S: Scene, v: V3): { x: number; y: number; z: number } {
-  const [x, y] = toScreen(S.hero.x + v[0], S.hero.y + v[1], v[2]);
-  return { x, y, z: v[2] };
+  const [x, y] = toScreen(S.hero.x + v[0] * K, S.hero.y + v[1] * K, v[2] * K);
+  return { x, y, z: v[2] * K };
 }
