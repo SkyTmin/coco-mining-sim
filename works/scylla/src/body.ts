@@ -13,14 +13,14 @@ import { F3, Rig, vadd, vmul, type Mat, type RGBA, type V3 } from './engine/rig'
 import { Px } from './engine/px';
 import { rigToFrame, type HeroFrame } from './engine/stage';
 import { CAM_SE, DOOR, type Points, type Scene, toScreen } from './engine/state';
-import { FPS, clamp, evFrame, settle } from './engine/track';
+import { FPS, clamp, evFrame, settle, wrapA } from './engine/track';
 import { HERO } from './palette';
 import { actOf, type ActOut } from './body/act';
 import { eyeGeo, type EyeGeo } from './body/eyes';
 import { dress, type Sec } from './body/dress';
 import { CF, K, skel, toPx, type Skel, type SkelCtx } from './body/skel';
 import { objPrims } from './world';
-import type { Pose } from './body/pose';
+import { CH, type Pose } from './body/pose';
 
 const CW = 300;
 const CH_ = 230;
@@ -296,11 +296,47 @@ function poseTime(S: Scene): number {
   return Math.max(0, fi - lag) / FPS;
 }
 
-export function paintHero(S: Scene): HeroFrame {
+// ——— Стык действий: первая поза нового действия = последняя прошлого, перелив за 6 кадров ———
+// Мозг может сменить курс и точку героя в кадр смены (развернул на 30°, перенёс к норе): тело
+// не прыгает — курс, точка и все каналы позы доезжают от прошлого кадра к новому действию.
+interface Mem {
+  n: number;
+  T: number;
+  p: Pose;
+  x: number;
+  y: number;
+  yaw: number;
+}
+let mem: Mem | null = null;
+let from: (Mem & { n1: number }) | null = null;
+const BLEND = 8 / FPS;
+
+function seamFrom(S: Scene): number {
+  if (mem && S.act.n !== mem.n && S.T >= mem.T && S.T - mem.T < 2.5 / FPS && (!from || from.n1 !== S.act.n)) from = { ...mem, n1: S.act.n };
+  if (!from || from.n1 !== S.act.n) return 0;
+  const k = clamp(S.act.t / BLEND);
+  return (1 - k) * (1 - k) * (1 + 2 * k);
+}
+
+function mixPose(a: Pose, b: Pose, w: number): Pose {
+  const o = { ...b } as Record<string, number>;
+  for (const c of CH) o[c] = (b as Record<string, number>)[c] + ((a as Record<string, number>)[c] - (b as Record<string, number>)[c]) * w;
+  return o as unknown as Pose;
+}
+
+export function paintHero(S0: Scene): HeroFrame {
+  const t = poseTime(S0);
+  const a = actFor(S0);
+  const w = seamFrom(S0);
+  let p = a.pose(t);
+  let S = S0;
+  if (w > 0 && from) {
+    const h0 = S0.hero;
+    p = mixPose(from.p, p, w);
+    S = { ...S0, hero: { ...h0, x: h0.x + (from.x - h0.x) * w, y: h0.y + (from.y - h0.y) * w, yaw: h0.yaw + wrapA(from.yaw - h0.yaw) * w } };
+  }
+  mem = { n: S0.act.n, T: S0.T, p, x: S.hero.x, y: S.hero.y, yaw: S.hero.yaw };
   const h = S.hero;
-  const t = poseTime(S);
-  const a = actFor(S);
-  const p = a.pose(t);
   const ctx = ctxOf(S, a, t);
   const k = skel(p, ctx);
   const sec: Sec = a.springs ? secOf(`${S.seed}|${S.act.n}|${S.act.name}`, a.pose, t) : { ...SEC0 };
