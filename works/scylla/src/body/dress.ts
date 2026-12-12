@@ -57,8 +57,10 @@ function segMat(i: number): Mat {
     T: HERO.shell,
     bias: -0.12,
     pat: (q, l) => {
-      if (q[0] < -0.74 && q[2] > -0.7) return band(HERO.segEdge, l + 0.2);
-      if (q[0] > 0.8) return HERO.shell[0];
+      if (q[0] < -0.8 && q[2] > -0.5) return band(HERO.segEdge, l + 0.2);
+      if (q[0] > 0.9 && q[2] > -0.2) return HERO.shell[0];
+      // пятна — только по спинке: на боку ряд точек читается как дыхальца гусеницы
+      if (q[2] < 0.35) return null;
       return sp.pat!(q, l);
     },
   };
@@ -66,10 +68,10 @@ function segMat(i: number): Mat {
 
 /** Щиток головогруди: пятна, тёмный кант по краям (отдельный панцирь над телом). */
 function shieldMat(): Mat {
-  const sp = leopard(HERO.shell, 7, 2.2, 0.32, false, 0.5);
+  const sp = leopard(HERO.shell, 7, 2.2, 0.3, false, 0.3);
   return {
     T: HERO.shell,
-    bias: -0.1,
+    bias: 0.02,
     pat: (q, l) => {
       if (Math.abs(q[1]) > 0.9 || q[0] < -0.86) return HERO.shell[0];
       if (q[0] < -0.72 && q[2] > -0.3) return band(HERO.segEdge, l + 0.2);
@@ -163,22 +165,23 @@ export function dress(rig: Rig, k: Skel, c: DressCtx): void {
   const { root, car, ab, tel } = k;
   const vis = S.vision;
   // ——— Брюшко: шесть широких сегментов, шире головогруди ———
-  const W = [7.0, 7.9, 8.7, 9.3, 9.6, 9.2];
+  const W = [7.4, 7.9, 8.4, 8.7, 8.8, 8.3];
   for (let i = 0; i < NSEG; i++) {
     const F = ab[i];
     const n = ab[i + 1];
     const mid = vlerp(F.o, n.o, 0.5);
     const Fs = frameAlong(mid, vsub(F.o, n.o), vadd(F.u, n.u));
     // черепицей: задний край сегмента чуть выше переднего края следующего
-    rig.ell(Fs.pitch(0.07), [-0.4, 0, 0.3], [SEG * 0.88, W[i], 2.5 - i * 0.08], segMat(i));
+    rig.ell(Fs.pitch(0.05), [-0.3, 0, 0.3], [SEG * 0.98, W[i], 2.6 - i * 0.08], segMat(i));
     // плавнички (плеоподы) под сегментами 1–5: мерно гребут, волна сзади вперёд
     if (i < 5) {
       const ph = c.wt * TAU * 1.7 + (4 - i) * 0.95;
       const sw = Math.sin(ph);
       for (const sd of [-1, 1]) {
-        const a = Fs.p(0.6, sd * (W[i] - 3.4), -1.8);
-        const b = Fs.p(-0.8 + sw * 1.5, sd * (W[i] - 1.6), -3.0 + Math.max(0, -sw) * 0.6);
-        rig.cap(a, b, 0.8, 0.45, { T: PLEO, bias: -0.25 });
+        // короткие: из-под края сегмента видна только бахрома
+        const a = Fs.p(0.4, sd * (W[i] - 3.0), -1.7);
+        const b = Fs.p(-0.6 + sw * 1.1, sd * (W[i] - 1.9), -2.6 + Math.max(0, -sw) * 0.4);
+        rig.cap(a, b, 0.6, 0.35, { T: PLEO, bias: -0.45 });
       }
     }
   }
@@ -227,8 +230,8 @@ export function dress(rig: Rig, k: Skel, c: DressCtx): void {
     rig.ell(frameAlong(P(1.4, 0), d, tl.u), [0, 0, 0], [2.2, 1.6, 1.2], { T: HERO.telson });
   }
   // ——— Грудь (свободные сегменты) ———
-  rig.ell(root, [0.6, 0, 0.5], [3, 5.6, 2.8], segMat(7));
-  rig.ell(root, [-1.9, 0, 0.4], [2.4, 6.3, 2.7], segMat(8));
+  rig.ell(root, [0.6, 0, 0.5], [3, 6.4, 2.8], segMat(7));
+  rig.ell(root, [-1.9, 0, 0.4], [2.6, 7.0, 2.7], segMat(8));
   // ——— Ходильные ноги: тонкие, горячие ———
   for (const L of k.legs) {
     rig.cap(L.hip, L.knee, 0.95, 0.8, { T: HERO.leg });
@@ -236,8 +239,10 @@ export function dress(rig: Rig, k: Skel, c: DressCtx): void {
   }
   // ——— Головогрудь: щиток в пятнах, голова, рострум ———
   // щиток — уже брюшка и площе, отдельной пластиной; под ним — тёмное тело
-  rig.ell(car, [12.5, 0, 0.4], [12.6, 5.4, 3.4], { T: HERO.shell, bias: -0.45 });
-  rig.ell(car, [13.2, 0, 1.6], [13.4, 5.8, 3.4], shieldMat());
+  rig.ell(car, [12.5, 0, 0.4], [12.6, 6.4, 3.4], { T: HERO.shell, bias: -0.45 });
+  // щиток — широкая пластина почти во всю ширину передних сегментов, сзади шире, спереди сужается
+  rig.ell(car, [11.0, 0, 1.6], [11.6, 7.2, 3.4], shieldMat());
+  rig.ell(car, [18.5, 0, 1.9], [8.4, 5.6, 3.0], shieldMat());
   rig.ell(car, [25.2, 0, 1.4], [3.4, 4.0, 2.7], { T: HERO.shell, bias: -0.1 });
   // рострум — светлая пластинка спереди между глазами
   rig.ell(car, [28.4, 0, 3.0], [3.0, 1.8, 0.8], { T: HERO.shell, bias: 0.25 });

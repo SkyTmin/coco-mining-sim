@@ -105,7 +105,7 @@ export function eyeGeo(car: F3, e: number, aim: Aim, wt: number): EyeGeo {
   }
   const gd = gazeDir(car, g);
   // Стебелёк: вверх-вперёд, чуть наружу и следом за взглядом.
-  const stalk = vnorm(vadd(vadd(vadd(car.u, vmul(car.f, 0.25 + sd * 0.3)), vmul(car.s, sd * 0.62)), vmul(gd, 0.85)));
+  const stalk = vnorm(vadd(vadd(vadd(car.u, vmul(car.f, 0.2 + sd * 0.45)), vmul(car.s, sd * 0.7)), vmul(gd, 0.85)));
   const c = vadd(base, vmul(stalk, 8.0));
   let up = vsub(stalk, vmul(gd, vdot(stalk, gd)));
   if (Math.hypot(up[0], up[1], up[2]) < 0.15) up = car.u;

@@ -195,7 +195,7 @@ export function skel(p: Pose, c: SkelCtx): Skel {
   }) as [Arm, Arm];
   // ——— Ходильные ноги ———
   const legs: Skel['legs'] = [];
-  const HIPS = [1.5, -1.5, -4.5];
+  const HIPS = [4.0, 1.4, -1.2];
   const g = c.gait;
   const tuck = p.tk;
   for (const sd of [-1, 1])
