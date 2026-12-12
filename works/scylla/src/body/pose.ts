@@ -60,7 +60,7 @@ export type Ch = (typeof CH)[number];
 export type Pose = Record<Ch, number>;
 
 /** Сложенная ударная нога: мерус вперёд-вниз, проподус вверх — кулак у «подбородка». */
-export const ARM = { m: -0.62, p: 1.6 };
+export const ARM = { m: -0.3, p: 2.5 };
 
 /** Покой на песке. */
 export const REST: Pose = {

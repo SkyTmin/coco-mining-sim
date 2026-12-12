@@ -17,12 +17,14 @@ const band = (T: Tones, l: number): RGBA => (l > 0.78 ? T[3] : l > 0.38 ? T[2] :
 /** Свои тона «Тела» (те же 4 ступени, тень — со сдвигом к синему). */
 const PROPO: Tones = [rgb('#4a1e2e'), rgb('#b04a58'), rgb('#f2938e'), rgb('#ffe0d6')];
 const MOUTHP: Tones = [rgb('#4a1a24'), rgb('#9a3a3a'), rgb('#e06a4a'), rgb('#ffb48a')];
-/** Шар глаза: тёплая бронза (не путается ни с зелёным панцирем, ни с синими чешуями). */
-const EYE: Tones = [rgb('#2a1a16'), rgb('#6e4a2a'), rgb('#b8823e'), rgb('#f2cf86')];
-/** Пояс глаза: светлая бирюзовая лента с тёмными краями. */
-const MIDB: Tones = [rgb('#1c3a44'), rgb('#5aa6b0'), rgb('#bff0ec'), rgb('#f4fffc')];
+/** Шар глаза: тёмная бирюза (холоднее и темнее панциря — глаз отделяется от головы). */
+const EYE: Tones = [rgb('#08181e'), rgb('#164a52'), rgb('#2f8a86'), rgb('#9ad8c8')];
+/** Пояс глаза: кремово-жёлтая лента с тёмной каймой. */
+const MIDB: Tones = [rgb('#2a1c10'), rgb('#c09a4a'), rgb('#f2dc92'), rgb('#fff8dc')];
 const ANT_TIP: RGBA = rgb('#5f9fb8');
 const MIDB_D: RGBA = rgb('#8a9a3a');
+/** Песок в охапке: светлее панциря и кулаков, чтобы читался. */
+const SANDT: Tones = [rgb('#7a6a7e'), rgb('#bfa682'), rgb('#ead8aa'), rgb('#fff4d6')];
 const PLEO: Tones = [rgb('#4a1420'), rgb('#9c2c2a'), rgb('#e8583a'), rgb('#ffa070')];
 
 /** Леопардовые пятна по точке на единичной сфере эллипсоида. */
@@ -52,13 +54,15 @@ function leopard(T: Tones, seed: number, k: number, r: number, frontLight = fals
 
 /** Сегмент брюшка: крупные леопардовые пятна, тёмная щель спереди (под краем предыдущего), красная нитка по заднему краю. */
 function segMat(i: number): Mat {
-  const sp = leopard(HERO.shell, 40 + i, 1.7, 0.36, false, 0.62);
+  const sp = leopard(HERO.shell, 40 + i, 1.7, 0.33, false, 0.45);
   return {
     T: HERO.shell,
-    bias: -0.22,
+    bias: -0.12,
     pat: (q, l) => {
-      if (q[0] < -0.74 && q[2] > -0.7) return band(HERO.segEdge, l + 0.2);
-      if (q[0] > 0.8) return HERO.shell[0];
+      if (q[0] < -0.8 && q[2] > -0.5) return band(HERO.segEdge, l + 0.2);
+      if (q[0] > 0.9 && q[2] > -0.2) return HERO.shell[0];
+      // пятна — только по спинке: на боку ряд точек читается как дыхальца гусеницы
+      if (q[2] < 0.35) return null;
       return sp.pat!(q, l);
     },
   };
@@ -66,10 +70,10 @@ function segMat(i: number): Mat {
 
 /** Щиток головогруди: пятна, тёмный кант по краям (отдельный панцирь над телом). */
 function shieldMat(): Mat {
-  const sp = leopard(HERO.shell, 7, 2.2, 0.34, false, 0.7);
+  const sp = leopard(HERO.shell, 7, 2.2, 0.3, false, 0.3);
   return {
     T: HERO.shell,
-    bias: -0.16,
+    bias: 0.02,
     pat: (q, l) => {
       if (Math.abs(q[1]) > 0.9 || q[0] < -0.86) return HERO.shell[0];
       if (q[0] < -0.72 && q[2] > -0.3) return band(HERO.segEdge, l + 0.2);
@@ -106,17 +110,27 @@ const merusMat: Mat = {
   },
 };
 
-/** Спиральный поляризованный свет (облик «его глазами»): цвет по углу и радиусу от центра веера. */
-function polar(c: V3, ax: V3, ay: V3, S: Scene): (P: V3) => RGBA {
-  const rot = S.wt * 0.9;
-  return (P) => {
-    const d = vsub(P, c);
+/**
+ * Спиральный поляризованный свет (облик «его глазами»): две спокойные ветви спирали от центра
+ * веера, медленно вращаются (≈ оборот за 18 с). Цвета VISION.pol, приглушённые к тону панциря
+ * и по свету — не неоновая радуга: ветвь бирюзовая, промежуток фиолетовый, тонкий розовый кант.
+ */
+function polar(c: V3, ax: V3, ay: V3, S: Scene, base: Tones): (P: V3, l: number) => RGBA {
+  const rot = S.wt * 0.35;
+  const P = VISION.pol;
+  const mix = (a: RGBA, b: RGBA, k: number): RGBA => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k, 255];
+  return (Q, l) => {
+    const d = vsub(Q, c);
     const x = vdot(d, ax);
     const y = vdot(d, ay);
     const r = Math.hypot(x, y);
     const a = Math.atan2(y, x);
-    const k = (((a - rot + r * 0.55) / TAU) * 4) % 4;
-    return VISION.pol[((Math.floor(k) % 4) + 4) % 4];
+    const k = ((((2 * a - rot + r * 0.7) / TAU) % 1) + 1) % 1;
+    const arm = k < 0.42;
+    const col = k < 0.05 || (k > 0.42 && k < 0.47) ? P[0] : arm ? P[1] : P[3];
+    // по свету: в тени — ближе к тёмному тону панциря, на свету — чище; промежуток темнее ветви
+    const sh = (l > 0.38 ? 0.28 : l > -0.02 ? 0.42 : 0.58) + (arm ? 0 : 0.2);
+    return mix(col, base[0], sh);
   };
 }
 
@@ -163,22 +177,23 @@ export function dress(rig: Rig, k: Skel, c: DressCtx): void {
   const { root, car, ab, tel } = k;
   const vis = S.vision;
   // ——— Брюшко: шесть широких сегментов, шире головогруди ———
-  const W = [7.0, 7.9, 8.7, 9.3, 9.6, 9.2];
+  const W = [7.4, 7.9, 8.4, 8.7, 8.8, 8.3];
   for (let i = 0; i < NSEG; i++) {
     const F = ab[i];
     const n = ab[i + 1];
     const mid = vlerp(F.o, n.o, 0.5);
     const Fs = frameAlong(mid, vsub(F.o, n.o), vadd(F.u, n.u));
     // черепицей: задний край сегмента чуть выше переднего края следующего
-    rig.ell(Fs.pitch(0.07), [-0.4, 0, 0.3], [SEG * 0.88, W[i], 2.5 - i * 0.08], segMat(i));
+    rig.ell(Fs.pitch(0.05), [-0.3, 0, 0.3], [SEG * 0.98, W[i], 2.6 - i * 0.08], segMat(i));
     // плавнички (плеоподы) под сегментами 1–5: мерно гребут, волна сзади вперёд
     if (i < 5) {
       const ph = c.wt * TAU * 1.7 + (4 - i) * 0.95;
       const sw = Math.sin(ph);
       for (const sd of [-1, 1]) {
-        const a = Fs.p(0.5, sd * (W[i] - 2.6), -1.6);
-        const b = Fs.p(-1.4 + sw * 2.0, sd * (W[i] + 0.9), -3.6 + Math.max(0, -sw) * 0.9);
-        rig.cap(a, b, 1.0, 0.6, { T: PLEO });
+        // короткие: из-под края сегмента видна только бахрома
+        const a = Fs.p(0.4, sd * (W[i] - 3.0), -1.7);
+        const b = Fs.p(-0.6 + sw * 1.1, sd * (W[i] - 1.9), -2.6 + Math.max(0, -sw) * 0.4);
+        rig.cap(a, b, 0.6, 0.35, { T: PLEO, bias: -0.45 });
       }
     }
   }
@@ -186,9 +201,9 @@ export function dress(rig: Rig, k: Skel, c: DressCtx): void {
   const tl = tel.pitch(c.sec.tail);
   const telC = tl.p(-5.5, 0, 0.2);
   const polOn = vis > 0.02;
-  const pol = polOn ? polar(tl.p(-5, 0, 0), tl.f, tl.s, S) : null;
+  const pol = polOn ? polar(tl.p(-5, 0, 0), tl.f, tl.s, S, HERO.telson) : null;
   const telMat: Mat = polOn
-    ? { T: HERO.telson, glow: vis * 0.85, pat: (q) => pol!(vadd(telC, vadd(vmul(tl.f, q[0] * 6), vmul(tl.s, q[1] * 5)))) }
+    ? { T: HERO.telson, glow: vis * 0.45, pat: (q, l) => pol!(vadd(telC, vadd(vmul(tl.f, q[0] * 6), vmul(tl.s, q[1] * 5))), l) }
     : { T: HERO.telson, bias: -0.3, pat: (q, l) => (Math.abs(q[1]) < 0.16 && q[2] > 0.3 ? band(HERO.telson, l) : null) };
   rig.ell(tl, [-5.5, 0, 0.2], [6.6, 5.4, 1.8], telMat);
   // киль по середине
@@ -220,15 +235,15 @@ export function dress(rig: Rig, k: Skel, c: DressCtx): void {
       return (x / 6.8) ** 2 + (y / 3.6) ** 2;
     };
     const um: Mat = polOn
-      ? { T: HERO.uropod, glow: vis * 0.85, pat: (q) => pol!(q) }
+      ? { T: HERO.uropod, glow: vis * 0.45, pat: (q, l) => pol!(q, l) }
       : { T: HERO.uropod, pat: (q, l) => (edge(q) > 0.5 && vdot(vsub(q, o), d) > 4 ? HERO.uropodEdge : band(HERO.uropod, l - 0.15)) };
     rig.poly(pts, um, 0.3);
     // основание уроподы
     rig.ell(frameAlong(P(1.4, 0), d, tl.u), [0, 0, 0], [2.2, 1.6, 1.2], { T: HERO.telson });
   }
   // ——— Грудь (свободные сегменты) ———
-  rig.ell(root, [0.6, 0, 0.5], [3, 5.6, 2.8], segMat(7));
-  rig.ell(root, [-1.9, 0, 0.4], [2.4, 6.3, 2.7], segMat(8));
+  rig.ell(root, [0.6, 0, 0.5], [3, 6.4, 2.8], segMat(7));
+  rig.ell(root, [-1.9, 0, 0.4], [2.6, 7.0, 2.7], segMat(8));
   // ——— Ходильные ноги: тонкие, горячие ———
   for (const L of k.legs) {
     rig.cap(L.hip, L.knee, 0.95, 0.8, { T: HERO.leg });
@@ -236,8 +251,10 @@ export function dress(rig: Rig, k: Skel, c: DressCtx): void {
   }
   // ——— Головогрудь: щиток в пятнах, голова, рострум ———
   // щиток — уже брюшка и площе, отдельной пластиной; под ним — тёмное тело
-  rig.ell(car, [12.5, 0, 0.4], [12.6, 5.4, 3.4], { T: HERO.shell, bias: -0.45 });
-  rig.ell(car, [13.2, 0, 1.6], [13.4, 5.8, 3.4], shieldMat());
+  rig.ell(car, [12.5, 0, 0.4], [12.6, 6.4, 3.4], { T: HERO.shell, bias: -0.45 });
+  // щиток — широкая пластина почти во всю ширину передних сегментов, сзади шире, спереди сужается
+  rig.ell(car, [11.0, 0, 1.6], [11.6, 7.2, 3.4], shieldMat());
+  rig.ell(car, [18.5, 0, 1.9], [8.4, 5.6, 3.0], shieldMat());
   rig.ell(car, [25.2, 0, 1.4], [3.4, 4.0, 2.7], { T: HERO.shell, bias: -0.1 });
   // рострум — светлая пластинка спереди между глазами
   rig.ell(car, [28.4, 0, 3.0], [3.0, 1.8, 0.8], { T: HERO.shell, bias: 0.25 });
@@ -251,6 +268,22 @@ export function dress(rig: Rig, k: Skel, c: DressCtx): void {
       rig.cap(a, b, 0.75, 0.5, { T: MOUTHP });
     }
   }
+  // чистка: ногочелюсть тянется вверх к своему глазу и трёт стебелёк вверх-вниз щёточкой
+  for (const sd of [-1, 1]) {
+    const g = sd < 0 ? p.grL : p.grR;
+    if (g < 0.02) continue;
+    const E = c.eyes[sd < 0 ? 0 : 1];
+    const rub = 0.5 + 0.5 * Math.sin(S.act.t * TAU * 3);
+    // щёточка ходит по наружной стороне глаза и стебелька (видно со стороны зрителя)
+    const onStalk = vadd(vlerp(E.base, E.c, 0.45 + 0.55 * rub), vadd(vmul(car.s, sd * 3.4), vmul(car.f, 1.0)));
+    const a = car.p(21.2, sd * 2.0, -2.6);
+    const rest = car.p(24, sd * 2.2, -4.6);
+    const tip = vlerp(rest, onStalk, g);
+    const knee = vadd(vlerp(a, tip, 0.5), vadd(vmul(car.f, 3.2 * g), vmul(car.s, sd * 1.4 * g)));
+    rig.cap(a, knee, 0.75, 0.6, { T: MOUTHP });
+    rig.cap(knee, tip, 0.6, 0.45, { T: MOUTHP, bias: 0.1 });
+    rig.ball(tip, 1.25, { T: MOUTHP, bias: 0.45 });
+  }
   // предмет в ногочелюстях
   if (c.held) {
     const mid = vlerp(k.arms[0].tip, k.arms[1].tip, 0.5);
@@ -261,11 +294,15 @@ export function dress(rig: Rig, k: Skel, c: DressCtx): void {
     c.heldF = new F3(at, car.f, car.s, car.u);
   }
   if (c.sand > 0.02) {
-    const at = vadd(k.mouth, vmul(car.f, 1.5));
-    const r = 1.4 + c.sand * 1.8;
+    // охапка песка — перед мордой, в «рогатке» сложенных ударных ног (как камень): её видно
+    const mid = vlerp(k.arms[0].tip, k.arms[1].tip, 0.5);
+    const em = vlerp(k.arms[0].E, k.arms[1].E, 0.5);
+    const at = vadd(vadd(vlerp(em, mid, 0.45), vmul(car.f, 4.0)), vmul(car.u, 2.4));
+    const r = 2.0 + c.sand * 2.2;
     rig.ell(new F3(at, car.f, car.s, car.u), [0, 0, 0], [r, r * 1.1, r * 0.8], {
-      T: [rgb('#5e4f86'), rgb('#a88a7e'), rgb('#dcc39a'), rgb('#fbe8bf')],
-      pat: (q, l) => (hash(Math.floor(q[0] * 5) * 9 + Math.floor(q[1] * 5) * 31 + Math.floor(q[2] * 5), 3) < 0.25 ? rgb('#d98a7a') : band([rgb('#5e4f86'), rgb('#a88a7e'), rgb('#dcc39a'), rgb('#fbe8bf')], l)),
+      T: SANDT,
+      bias: 0.15,
+      pat: (q, l) => (hash(Math.floor(q[0] * 4) * 9 + Math.floor(q[1] * 4) * 31 + Math.floor(q[2] * 4), 3) < 0.18 ? SANDT[1] : band(SANDT, l + 0.15)),
     });
   }
   // ——— Ударные ноги ———
@@ -301,15 +338,26 @@ export function dress(rig: Rig, k: Skel, c: DressCtx): void {
     const a = car.p(29.4, sd * 1.2, 1.6);
     const up = 0.2 + p.an * 0.5 + c.sec.an * 0.06;
     const pd = vnorm(vadd(vadd(car.f, vmul(car.u, up)), vmul(car.s, sd * 0.75)));
-    const b = vadd(a, vmul(pd, 5));
-    rig.cap(a, b, 0.7, 0.5, { T: HERO.eyeStalk });
+    // прижаты (an < −1): жгутики подобраны, торчат коротко
+    const ln = Math.max(0.2, Math.min(1, 1 + (p.an + 1) * 1.6));
+    const b = vadd(a, vmul(pd, 5 * Math.max(0.5, ln)));
+    rig.cap(a, b, 0.55, 0.4, { T: HERO.eyeStalk });
+    // жгутики — тонкие плавные дуги без изломов: изгиб медленно дышит, отстаёт от головы (пружина)
     for (let j = 0; j < 3; j++) {
-      const sw = Math.sin(c.wt * TAU * (0.55 + j * 0.13) + j * 2.1 + sd) * 0.9;
-      const spr = (j - 1) * 0.3 + sd * 0.2;
-      const dir = vnorm(vadd(vadd(pd, vmul(car.s, spr)), vmul(car.u, (j - 1) * 0.12)));
-      const m1 = vadd(vadd(b, vmul(dir, 7)), vmul(car.u, 0.8 + sw * 0.4 - c.sec.an * 0.2));
-      const t1 = vadd(vadd(m1, vmul(dir, 8 - j * 0.9)), vadd(vmul(car.u, -0.6 + sw * 1.2 - c.sec.an * 0.5), vmul(car.s, sw * 0.6)));
-      c.lines.push([b, m1, HERO.antennule], [m1, t1, ANT_TIP]);
+      const sw = Math.sin(c.wt * TAU * (0.31 + j * 0.07) + j * 2.1 + sd) * 0.6;
+      const spr = (j - 1) * 0.28 + sd * 0.15;
+      const dir = vnorm(vadd(vadd(pd, vmul(car.s, spr)), vmul(car.u, (j - 1) * 0.1)));
+      const L = (11 - j * 1.2) * ln;
+      const bend = -0.35 + sw * 0.35 - c.sec.an * 0.15;
+      const side = sw * 0.25;
+      const n = 6;
+      let prev = b;
+      for (let q = 1; q <= n; q++) {
+        const u = q / n;
+        const P = vadd(vadd(b, vmul(dir, L * u)), vadd(vmul(car.u, bend * L * 0.35 * u * u), vmul(car.s, side * L * 0.3 * u * u)));
+        c.lines.push([prev, P, u > 0.55 ? ANT_TIP : HERO.antennule]);
+        prev = P;
+      }
     }
   }
   // ——— Глаза на стебельках ———
@@ -365,5 +413,5 @@ function eye(rig: Rig, E: EyeGeo, lag: number, car: F3): void {
       return band(EYE, l + (q[2] > 0 ? 0.12 : -0.12));
     },
   };
-  rig.ell(F, [0, 0, 0], [4.1, 4.0, 4.9], m);
+  rig.ell(F, [0, 0, 0], [3.6, 3.5, 4.2], m);
 }

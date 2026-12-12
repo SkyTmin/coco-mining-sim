@@ -13,14 +13,14 @@ import { F3, Rig, vadd, vmul, type Mat, type RGBA, type V3 } from './engine/rig'
 import { Px } from './engine/px';
 import { rigToFrame, type HeroFrame } from './engine/stage';
 import { CAM_SE, DOOR, type Points, type Scene, toScreen } from './engine/state';
-import { FPS, clamp, evFrame, settle } from './engine/track';
+import { FPS, clamp, evFrame, settle, wrapA } from './engine/track';
 import { HERO } from './palette';
 import { actOf, type ActOut } from './body/act';
 import { eyeGeo, type EyeGeo } from './body/eyes';
 import { dress, type Sec } from './body/dress';
 import { CF, K, skel, toPx, type Skel, type SkelCtx } from './body/skel';
 import { objPrims } from './world';
-import type { Pose } from './body/pose';
+import { CH, type Pose } from './body/pose';
 
 const CW = 300;
 const CH_ = 230;
@@ -104,8 +104,13 @@ function holeKeep(S: Scene): (x: number, y: number, z: number) => boolean {
   const hx = DOOR.x - S.hero.x;
   const hy = DOOR.y - S.hero.y;
   const r2 = (DOOR.r - 0.5) ** 2;
+  // затворка закрыта (три камня легли во вход) — в нору не видно ничего
+  const shut = S.world.seal.filter((o) => !o.fly || S.T >= o.fly.T1).length >= 3;
+  // ночь и утро до пролома: герой целиком за затворкой — не видно ни пикселя
+  if (shut && (S.act.name === 'sleep' || S.act.name === 'bust')) return () => false;
   return (x, y, z) => {
     if (z >= -0.01) return true;
+    if (shut) return false;
     const gy = y + (-z / SE) * CE;
     return (x - hx) ** 2 + (gy - hy) ** 2 < r2;
   };
@@ -126,17 +131,17 @@ function actFor(S: Scene): ActOut {
   return actO;
 }
 
-function ctxOf(S: Scene, a: ActOut): SkelCtx {
-  return { S, tL: a.tL ?? null, tR: a.tR ?? null, gait: a.gait ?? { phase: 0, turn: 0 } };
+function ctxOf(S: Scene, a: ActOut, t = 0): SkelCtx {
+  return { S, tL: a.tLf ? a.tLf(t) : (a.tL ?? null), tR: a.tR ?? null, gait: a.gait ?? { phase: 0, turn: 0 } };
 }
 
 // ——— Смаз: дуга быстрой части по прошлым подкадрам ———
 const HOLE: [number, number, number] = [18, 12, 30];
-function smear(img: Px, zb: Float32Array, S: Scene, a: ActOut, t: number, cur: Skel): void {
-  if (!a.smear) return;
+function smear(img: Px, zb: Float32Array, S: Scene, a: ActOut, t: number, cur: Skel, keep: (x: number, y: number, z: number) => boolean): void {
+  if (!a.smear || !keep(0, 0, 1)) return;
   const n = 7;
   const back = 1.5 / FPS;
-  const ctx = ctxOf(S, a);
+  const ctx = ctxOf(S, a, t);
   const tracks: V3[][][] = [];
   const pick = (k: Skel): V3[][] =>
     a.smear === 'clubs'
@@ -291,12 +296,48 @@ function poseTime(S: Scene): number {
   return Math.max(0, fi - lag) / FPS;
 }
 
-export function paintHero(S: Scene): HeroFrame {
+// ——— Стык действий: первая поза нового действия = последняя прошлого, перелив за 6 кадров ———
+// Мозг может сменить курс и точку героя в кадр смены (развернул на 30°, перенёс к норе): тело
+// не прыгает — курс, точка и все каналы позы доезжают от прошлого кадра к новому действию.
+interface Mem {
+  n: number;
+  T: number;
+  p: Pose;
+  x: number;
+  y: number;
+  yaw: number;
+}
+let mem: Mem | null = null;
+let from: (Mem & { n1: number }) | null = null;
+const BLEND = 8 / FPS;
+
+function seamFrom(S: Scene): number {
+  if (mem && S.act.n !== mem.n && S.T >= mem.T && S.T - mem.T < 2.5 / FPS && (!from || from.n1 !== S.act.n)) from = { ...mem, n1: S.act.n };
+  if (!from || from.n1 !== S.act.n) return 0;
+  const k = clamp(S.act.t / BLEND);
+  return (1 - k) * (1 - k) * (1 + 2 * k);
+}
+
+function mixPose(a: Pose, b: Pose, w: number): Pose {
+  const o = { ...b } as Record<string, number>;
+  for (const c of CH) o[c] = (b as Record<string, number>)[c] + ((a as Record<string, number>)[c] - (b as Record<string, number>)[c]) * w;
+  return o as unknown as Pose;
+}
+
+export function paintHero(S0: Scene): HeroFrame {
+  const t = poseTime(S0);
+  const a = actFor(S0);
+  const w = seamFrom(S0);
+  let p = a.pose(t);
+  let S = S0;
+  if (w > 0 && from) {
+    const h0 = S0.hero;
+    p = mixPose(from.p, p, w);
+    S = { ...S0, hero: { ...h0, x: h0.x + (from.x - h0.x) * w, y: h0.y + (from.y - h0.y) * w, yaw: h0.yaw + wrapA(from.yaw - h0.yaw) * w } };
+  }
+  mem = { n: S0.act.n, T: S0.T, p, x: S.hero.x, y: S.hero.y, yaw: S.hero.yaw };
   const h = S.hero;
-  const t = poseTime(S);
-  const a = actFor(S);
-  const p = a.pose(t);
-  const ctx = ctxOf(S, a);
+  const ctx = ctxOf(S, a, t);
   const k = skel(p, ctx);
   const sec: Sec = a.springs ? secOf(`${S.seed}|${S.act.n}|${S.act.name}`, a.pose, t) : { ...SEC0 };
   // дрожь кулака после контакта
@@ -325,9 +366,10 @@ export function paintHero(S: Scene): HeroFrame {
     const F = dc.heldF;
     objPrims(rig, held.kind, held.look, held.crack, new F3(vmul(F.o, K), F.f, F.s, F.u));
   }
-  const fr = rigToFrame(rig, S, CW, CH_, AX, AY, { outline: HERO.outline, keep: holeKeep(S) });
-  thin(fr.img, fr.z, lines, holeKeep(S));
-  smear(fr.img, fr.z, S, a, t, k);
+  const keep = holeKeep(S);
+  const fr = rigToFrame(rig, S, CW, CH_, AX, AY, { outline: HERO.outline, keep });
+  thin(fr.img, fr.z, lines, keep);
+  smear(fr.img, fr.z, S, a, t, k, keep);
   holeShade(fr.img, fr.z);
   // ——— Точки тела ———
   const P = (v: V3) => toPx(S, v);
