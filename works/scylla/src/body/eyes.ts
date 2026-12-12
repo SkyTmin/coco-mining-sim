@@ -84,7 +84,7 @@ export interface EyeGeo {
 /** Глаз e (0 — левый) по рамке головы, цели действия и времени мира. */
 export function eyeGeo(car: F3, e: number, aim: Aim, wt: number): EyeGeo {
   const sd = e ? 1 : -1;
-  const base = car.p(28.5, sd * 2.5, 4.6);
+  const base = car.p(27.5, sd * 2.6, 4.4);
   let g = wander(wt, e);
   if (aim.k > 0) {
     let a: Gaze = { az: aim.az ?? g.az, el: aim.el ?? g.el, tor: aim.tor ?? 0 };
@@ -105,8 +105,8 @@ export function eyeGeo(car: F3, e: number, aim: Aim, wt: number): EyeGeo {
   }
   const gd = gazeDir(car, g);
   // Стебелёк: вверх-вперёд, чуть наружу и следом за взглядом.
-  const stalk = vnorm(vadd(vadd(vadd(car.u, vmul(car.f, 0.5)), vmul(car.s, sd * 0.28)), vmul(gd, 0.5)));
-  const c = vadd(base, vmul(stalk, 4.2));
+  const stalk = vnorm(vadd(vadd(vadd(car.u, vmul(car.f, 0.35)), vmul(car.s, sd * 0.42)), vmul(gd, 0.4)));
+  const c = vadd(base, vmul(stalk, 8.4));
   let up = vsub(stalk, vmul(gd, vdot(stalk, gd)));
   if (Math.hypot(up[0], up[1], up[2]) < 0.15) up = car.u;
   up = vnorm(up);
