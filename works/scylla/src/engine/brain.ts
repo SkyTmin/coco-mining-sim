@@ -237,7 +237,11 @@ export class Brain {
     const S = this.S;
     const def = ACTS[S.act.name];
     for (const e of def.ev ?? []) {
-      if (!(e.t > t0 && e.t <= t1) && !(t0 <= 0 && e.t === 0)) continue;
+      // запас 1e-6: время действия копится шагами 1/24 и бывает 0,49999 вместо 0,5 —
+      // событие на границе кадра должно прийти в свой кадр ceil(t·24), а не в следующий
+      if (!(e.t > t0 + 1e-6 && e.t <= t1 + 1e-6) && !(t0 <= 0 && e.t === 0)) continue;
+      // «упал» шлёт сам летящий предмет в миг касания (с видом предмета) — второй не нужен
+      if (e.type === 'land') continue;
       const p = this.evPoint(e.at);
       this.emit(e.type, p.x, p.y, { power: e.power, sx: p.sx, sy: p.sy, z: p.z, id: S.act.data.id, dir: S.hero.yaw, kind: this.targetKind() });
       this.onEvent(e.type);
