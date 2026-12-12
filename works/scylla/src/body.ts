@@ -9,7 +9,7 @@
 // и доигрывают после остановки. Дорожка считается один раз на действие и хранится в кеше.
 
 import { ACTS } from './engine/acts';
-import { Rig, vadd, vmul, type RGBA, type V3 } from './engine/rig';
+import { F3, Rig, vadd, vmul, type Mat, type RGBA, type V3 } from './engine/rig';
 import { Px } from './engine/px';
 import { rigToFrame, type HeroFrame } from './engine/stage';
 import { CAM_SE, DOOR, type Points, type Scene, toScreen } from './engine/state';
@@ -18,13 +18,14 @@ import { HERO } from './palette';
 import { actOf, type ActOut } from './body/act';
 import { eyeGeo, type EyeGeo } from './body/eyes';
 import { dress, type Sec } from './body/dress';
-import { CF, skel, toPx, type Skel, type SkelCtx } from './body/skel';
+import { CF, K, skel, toPx, type Skel, type SkelCtx } from './body/skel';
+import { objPrims } from './world';
 import type { Pose } from './body/pose';
 
-const CW = 230;
-const CH_ = 176;
-const AX = 115;
-const AY = 112;
+const CW = 300;
+const CH_ = 230;
+const AX = 150;
+const AY = 146;
 const SE = CAM_SE;
 const CE = Math.sqrt(1 - SE * SE);
 
@@ -155,8 +156,8 @@ function smear(img: Px, zb: Float32Array, S: Scene, a: ActOut, t: number, cur: S
     for (let i = 0; i < n; i++) {
       const A = tracks[i][part];
       const B = tracks[i + 1][part];
-      const pa = A.map((v) => [AX + v[0], AY + v[1] * SE - v[2] * CE, v[1] * CE + v[2] * SE]);
-      const pb = B.map((v) => [AX + v[0], AY + v[1] * SE - v[2] * CE, v[1] * CE + v[2] * SE]);
+      const pa = A.map((u) => vmul(u, K)).map((v) => [AX + v[0], AY + v[1] * SE - v[2] * CE, v[1] * CE + v[2] * SE]);
+      const pb = B.map((u) => vmul(u, K)).map((v) => [AX + v[0], AY + v[1] * SE - v[2] * CE, v[1] * CE + v[2] * SE]);
       if (Math.hypot(pa[0][0] - pb[0][0], pa[0][1] - pb[0][1]) < 1.6) continue;
       const age = (i + 0.5) / n;
       const quad = [pa[0], pb[0], pb[1], pa[1]];
@@ -195,6 +196,34 @@ function smear(img: Px, zb: Float32Array, S: Scene, a: ActOut, t: number, cur: S
   }
 }
 
+/**
+ * Риг тела собран в единицах тела — переводим в мир (×K): центры, полуоси, вершины, радиусы.
+ * Узор грани получает мировую точку — отдаём ему точку в единицах тела, как он задуман.
+ */
+function scaleRig(rig: Rig, k: number): void {
+  const m3 = (v: V3): V3 => [v[0] * k, v[1] * k, v[2] * k];
+  const unPat = (m: Mat): Mat => (m.pat ? { ...m, pat: (q, l) => m.pat!([q[0] / k, q[1] / k, q[2] / k], l) } : m);
+  for (const P of rig.prims as any[]) {
+    if (P.k === 0) {
+      P.c = m3(P.c);
+      P.a = P.a.map(m3);
+    } else if (P.k === 1) {
+      P.a = m3(P.a);
+      P.b = m3(P.b);
+      P.r0 *= k;
+      P.r1 *= k;
+    } else if (P.k === 2) {
+      P.pts = P.pts.map(m3);
+      P.m = unPat(P.m);
+    } else if (P.k === 3) P.p = m3(P.p);
+    else if (P.k === 4) {
+      P.a = m3(P.a);
+      P.b = m3(P.b);
+    }
+  }
+  if (rig.eye) rig.eye = m3(rig.eye);
+}
+
 /** Тонкие жгутики: 1 пиксель, без контура, за телом — не видны (глубина), под песком — по входу. */
 function thin(img: Px, zb: Float32Array, L: [V3, V3, RGBA][], keep: (x: number, y: number, z: number) => boolean): void {
   for (const [a, b, c] of L) {
@@ -229,7 +258,7 @@ function holeShade(img: Px, zb: Float32Array): void {
       if (d[j * 4 + 3] === 0 || zb[j] < -1e8) continue;
       const wz = -Y * CE + zb[j] * SE;
       if (wz >= -0.5) continue;
-      const k = clamp((-wz - 0.5) / 13) * 0.94;
+      const k = clamp((-wz - 0.5) / (13 * K)) * 0.94;
       // ступенями (без мыльной каши): 4 уровня
       const kq = Math.ceil(k * 4) / 4;
       const i = j * 4;
@@ -269,6 +298,7 @@ export function paintHero(S: Scene): HeroFrame {
   const p = a.pose(t);
   const ctx = ctxOf(S, a);
   const k = skel(p, ctx);
+  (globalThis as any).__sk = k; // DBG
   const sec: Sec = a.springs ? secOf(`${S.seed}|${S.act.n}|${S.act.name}`, a.pose, t) : { ...SEC0 };
   // дрожь кулака после контакта
   const def = ACTS[S.act.name];
@@ -281,13 +311,21 @@ export function paintHero(S: Scene): HeroFrame {
   const eyes = [eyeGeo(k.car, 0, aims[0], S.wt), eyeGeo(k.car, 1, aims[1], S.wt)] as [EyeGeo, EyeGeo];
   const rig = new Rig();
   const lines: [V3, V3, RGBA][] = [];
-  let held = h.held;
+  const held = h.held;
+  // предмет может лежать на песке перед ртом (щелчок кулаком по нему) — тогда heldPt
   const hp = held && a.heldPt ? a.heldPt(t) : null;
-  if (hp && held) {
-    // предмет положен на песок перед ртом (щелчок кулаком по нему)
-    dress(rig, k, { S, p, eyes, wt: S.wt, sec, held, heldAt: hp, sand: p.sd, lines });
-    held = null;
-  } else dress(rig, k, { S, p, eyes, wt: S.wt, sec, held, sand: p.sd, lines });
+  const dc = { S, p, eyes, wt: S.wt, sec, held, heldAt: hp, sand: p.sd, lines, heldF: null as F3 | null };
+  dress(rig, k, dc);
+  scaleRig(rig, K);
+  for (const L of lines) {
+    L[0] = vmul(L[0], K);
+    L[1] = vmul(L[1], K);
+  }
+  // предмет — кодом «Мира» и в его мировом размере (не раздуваем вместе с телом)
+  if (held && dc.heldF) {
+    const F = dc.heldF;
+    objPrims(rig, held.kind, held.look, held.crack, new F3(vmul(F.o, K), F.f, F.s, F.u));
+  }
   const fr = rigToFrame(rig, S, CW, CH_, AX, AY, { outline: HERO.outline, keep: holeKeep(S) });
   thin(fr.img, fr.z, lines, holeKeep(S));
   smear(fr.img, fr.z, S, a, t, k);
@@ -315,10 +353,10 @@ export function paintHero(S: Scene): HeroFrame {
   let shadow: HeroFrame['shadow'] = null;
   if (out > 0.05) {
     const m = vmul(vadd(k.root.o, k.ab[3].o), 0.5);
-    const [sx, sy] = toScreen(h.x + m[0], h.y + m[1], 0);
+    const [sx, sy] = toScreen(h.x + m[0] * K, h.y + m[1] * K, 0);
     const c = Math.abs(Math.cos(h.yaw));
     const s = Math.abs(Math.sin(h.yaw));
-    shadow = { x: sx, y: sy + 1, rx: (16 + 24 * c) * (0.4 + 0.6 * out), ry: (6 + 8 * s) * (0.4 + 0.6 * out), k: 0.55 * out };
+    shadow = { x: sx, y: sy + 1, rx: (16 + 24 * c) * K * (0.4 + 0.6 * out), ry: (6 + 8 * s) * K * (0.4 + 0.6 * out), k: 0.55 * out };
   }
   return { ...fr, pts, shadow };
 }

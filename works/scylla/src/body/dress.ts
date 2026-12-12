@@ -7,7 +7,6 @@ import { F3, Rig, vadd, vcross, vdot, vlerp, vmul, vnorm, vsub, type Mat, type R
 import { rgb } from '../engine/px';
 import { HERO, VISION } from '../palette';
 import { TAU, hash } from '../engine/track';
-import { objPrims } from '../world';
 import type { Scene } from '../engine/state';
 import { CF, LP, NSEG, SEG, type Arm, type Skel } from './skel';
 import type { EyeGeo } from './eyes';
@@ -122,6 +121,8 @@ export interface DressCtx {
   held: { kind: string; look: number; crack: number } | null;
   /** Предмет лежит не в лапах, а здесь (мир рамки героя). */
   heldAt?: V3 | null;
+  /** Выход: рамка предмета в лапах (единицы тела) — его рисует paintHero уже в мировом размере. */
+  heldF?: F3 | null;
   /** Песок в ногочелюстях (копает): 0…1. */
   sand: number;
   /** Тонкие линии без контура (жгутики антеннул) — рисуются после рига с проверкой глубины. */
@@ -236,7 +237,7 @@ export function dress(rig: Rig, k: Skel, c: DressCtx): void {
     const em = vlerp(k.arms[0].E, k.arms[1].E, 0.5);
     const under = vadd(vlerp(em, mid, 0.4), vmul(car.f, 3.5));
     const at = c.heldAt ?? vlerp(under, vadd(mid, vmul(car.u, -0.5)), p.hold);
-    objPrims(rig, c.held.kind, c.held.look, c.held.crack, new F3(at, car.f, car.s, car.u));
+    c.heldF = new F3(at, car.f, car.s, car.u);
   }
   if (c.sand > 0.02) {
     const at = vadd(k.mouth, vmul(car.f, 1.5));

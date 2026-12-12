@@ -4,13 +4,13 @@
 // ровно кадр события из acts.ts (evFrame). Поза — чистая функция t (по ней же считаются
 // пружины вторичного движения и смаз в прошлых подкадрах).
 
-import { ACTS, BODY, type ActName } from '../engine/acts';
+import { ACTS, BODY as BODY_W, type ActName } from '../engine/acts';
 import { DOOR, MIDDEN, type ActData, type Scene } from '../engine/state';
 import { FPS, clamp, evFrame, hash, lerp, seg, trk, type Key, type EaseName } from '../engine/track';
 import { vadd, vmul, type V3 } from '../engine/rig';
 import { ARM, DOOR_P, HID_P, REST, U_DOOR, U_HID, U_OUT, type Pose } from './pose';
 import { VIEWER, type Aim } from './eyes';
-import { STRIDE, TURN_R, type Gait } from './skel';
+import { K as HK, STRIDE, TURN_R, type Gait } from './skel';
 
 const F = 1 / FPS;
 /** Время кадра контакта события t (начало кадра, в котором мозг шлёт событие). */
@@ -43,6 +43,9 @@ export interface ActOut {
   springs?: boolean;
 }
 
+/** Мерки договора в единицах тела (мир / K). */
+const BODY = Object.fromEntries(Object.entries(BODY_W).map(([k, v]) => [k, k === 'doorSink' ? v : v / HK])) as typeof BODY_W;
+
 const WANDER: [Aim, Aim] = [{ k: 0 }, { k: 0 }];
 const wander = () => WANDER;
 
@@ -66,10 +69,10 @@ export function actOf(c: ActCtx): ActOut {
   const cy = Math.cos(h.yaw);
   const sy = Math.sin(h.yaw);
   const fwd = (f: number, s: number, z: number): V3 => [cy * f - sy * s, sy * f + cy * s, z];
-  const tgt: V3 = d.tx !== undefined ? [d.tx - h.x, (d.ty ?? h.y) - h.y, BODY.reachZ] : fwd(BODY.reach, 0, BODY.reachZ);
+  const tgt: V3 = d.tx !== undefined ? [(d.tx - h.x) / HK, ((d.ty ?? h.y) - h.y) / HK, BODY.reachZ] : fwd(BODY.reach, 0, BODY.reachZ);
   const sideV: V3 = [-sy, cy, 0];
   const atSide = (p: V3, s: number): V3 => vadd(p, vmul(sideV, s));
-  const doorL: V3 = [DOOR.x - h.x, DOOR.y - h.y, 0];
+  const doorL: V3 = [(DOOR.x - h.x) / HK, (DOOR.y - h.y) / HK, 0];
   const H = hash(c.n, 77);
   const def = ACTS[c.name];
 
@@ -154,10 +157,10 @@ export function actOf(c: ActCtx): ActOut {
     case 'walk':
     case 'stalk': {
       const crouch = c.name === 'stalk' || d.crouch ? 1 : 0;
-      const ph = (h.walked + h.turned * TURN_R) / STRIDE;
+      const ph = (h.walked / HK + h.turned * TURN_R) / STRIDE;
       const x1 = d.x1 ?? h.x;
       const y1 = d.y1 ?? h.y;
-      const pt: V3 = [x1 + cy * BODY.reach - h.x, y1 + sy * BODY.reach - h.y, 3];
+      const pt: V3 = [(x1 - h.x) / HK + cy * BODY.reach, (y1 - h.y) / HK + sy * BODY.reach, 3];
       return {
         gait: { phase: ph, turn: 0 },
         pose: (t) => {
@@ -192,7 +195,7 @@ export function actOf(c: ActCtx): ActOut {
     case 'turn': {
       const dy = (d.yaw1 ?? 0) - (d.yaw0 ?? 0);
       const sg = Math.sign(dy) || 1;
-      const ph = (h.walked + h.turned * TURN_R) / STRIDE;
+      const ph = (h.walked / HK + h.turned * TURN_R) / STRIDE;
       return {
         gait: { phase: ph, turn: sg },
         pose: (t) => {
@@ -229,7 +232,7 @@ export function actOf(c: ActCtx): ActOut {
         if (fish) {
           const k = clamp((S.T - c.S.act.t + t - fish.T0) / fish.dur);
           const x = fish.dir > 0 ? lerp(-40, 330, k) : lerp(330, -40, k);
-          return [x - h.x, fish.y - 30 - h.y, 55];
+          return [(x - h.x) / HK, (fish.y - 30 - h.y) / HK, 55 / HK];
         }
         return [lerp(-70, 90, t / 2.6), -24, 50];
       };
@@ -364,7 +367,7 @@ export function actOf(c: ActCtx): ActOut {
     case 'toss': {
       const C = CT(0.62);
       const sp = fwd(BODY.mouth, 0, 1.4);
-      const md: V3 = [MIDDEN.x - h.x, MIDDEN.y - h.y, 2];
+      const md: V3 = [(MIDDEN.x - h.x) / HK, (MIDDEN.y - h.y) / HK, 2];
       const keys = [
         K(0, { mx: 0.6 }),
         K(0.3, { pitch: -0.12, fl: 0.12, bz: -0.8, mx: 1, bx: 0.6 }, 'inOut'),
