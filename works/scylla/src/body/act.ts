@@ -384,8 +384,10 @@ export function actOf(c: ActCtx): ActOut {
         K(0, { mx: 0.6 }),
         K(0.3, { pitch: -0.12, fl: 0.12, bz: -0.8, mx: 1, bx: 0.6 }, 'inOut'),
         K(0.45, { pR: 1.95, mR: -0.6, oR: 0.12 }, 'out'),
-        K(C - F, { rR: 0.55, pR: 1.0 }, 'in'),
-        K(C, { rR: 1, bx: 1.8, pitch: -0.14 }, 'lin'),
+        // кулак на раковине уже в кадре до события (мозг берёт точку кулака прошлого кадра) и в кадре события
+        K(C - 2 * F, { rR: 0.55, pR: 1.0 }, 'in'),
+        K(C - F, { rR: 1, bx: 1.8, pitch: -0.14 }, 'lin'),
+        K(C, { rR: 1 }),
         K(C + 2 * F, { rR: 0.35, pR: 0.35, mR: 0.0, bx: 1.0 }, 'out'),
         K(C + 5 * F, { rR: 0, pR: 0.25, mR: 0.15 }, 'out'),
         K(1.25, { pR: ARM.p, mR: ARM.m, oR: REST.oR, pitch: REST.pitch, fl: REST.fl, bz: 0, bx: 0, mx: 0 }),
@@ -394,7 +396,7 @@ export function actOf(c: ActCtx): ActOut {
       return {
         springs: true,
         pose: (t) => trk(REST, keys, t),
-        tR: vadd(sp, fwd(-2.2, 0.5, 0.6)),
+        tR: vadd(sp, fwd(-0.6, 0, 0.8)),
         smear: 'clubs',
         shake: 0.3,
         heldPt: (t) => (t < 0.05 ? null : vadd(sp, [0, 0, (1 - seg(t, 0.05, 0.3)) * 6])),
@@ -416,14 +418,14 @@ export function actOf(c: ActCtx): ActOut {
     case 'spread': {
       const C = CT(1.0);
       // меральный веер: дальняя рука разведена вбок (глазок меруса — к соседу), ближняя поднята вверх-вперёд выше морды; кулаки над проподусами
-      const UP: Partial<Pose> = { bz: 4.6, lh: 1.7, fl: 0.42, pitch: 0.12, oL: 1.1, oR: 0.7, mL: 0.45, mR: 1.15, pL: 2.3, pR: 3.2, sc: 1.1, an: 0.7, tsp: 1, tl: 0.12, spl: 0.35 };
+      const UP: Partial<Pose> = { bz: 4.6, lh: 1.7, fl: 0.42, pitch: 0.12, oL: 1.1, oR: 0.7, mL: 0.75, mR: 1.15, pL: 2.8, pR: 3.85, sc: 1.1, an: 0.7, tsp: 1, tl: 0.12, spl: 0.35 };
       const keys = [
         K(0, {}),
         K(0.38, { bz: 1.8, lh: 1.3, fl: 0.36, pitch: 0.08, oL: 0.5, oR: 0.5, mL: 0.1, mR: 0.1, pL: 1.8, pR: 1.8, sc: 0.5, tsp: 0.7 }, 'in'),
         K(C, { ...UP }, 'out'),
-        K(C + 5 * F, { bz: 4.1, fl: 0.38, oL: 1.05, oR: 0.66, mL: 0.4, mR: 1.08, pL: 2.25, pR: 3.12 }, 'inOut'),
-        K(C + 10 * F, { bz: 4.4, fl: 0.41, oL: 1.08, oR: 0.69, mL: 0.43, mR: 1.12, pL: 2.28, pR: 3.17 }, 'inOut'),
-        K(2.7, { bz: 4.2, fl: 0.4, oL: 1.07, oR: 0.68, mL: 0.42, mR: 1.1, pL: 2.27, pR: 3.15, sc: 1 }),
+        K(C + 5 * F, { bz: 4.1, fl: 0.38, oL: 1.05, oR: 0.66, mL: 0.7, mR: 1.08, pL: 2.75, pR: 3.78 }, 'inOut'),
+        K(C + 10 * F, { bz: 4.4, fl: 0.41, oL: 1.08, oR: 0.69, mL: 0.73, mR: 1.12, pL: 2.78, pR: 3.82 }, 'inOut'),
+        K(2.7, { bz: 4.2, fl: 0.4, oL: 1.07, oR: 0.68, mL: 0.72, mR: 1.1, pL: 2.77, pR: 3.8, sc: 1 }),
         K(3.35, { bz: 0.8, lh: 1.1, fl: 0.28, pitch: 0.05, oL: 0.25, oR: 0.25, mL: -0.4, mR: -0.4, pL: 1.5, pR: 1.5, sc: 0.2, an: 0.1, tsp: 0.5, tl: REST.tl, spl: 0.1 }, 'inOut'),
         K(3.8, { ...REST }),
       ];
