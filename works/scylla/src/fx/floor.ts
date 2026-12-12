@@ -219,8 +219,11 @@ function stampEvent(S: Scene, r: Rec): void {
       // Воронка: внутрь — круче и темнее, вокруг — вал вывернутого песка, по валу — свежий
       // песок из глубины (светлый) кольцом наружу.
       const [dx, dy] = toScreen(DOOR.x, DOOR.y);
-      for (let y = Math.floor(dy - 16); y <= dy + 16; y++)
-        for (let x = Math.floor(dx - 32); x <= dx + 32; x++) {
+      // окно — по самому кольцу (до 2,4·r с волной), иначе его режет прямоугольник
+      const RX = Math.ceil(DOOR.r * 2.7);
+      const RY = Math.ceil(DOOR.r * 2.7 * CAM_SE);
+      for (let y = Math.floor(dy - RY); y <= dy + RY; y++)
+        for (let x = Math.floor(dx - RX); x <= dx + RX; x++) {
           const u = (x + 0.5 - dx) / DOOR.r;
           const v = (y + 0.5 - dy) / (DOOR.r * CAM_SE);
           const a = Math.atan2(v, u);
