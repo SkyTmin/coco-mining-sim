@@ -813,6 +813,8 @@ function strikeAct(c: ActCtx, tgt: V3, atSide: (p: V3, s: number) => V3): ActOut
   const latch0 = name === 'strike2' ? C - 4 * F : 0.5;
   const latch1 = name === 'slowmo' ? 0.9 : C - 2 * F;
   const pt: V3 = [tgt[0], tgt[1], 3];
+  const useR = Math.cos(c.S.hero.yaw) >= 0;
+  void atSide;
   return {
     springs: true,
     smear: 'clubs',
@@ -822,21 +824,25 @@ function strikeAct(c: ActCtx, tgt: V3, atSide: (p: V3, s: number) => V3): ActOut
       const p = trk(REST, keys, t);
       if (t > latch0 && t < latch1) {
         const j = (Math.floor(t * FPS) % 2 ? 0.07 : -0.06) * seg(t, latch0, latch0 + 0.1);
-        p.pL += j;
-        p.pR -= j * 0.8;
+        if (useR) p.pR += j;
+        else p.pL += j;
         p.bz += j * 2;
       }
+      // бьёт одна нога — ближняя к зрителю; вторая сложена у морды, лишь чуть поджата на взводе
+      const ck = clamp((p.bx - 0) / -1.1);
+      if (useR) Object.assign(p, { mL: ARM.m, pL: ARM.p + 0.12 * ck, oL: REST.oL, rL: 0 });
+      else Object.assign(p, { mR: ARM.m, pR: ARM.p + 0.12 * ck, oR: REST.oR, rR: 0 });
       return p;
     },
-    tL: atSide(tgt, -1.7),
-    tR: atSide(tgt, 1.7),
+    tL: useR ? null : tgt,
+    tR: useR ? tgt : null,
     eyes: (t) => {
-      // оба на цели, но врозь: один держит, второй водит поясом — до спуска
+      // глаза врозь: один держит цель, второй водит поясом и отходит в сторону — до спуска
       const k = clamp(t / 0.12);
       const sc = 1 - seg(t, latch0, latch0 + 0.2);
       return [
         { k, pt },
-        { k: k * 0.92, pt: vadd(pt, [0, 0, 1]), scan: sc * 0.8 },
+        { k: k * (0.55 + 0.4 * (1 - sc)), pt: vadd(pt, [0, 0, 1]), scan: sc * 0.8 },
       ];
     },
   };
