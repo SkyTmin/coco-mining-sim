@@ -5,8 +5,10 @@
 
 import { ACTS, BODY, WALK, type ActName } from './acts';
 import {
+  CAM_SE,
   DOOR,
   FIELD,
+  HORIZ,
   MIDDEN,
   STONE_BED,
   type ActData,
@@ -61,6 +63,8 @@ export function fallbackPoints(S: Scene): Points {
   };
 }
 
+const toWorldY = (sy: number): number => (sy - HORIZ) / CAM_SE;
+
 export class Brain {
   S: Scene;
   private r: () => number;
@@ -69,7 +73,7 @@ export class Brain {
   private last: ActName[] = [];
   private actStartT = 0;
   private hunger = 0.35;
-  private lastVision = -200;
+  private lastVision = -45;
   private lastSlow = -200;
   private nextSnail = 6;
   private nextCrab = 70;
@@ -98,8 +102,8 @@ export class Brain {
     this.S = S;
     S.pts = fallbackPoints(S);
     // Вал у входа, россыпь камней, старая куча раковин.
-    for (let i = 0; i < 3; i++) S.world.rim.push(this.obj('stone', ...this.rimSpot(), 0.9 + this.r() * 0.4));
-    for (let i = 0; i < 6; i++)
+    for (let i = 0; i < 5; i++) S.world.rim.push(this.obj('stone', ...this.rimSpot(), 0.9 + this.r() * 0.4));
+    for (let i = 0; i < 8; i++)
       S.world.stones.push(
         this.obj('stone', STONE_BED.x + (this.r() - 0.5) * 40, STONE_BED.y + (this.r() - 0.5) * 30, 0.8 + this.r() * 0.6),
       );
@@ -354,11 +358,24 @@ export class Brain {
         W.fill = Math.max(0, W.fill - 0.18);
         break;
       case 'sealStone': {
-        const st = W.rim.shift();
+        // ближний к руке камень вала: его подтягивают во вход за 0,6 с
+        let bi = 0;
+        let bd = 1e9;
+        W.rim.forEach((o, i) => {
+          const dd = dist(o.x, o.y, S.pts.clubL.x, toWorldY(S.pts.clubL.y));
+          if (dd < bd) {
+            bd = dd;
+            bi = i;
+          }
+        });
+        const st = W.rim.splice(bi, 1)[0];
         if (st) {
-          st.x = DOOR.x + (W.seal.length - 1) * 6;
-          st.y = DOOR.y + (W.seal.length % 2) * 3 - 1;
-          st.at = S.T;
+          const x1 = DOOR.x + (W.seal.length - 1) * 6;
+          const y1 = DOOR.y + (W.seal.length % 2) * 3 - 1;
+          st.fly = { x0: st.x, y0: st.y, x1, y1, T0: S.T, T1: S.T + 0.6, h: 2 };
+          st.x = x1;
+          st.y = y1;
+          st.at = S.T + 0.6;
           W.seal.push(st);
         }
         break;
@@ -454,14 +471,22 @@ export class Brain {
       W.fish = { T0: T, dur: 7 + this.r() * 3, dir: this.r() < 0.5 ? 1 : -1, y: 120 + this.r() * 90, size: 0.8 + this.r() * 0.6 };
       this.nextFish = T + 45 + this.r() * 50;
       this.emit('fishShadow', S.hero.x, W.fish.y);
-      if (S.hero.base === 'out') this.alarm = true;
+      if (S.hero.base === 'out') {
+        this.alarm = true;
+        // Тень накрывает — спокойное дело бросается сразу (охоту и камень в лапах доводит).
+        const calm = ['idle', 'look', 'groom', 'walk', 'turn'];
+        if (calm.includes(S.act.name) && !S.hero.held) {
+          this.plan = [];
+          S.act.dur = Math.min(S.act.dur, S.act.t + 1 / 24);
+        }
+      } else if (S.hero.base === 'door') this.alarm = true;
     }
     // Гости.
     const has = (k: PreyKind) => W.prey.some((p) => p.kind === k);
     if (S.day > 0.7 && !has('snail') && T > this.nextSnail) {
       const left = this.r() < 0.5;
       const p = this.spawn('snail', left ? -12 : 300, 140 + this.r() * 70, 'crawl', left ? 0 : Math.PI);
-      p.tx = left ? 40 + this.r() * 60 : 190 + this.r() * 60;
+      p.tx = left ? 90 + this.r() * 40 : 160 + this.r() * 40;
       p.ty = p.y + (this.r() - 0.5) * 20;
       p.speed = 4;
       this.nextSnail = T + 50 + this.r() * 30;
@@ -475,7 +500,7 @@ export class Brain {
       this.nextCrab = T + 80 + this.r() * 40;
     }
     if (S.day > 0.7 && !has('clam') && T > this.nextClam) {
-      this.spawn('clam', 70 + this.r() * 150, 180 + this.r() * 40, 'filter', this.r() * 6);
+      this.spawn('clam', 100 + this.r() * 90, 178 + this.r() * 22, 'filter', this.r() * 6);
       this.nextClam = T + 150 + this.r() * 60;
     }
   }
@@ -569,8 +594,13 @@ export class Brain {
     if (this.alarm) {
       this.alarm = false;
       const df = this.doorFront();
+      const fish = W.fish;
+      const lookFish = (): ActData => ({ tx: fish ? (fish.dir > 0 ? 300 : -20) : h.x, ty: fish ? fish.y : h.y + 40 });
       const near = dist(h.x, h.y, df.x, df.y) < 6 && Math.abs(wrapA(h.yaw - df.yaw)) < 0.3;
-      return near ? [one('hide'), one('peek')] : [one('freeze')];
+      if (near) return [one('hide'), one('peek')];
+      // Недалеко от норы — бегом к входу и нырок; далеко — замер и глаза за тенью.
+      if (dist(h.x, h.y, df.x, df.y) < 50) return [...this.goDoorFront(), one('hide'), one('peek')];
+      return [one('freeze'), one('look', lookFish)];
     }
     if (this.poked) {
       this.poked = false;
@@ -581,16 +611,16 @@ export class Brain {
     if (crab) return this.crabPlan(crab);
     const clam = W.prey.find((q) => q.kind === 'clam' && q.mode === 'filter');
     if (clam && this.hunger > 0.3 && S.T - this.lastSlow > 80) return this.huntPlan(clam);
-    const snail = W.prey.find((q) => q.kind === 'snail' && (q.mode === 'stop' || q.mode === 'crawl') && q.x > 20 && q.x < 268);
+    const snail = W.prey.find((q) => q.kind === 'snail' && (q.mode === 'stop' || q.mode === 'crawl') && q.x > 80 && q.x < 210);
     if (snail && this.hunger > 0.45) return this.huntPlan(snail);
     return pick([
       [last === 'idle' ? 0 : 1.4, () => [...this.show(), one('idle')]],
       [last === 'look' ? 0 : 1.2, () => [...this.show(), one('look', () => ({ tx: h.x + (this.r() - 0.5) * 200, ty: h.y + 40 + this.r() * 80 }))]],
       [last === 'groom' ? 0 : 1, () => [...this.show(), one('groom')]],
-      [W.rim.length < 5 && W.stones.length ? 2.2 : 0, () => this.carryPlan()],
+      [W.rim.length < 9 && W.stones.length ? 2.4 : 0, () => this.carryPlan()],
       [W.fill > 0.5 ? 1.6 : 0, () => [...this.goDoorFront(), one('enter'), one('dig')]],
-      [S.T - this.lastVision > 110 ? 1.2 : 0, () => [...this.faceViewer(), one('vision')]],
-      [1.4, () => this.wander()],
+      [S.T - this.lastVision > 70 ? 2.0 : 0, () => [...this.faceViewer(), one('vision')]],
+      [0.7, () => this.wander()],
     ]);
   }
 
@@ -613,7 +643,8 @@ export class Brain {
       },
       dur: (_S, d) => Math.max(0.5, Math.abs(d.yaw1! - d.yaw0!) / WALK.turnRate),
     });
-    steps.push(turnTo((S) => Math.atan2(y - S.hero.y, x - S.hero.x)));
+    // уже на месте — не поворачиваться «к точке» (сразу последний разворот, без двух подряд)
+    steps.push({ ...turnTo((S) => Math.atan2(y - S.hero.y, x - S.hero.x)), plan: (S) => (dist(S.hero.x, S.hero.y, x, y) < 2 ? null : turnTo((S2) => Math.atan2(y - S2.hero.y, x - S2.hero.x)).plan(S)) });
     steps.push({
       name: crouch ? 'stalk' : 'walk',
       plan: (S) => {
@@ -649,7 +680,7 @@ export class Brain {
       {
         name: 'turn',
         plan: (S) => {
-          if (Math.sin(S.hero.yaw) > 0.55) return null;
+          if (Math.sin(S.hero.yaw) > 0.55 || this.last[this.last.length - 1] === 'turn') return null;
           const opts = [Math.PI / 2 - 0.7, Math.PI / 2 + 0.7];
           const y1 = opts.reduce((a, b) => (Math.abs(wrapA(b - S.hero.yaw)) < Math.abs(wrapA(a - S.hero.yaw)) ? b : a));
           return { yaw0: S.hero.yaw, yaw1: S.hero.yaw + wrapA(y1 - S.hero.yaw) };
@@ -668,10 +699,13 @@ export class Brain {
 
   /** Встать на длину удара от цели лицом к ней. */
   private strikeSpot(px: number, py: number) {
+    // Удар показываем в профиль: герой стоит слева или справа от цели и бьёт вдоль экрана —
+    // кулак и раковина открыты, глаза их не закрывают. Сторона — ближняя к герою, если влезает.
     const h = this.S.hero;
-    let a = Math.atan2(py - h.y, px - h.x);
-    if (!Number.isFinite(a)) a = 0;
-    return { x: px - Math.cos(a) * BODY.reach, y: py - Math.sin(a) * BODY.reach, yaw: a };
+    let side = h.x <= px ? -1 : 1;
+    if (px + side * BODY.reach < FIELD.x0 + 10 || px + side * BODY.reach > FIELD.x1 - 10) side = -side;
+    const a = side < 0 ? 0 : Math.PI;
+    return { x: px + side * BODY.reach, y: py, yaw: a };
   }
 
   private huntPlan(p: Prey): Step[] {

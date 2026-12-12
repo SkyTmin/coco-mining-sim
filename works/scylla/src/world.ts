@@ -75,7 +75,9 @@ export function props(S: Scene): Drawable[] {
   for (const o of W_.midden) out.push(objDrawable(S, o));
   for (const o of W_.flying) out.push(objDrawable(S, o));
   // Затворка: камни сидят во входе, утоплены в горло.
-  for (const o of W_.seal) out.push({ ...objDrawable(S, o, 3), y: Math.min(o.y, DOOR.y - 0.5) });
+  // Затворка закрывает вход над героем: рисуется после него (stage вернёт поверх только то,
+  // что у героя над песком и ближе к зрителю).
+  for (const o of W_.seal) out.push({ ...objDrawable(S, o, 3), y: Math.max(o.y, DOOR.y + 0.5) });
   for (const p of W_.prey)
     out.push({
       y: p.y,
