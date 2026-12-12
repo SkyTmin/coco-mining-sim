@@ -250,9 +250,11 @@ function thudAbove(px: Px, S: Scene, r: Rec, age: number): void {
   const [dx, dy] = toScreen(DOOR.x, DOOR.y);
   const p = r.e.power ?? 0.5;
   // Подскок: кольцо вокруг входа (с камнями затворки) — вверх на 1–2 пикс, 2 кадра.
+  // Затворка вздрагивает: подскок по кадрам — сильный толчок 2,2,1, слабый 1,1 (потом осела).
   const fr = Math.floor((S.T - r.e.T) * 24 + 1e-6);
-  if (fr <= 1) {
-    const up = fr === 0 ? (p >= 0.55 ? 2 : 1) : 1;
+  const seq = p >= 0.55 ? [2, 2, 1] : [1, 1];
+  if (fr >= 0 && fr < seq.length) {
+    const up = seq[fr];
     const R = DOOR.r + 10;
     const g = grab(px, dx - R - 1, dy - R * CAM_SE - 3, dx + R + 1, dy + R * CAM_SE + 3);
     for (let y = Math.floor(dy - R * CAM_SE - 2); y <= dy + R * CAM_SE + 1; y++)
@@ -273,9 +275,21 @@ function thudAbove(px: Px, S: Scene, r: Rec, age: number): void {
     for (let i = 0; i + 1 < sorted.length; i++) gaps.push(toScreen((sorted[i].x + sorted[i + 1].x) / 2, (sorted[i].y + sorted[i + 1].y) / 2));
     gaps.push(toScreen(sorted[0].x - 4, sorted[0].y), toScreen(sorted[sorted.length - 1].x + 4, sorted[sorted.length - 1].y));
   } else for (let k = 0; k < 3; k++) gaps.push([dx + (k - 1) * DOOR.r * 0.7, dy - 1]);
-  gaps.forEach(([x, y], k) =>
-    murk(px, r.seed + k * 3.1, age, x, y - 1, { n: 2, ang: -Math.PI / 2, spread: 1.4, v: [2, 6], r: [1.5, 2.5 + 2 * p], rise: 8 + 8 * p, riseT: 0.4, life: 1.2, a: 0.8, cur: CUR }),
-  );
+  gaps.forEach(([x, y], k) => {
+    // Из щели бьёт пыль: клубки вверх и песчинки фонтанчиком (свет сверху, тень снизу).
+    murk(px, r.seed + k * 3.1, age, x, y - 1, { n: 3, ang: -Math.PI / 2, spread: 1.2, v: [3, 8], r: [1.5, 3 + 2 * p], rise: 10 + 10 * p, riseT: 0.35, life: 1.4, a: 0.85, cur: CUR });
+    for (let i = 0; i < 4; i++) {
+      const t = age - 0.02 * hz(r.seed + k, i, 31);
+      if (t < 0) continue;
+      const th = (hz(r.seed + k, i, 32) - 0.5) * Math.PI;
+      const fl = waterFly(t, 3 + 7 * hz(r.seed + k, i, 33), (24 + 22 * hz(r.seed + k, i, 34)) * (0.6 + 0.6 * p), 1, 4, 60);
+      if (fl.down) continue;
+      const gx = Math.round(x + Math.cos(th) * fl.d + CUR * 0.4 * t);
+      const gy = Math.round(y - 1 + Math.sin(th) * fl.d * CAM_SE - fl.z * CE);
+      px.set(gx, gy, GRAIN[3]);
+      px.set(gx, gy + 1, GRAIN[0], 0.67);
+    }
+  });
 }
 
 /** Завихрение у входа: рывок хвоста закрутил воду — песок кругом, вверх, и тает. */
