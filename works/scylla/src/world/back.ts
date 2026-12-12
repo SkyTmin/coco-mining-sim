@@ -9,6 +9,7 @@ import type { RGBA } from '../engine/rig';
 import { DOOR, H, HORIZ, MIDDEN, W, type Scene } from '../engine/state';
 import { Lru, clamp01, fbm, h3, mixc, smooth, vnoise, voronoi } from './kit';
 import { WP } from './pal';
+import { paintReef } from './reef';
 
 /** Байер 4×4: ступенчатый переход тонов без «мыла». */
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
@@ -31,57 +32,6 @@ export const BACKDOOR = { x: 104, y: 122, r: 5.5 };
 export const farOf = (sy: number) => clamp01(1 - (sy - HORIZ) / (H - HORIZ));
 
 // ———————————————————————————— Неподвижный фон ————————————————————————————
-
-/** Профиль плана рифа: верхний край силуэта (экранный y) по x. */
-/** Купола кораллов вдоль плана: в каждой ячейке свой купол (центр, ширина, высота — по хешу). */
-function domes(x: number, cell: number, hmax: number, seed: number): number {
-  let m = 0;
-  const i0 = Math.floor(x / cell);
-  for (let i = i0 - 1; i <= i0 + 1; i++) {
-    const c = (i + 0.3 + h3(i, 1, seed) * 0.4) * cell;
-    const w = cell * (0.55 + h3(i, 2, seed) * 0.5);
-    const h = hmax * (0.35 + h3(i, 3, seed) * 0.65);
-    const u = (x - c) / w;
-    if (Math.abs(u) < 1) m = Math.max(m, h * Math.sqrt(1 - u * u));
-  }
-  return m;
-}
-
-function reefTop(x: number, plane: 0 | 1 | 2): number {
-  if (plane === 0) return 62 - fbm(x, 0, 60, 11) * 12 - domes(x, 30, 6, 4);
-  if (plane === 1) {
-    // Средний план: гряда из куполов массивных кораллов, а не гладкие холмы.
-    const base = 76 - fbm(x, 3, 40, 21) * 8;
-    return base - domes(x, 17, 9, 7) - Math.max(0, 1 - ((x - 236) / 26) ** 2) * 6;
-  }
-  // Ближний план: группы слева и справа (рамка сцены), середина открыта (там нора и герой).
-  const L = Math.max(0, 1 - (x / 78) ** 2) * 24;
-  const R = Math.max(0, 1 - ((x - 288) / 70) ** 2) * 22;
-  const env = Math.max(L, R);
-  if (env < 0.5) return HORIZ + 4;
-  return HORIZ + 2 - env * 0.7 - domes(x, 13, env * 0.45, 31) - (fbm(x, 9, 6, 31) - 0.5) * 2;
-}
-
-/** Ветвистые кустики и веер горгонарии на ближнем плане (силуэт над профилем). */
-function reefBranch(x: number, y: number): number {
-  // 0 — нет, 1 — ветка (тело), 2 — освещённая сторона ветки.
-  // Ветвистые акропоры: короткие пальцы вверх.
-  const tufts = [
-    [18, 66, 9],
-    [44, 70, 7],
-    [262, 68, 8],
-    [278, 63, 6],
-  ];
-  for (const [cx, top, r] of tufts) {
-    const dx = x - cx;
-    if (Math.abs(dx) > r || y < top - 1 || y > top + 10) continue;
-    const finger = Math.floor((dx + r) / 2.2);
-    const fx = cx - r + finger * 2.2 + 1.1;
-    const fTop = top + h3(finger, cx, 5) * 4 + (Math.abs(dx) / r) * 4;
-    if (y >= fTop && Math.abs(x - fx) < 0.9) return x < fx ? 2 : 1;
-  }
-  return 0;
-}
 
 /** Высота ряби и её освещённость в точке песка (мир). */
 function ripple(wx: number, wy: number, far: number): number {
@@ -134,48 +84,6 @@ function buildStatic(): Px {
       const k = Math.pow(y / HORIZ, 0.9) + (fbm(x, y, 70, 2) - 0.5) * 0.06;
       p.set(x, y, rampD(WATER, k, x, y));
     }
-  // Три плана рифа.
-  const planes: [0 | 1 | 2, RGBA[], number][] = [
-    [0, [WP.reefFar[0], WP.reefFar[1], WP.reefFar[2]], 0.55],
-    [1, [WP.reefMid[0], WP.reefMid[1], WP.reefMid[2], WP.reefMid[3]], 0.35],
-    [2, [WP.reefNear[0], WP.reefNear[1], WP.reefNear[2], WP.reefNear[3]], 0.12],
-  ];
-  for (const [pl, T, hazeK] of planes) {
-    for (let x = 0; x < W; x++) {
-      const top = reefTop(x, pl);
-      const topL = reefTop(x - 1, pl);
-      const topR = reefTop(x + 1, pl);
-      for (let y = Math.floor(top); y < HORIZ + 2; y++) {
-        // Свет сверху-слева: склон к левому краю светлее, верхняя кромка — ступень светлее.
-        const slope = topR - topL; // > 0 — склон смотрит влево-вверх
-        const depth = y - top;
-        let k = 0.45 + slope * 0.14 - depth * 0.03 + (fbm(x, y, pl === 2 ? 9 : 12, 40 + pl) - 0.5) * (pl === 2 ? 0.3 : 0.4);
-        if (depth < 1.2) k += 0.3;
-        // Подножие тонет в дымке.
-        const base = clamp01((y - (HORIZ - 10)) / 12);
-        let c = rampD(T, k, x, y);
-        c = mixc(c, WP.haze, Math.min(0.85, hazeK + base * 0.7) * (bayer(x, y) < 0.5 ? 1 : 0.9));
-        p.set(x, y, c);
-      }
-    }
-  }
-  // Ближний план: мозговики-купола с бороздами, мягкие кораллы, ветки, веер.
-  for (let y = 40; y < HORIZ + 2; y++)
-    for (let x = 0; x < W; x++) {
-      const top = reefTop(x, 2);
-      const br = reefBranch(x, y);
-      if (br && y < top + 2) {
-        const T = WP.reefSage;
-        p.set(x, y, mixc(br === 2 ? T[2] : T[1], WP.haze, 0.25));
-        continue;
-      }
-      if (y < top || y > HORIZ) continue;
-      // Борозды мозговика: извилистые тёмные линии на куполах.
-      const m = Math.sin(x * 0.55 + Math.sin(y * 0.8 + x * 0.1) * 2.4) * Math.sin(y * 0.9 + Math.sin(x * 0.4) * 1.6);
-      if (m > 0.55 && y - top > 2 && y < HORIZ - 3) p.set(x, y, mixc(WP.reefNear[1], WP.haze, 0.25));
-      // Мягкие кораллы — пятна лаванды.
-      if (vnoise(x, y, 6, 61) > 0.72 && y - top < 8) p.set(x, y, mixc(WP.reefSoft[x % 3 === 0 ? 2 : 1], WP.haze, 0.2));
-    }
   // Песок.
   for (let y = HORIZ; y < H; y++) {
     const far = farOf(y);
@@ -201,6 +109,8 @@ function buildStatic(): Px {
       p.set(x, y, c);
     }
   }
+  // Риф: силуэты кораллов и губок стоят на дальнем песке и тонут в дымке.
+  paintReef(p);
   paintBackdoor(p);
   return p;
 }
@@ -306,20 +216,51 @@ export function paintMiddenBase(px: Px, S: Scene): void {
   const n = S.world.midden.length;
   const img = GRIT.get(String(n), () => {
     const p = new Px(64, 32);
-    const R = 7 + Math.min(18, n) * 0.9;
+    const R = 15 + Math.min(18, n) * 0.9;
+    const inside = (x: number, y: number) => Math.hypot((x - 32) / R, ((y - 16) * 2) / (R * 0.8)) + (fbm(x, y, 6, 14) - 0.5) * 0.5;
+    // Крошка: песок с битой ракушкой.
     for (let y = 0; y < 32; y++)
       for (let x = 0; x < 64; x++) {
-        const wx = x - 32;
-        const wy = (y - 16) * 2;
-        const d = Math.hypot(wx / R, wy / (R * 0.8)) + (fbm(x, y, 6, 14) - 0.5) * 0.5;
+        const d = inside(x, y);
         if (d > 1) continue;
         const g = h3(x, y, 31 + Math.min(n, 3));
-        const dens = 0.55 * (1 - d * d);
-        if (g < dens * 0.35) p.set(x, y, WP.troch[g < dens * 0.12 ? 3 : 2]);
-        else if (g < dens * 0.45) p.set(x, y, WP.troch[1]);
-        else if (g < dens * 0.5) p.set(x, y, WP.nacre[x % 3]);
-        else if (g < dens * 0.62) p.set(x, y, WP.sand[5]);
+        const dens = 0.5 * (1 - d * d);
+        if (g < dens * 0.22) p.set(x, y, WP.troch[g < dens * 0.08 ? 3 : 2]);
+        else if (g < dens * 0.3) p.set(x, y, WP.troch[1]);
+        else if (g < dens * 0.42) p.set(x, y, WP.sand[5]);
       }
+    // Обломки объедков: осколки створок (дужка светлая, под ней тень), перламутровые
+    // чешуйки, кусочки завитков с «языками» — с первого взгляда видно, что это ракушки.
+    const cnt = 10 + Math.min(18, n) * 3;
+    for (let k = 0; k < cnt; k++) {
+      const a = h3(k, n, 41) * Math.PI * 2;
+      const rr = (0.4 + 0.6 * Math.sqrt(h3(k, n, 42))) * R * 0.95;
+      const fx = Math.round(32 + Math.cos(a) * rr);
+      const fy = Math.round(16 + Math.sin(a) * rr * 0.4);
+      if (inside(fx, fy) > 1) continue;
+      const t = h3(k, n, 43);
+      if (t < 0.4) {
+        // Осколок створки: дуга 3–4 пикс.
+        const w = 3 + (h3(k, n, 44) < 0.5 ? 1 : 0);
+        for (let i = 0; i < w; i++) {
+          const yy = fy + (i === 0 || i === w - 1 ? 1 : 0);
+          p.set(fx + i, yy, i === 1 ? WP.troch[3] : WP.troch[2]);
+          p.set(fx + i, yy + 1, WP.flame[1]);
+        }
+      } else if (t < 0.65) {
+        // Перламутр: блестящая чешуйка.
+        p.set(fx, fy, WP.nacre[2]);
+        p.set(fx + 1, fy, WP.nacre[k % 2 === 0 ? 0 : 3]);
+        p.set(fx, fy + 1, WP.nacre[1]);
+      } else {
+        // Кусочек завитка: треугольник с тёмным «языком».
+        p.set(fx, fy, WP.troch[3]);
+        p.set(fx - 1, fy + 1, WP.troch[2]);
+        p.set(fx, fy + 1, WP.flame[2]);
+        p.set(fx + 1, fy + 1, WP.troch[2]);
+        p.set(fx, fy + 2, WP.flame[0]);
+      }
+    }
     return p;
   });
   px.blit(img, MIDDEN.x - 32, HORIZ + MIDDEN.y * 0.5 - 16);
@@ -410,9 +351,9 @@ function buildHole(fill: number, sealed: number): { p: Px; x: number; y: number 
           }
         }
         p.set(x, y, c);
-      } else if (d < 1.9) {
+      } else if (d < 2.1) {
         // Вал выброшенного песка: горб, свет слева-сверху; ближняя губа — светлая кромка.
-        const hump = Math.max(0, 1 - Math.abs(d - 1.25) / 0.65);
+        const hump = Math.max(0, 1 - Math.abs(d - 1.35) / 0.75);
         if (d < 1.12 && wy > 0) {
           p.set(x, y, WP.sand[d < 1.06 ? 6 : 5]);
           continue;
@@ -421,13 +362,15 @@ function buildHole(fill: number, sealed: number): { p: Px; x: number; y: number 
         const ny = wy / (d * r);
         const s = d < 1.25 ? -1 : 1; // внутренний склон смотрит к центру
         const lit = -(nx * s) * 0.55 - (ny * s) * 0.35;
-        const kk = hump * (lit > 0.2 ? 1.3 : lit < -0.2 ? -1.4 : 0.2) + (h3(X, Y, 55) - 0.5) * 0.6;
+        const kk = hump * (lit > 0.2 ? 1.8 : lit < -0.2 ? -1.9 : 0.3) + (h3(X, Y, 55) - 0.5) * 0.6;
         // Тон фона ±ступень — плавно в окружающий песок.
         let i = WP.sand.findIndex((q) => q[0] === base[0] && q[1] === base[1] && q[2] === base[2]);
         if (i < 0) i = 4;
         const j = Math.max(1, Math.min(6, Math.round(i + kk)));
         let c = WP.sand[j];
         if (h3(X, Y, 56) < 0.05 * hump) c = WP.grain[h3(X, Y, 57) < 0.5 ? 0 : 3];
+        // Гравий из норы: мелкие камешки и обломки на гребне вала.
+        else if (hump > 0.45 && h3(X, Y, 58) < 0.06) c = WP.stones[Math.floor(h3(X, Y, 59) * 5)][lit > 0 ? 2 : 1];
         p.set(x, y, c);
       }
     }

@@ -9,10 +9,10 @@
 import type { Drawable } from './engine/stage';
 import { Px } from './engine/px';
 import { F3, Rig } from './engine/rig';
-import { DOOR, toScreen, type Obj, type Scene } from './engine/state';
+import { DOOR, MIDDEN, toScreen, type Obj, type Scene } from './engine/state';
 import { paintBurrow, paintMiddenBase, paintRays, paintSchool, staticBack } from './world/back';
 import { buildObj, contactShadow, MID_Z, objSprite, type ObjKind } from './world/items';
-import { drawPrey } from './world/guests';
+import { clamLids, drawPrey } from './world/guests';
 import { frontLeaves, marineSnow, plantProps } from './world/plants';
 import { dayLight, grade as gradeAll, heroSentinels, snapBack, visAt } from './world/light';
 import { clamp01 } from './world/kit';
@@ -28,27 +28,43 @@ export function paintBack(px: Px, S: Scene): void {
   snapBack(px);
 }
 
+/**
+ * Куча объедков: мозг кладёт раковины тесно (±10 пикс) — рисуем их кучей пошире, а тех, что
+ * ближе к середине, чуть выше (лежат на других). Тот же сдвиг — у конца полёта, без скачка.
+ */
+function heap(kind: string, x: number, y: number): [number, number, number] {
+  if (kind === 'stone') return [x, y, 0];
+  const dx = x - MIDDEN.x;
+  const dy = y - MIDDEN.y;
+  const d = Math.hypot(dx, dy * 1.4);
+  if (d > 18) return [x, y, 0];
+  const k = 1.9 - 0.9 * clamp01((d - 10) / 8);
+  return [MIDDEN.x + dx * k, MIDDEN.y + dy * k, Math.max(0, 3 - d * 0.35)];
+}
+
 /** Где предмет сейчас: лежит (с отскоком после падения) или летит по дуге с вращением. */
 function objPos(S: Scene, o: Obj): { x: number; y: number; z: number; spin: number } {
   if (o.fly) {
     const f = o.fly;
     const k = clamp01((S.T - f.T0) / (f.T1 - f.T0 || 1));
+    const [hx, hy, hz] = heap(o.kind, f.x1, f.y1);
     return {
-      x: f.x0 + (f.x1 - f.x0) * k,
-      y: f.y0 + (f.y1 - f.y0) * k,
-      z: 4 * f.h * k * (1 - k),
+      x: f.x0 + (hx - f.x0) * k,
+      y: f.y0 + (hy - f.y0) * k,
+      z: 4 * f.h * k * (1 - k) + hz * k,
       spin: k * Math.PI * 2 * (o.kind === 'stone' ? 1 : 1.5) * (o.id & 1 ? 1 : -1),
     };
   }
   // Лёг — подпрыгнул и улёгся (по времени жизни: падение мозг считает в T).
   const a = S.T - o.at;
   const z = a >= 0 && a < 0.45 && o.at > 0 ? Math.abs(Math.sin(a * Math.PI * 4.4)) * 2.2 * Math.exp(-a * 7) : 0;
-  return { x: o.x, y: o.y, z, spin: 0 };
+  const [hx, hy, hz] = heap(o.kind, o.x, o.y);
+  return { x: hx, y: hy, z: z + hz, spin: 0 };
 }
 
 function objDrawable(S: Scene, o: Obj, sunk = 0): Drawable {
   return {
-    y: o.fly ? objPos(S, o).y : o.y,
+    y: objPos(S, o).y,
     draw: (px) => {
       const p = objPos(S, o);
       const [sx, sy] = toScreen(p.x, p.y, p.z - sunk);
@@ -86,6 +102,8 @@ export function props(S: Scene): Drawable[] {
         drawPrey(px, S, p, visAt(S, sx, sy - 4));
       },
     });
+  // Створки, сорванные в рапиде, летят и ложатся на песок.
+  out.push(...clamLids(S, (sx, sy) => visAt(S, sx, sy)));
   out.push(...plantProps(S));
   // Часовые маски героя — последними (перед героем и сразу после него).
   out.push(...heroSentinels(S));

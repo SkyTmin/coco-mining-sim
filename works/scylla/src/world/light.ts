@@ -10,13 +10,14 @@
 
 import { Px } from '../engine/px';
 import { DAY } from '../engine/brain';
-import { H, HORIZ, W, type Scene } from '../engine/state';
+import { DOOR, H, HORIZ, W, type Scene } from '../engine/state';
 import { NIGHT, VISION } from '../palette';
 import type { Drawable } from '../engine/stage';
 import { clamp01, fbm, h3, sstep, voronoi } from './kit';
 import { WP } from './pal';
 import { fishNow, fishShade } from './fish';
 import { bayer } from './back';
+import { REEF_MASK } from './reef';
 
 const N = W * H;
 const CYCLE = DAY.day + DAY.dusk + DAY.night + DAY.dawn;
@@ -198,14 +199,14 @@ export function grade(px: Px, S: Scene): void {
   const o1y = Math.floor(t * 1.6);
   const o2x = Math.floor(-t * 1.7) + 61;
   const o2y = Math.floor(t * 2.1) + 37;
+  const oMx = Math.floor(t * 0.7) + 23;
+  const oMy = Math.floor(t * 0.45) + 71;
   // Открытый фон (до света): облик «его глазами» перекрашивает его по-своему.
   const vw = S.vision > 0 ? visionWave(S) : null;
   const lit = D.dusk > 0.01 || D.dawn > 0.01 || D.n > 0.01;
   if (vw || lit) for (let i = 0, j = 0; i < N; i++, j += 4) BGM[i] = BACK[j] === d[j] && BACK[j + 1] === d[j + 1] && BACK[j + 2] === d[j + 2] ? 1 : 0;
-  if (lit) {
-    relief(BACK, HPB);
-    relief(d, HPF);
-  }
+  if (lit || vw) relief(BACK, HPB);
+  if (lit) relief(d, HPF);
   // Тёплая смена: закат или рассвет (на рассвете ещё есть остаток ночи — он ложится поверх).
   const warm =
     D.dusk >= D.dawn
@@ -229,11 +230,14 @@ export function grade(px: Px, S: Scene): void {
       let shade = 0;
       if (floor && fish) {
         shade = fishShade(fish, x, wy);
+        // Полутень — через пиксель (Байер), чтобы край был мягким, но ступенчатым.
+        if (shade === 1 && bayer(x, y) < 0.5) shade = 0;
         if (shade) {
-          const k = shade === 2 ? 1 : 0.55;
-          r *= 1 - 0.5 * k;
+          // Песок в тени холодеет: красное гаснет сильнее синего.
+          const k = shade === 3 ? 1 : shade === 2 ? 0.72 : 0.42;
+          r *= 1 - 0.52 * k;
           g *= 1 - 0.42 * k;
-          b *= 1 - 0.22 * k;
+          b *= 1 - 0.2 * k;
         }
       }
       const inVis = vw ? Math.hypot(x + 0.5 - vw.x, y + 0.5 - vw.y) < vw.R + 1 : false;
@@ -255,7 +259,8 @@ export function grade(px: Px, S: Scene): void {
       }
       const L = LUM[i];
       const hp = BGM[i] ? HPB[i] : HPF[i];
-      const water = y < HORIZ && !hero;
+      // Риф ниже линии горизонта — тоже «вода» (его основания стоят на дальнем песке): без шва.
+      const water = (y < HORIZ || (BGM[i] === 1 && REEF_MASK[i] > 0)) && !hero;
       const r0 = r;
       const g0 = g;
       const b0 = b;
@@ -326,6 +331,18 @@ export function grade(px: Px, S: Scene): void {
           const s = clamp01(-hp * 8 + (0.4 - L) * 1.5);
           tr *= 1 + (WP.indigo[0] - 1) * s;
           tg *= 1 + (WP.indigo[1] - 1) * s;
+          // Лунная каустика: та же сетка, что днём, но медленная и одна — бледные нити текут по песку.
+          if (floor && !hero) {
+            const v = ct[((wy + oMy) & 127) * 128 + ((x + oMx) & 127)];
+            // Пятнами: лунный свет пробивается сквозь рябь поверхности не везде.
+            const m = v > 0.85 ? fbm(x + t * 2.2, wy - t * 1.1, 46, 71) : 0;
+            if (m > 0.55) {
+              const a = (m > 0.66 ? 0.16 : 0.08) * (1 - far * 0.6);
+              tr += (WP.moon[0] - tr) * a;
+              tg += (WP.moon[1] - tg) * a;
+              tb += (WP.moon[2] - tb) * a;
+            }
+          }
           // Лунный блик на гребнях ряби и верхних гранях камней — двумя ступенями.
           if (hp > 0.035) {
             const a = (hp > 0.07 ? 0.5 : 0.26) * (hero ? 0.6 : 1) * (1 - far * 0.5);
@@ -349,11 +366,42 @@ export function grade(px: Px, S: Scene): void {
   if (D.n > 0.08) plankton(px, S, D.n);
 }
 
+// Облик «его глазами»: у рака-богомола 12–16 цветовых каналов, ультрафиолет и круговая
+// поляризация. Не фильтр поверх кадра, а другой мир: вода — ультрамарин с полосами
+// поляризации, риф светится флуоресценцией (кораллы под синим светом правда светятся
+// зелёным), песок — сиреневый с проступающими узорами, предметы — «морское стекло» со
+// своими скрытыми полосами. Планы и горизонт держатся: у каждого свой ряд тонов.
+const VR = {
+  water: ['#0a1040', '#13286c', '#1c4894', '#2a74b4', '#4aa8cc'].map(hxv),
+  reef: ['#120a2e', '#22164c', '#33246a', '#48388a'].map(hxv),
+  fluo: ['#2ec89a', '#7cf07a', '#c8ff8a'].map(hxv),
+  sand: ['#1e1238', '#342558', '#4e3c78', '#6c5894', '#9580b0'].map(hxv),
+  obj: ['#0e1626', '#243a4c', '#46687a', '#7ca2a6', '#c6e6dc'].map(hxv),
+  objWarm: ['#1a0e2a', '#3c1c52', '#74388a', '#bc66c0', '#ffc4f2'].map(hxv),
+  objGreen: ['#0c2224', '#145040', '#2a9a6a', '#6ae08a', '#d0ffb0'].map(hxv),
+  spot: hxv('#8ef0ff'),
+  spotRim: hxv('#ff6ad2'),
+  line: hxv('#d6ff6a'),
+  speck: hxv('#ffb0f0'),
+};
+function hxv(h: string): [number, number, number] {
+  const n = parseInt(h.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+/** Ряд тонов по t 0…1 — ступенями, на стыке узкая полоса Байера. */
+function rampV(T: [number, number, number][], t: number, x: number, y: number): [number, number, number] {
+  const f = clamp01(t) * (T.length - 1);
+  let i = Math.floor(f);
+  const k = f - i;
+  if (k > 0.62 || (k > 0.38 && bayer(x, y) < (k - 0.38) / 0.24)) i++;
+  return T[Math.min(T.length - 1, i)];
+}
+
 function visionGrade(px: Px, S: Scene): void {
   const d = px.data;
   const hp = hiddenTex();
   const w = visionWave(S);
-  const th = S.wt * 0.05;
+  const th = S.wt * 0.06;
   const cs = Math.cos(th);
   const sn = Math.sin(th);
   const pol = VISION.pol;
@@ -363,58 +411,69 @@ function visionGrade(px: Px, S: Scene): void {
       const dd = Math.hypot(x + 0.5 - w.x, y + 0.5 - w.y);
       if (dd > w.R + 1) continue;
       const j = i * 4;
-      if (dd > w.R - 1) {
-        // Фронт волны: тонкая ступенчатая кромка, перемежаются два цвета поляризации.
-        if (HERO_MASK[i] === 1) continue;
-        const c = pol[(Math.floor(Math.atan2(y - w.y, x - w.x) * 9) & 1) + 0];
-        d[j] += (c[0] - d[j]) * 0.3;
-        d[j + 1] += (c[1] - d[j + 1]) * 0.3;
-        d[j + 2] += (c[2] - d[j + 2]) * 0.3;
+      if (HERO_MASK[i] === 1) continue;
+      if (dd > w.R - 1.5) {
+        // Фронт волны: тонкая кромка, чередуются цвета поляризации.
+        const c = pol[Math.floor(Math.atan2(y - w.y, x - w.x) * 9) & 3];
+        d[j] += (c[0] - d[j]) * 0.45;
+        d[j + 1] += (c[1] - d[j + 1]) * 0.45;
+        d[j + 2] += (c[2] - d[j + 2]) * 0.45;
         continue;
       }
-      if (HERO_MASK[i] === 1) continue;
       const r = d[j];
       const g = d[j + 1];
       const b = d[j + 2];
       const L = (0.3 * r + 0.59 * g + 0.11 * b) / 255;
       const bg = BGM[i] === 1 || HERO_MASK[i] === 2;
-      let nr: number;
-      let ng: number;
-      let nb: number;
-      if (y < HORIZ || (bg && y < HORIZ + 3)) {
-        // Вода в ультрафиолете + ровные полосы интерференции, медленно поворачиваются.
-        nr = VISION.water[0] + L * 95;
-        ng = VISION.water[1] + L * 60;
-        nb = VISION.water[2] + L * 150;
-        const s = Math.sin((x * cs + y * sn) * 0.11 + S.wt * 0.25);
-        const band = Math.floor((s + 1) * 2 + bayer(x, y) * 0.25) & 3;
-        const c = pol[band];
-        nr += (c[0] - nr) * 0.1;
-        ng += (c[1] - ng) * 0.1;
-        nb += (c[2] - nb) * 0.1;
+      const reef = bg ? REEF_MASK[i] : 0;
+      let c: [number, number, number];
+      if (reef) {
+        // Риф: тёмный силуэт, освещённые грани и кромки флуоресцируют (дальше — слабее).
+        const t = clamp01((L - 0.18) / 0.32);
+        c = rampV(VR.reef, t * 0.9, x, y);
+        const relief = HPB[i];
+        const glow = relief > 0.035 && t > 0.3 ? (t > 0.6 ? 2 : 1) : 0;
+        if (glow) {
+          const f = VR.fluo[Math.min(2, glow - 1 + (reef === 3 ? 1 : 0))];
+          const a = (reef === 1 ? 0.22 : reef === 2 ? 0.4 : 0.6) * (glow === 2 ? 1 : 0.65);
+          c = [c[0] + (f[0] - c[0]) * a, c[1] + (f[1] - c[1]) * a, c[2] + (f[2] - c[2]) * a];
+        }
+        // Дымка: дальний план тонет в ультрамарине воды.
+        const wv = rampV(VR.water, 0.35, x, y);
+        const hz = reef === 1 ? 0.45 : reef === 2 ? 0.2 : 0;
+        c = [c[0] + (wv[0] - c[0]) * hz, c[1] + (wv[1] - c[1]) * hz, c[2] + (wv[2] - c[2]) * hz];
+      } else if (bg && y < HORIZ) {
+        // Вода: ультрамарин по светлоте (лучи — светлее), полосы поляризации медленно поворачиваются.
+        c = rampV(VR.water, (L - 0.2) / 0.45, x, y);
+        const s = Math.sin((x * cs + y * sn) * 0.075 + S.wt * 0.18);
+        const band = Math.floor((s + 1) * 2 + (bayer(x, y) - 0.5) * 0.3);
+        const pc = pol[band & 3];
+        const a = 0.16 + 0.08 * (1 - y / HORIZ);
+        c = [c[0] + (pc[0] - c[0]) * a, c[1] + (pc[1] - c[1]) * a, c[2] + (pc[2] - c[2]) * a];
       } else if (bg) {
-        // Песок: проступает скрытый узор.
-        nr = VISION.sand[0] * 0.7 + L * 70;
-        ng = VISION.sand[1] * 0.7 + L * 45;
-        nb = VISION.sand[2] * 0.7 + L * 95;
+        // Песок: сиреневый, рябь сохраняется; даль уходит в воду; проступают скрытые узоры.
+        const far = clamp01(1 - (y - HORIZ) / (H - HORIZ));
+        c = rampV(VR.sand, (L - 0.42) / 0.45, x, y);
         const k = hp[i];
         if (k) {
-          const c = k === 1 ? pol[1] : k === 2 ? pol[2] : [210, 190, 255];
-          const a = k === 1 ? 0.26 : k === 2 ? 0.18 : 0.3;
-          nr += (c[0] - nr) * a;
-          ng += (c[1] - ng) * a;
-          nb += (c[2] - nb) * a;
+          const pc = k === 1 ? VR.spot : k === 2 ? VR.line : VR.speck;
+          const a = (k === 1 ? 0.5 : k === 2 ? 0.42 : 0.55) * (1 - far * 0.6);
+          c = [c[0] + (pc[0] - c[0]) * a, c[1] + (pc[1] - c[1]) * a, c[2] + (pc[2] - c[2]) * a];
         }
+        const hz = far ** 3 * 0.85;
+        const wv = rampV(VR.water, 0.3, x, y);
+        c = [c[0] + (wv[0] - c[0]) * hz, c[1] + (wv[1] - c[1]) * hz, c[2] + (wv[2] - c[2]) * hz];
       } else {
-        // Предметы и гости: та же яркость, ультрафиолетовый сдвиг (скрытые полосы
-        // они рисуют сами).
-        nr = VISION.water[0] + L * 165;
-        ng = VISION.water[1] + L * 125;
-        nb = VISION.water[2] + L * 190;
+        // Предметы и гости: «морское стекло» по светлоте; свои скрытые полосы они рисуют сами
+        // (светлое в них становится светящимся).
+        // Оттенок исходного цвета выбирает ряд: холодное — стекло, сливовое — пурпур,
+        // зелёное (водоросли, пропластки) — флуоресцентная зелень.
+        const T = r > b + 10 ? VR.objWarm : g > r + 8 && g > b ? VR.objGreen : VR.obj;
+        c = rampV(T, (L - 0.12) / 0.78, x, y);
       }
-      d[j] = nr;
-      d[j + 1] = ng;
-      d[j + 2] = nb;
+      d[j] = c[0];
+      d[j + 1] = c[1];
+      d[j + 2] = c[2];
     }
 }
 
@@ -444,18 +503,30 @@ function trackMotion(S: Scene): void {
   while (TRAIL.length && S.wt - TRAIL[0].wt > 3.2) TRAIL.shift();
 }
 
+const SPK = new Uint8Array(W * H);
 function plankton(px: Px, S: Scene, n: number): void {
   const k = clamp01((n - 0.08) / 0.45);
   const c = NIGHT.plankton;
+  // Каждая искра — отдельная точка в 1 пикс, не ярче 0,6; на занятый пиксель (и вплотную
+  // к нему) вторая не ложится — облако остаётся россыпью, а не комом. Крест — только у
+  // редких крупных (по хешу места).
+  SPK.fill(0);
   const spark = (x: number, y: number, a: number) => {
-    if (a <= 0.04) return;
-    px.add(x, y, c, Math.min(1, a));
-    if (a > 0.45) {
-      const g = a * 0.35;
-      px.add(x - 1, y, c, g);
-      px.add(x + 1, y, c, g);
-      px.add(x, y - 1, c, g);
-      px.add(x, y + 1, c, g);
+    if (a <= 0.05) return;
+    const ix = Math.round(x);
+    const iy = Math.round(y);
+    if (ix < 1 || iy < 1 || ix >= W - 1 || iy >= H - 1) return;
+    const i = iy * W + ix;
+    if (SPK[i] || SPK[i - 1] || SPK[i + 1] || SPK[i - W] || SPK[i + W]) return;
+    SPK[i] = 1;
+    const v = Math.min(0.6, a * 0.6);
+    px.add(ix, iy, c, v);
+    if (v > 0.45 && h3(ix, iy, 88) < 0.12) {
+      const g = v * 0.3;
+      px.add(ix - 1, iy, c, g);
+      px.add(ix + 1, iy, c, g);
+      px.add(ix, iy - 1, c, g);
+      px.add(ix, iy + 1, c, g);
     }
   };
   // Ровный фон: искры вспыхивают быстро и гаснут медленно (около двух секунд), не все циклы.
@@ -481,14 +552,47 @@ function plankton(px: Px, S: Scene, n: number): void {
     const cx = e.sx ?? e.x;
     const cy = e.sy ?? HORIZ + e.y * 0.5;
     const big = e.type === 'doorBurst';
-    const m = big ? 34 : 14;
+    const m = big ? 18 : 6;
     const seed = Math.floor(e.T * 24);
     for (let q = 0; q < m; q++) {
       const a = h3(q, seed, 3) * Math.PI * 2;
       const sp = 0.4 + h3(q, 7, seed);
-      const rr = (3 + sp * (big ? 30 : 14)) * (1 - Math.exp(-age * 1.6));
+      const rr = (5 + sp * (big ? 30 : 16)) * (1 - Math.exp(-age * 1.6));
       const fade = (1 - age / life) ** 1.5 * (0.65 + 0.35 * Math.sin(age * (5 + sp * 4) + q));
-      spark(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * 0.55 - age * (3 + sp * 3), fade * k * 1.2);
+      spark(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * 0.55 - age * (3 + sp * 3), fade * k);
+    }
+  }
+  // У входа норы планктона гуще: вода здесь всё время в движении.
+  const [dx, dy] = [DOOR.x, HORIZ + DOOR.y * 0.5];
+  for (let i = 0; i < 26; i++) {
+    const per = 2.2 + h3(i, 1, 23) * 3;
+    const ph = S.wt / per + h3(i, 2, 23) * 5;
+    const cyc = Math.floor(ph);
+    if (h3(i, cyc, 24) > 0.7) continue;
+    const f = ph - cyc;
+    const a = f < 0.04 ? f / 0.04 : (1 - (f - 0.04) / 0.6) ** 2 * (f < 0.64 ? 1 : 0);
+    const ang = h3(i, cyc, 25) * Math.PI * 2;
+    const rr = DOOR.r * (0.8 + h3(i, cyc, 26) * 1.6);
+    spark(dx + Math.cos(ang) * rr, dy + Math.sin(ang) * rr * 0.5 - f * 5, a * k * 0.7);
+  }
+  // Он дышит за затворкой: из щелей между камнями толчками выходит ток воды — цепочка
+  // искр поднимается и гаснет. Ритм — вдох-выдох жабр, около трёх секунд.
+  if (S.world.seal.length > 0) {
+    const per = 3.1;
+    const cyc = Math.floor(S.wt / per);
+    for (let c = cyc - 1; c <= cyc; c++) {
+      const t0 = c * per;
+      for (let g = 0; g < 3; g++) {
+        const ga = (g / 3) * Math.PI * 2 + h3(c, g, 27) * 1.2;
+        const gx = dx + Math.cos(ga) * DOOR.r * 0.55;
+        const gy = dy + Math.sin(ga) * DOOR.r * 0.27;
+        for (let q = 0; q < 4; q++) {
+          const age = S.wt - t0 - q * 0.22 - g * 0.3;
+          if (age < 0 || age > 2.4) continue;
+          const fade = (1 - age / 2.4) ** 2 * (0.75 + 0.25 * Math.sin(age * 9 + q));
+          spark(gx + Math.sin(age * 2 + q + g) * 2 + age * 2, gy - age * 9 - q * 1.5, fade * k * 0.85);
+        }
+      }
     }
   }
   // Где прошёл герой — вспышки вдоль следа, гаснут за три секунды.
@@ -496,8 +600,9 @@ function plankton(px: Px, S: Scene, n: number): void {
     const p = TRAIL[t];
     const age = S.wt - p.wt;
     const sd = Math.floor(p.wt * 24) * 7 + p.s;
-    for (let q = 0; q < 2; q++) {
-      const ox = (h3(sd, q, 31) - 0.5) * 7;
+    for (let q = 0; q < 1; q++) {
+      if (h3(sd, q, 30) < 0.4) continue;
+      const ox = (h3(sd, q, 31) - 0.5) * 9;
       const oy = (h3(sd, q, 32) - 0.5) * 4 - age * 2;
       const fade = (1 - age / 3.2) ** 2 * (0.7 + 0.3 * Math.sin(age * 7 + q * 2));
       spark(p.x + ox, p.y + oy, fade * k);
