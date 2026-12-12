@@ -33,19 +33,33 @@ export const farOf = (sy: number) => clamp01(1 - (sy - HORIZ) / (H - HORIZ));
 // ———————————————————————————— Неподвижный фон ————————————————————————————
 
 /** Профиль плана рифа: верхний край силуэта (экранный y) по x. */
-function reefTop(x: number, plane: 0 | 1 | 2): number {
-  if (plane === 0) return 62 - fbm(x, 0, 60, 11) * 14 - Math.max(0, Math.sin(x * 0.021 + 1.3)) * 6;
-  if (plane === 1) {
-    const base = 72 - fbm(x, 3, 34, 21) * 12;
-    // Купола массивных кораллов.
-    const dome = Math.max(0, 1 - ((x - 236) / 26) ** 2) * 9 + Math.max(0, 1 - ((x - 58) / 20) ** 2) * 6;
-    return base - dome;
+/** Купола кораллов вдоль плана: в каждой ячейке свой купол (центр, ширина, высота — по хешу). */
+function domes(x: number, cell: number, hmax: number, seed: number): number {
+  let m = 0;
+  const i0 = Math.floor(x / cell);
+  for (let i = i0 - 1; i <= i0 + 1; i++) {
+    const c = (i + 0.3 + h3(i, 1, seed) * 0.4) * cell;
+    const w = cell * (0.55 + h3(i, 2, seed) * 0.5);
+    const h = hmax * (0.35 + h3(i, 3, seed) * 0.65);
+    const u = (x - c) / w;
+    if (Math.abs(u) < 1) m = Math.max(m, h * Math.sqrt(1 - u * u));
   }
-  // Ближний план: группы слева и справа, середина открыта (там нора и герой).
-  const L = Math.max(0, 1 - (x / 70) ** 2) * 20 + Math.max(0, 1 - ((x - 34) / 14) ** 2) * 6;
-  const R = Math.max(0, 1 - ((x - 288) / 62) ** 2) * 18 + Math.max(0, 1 - ((x - 252) / 12) ** 2) * 7;
-  const bump = (fbm(x, 9, 9, 31) - 0.5) * 6;
-  return HORIZ + 2 - Math.max(L, R) - (L + R > 1 ? bump : 0);
+  return m;
+}
+
+function reefTop(x: number, plane: 0 | 1 | 2): number {
+  if (plane === 0) return 62 - fbm(x, 0, 60, 11) * 12 - domes(x, 30, 6, 4);
+  if (plane === 1) {
+    // Средний план: гряда из куполов массивных кораллов, а не гладкие холмы.
+    const base = 76 - fbm(x, 3, 40, 21) * 8;
+    return base - domes(x, 17, 9, 7) - Math.max(0, 1 - ((x - 236) / 26) ** 2) * 6;
+  }
+  // Ближний план: группы слева и справа (рамка сцены), середина открыта (там нора и герой).
+  const L = Math.max(0, 1 - (x / 78) ** 2) * 24;
+  const R = Math.max(0, 1 - ((x - 288) / 70) ** 2) * 22;
+  const env = Math.max(L, R);
+  if (env < 0.5) return HORIZ + 4;
+  return HORIZ + 2 - env * 0.7 - domes(x, 13, env * 0.45, 31) - (fbm(x, 9, 6, 31) - 0.5) * 2;
 }
 
 /** Ветвистые кустики и веер горгонарии на ближнем плане (силуэт над профилем). */
@@ -135,7 +149,7 @@ function buildStatic(): Px {
         // Свет сверху-слева: склон к левому краю светлее, верхняя кромка — ступень светлее.
         const slope = topR - topL; // > 0 — склон смотрит влево-вверх
         const depth = y - top;
-        let k = 0.45 + slope * 0.12 - depth * 0.03 + (fbm(x, y, pl === 2 ? 5 : 10, 40 + pl) - 0.5) * 0.5;
+        let k = 0.45 + slope * 0.14 - depth * 0.03 + (fbm(x, y, pl === 2 ? 9 : 12, 40 + pl) - 0.5) * (pl === 2 ? 0.3 : 0.4);
         if (depth < 1.2) k += 0.3;
         // Подножие тонет в дымке.
         const base = clamp01((y - (HORIZ - 10)) / 12);
@@ -157,8 +171,8 @@ function buildStatic(): Px {
       }
       if (y < top || y > HORIZ) continue;
       // Борозды мозговика: извилистые тёмные линии на куполах.
-      const m = Math.sin(x * 0.9 + Math.sin(y * 0.7) * 2.2 + y * 0.4);
-      if (m > 0.82 && y - top > 2 && y < HORIZ - 3) p.set(x, y, mixc(WP.reefNear[0], WP.haze, 0.2));
+      const m = Math.sin(x * 0.55 + Math.sin(y * 0.8 + x * 0.1) * 2.4) * Math.sin(y * 0.9 + Math.sin(x * 0.4) * 1.6);
+      if (m > 0.55 && y - top > 2 && y < HORIZ - 3) p.set(x, y, mixc(WP.reefNear[1], WP.haze, 0.25));
       // Мягкие кораллы — пятна лаванды.
       if (vnoise(x, y, 6, 61) > 0.72 && y - top < 8) p.set(x, y, mixc(WP.reefSoft[x % 3 === 0 ? 2 : 1], WP.haze, 0.2));
     }
