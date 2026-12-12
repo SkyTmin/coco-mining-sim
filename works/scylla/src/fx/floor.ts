@@ -240,10 +240,10 @@ function stampEvent(S: Scene, r: Rec): void {
       if (r.act === 'hide' && p >= 0.9) {
         // Рывок хвоста: вода закрутилась у входа и процарапала песок дугами.
         const [dx, dy] = toScreen(DOOR.x, DOOR.y);
-        for (let k = 0; k < 3; k++) {
-          const R = DOOR.r + 3 + k * 4;
+        for (let k = 0; k < 2; k++) {
+          const R = DOOR.r + 3 + k * 5;
           const a0 = hz(seed, k, 1) * TAU;
-          const span = 1.2 + hz(seed, k, 2);
+          const span = 0.7 + 0.6 * hz(seed, k, 2);
           let lx = dx + Math.cos(a0) * R;
           let ly = dy + Math.sin(a0) * R * CAM_SE;
           for (let s = 1; s <= 12; s++) {
@@ -303,7 +303,7 @@ function walkMarks(S: Scene): void {
       ? [t.x, t.y + t.z * CE]
       : null;
   if (tl && tailLast && Math.hypot(tl[0] - tailLast[0], tl[1] - tailLast[1]) < 6) {
-    const v = name === 'stalk' ? 0.5 : name === 'enter' ? 0.6 : 0.32;
+    const v = name === 'stalk' ? 0.42 : name === 'enter' ? 0.55 : 0.24;
     groove(fast, tailLast[0], tailLast[1], tl[0], tl[1], v);
   }
   tailLast = tl;
@@ -315,7 +315,7 @@ function walkMarks(S: Scene): void {
 const SHADE: [number, number, number][] = [
   [0.9, 0.86, 0.97],
   [0.8, 0.74, 0.93],
-  [0.67, 0.59, 0.86],
+  [0.72, 0.65, 0.88],
 ];
 const LIGHT = SEA.sand[3];
 const LIGHT_K = [0.2, 0.38, 0.55];

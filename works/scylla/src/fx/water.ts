@@ -294,6 +294,14 @@ function visionRipple(px: Px, age: number, down: boolean): void {
     if (!off) continue;
     for (let x = 0; x < px.w; x++) put(px, x, y, sample(g, x + off, y));
   }
+  // Гребень ряби — тонкая волнистая нитка света (вода преломила свет), под ней — тень.
+  for (let x = 0; x < px.w; x++) {
+    const y = Math.round(yc + Math.sin(x * 0.21 + age * 18) * 1.5);
+    const c = px.get(x, y);
+    if (!c[3]) continue;
+    px.set(x, y, SEA.caustic, 0.34);
+    px.mul(x, y + 1, 0.9, 0.92, 0.97);
+  }
 }
 
 export function waterAbove(px: Px, S: Scene): void {
