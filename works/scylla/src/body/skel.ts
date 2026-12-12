@@ -30,8 +30,8 @@ export const SEG = 6.2;
 export const NSEG = 6;
 const AB0 = -3;
 /** Ударная нога: мерус, проподус, вынос пятки кулака поперёк проподуса. */
-export const L1 = 11;
-export const LP = 8.5;
+export const L1 = 13;
+export const LP = 11.5;
 export const CF = 3.2;
 const L2 = Math.hypot(LP, CF);
 const DEL = Math.atan2(CF, LP);
@@ -172,7 +172,7 @@ export function skel(p: Pose, c: SkelCtx): Skel {
     const pp = L ? p.pL : p.pR;
     const o = L ? p.oL : p.oR;
     const r = L ? p.rL : p.rR;
-    const S = car.p(20.5, sd * 3.5, -3);
+    const S = car.p(21.5, sd * 3.5, -3);
     const e1 = car.f;
     const e2 = vnorm(vadd(vmul(car.u, Math.cos(o)), vmul(car.s, sd * Math.sin(o))));
     let E = vadd(S, vadd(vmul(e1, L1 * Math.cos(m)), vmul(e2, L1 * Math.sin(m))));

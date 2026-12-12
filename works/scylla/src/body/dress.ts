@@ -17,10 +17,10 @@ const band = (T: Tones, l: number): RGBA => (l > 0.78 ? T[3] : l > 0.38 ? T[2] :
 /** Свои тона «Тела» (те же 4 ступени, тень — со сдвигом к синему). */
 const PROPO: Tones = [rgb('#4a1e2e'), rgb('#b04a58'), rgb('#f2938e'), rgb('#ffe0d6')];
 const MOUTHP: Tones = [rgb('#4a1a24'), rgb('#9a3a3a'), rgb('#e06a4a'), rgb('#ffb48a')];
-/** Шар глаза: тёплая бронза (не путается ни с зелёным панцирем, ни с синими чешуями). */
-const EYE: Tones = [rgb('#2a1a16'), rgb('#6e4a2a'), rgb('#b8823e'), rgb('#f2cf86')];
-/** Пояс глаза: светлая бирюзовая лента с тёмными краями. */
-const MIDB: Tones = [rgb('#1c3a44'), rgb('#5aa6b0'), rgb('#bff0ec'), rgb('#f4fffc')];
+/** Шар глаза: тёмная бирюза (холоднее и темнее панциря — глаз отделяется от головы). */
+const EYE: Tones = [rgb('#08181e'), rgb('#164a52'), rgb('#2f8a86'), rgb('#9ad8c8')];
+/** Пояс глаза: кремово-жёлтая лента с тёмной каймой. */
+const MIDB: Tones = [rgb('#2a1c10'), rgb('#c09a4a'), rgb('#f2dc92'), rgb('#fff8dc')];
 const ANT_TIP: RGBA = rgb('#5f9fb8');
 const MIDB_D: RGBA = rgb('#8a9a3a');
 const PLEO: Tones = [rgb('#4a1420'), rgb('#9c2c2a'), rgb('#e8583a'), rgb('#ffa070')];
@@ -52,10 +52,10 @@ function leopard(T: Tones, seed: number, k: number, r: number, frontLight = fals
 
 /** Сегмент брюшка: крупные леопардовые пятна, тёмная щель спереди (под краем предыдущего), красная нитка по заднему краю. */
 function segMat(i: number): Mat {
-  const sp = leopard(HERO.shell, 40 + i, 1.7, 0.36, false, 0.62);
+  const sp = leopard(HERO.shell, 40 + i, 1.7, 0.33, false, 0.45);
   return {
     T: HERO.shell,
-    bias: -0.22,
+    bias: -0.12,
     pat: (q, l) => {
       if (q[0] < -0.74 && q[2] > -0.7) return band(HERO.segEdge, l + 0.2);
       if (q[0] > 0.8) return HERO.shell[0];
@@ -66,10 +66,10 @@ function segMat(i: number): Mat {
 
 /** Щиток головогруди: пятна, тёмный кант по краям (отдельный панцирь над телом). */
 function shieldMat(): Mat {
-  const sp = leopard(HERO.shell, 7, 2.2, 0.34, false, 0.7);
+  const sp = leopard(HERO.shell, 7, 2.2, 0.32, false, 0.5);
   return {
     T: HERO.shell,
-    bias: -0.16,
+    bias: -0.1,
     pat: (q, l) => {
       if (Math.abs(q[1]) > 0.9 || q[0] < -0.86) return HERO.shell[0];
       if (q[0] < -0.72 && q[2] > -0.3) return band(HERO.segEdge, l + 0.2);
@@ -176,9 +176,9 @@ export function dress(rig: Rig, k: Skel, c: DressCtx): void {
       const ph = c.wt * TAU * 1.7 + (4 - i) * 0.95;
       const sw = Math.sin(ph);
       for (const sd of [-1, 1]) {
-        const a = Fs.p(0.5, sd * (W[i] - 2.6), -1.6);
-        const b = Fs.p(-1.4 + sw * 2.0, sd * (W[i] + 0.9), -3.6 + Math.max(0, -sw) * 0.9);
-        rig.cap(a, b, 1.0, 0.6, { T: PLEO });
+        const a = Fs.p(0.6, sd * (W[i] - 3.4), -1.8);
+        const b = Fs.p(-0.8 + sw * 1.5, sd * (W[i] - 1.6), -3.0 + Math.max(0, -sw) * 0.6);
+        rig.cap(a, b, 0.8, 0.45, { T: PLEO, bias: -0.25 });
       }
     }
   }
@@ -365,5 +365,5 @@ function eye(rig: Rig, E: EyeGeo, lag: number, car: F3): void {
       return band(EYE, l + (q[2] > 0 ? 0.12 : -0.12));
     },
   };
-  rig.ell(F, [0, 0, 0], [4.1, 4.0, 4.9], m);
+  rig.ell(F, [0, 0, 0], [3.6, 3.5, 4.2], m);
 }

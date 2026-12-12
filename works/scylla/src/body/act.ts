@@ -31,6 +31,8 @@ export interface ActOut {
   eyes: (t: number, wt: number) => [Aim, Aim];
   tL?: V3 | null;
   tR?: V3 | null;
+  /** Цель левой руки, если она движется (ведёт камень). */
+  tLf?: (t: number) => V3;
   /** Где предмет, если не у рта/кулаков (положил на песок). */
   heldPt?: (t: number) => V3 | null;
   /** Чей смаз рисовать при быстром ходе: кулаки или весь передок (рывок в нору). */
@@ -299,9 +301,9 @@ export function actOf(c: ActCtx): ActOut {
         K(0, {}),
         K(0.28, { pR: 1.85, mR: -0.3, oR: 0.0, bx: -0.8, bz: -0.4, fl: 0.27, sc: -0.2, pL: 1.45 }, 'out'),
         K(C - 2 * F, { pR: 1.95, mR: -0.25, bx: -1.0 }),
-        K(C - F, { rR: 0.5, pR: 0.8, mR: -0.2, bx: 1.5 }, 'in'),
-        K(C, { rR: 1, bx: 3.6, bz: -0.6, fl: 0.2, pitch: -0.02 }, 'lin'),
-        K(C + 2 * F, { rR: 0.9, bx: 2.6, pR: 0.6, mR: -0.3 }, 'out'),
+        K(C - F, { rR: 0.5, pR: 0.8, mR: -0.2, bx: -0.6 }, 'in'),
+        K(C, { rR: 1, bx: -0.3, bz: -0.6, fl: 0.24, pitch: 0 }, 'lin'),
+        K(C + 2 * F, { rR: 0.9, bx: -0.5, pR: 0.6, mR: -0.3 }, 'out'),
         K(C + 6 * F, { rR: 0.35, bx: 0.6 }),
         K(1.05, { rR: 0, pR: ARM.p, mR: ARM.m, bx: 0, bz: 0, fl: REST.fl, sc: 0, pL: ARM.p, pitch: REST.pitch }),
         K(1.4, {}),
@@ -321,10 +323,10 @@ export function actOf(c: ActCtx): ActOut {
       const pr: V3 = [tgt[0], tgt[1], 2.4];
       const keys = [
         K(0, {}),
-        K(0.32, { bx: 3.6, pitch: -0.1, fl: 0.08, bz: -0.8, dL: 1, dR: 1, oL: 0.25, oR: 0.25, pL: 1.0, pR: 1.0, mL: -0.3, mR: -0.3, tsp: 0.7 }, 'out'),
+        K(0.32, { bx: 0.6, pitch: -0.04, fl: 0.2, bz: -0.8, dL: 1, dR: 1, oL: 0.25, oR: 0.25, pL: 1.0, pR: 1.0, mL: -0.3, mR: -0.3, tsp: 0.7 }, 'out'),
         K(C - F, { rL: 0.92, rR: 0.92 }),
-        K(C, { rL: 1, rR: 1, dL: 0.15, dR: 0.15, hold: 1, bx: 3.9 }, 'out'),
-        K(C + 2 * F, { bx: 3.4 }),
+        K(C, { rL: 1, rR: 1, dL: 0.15, dR: 0.15, hold: 1, bx: 0.8 }, 'out'),
+        K(C + 2 * F, { bx: 0.5 }),
         K(0.95, { rL: 0.25, rR: 0.25, bx: 1.0, pitch: 0, fl: 0.2, hold: 0.25, mx: 1, oL: 0.08, oR: 0.08, pL: 1.3, pR: 1.3, mL: -0.7, mR: -0.7 }, 'inOut'),
         K(1.2, { rL: 0, rR: 0, bx: 0, bz: 0, hold: 0, mx: 0.7, dL: 0, dR: 0, tsp: REST.tsp, pL: ARM.p, pR: ARM.p, mL: ARM.m, mR: ARM.m, pitch: REST.pitch, fl: REST.fl, oL: REST.oL, oR: REST.oR }),
       ];
@@ -612,39 +614,70 @@ export function actOf(c: ActCtx): ActOut {
       return { springs: true, pose: (t) => trk(DOOR_P, keys, t), eyes: wander };
     }
     case 'seal': {
-      // три камня: дотянулся до вала, подтащил во вход (кадр события), опустился чуть глубже
+      // три камня вала: левая рука дотягивается до ближнего камня (кулак на нём ровно в кадр
+      // события — мозг берёт камень, ближний к левому кулаку), 0,6 с ведёт его по дуге во вход,
+      // отпускает; после третьего — опускается глубже, затворка закрывает его
       const ts = [1.4, 2.9, 4.4].map(CT);
+      const rim = S.world.rim.map((o) => ({ x: o.x, y: o.y, s: o.size }));
+      const want = fwd(6, -12, 0);
+      const plan = ts.map((ct, i) => {
+        let bi = -1;
+        let bd = 1e9;
+        rim.forEach((o, j) => {
+          const dd = Math.hypot((o.x - h.x) / HK - want[0], (o.y - h.y) / HK - want[1]);
+          if (dd < bd) {
+            bd = dd;
+            bi = j;
+          }
+        });
+        const st = bi >= 0 ? rim.splice(bi, 1)[0] : { x: DOOR.x - 14, y: DOOR.y - 10, s: 1 };
+        const n0 = S.world.seal.length + i;
+        const x1 = DOOR.x + n0 * 6 - 6;
+        const y1 = DOOR.y + ((n0 + 1) % 2) * 3 - 1;
+        const zs = 2.2 * st.s;
+        const a: V3 = [(st.x - h.x) / HK, (st.y - h.y) / HK, zs / HK];
+        const b: V3 = [(x1 - h.x) / HK, (y1 - h.y) / HK, zs / HK];
+        return { ct, a, b };
+      });
+      const slotOf = (t: number) => plan.reduce((m, q) => (Math.abs(t - q.ct) < Math.abs(t - m.ct) ? q : m), plan[0]);
       const pose = (t: number): Pose => {
         let p: Pose = { ...DOOR_P };
-        for (let i = 0; i < 3; i++) {
-          const ct = ts[i];
-          const L = i % 2 === 0;
+        for (const q of plan) {
+          const ct = q.ct;
           const k = trk({ r: 0, dip: 0 } as Record<string, number>, [
-            { t: ct - 0.9, v: { r: 0, dip: 0 } },
-            { t: ct - 0.45, v: { r: 1, dip: -1 }, e: 'out' },
-            { t: ct - 0.3, v: { r: 1, dip: -1 } },
-            { t: ct, v: { r: 0.15, dip: 0.6 }, e: 'inOut' },
-            { t: ct + 0.3, v: { r: 0, dip: 0 } },
+            { t: ct - 0.62, v: { r: 0, dip: 0 } },
+            { t: ct - 0.2, v: { r: 1, dip: -0.6 }, e: 'out' },
+            { t: ct, v: { r: 1, dip: -1 } },
+            { t: ct + 0.6, v: { r: 1, dip: 0.4 } },
+            { t: ct + 0.85, v: { r: 0, dip: 0 }, e: 'out' },
           ], t);
-          if (L) p.rL = Math.max(p.rL, k.r);
-          else p.rR = Math.max(p.rR, k.r);
-          p.fl += k.dip * -0.12;
+          p.rL = Math.max(p.rL, k.r);
+          p.fl += k.dip * -0.1;
+          p.hy = (p.hy ?? 0) + k.r * -0.08;
           p.mx = Math.max(p.mx, k.r);
         }
-        const down = seg(t, 1.6, 4.6) * 4 + seg(t, 4.6, 6.0) ** 1.5 * (U_DOOR - 4 - U_HID);
-        p = { ...p, u: U_DOOR - down, fl: lerp(p.fl, HID_P.fl, seg(t, 4.6, 6.0)), sc: lerp(0, HID_P.sc, seg(t, 4.4, 5.6)) };
+        const down = seg(t, 1.6, 4.6) * 4 + seg(t, 5.0, 6.0) ** 1.5 * (U_DOOR - 4 - U_HID);
+        p = { ...p, u: U_DOOR - down, fl: lerp(p.fl, HID_P.fl, seg(t, 5.0, 6.0)), sc: lerp(0, HID_P.sc, seg(t, 5.0, 5.8)) };
         return p;
       };
-      const far = (s: number): V3 => vadd(doorL, fwd(15, s * 7, 1.5));
+      const tLf = (t: number): V3 => {
+        const q = slotOf(t);
+        const e = clamp((t - q.ct) / 0.6);
+        const ez = 4 * 2 * e * (1 - e);
+        const m: V3 = [lerp(q.a[0], q.b[0], e), lerp(q.a[1], q.b[1], e), lerp(q.a[2], q.b[2], e) + ez / HK];
+        return m;
+      };
       return {
         springs: true,
         pose,
-        tL: far(-1),
-        tR: far(1),
-        eyes: (t) => [
-          { k: 0.6 * (1 - seg(t, 4.6, 5.2)), pt: far(-1) },
-          { k: 0.5 * (1 - seg(t, 4.6, 5.2)), pt: far(1), scan: 0.5 },
-        ],
+        tL: plan[0].a,
+        tLf,
+        tR: fwd(14, 6, 1.5),
+        eyes: (t) => {
+          const q = slotOf(t);
+          const k = 0.7 * (1 - seg(t, 5.0, 5.5));
+          return [{ k, pt: tLf(t) }, { k: k * 0.5, pt: q.b, scan: 0.6 }];
+        },
       };
     }
     case 'sleep': {
@@ -657,21 +690,23 @@ export function actOf(c: ActCtx): ActOut {
       };
     }
     case 'bust': {
-      // два глухих удара снизу (героя почти не видно), третий вышибает затворку — и вылез
+      // два глухих удара снизу (героя не видно вовсе: он глубоко под затворкой), третий вышибает её — и вылез
       const hits = (def.hits ?? []).map(CT);
-      const U_B = U_DOOR - 12;
+      const U_B = U_HID + 4;
       const ks: Key<Pose>[] = [K(0, { ...HID_P }), K(0.35, { u: U_B, fl: -0.05, sc: -0.4 }, 'inOut')];
       hits.forEach((C, i) => {
         const last = i === 2;
         const pw = last ? 1.3 : 0.8;
         ks.push(K(C - 0.3, { pL: 2.2, pR: 2.2, mL: 0.1, mR: 0.1, u: U_B - 2.5 * pw, rL: 0, rR: 0 }, 'out'));
         ks.push(K(C - 2 * F, { pL: 2.3, pR: 2.3, u: U_B - 3 * pw }));
-        ks.push(K(C - F, { rL: 0.5, rR: 0.5, pL: 0.9, pR: 0.9, u: U_B - 1 }, 'in'));
-        ks.push(K(C, { rL: 1, rR: 1, u: U_B + 1.5 * pw }, 'lin'));
+        // первые два — глубоко под затворкой: кулаки не выходят из песка (видно только, как дрогнули камни)
+        const r = last ? 1 : 0;
+        ks.push(K(C - F, { rL: 0.5 * r, rR: 0.5 * r, pL: last ? 0.9 : 1.6, pR: last ? 0.9 : 1.6, u: U_B - 1 }, 'in'));
+        ks.push(K(C, { rL: r, rR: r, u: U_B + 1.5 * pw }, 'lin'));
         if (!last) ks.push(K(C + 5 * F, { rL: 0.3, rR: 0.3, u: U_B - 0.5 }, 'out'));
       });
       const C3 = hits[2];
-      ks.push(K(C3 + 4 * F, { rL: 0.6, rR: 0.6, u: U_B + 5, fl: -0.15, sc: 0.4 }, 'out'));
+      ks.push(K(C3 + 5 * F, { rL: 0.6, rR: 0.6, u: U_DOOR - 9, fl: -0.15, sc: 0.4 }, 'out'));
       ks.push(K(3.35, { rL: 0, rR: 0, u: U_DOOR + 1.2, fl: DOOR_P.fl, pL: ARM.p, pR: ARM.p, mL: ARM.m, mR: ARM.m, sc: 0.3 }, 'inOut'));
       ks.push(K(3.6, { ...DOOR_P }, 'inOut'));
       const up = (z: number): V3 => vadd(doorL, [0, 0, z]);
@@ -699,54 +734,58 @@ function strikeAct(c: ActCtx, tgt: V3, atSide: (p: V3, s: number) => V3): ActOut
   const name = c.name;
   const def = ACTS[name];
   const C = CT(def.hits![0]);
-  const COCK: Partial<Pose> = { pL: 2.2, pR: 2.2, mL: 0.12, mR: 0.12, oL: -0.04, oR: -0.04, bx: -2.6, bz: -1.4, fl: 0.34, pitch: 0.05, sc: -0.45, tsp: 0.85, ab: -0.02, an: -0.3 };
-  const HIT: Partial<Pose> = { rL: 1, rR: 1, bx: 3.4, bz: -1.0, fl: 0.08, pitch: -0.05, tsp: 1, sc: -0.15, ab: 0.02 };
-  const BACK: Partial<Pose> = { rL: 0, rR: 0, pL: ARM.p, pR: ARM.p, mL: ARM.m, mR: ARM.m, oL: REST.oL, oR: REST.oR, bx: -0.2, bz: -0.2, fl: REST.fl, pitch: REST.pitch, sc: 0, tsp: 0.5, ab: REST.ab, an: 0 };
+  // Корпус стоит: на взводе приседает и чуть откидывается, кулаки отведены назад-вверх к глазам;
+  // в контакт раскрывается только ударная нога (мерус-карпус распрямляются), корпус — лёгкая отдача НАЗАД.
+  const COCK: Partial<Pose> = { pL: 2.75, pR: 2.75, mL: 0.38, mR: 0.38, oL: 0.04, oR: 0.04, bx: -1.1, bz: -1.2, fl: 0.36, pitch: 0.04, sc: -0.45, tsp: 0.85, ab: -0.02, an: -0.3, lh: 0.8 };
+  const HIT: Partial<Pose> = { rL: 1, rR: 1, bx: -0.5, bz: -1.1, fl: 0.3, pitch: 0.02, tsp: 1, sc: -0.15, ab: 0.0, lh: 0.8 };
+  const BACK: Partial<Pose> = { rL: 0, rR: 0, pL: ARM.p, pR: ARM.p, mL: ARM.m, mR: ARM.m, oL: REST.oL, oR: REST.oR, bx: 0, bz: 0, fl: REST.fl, pitch: REST.pitch, sc: 0, tsp: REST.tsp, ab: REST.ab, an: 0, lh: REST.lh };
+  const PRE: Partial<Pose> = { pL: 2.2, pR: 2.2, mL: -0.1, mR: -0.1, bx: -0.5, bz: -0.5, fl: 0.31, sc: -0.2 };
+  const SWING: Partial<Pose> = { rL: 0.45, rR: 0.45, pL: 1.0, pR: 1.0, mL: 0.1, mR: 0.1, bx: -0.9, bz: -1.2 };
   let keys: Key<Pose>[];
   let shakeK = 1;
   if (name === 'strike') {
     keys = [
       K(0, {}),
-      K(0.2, { pL: 1.7, pR: 1.7, mL: -0.45, mR: -0.45, bx: -1.4, bz: -0.6, fl: 0.28, sc: -0.2 }, 'out'),
-      K(0.56, { ...COCK }, 'inOut'),
-      K(C - 2 * F, { pL: 2.3, pR: 2.3, bx: -2.9, bz: -1.6, mL: 0.16, mR: 0.16 }, 'inOut'),
-      K(C - F, { rL: 0.55, rR: 0.55, pL: 0.85, pR: 0.85, mL: -0.2, mR: -0.2, bx: 0.4, bz: -0.9, fl: 0.2 }, 'in'),
+      K(0.25, { ...PRE }, 'out'),
+      K(0.62, { ...COCK }, 'inOut'),
+      K(C - 2 * F, { ...COCK, pL: 2.85, pR: 2.85, bz: -1.35 }, 'inOut'),
+      K(C - F, { ...SWING }, 'in'),
       K(C, { ...HIT }, 'lin'),
-      K(C + F, { bx: 2.3, bz: -0.8, pitch: -0.03 }, 'out'),
-      K(C + 3 * F, { rL: 0.78, rR: 0.78, bx: 0.5, pL: 0.55, pR: 0.55, mL: -0.35, mR: -0.35, fl: 0.14 }, 'out'),
-      K(C + 7 * F, { rL: 0.4, rR: 0.4, bx: -0.5, pL: 0.8, pR: 0.8 }),
+      K(C + F, { bx: -0.9, bz: -1.0 }, 'out'),
+      K(C + 3 * F, { rL: 0.85, rR: 0.85, bx: -0.6 }, 'out'),
+      K(C + 8 * F, { rL: 0.45, rR: 0.45, bx: -0.3, pL: 1.2, pR: 1.2, mL: -0.3, mR: -0.3 }),
       K(1.5, { ...BACK }, 'inOut'),
       K(2.0, { ...REST }),
     ];
   } else if (name === 'strike2') {
     keys = [
       K(0, {}),
-      K(0.12, { pL: 1.8, pR: 1.8, mL: -0.2, mR: -0.2, bx: -1.6, bz: -0.9, fl: 0.3, sc: -0.3 }, 'out'),
-      K(C - 3 * F, { ...COCK, bx: -3.0, bz: -1.7 }, 'inOut'),
-      K(C - 2 * F, { pL: 2.32, pR: 2.32, bx: -3.2 }),
-      K(C - F, { rL: 0.55, rR: 0.55, pL: 0.85, pR: 0.85, mL: -0.2, mR: -0.2, bx: 0.6, bz: -1.0, fl: 0.2 }, 'in'),
-      K(C, { ...HIT, bx: 3.8, bz: -1.3, pitch: -0.07 }, 'lin'),
-      K(C + F, { bx: 2.6, bz: -1.0 }, 'out'),
-      K(C + 3 * F, { rL: 0.75, rR: 0.75, bx: 0.4, pL: 0.55, pR: 0.55, mL: -0.35, mR: -0.35, fl: 0.14 }, 'out'),
-      K(C + 7 * F, { rL: 0.35, rR: 0.35, bx: -0.6, pL: 0.85, pR: 0.85 }),
+      K(0.12, { ...PRE }, 'out'),
+      K(C - 3 * F, { ...COCK }, 'inOut'),
+      K(C - 2 * F, { ...COCK, pL: 2.85, pR: 2.85, bz: -1.35 }),
+      K(C - F, { ...SWING }, 'in'),
+      K(C, { ...HIT, bx: -0.7 }, 'lin'),
+      K(C + F, { bx: -1.0, bz: -1.0 }, 'out'),
+      K(C + 3 * F, { rL: 0.8, rR: 0.8, bx: -0.6 }, 'out'),
+      K(C + 7 * F, { rL: 0.4, rR: 0.4, bx: -0.3, pL: 1.2, pR: 1.2, mL: -0.3, mR: -0.3 }),
       K(0.92, { ...BACK }, 'inOut'),
       K(1.1, { ...REST }),
     ];
   } else {
-    // рапид: взвод в обычном темпе, с 0,9 время мира почти стоит — кулак идёт медленно и ровно
+    // рапид: взвод в обычном темпе, с 0,9 время мира почти стоит — кулак плывёт дугой, тело стоит
     shakeK = 0.05;
     keys = [
       K(0, {}),
-      K(0.2, { pL: 1.7, pR: 1.7, mL: -0.45, mR: -0.45, bx: -1.4, bz: -0.6, fl: 0.28, sc: -0.2 }, 'out'),
-      K(0.6, { ...COCK }, 'inOut'),
-      K(0.88, { pL: 2.3, pR: 2.3, bx: -2.9, bz: -1.6, mL: 0.16, mR: 0.16 }, 'inOut'),
-      K(1.2, { rL: 0.04, rR: 0.04, pL: 2.2, pR: 2.2, bx: -2.6 }, 'in'),
-      K(1.9, { rL: 0.42, rR: 0.42, pL: 1.25, pR: 1.25, mL: -0.12, mR: -0.12, bx: 0.0, bz: -1.1, fl: 0.22 }, 'lin'),
+      K(0.25, { ...PRE }, 'out'),
+      K(0.62, { ...COCK }, 'inOut'),
+      K(0.88, { ...COCK, pL: 2.85, pR: 2.85, bz: -1.35 }, 'inOut'),
+      K(1.2, { rL: 0.04, rR: 0.04 }, 'in'),
+      K(1.9, { ...SWING }, 'lin'),
       K(C, { ...HIT }, 'lin'),
-      K(C + 0.5, { bx: 3.0, bz: -0.9 }, 'out'),
-      K(3.5, { rL: 0.95, rR: 0.95, bx: 2.4, pL: 0.6, pR: 0.6, mL: -0.3, mR: -0.3 }),
-      K(4.6, { rL: 0.7, rR: 0.7, bx: 1.0, pL: 0.6, pR: 0.6, fl: 0.14 }),
-      K(5.2, { rL: 0.5, rR: 0.5, bx: 0.3, pL: 0.8, pR: 0.8 }),
+      K(C + 0.5, { bx: -0.9, bz: -1.0 }, 'out'),
+      K(3.5, { rL: 0.95, rR: 0.95, bx: -0.7 }),
+      K(4.6, { rL: 0.7, rR: 0.7, bx: -0.4 }),
+      K(5.2, { rL: 0.5, rR: 0.5, bx: -0.2, pL: 1.2, pR: 1.2, mL: -0.3, mR: -0.3 }),
       K(5.9, { ...BACK }, 'inOut'),
       K(6.4, { ...REST }),
     ];
@@ -763,9 +802,10 @@ function strikeAct(c: ActCtx, tgt: V3, atSide: (p: V3, s: number) => V3): ActOut
     pose: (t) => {
       const p = trk(REST, keys, t);
       if (t > latch0 && t < latch1) {
-        const j = (Math.floor(t * FPS) % 2 ? 0.05 : -0.04) * seg(t, latch0, latch0 + 0.1);
+        const j = (Math.floor(t * FPS) % 2 ? 0.07 : -0.06) * seg(t, latch0, latch0 + 0.1);
         p.pL += j;
         p.pR -= j * 0.8;
+        p.bz += j * 2;
       }
       return p;
     },
