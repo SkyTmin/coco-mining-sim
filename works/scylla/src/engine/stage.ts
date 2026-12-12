@@ -26,6 +26,8 @@ export interface HeroFrame {
   lit?: Px | null;
   /** Точки тела в пикселях картины. */
   pts?: Partial<Points>;
+  /** Глубина пикселя героя к зрителю (как у renderRig): для честного перекрытия с предметами. */
+  z?: Float32Array;
   /** Тень под героем: центр (пиксели картины), полуоси, сила 0…1. Нет — без тени. */
   shadow?: { x: number; y: number; rx: number; ry: number; k: number } | null;
 }
@@ -89,18 +91,58 @@ export function compose(S: Scene, out: Px): void {
   const hero = body.paintHero(S);
   if (hero.pts) Object.assign(S.pts, hero.pts);
   const items: Drawable[] = world.props(S).slice();
-  items.push({
+  const heroItem: Drawable = {
     y: S.hero.y,
     draw: (px) => {
       if (hero.shadow) shadow(px, hero.shadow);
       px.blit(hero.img, hero.x, hero.y);
     },
-  });
+  };
+  items.push(heroItem);
   items.sort((a, b) => a.y - b.y);
-  for (const it of items) it.draw(out);
+  // Предмет ближе героя по песку рисуется поверх, но длинное тело тянется вперёд и вверх:
+  // после каждого такого предмета возвращаем пиксели героя, которые к зрителю ближе него
+  // (глубина пикселя героя против глубины предмета на песке + его половина высоты).
+  const ce = Math.sqrt(1 - CAM_SE * CAM_SE);
+  let heroDrawn = false;
+  for (const it of items) {
+    it.draw(out);
+    if (it === heroItem) {
+      heroDrawn = true;
+      continue;
+    }
+    if (heroDrawn && hero.z && Math.abs(it.y - S.hero.y) < 90) restoreHero(out, hero, (it.y - S.hero.y) * ce + 1.5);
+  }
   fx.paintAbove(out, S);
   world.paintFront(out, S);
   world.grade(out, S);
   if (hero.lit) out.blitAdd(hero.lit, hero.x, hero.y, 1);
   fx.paintLight(out, S);
+}
+
+/** Вернуть пиксели героя, у которых глубина к зрителю больше d. */
+function restoreHero(out: Px, hero: HeroFrame, d: number): void {
+  const img = hero.img;
+  const z = hero.z!;
+  const w = img.w;
+  const src = img.data;
+  const dst = out.data;
+  for (let y = 0; y < img.h; y++) {
+    const oy = y + hero.y;
+    if (oy < 0 || oy >= out.h) continue;
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      if (z[i] <= d) continue;
+      const a = src[i * 4 + 3];
+      if (!a) continue;
+      const ox = x + hero.x;
+      if (ox < 0 || ox >= out.w) continue;
+      const j = (oy * out.w + ox) * 4;
+      if (a === 255) {
+        dst[j] = src[i * 4];
+        dst[j + 1] = src[i * 4 + 1];
+        dst[j + 2] = src[i * 4 + 2];
+      } else out.set(ox, oy, [src[i * 4], src[i * 4 + 1], src[i * 4 + 2], a]);
+    }
+  }
 }

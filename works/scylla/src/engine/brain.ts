@@ -584,9 +584,9 @@ export class Brain {
     const snail = W.prey.find((q) => q.kind === 'snail' && (q.mode === 'stop' || q.mode === 'crawl') && q.x > 20 && q.x < 268);
     if (snail && this.hunger > 0.45) return this.huntPlan(snail);
     return pick([
-      [last === 'idle' ? 0.3 : 1.4, () => [one('idle')]],
-      [last === 'look' ? 0 : 1.2, () => [one('look', () => ({ tx: h.x + (this.r() - 0.5) * 200, ty: h.y + 40 + this.r() * 80 }))]],
-      [last === 'groom' ? 0 : 1, () => [one('groom')]],
+      [last === 'idle' ? 0 : 1.4, () => [...this.show(), one('idle')]],
+      [last === 'look' ? 0 : 1.2, () => [...this.show(), one('look', () => ({ tx: h.x + (this.r() - 0.5) * 200, ty: h.y + 40 + this.r() * 80 }))]],
+      [last === 'groom' ? 0 : 1, () => [...this.show(), one('groom')]],
       [W.rim.length < 5 && W.stones.length ? 2.2 : 0, () => this.carryPlan()],
       [W.fill > 0.5 ? 1.6 : 0, () => [...this.goDoorFront(), one('enter'), one('dig')]],
       [S.T - this.lastVision > 110 ? 1.2 : 0, () => [...this.faceViewer(), one('vision')]],
@@ -640,11 +640,30 @@ export class Brain {
     return this.goTo(x, y, Math.PI / 2);
   }
 
+  /**
+   * Покой — лицом к нам вполоборота: картину несёт морда (глаза, чешуи, кулаки), а не бок.
+   * Если стоит боком — переступить к ближнему из курсов π/2 ± 0,7.
+   */
+  private show(): Step[] {
+    return [
+      {
+        name: 'turn',
+        plan: (S) => {
+          if (Math.sin(S.hero.yaw) > 0.55) return null;
+          const opts = [Math.PI / 2 - 0.7, Math.PI / 2 + 0.7];
+          const y1 = opts.reduce((a, b) => (Math.abs(wrapA(b - S.hero.yaw)) < Math.abs(wrapA(a - S.hero.yaw)) ? b : a));
+          return { yaw0: S.hero.yaw, yaw1: S.hero.yaw + wrapA(y1 - S.hero.yaw) };
+        },
+        dur: (_S, d) => Math.max(0.5, Math.abs(d.yaw1! - d.yaw0!) / WALK.turnRate),
+      },
+    ];
+  }
+
   private wander(): Step[] {
     const x = FIELD.x0 + 20 + this.r() * (FIELD.x1 - FIELD.x0 - 40);
     const y = FIELD.y0 + 20 + this.r() * (FIELD.y1 - FIELD.y0 - 40);
     if (Math.abs(x - DOOR.x) < 20 && Math.abs(y - DOOR.y) < 14) return this.wander();
-    return [...this.goTo(x, y), { name: 'idle', plan: () => ({}) }];
+    return [...this.goTo(x, y), ...this.show(), { name: 'idle', plan: () => ({}) }];
   }
 
   /** Встать на длину удара от цели лицом к ней. */
