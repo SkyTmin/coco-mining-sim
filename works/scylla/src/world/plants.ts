@@ -13,7 +13,7 @@ import type { Drawable } from '../engine/stage';
 /** Кустики морской травы (талассия): x, y мира, листьев, высота. */
 const TUFTS: [number, number, number, number][] = [
   [26, 196, 6, 26],
-  [264, 128, 5, 20],
+  [274, 136, 5, 20],
   [88, 112, 4, 15],
   [236, 226, 5, 24],
 ];
@@ -56,7 +56,7 @@ function tuft(px: Px, S: Scene, i: number): void {
 /** Коралловая голова (мозговик) с бороздами и пучок мягкого коралла на заднем краю поля. */
 const CORALS: [number, number, number][] = [
   [16, 104, 0],
-  [276, 112, 1],
+  [258, 106, 1],
 ];
 
 const CORAL_IMG = new Map<number, Px>();
@@ -79,19 +79,58 @@ function coralImg(kind: number): Px {
         p.set(x, y, groove ? (l > 0.35 ? T[1] : T[0]) : c);
       }
   } else {
-    // Мягкий коралл: пальцы-лопасти вверх, лавандовый.
+    // Пальчиковый коралл: куст изогнутых пальцев от общего основания, кончики светлее (полипы).
     const T = WP.soft;
-    for (let k = 0; k < 6; k++) {
-      const bx = 6 + k * 3.4;
-      const top = 3 + h3(k, 1, 7) * 6;
-      for (let y = Math.floor(top); y < 18; y++) {
-        const w = 1.6 + (y - top) * 0.08;
-        for (let x = Math.floor(bx - w); x <= bx + w; x++) {
-          const c = x < bx - 0.5 ? T[2] : x > bx + 0.8 ? T[0] : T[1];
-          p.set(x, y, y < top + 1.2 ? T[3] : c);
-        }
+    type Seg = [number, number, number, number, number, number, number];
+    const segs: Seg[] = [];
+    const finger = (x0: number, y0: number, ang: number, len: number, r0: number, r1: number, seed: number, depth: number): void => {
+      let x = x0, y = y0, a = ang;
+      const n = 4;
+      for (let i = 0; i < n; i++) {
+        const t0 = i / n, t1 = (i + 1) / n;
+        a += (h3(seed, i, 3) - 0.5) * 0.35 - a * 0.12;
+        const x1 = x + Math.sin(a) * len / n, y1 = y - Math.cos(a) * len / n;
+        segs.push([x, y, x1, y1, r0 + (r1 - r0) * t0, r0 + (r1 - r0) * t1, seed]);
+        if (depth > 0 && i === 1 && h3(seed, 9, 5) > 0.35)
+          finger(x1, y1, a + (h3(seed, 2, 2) > 0.5 ? 0.6 : -0.6), len * 0.45, r0 * 0.8, r1, seed + 31, depth - 1);
+        x = x1; y = y1;
       }
+    };
+    const N = 8;
+    for (let k = 0; k < N; k++) {
+      const s = (k + 0.5) / N - 0.5;
+      finger(15 + s * 8, 19, s * 2.3 + (h3(k, 4, 4) - 0.5) * 0.3, 8 + h3(k, 1, 7) * 8 - Math.abs(s) * 3, 1.5, 1.0, k * 13 + 5, 1);
     }
+    for (let y = 0; y < 22; y++)
+      for (let x = 0; x < 30; x++) {
+        const px0 = x + 0.5, py0 = y + 0.5;
+        let best = 1e9, side = 0, along = 0, tipLen = 0, id = -1, other = 1e9;
+        for (const [ax, ay, bx, by, ra, rb, sd] of segs) {
+          const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1;
+          const t = Math.max(0, Math.min(1, ((px0 - ax) * dx + (py0 - ay) * dy) / L2));
+          const cx = ax + dx * t, cy = ay + dy * t, r = ra + (rb - ra) * t;
+          const d = Math.hypot(px0 - cx, py0 - cy) - r;
+          if (sd !== id && d < best) other = Math.min(other, best);
+          else if (sd !== id) other = Math.min(other, d);
+          if (d < best) {
+            best = d;
+            id = sd;
+            // Сторона: проекция на нормаль, свет сверху-слева.
+            const L = Math.sqrt(L2);
+            side = ((px0 - cx) * -dy + (py0 - cy) * dx) / L / Math.max(r, 0.5);
+            along = t;
+            tipLen = rb;
+          }
+        }
+        if (best > 0 || y > 19) continue;
+        void tipLen;
+        const l = -side * 0.6 + (along > 0.8 ? 0.35 : 0) - (y > 16 ? 0.4 : 0);
+        const c = l > 0.45 ? T[3] : l > 0.05 ? T[2] : l > -0.45 ? T[1] : T[0];
+        // Щель между соседними пальцами — тёмная, чтобы куст не сливался в лапу.
+        p.set(x, y, other - best < 0.5 && y < 15 ? T[0] : c);
+      }
+    // Полипы: светлые точки на кончиках.
+    for (const sg of segs) if (h3(Math.round(sg[2] * 7), Math.round(sg[3] * 7), 1) > 0.55) p.set(Math.round(sg[2] - 0.5), Math.round(sg[3] - 0.5), T[3]);
   }
   // Контур — тёмный цветной.
   const o = new Px(30, 22);
