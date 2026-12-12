@@ -16,9 +16,10 @@ import type { Pose } from './pose';
 const band = (T: Tones, l: number): RGBA => (l > 0.78 ? T[3] : l > 0.38 ? T[2] : l > -0.02 ? T[1] : T[0]);
 
 /** Свои тона «Тела» (те же 4 ступени, тень — со сдвигом к синему). */
-const PROPO: Tones = [rgb('#1a4038'), rgb('#3f8a6e'), rgb('#8fd0a8'), rgb('#e4fff0')];
+const PROPO: Tones = [rgb('#4a2a40'), rgb('#a07a86'), rgb('#ecd4cc'), rgb('#fff6ee')];
 const MOUTHP: Tones = [rgb('#4a1a24'), rgb('#9a3a3a'), rgb('#e06a4a'), rgb('#ffb48a')];
 const EYE: Tones = [rgb('#1b2a2c'), rgb('#3c5a50'), rgb('#6f9a7c'), rgb('#b8d8b4')];
+const ANT_TIP: RGBA = rgb('#5f9fb8');
 const MIDB_D: RGBA = rgb('#8a9a3a');
 const PLEO: Tones = [rgb('#4a1420'), rgb('#9c2c2a'), rgb('#e8583a'), rgb('#ffa070')];
 
@@ -121,6 +122,8 @@ export interface DressCtx {
   held: { kind: string; look: number; crack: number } | null;
   /** Песок в ногочелюстях (копает): 0…1. */
   sand: number;
+  /** Тонкие линии без контура (жгутики антеннул) — рисуются после рига с проверкой глубины. */
+  lines: [V3, V3, RGBA][];
 }
 
 /** Вторичное движение: отставания (пружины по дорожке действия). */
@@ -146,7 +149,7 @@ export function dress(rig: Rig, k: Skel, c: DressCtx): void {
     const mid = vlerp(F.o, n.o, 0.5);
     const Fs = frameAlong(mid, vsub(F.o, n.o), vadd(F.u, n.u));
     // черепицей: задний край сегмента чуть выше переднего края следующего
-    rig.ell(Fs.pitch(0.12), [-0.4, 0, 0.5], [SEG * 0.78, W[i], 3.5 - i * 0.12], segMat(i));
+    rig.ell(Fs.pitch(0.06), [-0.4, 0, 0.3], [SEG * 0.86, W[i], 3.0 - i * 0.1], segMat(i));
     // плавнички (плеоподы) под сегментами 1–5: мерно гребут, волна сзади вперёд
     if (i < 5) {
       const ph = c.wt * TAU * 1.7 + (4 - i) * 0.95;
@@ -242,22 +245,22 @@ export function dress(rig: Rig, k: Skel, c: DressCtx): void {
   for (const A of k.arms) arm(rig, A, car, p, c.sec.shake);
   // ——— Антенные чешуи — лопатки с розовой бахромой ———
   for (const sd of [-1, 1]) {
-    const o = car.p(26.2, sd * 4.4, 1.6);
-    const ang = 0.55 + p.sc * 0.55 + c.sec.sc + 0.12 * Math.sin(c.wt * TAU * 0.8 + (sd > 0 ? 1.3 : 0));
-    const lift = 0.35 + p.sc * 0.35 + c.sec.sc * 0.5;
+    const o = car.p(24.6, sd * 4.6, 0.9);
+    const ang = 0.95 + p.sc * 0.45 + c.sec.sc + 0.12 * Math.sin(c.wt * TAU * 0.8 + (sd > 0 ? 1.3 : 0));
+    const lift = 0.12 + p.sc * 0.3 + c.sec.sc * 0.5;
     const d = vnorm(vadd(vadd(vmul(car.f, Math.cos(ang)), vmul(car.s, sd * Math.sin(ang))), vmul(car.u, lift)));
     const n = vnorm(vcross(car.u, d));
     const nn = vnorm(vadd(n, vmul(car.u, sd * 0.25)));
     const pts: V3[] = [];
     for (let i = 0; i < 10; i++) {
       const a = (i / 10) * TAU;
-      pts.push(vadd(vadd(o, vmul(d, 4.2 + 4.2 * Math.cos(a))), vmul(nn, 2.1 * Math.sin(a))));
+      pts.push(vadd(vadd(o, vmul(d, 5.2 + 5.2 * Math.cos(a) - 0.6 * Math.sin(a) ** 2)), vmul(nn, 2.5 * Math.sin(a) * (1 + 0.25 * Math.cos(a)))));
     }
     const sm: Mat = {
       T: HERO.scale,
       pat: (q, l) => {
-        const x = (vdot(vsub(q, o), d) - 4.2) / 4.2;
-        const y = vdot(vsub(q, o), nn) / 2.1;
+        const x = (vdot(vsub(q, o), d) - 5.2) / 5.2;
+        const y = vdot(vsub(q, o), nn) / 2.5;
         if (x * x + y * y > 0.5 && x > -0.3) return HERO.scaleFringe;
         return band(HERO.scale, l - 0.42);
       },
@@ -270,15 +273,14 @@ export function dress(rig: Rig, k: Skel, c: DressCtx): void {
     const up = 0.55 + p.an * 0.5 + c.sec.an * 0.06;
     const pd = vnorm(vadd(vadd(car.f, vmul(car.u, up)), vmul(car.s, sd * 0.22)));
     const b = vadd(a, vmul(pd, 5));
-    rig.cap(a, b, 0.75, 0.6, { T: HERO.eyeStalk });
+    rig.cap(a, b, 0.7, 0.5, { T: HERO.eyeStalk });
     for (let j = 0; j < 3; j++) {
       const sw = Math.sin(c.wt * TAU * (0.55 + j * 0.13) + j * 2.1 + sd) * 0.9;
       const spr = (j - 1) * 0.28 + sd * 0.12;
       const dir = vnorm(vadd(vadd(pd, vmul(car.s, spr)), vmul(car.u, (j - 1) * 0.12)));
       const m1 = vadd(vadd(b, vmul(dir, 6)), vmul(car.u, 0.5 + sw * 0.4 - c.sec.an * 0.2));
       const t1 = vadd(vadd(m1, vmul(dir, 6.5 - j * 0.8)), vadd(vmul(car.u, -0.6 + sw * 1.2 - c.sec.an * 0.5), vmul(car.s, sw * 0.6)));
-      rig.line(b, m1, HERO.antennule, 0, 0.3);
-      rig.line(m1, t1, HERO.antennule, 0, 0.3);
+      c.lines.push([b, m1, HERO.antennule], [m1, t1, ANT_TIP]);
     }
   }
   // ——— Глаза на стебельках ———
@@ -327,5 +329,5 @@ function eye(rig: Rig, E: EyeGeo, lag: number, car: F3): void {
       return band(EYE, l + (q[2] > 0 ? 0.1 : -0.1));
     },
   };
-  rig.ell(F, [0, 0, 0], [3.3, 3.3, 4.0], m);
+  rig.ell(F, [0, 0, 0], [3.5, 3.5, 4.3], m);
 }

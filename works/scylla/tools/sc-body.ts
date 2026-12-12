@@ -42,7 +42,22 @@ export const BODY_SC: Record<string, Scenario> = {
         st('toss'),
       ]);
     },
-    crop: C(125, 186, 150, 84),
+    crop: C(132, 186, 150, 84),
+    cols: 8,
+  },
+  'body-strikeF': {
+    ru: 'тело: удар и добивающий — крупно передок',
+    secs: 3.1,
+    make: () => {
+      let id = 0;
+      const x = 112;
+      const y = 186;
+      return scripted(13, (b) => {
+        out(b, x, y, 0);
+        id = prey(b, 'snail', x + BODY.reach, y).id;
+      }, [st('strike', () => ({ id, tx: x + BODY.reach, ty: y })), st('strike2', () => ({ id, tx: x + BODY.reach, ty: y }))]);
+    },
+    crop: C(140, 186, 76, 50),
     cols: 8,
   },
   'body-strike34': {

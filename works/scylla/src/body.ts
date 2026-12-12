@@ -9,11 +9,11 @@
 // и доигрывают после остановки. Дорожка считается один раз на действие и хранится в кеше.
 
 import { ACTS } from './engine/acts';
-import { Rig, vadd, vmul, type V3 } from './engine/rig';
+import { Rig, vadd, vmul, type RGBA, type V3 } from './engine/rig';
 import { Px } from './engine/px';
 import { rigToFrame, type HeroFrame } from './engine/stage';
 import { CAM_SE, DOOR, type Points, type Scene, toScreen } from './engine/state';
-import { FPS, clamp, evFrame, q24, settle } from './engine/track';
+import { FPS, clamp, evFrame, settle } from './engine/track';
 import { HERO } from './palette';
 import { actOf, type ActOut } from './body/act';
 import { eyeGeo, type EyeGeo } from './body/eyes';
@@ -195,6 +195,30 @@ function smear(img: Px, zb: Float32Array, S: Scene, a: ActOut, t: number, cur: S
   }
 }
 
+/** Тонкие жгутики: 1 пиксель, без контура, за телом — не видны (глубина), под песком — по входу. */
+function thin(img: Px, zb: Float32Array, L: [V3, V3, RGBA][], keep: (x: number, y: number, z: number) => boolean): void {
+  for (const [a, b, c] of L) {
+    const xa = AX + a[0];
+    const ya = AY + a[1] * SE - a[2] * CE;
+    const xb = AX + b[0];
+    const yb = AY + b[1] * SE - b[2] * CE;
+    const n = Math.ceil(Math.max(Math.abs(xb - xa), Math.abs(yb - ya))) + 1;
+    for (let i = 0; i <= n; i++) {
+      const k = i / n;
+      const x = Math.floor(xa + (xb - xa) * k);
+      const y = Math.floor(ya + (yb - ya) * k);
+      if (x < 0 || y < 0 || x >= img.w || y >= img.h) continue;
+      const P: V3 = [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+      if (!keep(P[0], P[1], P[2])) continue;
+      const d = P[1] * CE + P[2] * SE;
+      const j = y * img.w + x;
+      if (img.data[j * 4 + 3] > 0 && zb[j] > d) continue;
+      img.set(x, y, c);
+      zb[j] = d;
+    }
+  }
+}
+
 /** Что под песком (в норе) — темнеет к цвету нутра норы с глубиной. */
 function holeShade(img: Px, zb: Float32Array): void {
   const d = img.data;
@@ -216,9 +240,31 @@ function holeShade(img: Px, zb: Float32Array): void {
   }
 }
 
+/**
+ * Время позы — номер кадра действия. Мозг шлёт событие в кадре, где время действия (сумма
+ * шагов 1/24 с плавающей точкой) перешло через момент из acts.ts; если момент ровно на сетке
+ * кадров, сумма может отстать на ε — и событие придёт кадром позже. Тогда и поза ждёт кадр
+ * (как стоп-кадр контакта): кадр контакта рисунка = кадр события мозга, всегда.
+ */
+function poseTime(S: Scene): number {
+  const a = S.act;
+  const fi = Math.round(a.t * FPS);
+  const evs = ACTS[a.name].ev ?? [];
+  const start = S.T - a.t;
+  let lag = 0;
+  for (const e of evs) {
+    const ef = evFrame(e.t);
+    if (fi < ef) continue;
+    const got = S.events.find((x) => x.type === e.type && x.T >= start - 1e-6 && Math.abs(x.T - start - e.t) < 0.07);
+    if (got) lag = Math.max(0, Math.round((got.T - start) * FPS) - ef);
+    else lag = fi - ef + 1;
+  }
+  return Math.max(0, fi - lag) / FPS;
+}
+
 export function paintHero(S: Scene): HeroFrame {
   const h = S.hero;
-  const t = q24(S.act.t);
+  const t = poseTime(S);
   const a = actFor(S);
   const p = a.pose(t);
   const ctx = ctxOf(S, a);
@@ -234,23 +280,25 @@ export function paintHero(S: Scene): HeroFrame {
   const aims = a.eyes(t, S.wt);
   const eyes = [eyeGeo(k.car, 0, aims[0], S.wt), eyeGeo(k.car, 1, aims[1], S.wt)] as [EyeGeo, EyeGeo];
   const rig = new Rig();
+  const lines: [V3, V3, RGBA][] = [];
   let held = h.held;
   const hp = held && a.heldPt ? a.heldPt(t) : null;
   if (hp && held) {
     // предмет положен на песок перед ртом (щелчок кулаком по нему)
     const save = k.mouth;
     k.mouth = hp;
-    dress(rig, k, { S, p: { ...p, hold: 0 }, eyes, wt: S.wt, sec, held, sand: p.sd });
+    dress(rig, k, { S, p: { ...p, hold: 0 }, eyes, wt: S.wt, sec, held, sand: p.sd, lines });
     k.mouth = save;
     held = null;
-  } else dress(rig, k, { S, p, eyes, wt: S.wt, sec, held, sand: p.sd });
+  } else dress(rig, k, { S, p, eyes, wt: S.wt, sec, held, sand: p.sd, lines });
   const fr = rigToFrame(rig, S, CW, CH_, AX, AY, { outline: HERO.outline, keep: holeKeep(S) });
+  thin(fr.img, fr.z, lines, holeKeep(S));
   smear(fr.img, fr.z, S, a, t, k);
   holeShade(fr.img, fr.z);
   // ——— Точки тела ———
   const P = (v: V3) => toPx(S, v);
   const sh = (A: (typeof k.arms)[number]): V3 => vadd(A.tip, vmul(A.face, sec.shake));
-  const scl = (sd: number) => k.car.p(26.2 + 3.5, sd * 7.8, 3.2);
+  const scl = (sd: number) => k.car.p(27.5, sd * 8.8, 2.4);
   const tl = k.tel.pitch(sec.tail);
   const pts: Points = {
     center: P(k.root.p(0, 0, 3)),
