@@ -137,7 +137,7 @@ export const BODY_SC: Record<string, Scenario> = {
   },
   'body-stones': {
     ru: 'тело: поднял камень, положил',
-    secs: 4.6,
+    secs: 7.2,
     make: () => {
       let id = 0;
       return scripted(18, (b) => {

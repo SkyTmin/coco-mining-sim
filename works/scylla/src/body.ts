@@ -286,10 +286,7 @@ export function paintHero(S: Scene): HeroFrame {
   const hp = held && a.heldPt ? a.heldPt(t) : null;
   if (hp && held) {
     // предмет положен на песок перед ртом (щелчок кулаком по нему)
-    const save = k.mouth;
-    k.mouth = hp;
-    dress(rig, k, { S, p: { ...p, hold: 0 }, eyes, wt: S.wt, sec, held, sand: p.sd, lines });
-    k.mouth = save;
+    dress(rig, k, { S, p, eyes, wt: S.wt, sec, held, heldAt: hp, sand: p.sd, lines });
     held = null;
   } else dress(rig, k, { S, p, eyes, wt: S.wt, sec, held, sand: p.sd, lines });
   const fr = rigToFrame(rig, S, CW, CH_, AX, AY, { outline: HERO.outline, keep: holeKeep(S) });

@@ -251,15 +251,16 @@ export function actOf(c: ActCtx): ActOut {
       const pick = c.name === 'pick';
       const ET = CT(pick ? 0.8 : 0.7);
       const st: V3 = pick ? [tgt[0], tgt[1], 1.8] : fwd(BODY.mouth + 1, 0, 1.8);
-      const down: Partial<Pose> = { pitch: -0.2, fl: -0.02, bz: -1.4, bx: 2.2, mx: 1, oL: 0.25, oR: 0.25, pL: 1.3, pR: 1.3, mL: -1.0, mR: -1.0, sc: 0.2, tsp: 0.6 };
+      // камень лежит под мордой: тело отъезжает назад на ногах, голова клонится над камнем, руки тянутся вниз-вперёд
+      const down: Partial<Pose> = { pitch: -0.12, fl: 0.02, bz: -0.5, bx: -6.5, mx: 1, oL: 0.25, oR: 0.25, pL: 1.3, pR: 1.3, mL: -1.0, mR: -1.0, sc: 0.2, tsp: 0.6 };
       const keys = pick
         ? [
             K(0, { hold: 1 }),
             K(0.25, { fl: 0.24 }),
             K(0.62, { ...down, rL: 0.85, rR: 0.85, dL: 0.8, dR: 0.8 }, 'inOut'),
             K(ET - F, { rL: 1, rR: 1, dL: 0.9, dR: 0.9 }),
-            K(ET, { dL: 0.1, dR: 0.1, bz: -1.6 }, 'out'),
-            K(ET + 4 * F, { bz: -0.8 }),
+            K(ET, { dL: 0.1, dR: 0.1, bz: -0.8 }, 'out'),
+            K(ET + 4 * F, { bz: -0.2 }),
             K(1.2, { pitch: 0.06, fl: 0.24, bz: 0.3, bx: 0.4, rL: 0, rR: 0, hold: 0, mx: 0.6, oL: 0.05, oR: 0.05, pL: ARM.p, pR: ARM.p, mL: ARM.m, mR: ARM.m, sc: 0, dL: 0, dR: 0 }, 'inOut'),
             K(1.4, { pitch: REST.pitch, fl: REST.fl, bz: 0, bx: 0, mx: 0.5, tsp: REST.tsp }),
           ]
@@ -267,8 +268,8 @@ export function actOf(c: ActCtx): ActOut {
             K(0, { mx: 0.5 }),
             K(0.2, { hold: 0, fl: 0.24 }),
             K(ET - 2 * F, { ...down, rL: 1, rR: 1, hold: 1, dL: 0.2, dR: 0.2 }, 'inOut'),
-            K(ET, { dL: 0.9, dR: 0.9, bz: -1.2 }, 'out'),
-            K(ET + 4 * F, { rL: 0.6, rR: 0.6, bz: -0.6 }),
+            K(ET, { dL: 0.9, dR: 0.9, bz: -0.8 }, 'out'),
+            K(ET + 4 * F, { rL: 0.6, rR: 0.6, bz: -0.3 }),
             K(1.2, { pitch: 0.04, fl: 0.22, bz: 0.2, bx: 0.3, rL: 0, rR: 0, mx: 0, oL: 0.05, oR: 0.05, pL: ARM.p, pR: ARM.p, mL: ARM.m, mR: ARM.m, sc: 0, dL: 0, dR: 0 }, 'inOut'),
             K(1.4, { ...REST }),
           ];

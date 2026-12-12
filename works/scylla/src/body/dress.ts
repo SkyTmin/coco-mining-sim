@@ -120,6 +120,8 @@ export interface DressCtx {
   sec: Sec;
   /** Предмет: рамка, если держит. */
   held: { kind: string; look: number; crack: number } | null;
+  /** Предмет лежит не в лапах, а здесь (мир рамки героя). */
+  heldAt?: V3 | null;
   /** Песок в ногочелюстях (копает): 0…1. */
   sand: number;
   /** Тонкие линии без контура (жгутики антеннул) — рисуются после рига с проверкой глубины. */
@@ -230,7 +232,10 @@ export function dress(rig: Rig, k: Skel, c: DressCtx): void {
   // предмет в ногочелюстях
   if (c.held) {
     const mid = vlerp(k.arms[0].tip, k.arms[1].tip, 0.5);
-    const at = vlerp(k.mouth, vadd(mid, vmul(car.u, -0.5)), p.hold);
+    // несёт перед мордой, в «рогатке» сложенных ударных ног (между локтями и кулаками) — так его видно, рука не закрывает
+    const em = vlerp(k.arms[0].E, k.arms[1].E, 0.5);
+    const under = vadd(vlerp(em, mid, 0.4), vmul(car.f, 3.5));
+    const at = c.heldAt ?? vlerp(under, vadd(mid, vmul(car.u, -0.5)), p.hold);
     objPrims(rig, c.held.kind, c.held.look, c.held.crack, new F3(at, car.f, car.s, car.u));
   }
   if (c.sand > 0.02) {

@@ -174,7 +174,8 @@ export function skel(p: Pose, c: SkelCtx): Skel {
     let face = vsub(vmul(e1, Math.sin(pp)), vmul(e2, Math.cos(pp)));
     const T = L ? c.tL : c.tR;
     if (r > 0 && T) {
-      const pole = vadd(vmul(car.u, -1), vmul(car.f, 0.35));
+      // локоть — вверх-вперёд: кулак приходит на цель сверху, локоть не уходит в песок
+      const pole = vadd(car.u, vmul(car.f, 0.3));
       const q = ik(S, T, pole);
       E = vadd(S, vmul(vnorm(vlerp(vsub(E, S), vsub(q.E, S), r)), L1));
       dir = vnorm(vlerp(dir, q.dir, r));
