@@ -259,7 +259,8 @@ export function grade(px: Px, S: Scene): void {
       }
       const L = LUM[i];
       const hp = BGM[i] ? HPB[i] : HPF[i];
-      const water = y < HORIZ && !hero;
+      // Риф ниже линии горизонта — тоже «вода» (его основания стоят на дальнем песке): без шва.
+      const water = (y < HORIZ || (BGM[i] === 1 && REEF_MASK[i] > 0)) && !hero;
       const r0 = r;
       const g0 = g;
       const b0 = b;
