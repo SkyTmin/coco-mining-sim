@@ -24,10 +24,12 @@ const CYCLE = DAY.day + DAY.dusk + DAY.night + DAY.dawn;
 // ———————————————————————————— Маска героя и фона ————————————————————————————
 
 const PRE = new Uint8ClampedArray(N * 4);
-/** 1 — пиксель героя в этом кадре. */
+/** 1 — пиксель героя в этом кадре, 2 — его тень на песке. */
 export const HERO_MASK = new Uint8Array(N);
 /** Снимок фона (слой 1) этого кадра: где картина совпадает — это открытый фон. */
 export const BACK = new Uint8ClampedArray(N * 4);
+
+const BGM = new Uint8Array(N);
 
 export function snapBack(px: Px): void {
   BACK.set(px.data);
@@ -54,7 +56,10 @@ export function heroSentinels(S: Scene): Drawable[] {
           if (r1 <= r0 && g1 <= g0 && b1 <= b0 && r0 > 8 && b0 > 8) {
             const kr = 1 - r1 / r0;
             const kb = 1 - b1 / b0;
-            if (kr > 0.05 && kb > 0.02 && kr < 0.45 && Math.abs(kr / kb - 5 / 3) < 0.6) continue;
+            if (kr > 0.05 && kb > 0.02 && kr < 0.45 && Math.abs(kr / kb - 5 / 3) < 0.6) {
+              HERO_MASK[i] = 2;
+              continue;
+            }
           }
           HERO_MASK[i] = 1;
         }
@@ -86,11 +91,12 @@ function hiddenTex(): Uint8Array {
   for (let y = HORIZ; y < H; y++)
     for (let x = 0; x < W; x++) {
       const wy = (y - HORIZ) * 2;
-      const v = voronoi(x, wy, 22, 5);
+      // Редкие пятна (у части — светлая кайма), длинные плавные струи и крапины.
+      const v = voronoi(x, wy, 26, 5);
       let k = 0;
-      if (v.id < 0.35 && v.d1 < 0.34) k = v.d1 > 0.24 ? 3 : 1;
-      else if (Math.sin(x * 0.21 + wy * 0.05 + fbm(x, wy, 30, 9) * 7) > 0.9) k = 2;
-      else if (h3(x, y, 99) < 0.02) k = 3;
+      if (v.id < 0.2 && v.d1 < 0.3) k = v.d1 > 0.22 ? 3 : 1;
+      else if (Math.abs(Math.sin(x * 0.045 + wy * 0.012 + fbm(x, wy, 40, 9) * 5)) < 0.05) k = 2;
+      else if (h3(x, y, 99) < 0.012) k = 3;
       HP[y * W + x] = k;
     }
   return HP;
@@ -165,6 +171,9 @@ export function grade(px: Px, S: Scene): void {
   const o1y = Math.floor(t * 1.6);
   const o2x = Math.floor(-t * 1.7) + 61;
   const o2y = Math.floor(t * 2.1) + 37;
+  // Открытый фон (до света): облик «его глазами» перекрашивает его по-своему.
+  const vw = S.vision > 0 ? visionWave(S) : null;
+  if (vw) for (let i = 0, j = 0; i < N; i++, j += 4) BGM[i] = BACK[j] === d[j] && BACK[j + 1] === d[j + 1] && BACK[j + 2] === d[j + 2] ? 1 : 0;
   const warm = D.dusk > 0.01 ? { c: WP.dusk, s: WP.duskShade, k: D.dusk } : D.dawn > 0.01 ? { c: WP.dawn, s: WP.dawnShade, k: D.dawn } : null;
   for (let y = 0; y < H; y++) {
     const floor = y >= HORIZ - 1;
@@ -176,7 +185,7 @@ export function grade(px: Px, S: Scene): void {
       let r = d[j];
       let g = d[j + 1];
       let b = d[j + 2];
-      const hero = HERO_MASK[i];
+      const hero = HERO_MASK[i] === 1 ? 1 : 0;
       let shade = 0;
       if (floor && fish) {
         shade = fishShade(fish, x, wy);
@@ -187,7 +196,8 @@ export function grade(px: Px, S: Scene): void {
           b *= 1 - 0.22 * k;
         }
       }
-      if (floor && cK > 0.02 && !shade) {
+      const inVis = vw ? Math.hypot(x + 0.5 - vw.x, y + 0.5 - vw.y) < vw.R + 1 : false;
+      if (floor && cK > 0.02 && !shade && !inVis) {
         const v = ct[((wy + o1y) & 127) * 128 + ((x + o1x) & 127)] + ct[((wy + o2y) & 127) * 128 + ((x + o2x) & 127)];
         const step = v > 1.25 ? 2 : v > 0.82 ? 1 : 0;
         if (step) {
@@ -242,19 +252,19 @@ function visionGrade(px: Px, S: Scene): void {
       const j = i * 4;
       if (dd > w.R - 1) {
         // Фронт волны: тонкая ступенчатая кромка, перемежаются два цвета поляризации.
-        if (HERO_MASK[i]) continue;
+        if (HERO_MASK[i] === 1) continue;
         const c = pol[(Math.floor(Math.atan2(y - w.y, x - w.x) * 9) & 1) + 0];
         d[j] += (c[0] - d[j]) * 0.3;
         d[j + 1] += (c[1] - d[j + 1]) * 0.3;
         d[j + 2] += (c[2] - d[j + 2]) * 0.3;
         continue;
       }
-      if (HERO_MASK[i]) continue;
+      if (HERO_MASK[i] === 1) continue;
       const r = d[j];
       const g = d[j + 1];
       const b = d[j + 2];
       const L = (0.3 * r + 0.59 * g + 0.11 * b) / 255;
-      const bg = BACK[j] === r && BACK[j + 1] === g && BACK[j + 2] === b;
+      const bg = BGM[i] === 1 || HERO_MASK[i] === 2;
       let nr: number;
       let ng: number;
       let nb: number;
