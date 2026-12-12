@@ -163,10 +163,10 @@ export const BODY_SC: Record<string, Scenario> = {
     cols: 8,
   },
   'body-home': {
-    ru: 'тело: задом в нору, затворка, сон, вышиб',
-    secs: 15.6,
+    ru: 'тело: задом в нору, затворка, сон, вышиб, опустился',
+    secs: 19,
     make: () =>
-      scripted(20, (b) => out(b, DOOR.x + BODY.doorFront, DOOR.y, 0), [st('enter'), st('seal'), st('sleep', {}, 1), st('bust'), st('doorIdle')]),
+      scripted(20, (b) => out(b, DOOR.x + BODY.doorFront, DOOR.y, 0), [st('enter'), st('seal'), st('sleep', {}, 1), st('bust'), st('doorIdle'), st('sink')]),
     crop: C(DOOR.x + 8, DOOR.y, 130, 84),
     cols: 8,
   },
