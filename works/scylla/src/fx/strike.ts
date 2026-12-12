@@ -357,7 +357,8 @@ export function strikeAbove(px: Px, S: Scene): void {
         }
       }
       // Муть со дна: волна сдула песок у цели.
-      murk(px, r.seed, age, r.gx, r.gy, { n: 3 + Math.round(4 * p), v: [6, 18], r: [1.5, 3 + 3 * p], rise: 4 + 4 * p, life: 1.8, a: 0.7, cur: 3, delay: 0.03 });
+      // Клубки мелкие и разлетаются в стороны — пыль, а не ком поверх расколотой раковины.
+      murk(px, r.seed, age, r.gx, r.gy, { n: 3 + Math.round(3 * p), v: [12, 26], r: [1, 1.8 + 1.6 * p], rise: 4 + 3 * p, life: 1.5, a: 0.6, cur: 3, delay: 0.03 });
     }
   }
 }

@@ -25,20 +25,23 @@ interface ShardP {
   sz: number;
   spin: number;
 }
+/** Куски раковины: 7 крупных клиньев (4/3/3/3/2/2/2 px) и 5 крошек — отдельные, не клякса. */
+const SIZES = [4, 3, 3, 3, 2, 2, 2, 1, 1, 1, 1, 1];
 const shardOf = (r: Rec, i: number): ShardP => {
   const h = (c: number) => hz(r.seed, i, c);
+  const sz = SIZES[i];
   return {
-    // Разлёт от героя (по ходу удара) веером, часть — вбок.
-    th: (r.e.dir ?? 0) + (h(1) - 0.5) * 2.8,
-    v: 24 + 40 * h(2),
-    vz: 18 + 30 * h(3),
-    sz: h(4) < 0.3 ? 3 : h(4) < 0.75 ? 2 : 1,
-    spin: 7 + 9 * h(5),
+    // Разлёт веером от героя по ходу удара (крупные — ближе к оси, мелочь — шире), вверх дугой.
+    th: (r.e.dir ?? 0) + ((i + h(1)) / SIZES.length - 0.5) * (sz >= 3 ? 2.6 : 3.8),
+    v: (sz >= 3 ? 30 : 40) + 46 * h(2),
+    vz: 22 + 30 * h(3),
+    sz,
+    spin: 6 + 9 * h(5),
   };
 };
-const SHARD_K = 2.2;
+const SHARD_K = 2.0;
 const SHARD_G = 40;
-const SHARDS = 10;
+const SHARDS = SIZES.length;
 
 /** Крошки еды: тонут ещё медленнее, течение уносит. */
 const CRUMB_K = 3;
@@ -125,10 +128,11 @@ function shardsFly(px: Px, S: Scene, r: Rec, age: number): void {
     if (fl.down) continue;
     const gx = r.gx + Math.cos(s.th) * fl.d + CUR * 0.3 * age;
     const gy = r.gy + Math.sin(s.th) * fl.d * CAM_SE;
-    // Тень под летящим осколком на песке (выше — бледнее).
-    if (fl.z < 24) {
-      px.mul(gx, gy + 1, 0.84, 0.78, 0.94);
-      if (s.sz >= 2) px.mul(gx - 1, gy + 1, 0.84, 0.78, 0.94);
+    // Тень под летящим осколком на песке: низко — тёмная и по размеру куска, высоко — бледная точка.
+    const sh = fl.z < 10 ? [0.7, 0.62, 0.86] : fl.z < 26 ? [0.82, 0.76, 0.92] : null;
+    if (sh) {
+      const w = fl.z < 10 ? Math.max(1, s.sz - 1) : 1;
+      for (let q = -Math.floor(w / 2); q < Math.ceil(w / 2) + (w === 1 ? 0 : 0); q++) px.mul(Math.round(gx) + q, Math.round(gy) + 1, sh[0], sh[1], sh[2]);
     }
     const im = chipImg(s.sz, Math.floor(age * s.spin + i) & 7, pal);
     px.blit(im, Math.round(gx - im.w / 2), Math.round(gy - fl.z * CE - im.h / 2));

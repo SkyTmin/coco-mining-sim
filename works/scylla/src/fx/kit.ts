@@ -38,7 +38,7 @@ export const FLASH: RGBA = rgb('#fff1d6');
 export const FLESH: [RGBA, RGBA, RGBA, RGBA] = [rgb('#7a3a4a'), rgb('#c4707a'), rgb('#f0aeaa'), rgb('#ffe0d4')];
 /** Осколки раковин по виду добычи. */
 export const SHARD: Record<string, [RGBA, RGBA, RGBA, RGBA]> = {
-  snail: [rgb('#4e2e3e'), rgb('#9a6a62'), rgb('#e0b48c'), rgb('#fff0d8')],
+  snail: [rgb('#3e2238'), rgb('#8e5a5c'), rgb('#dba27a'), rgb('#fff0d8')],
   clam: [SEA.shell[0], SEA.shell[1], SEA.shell[2], SEA.shell[3]],
   crab: [rgb('#4a2a3a'), rgb('#9a4a4a'), rgb('#e08a6a'), rgb('#ffd0b0')],
 };
@@ -261,13 +261,17 @@ export function chipImg(sz: number, f: number, pal: [RGBA, RGBA, RGBA, RGBA]): P
       const l = -dx * 0.6 - dy * 0.8 + (w < 0 ? 0.5 : -0.4);
       p.set(x, y, l > 0.7 ? pal[3] : l > -0.1 ? pal[2] : l > -0.9 ? pal[1] : pal[0]);
     }
-  if (sz >= 3) {
-    // Контур тёмной ступенью своей же раковины (не чёрный).
+  if (sz >= 2) {
+    // Контур тёмной ступенью своей же раковины (не чёрный): кусок отделён от песка. У средних —
+    // только снизу-справа (свет сверху-слева), у крупных — кругом.
     const q = p.clone();
     for (let y = 0; y < s; y++)
       for (let x = 0; x < s; x++) {
         if (q.get(x, y)[3]) continue;
-        if (q.get(x - 1, y)[3] || q.get(x + 1, y)[3] || q.get(x, y - 1)[3] || q.get(x, y + 1)[3]) p.set(x, y, pal[0], 0.85);
+        // Пустой пиксель справа/снизу от куска — нижне-правый край; слева/сверху — верхне-левый.
+        const rb = q.get(x - 1, y)[3] || q.get(x, y - 1)[3];
+        const lt = q.get(x + 1, y)[3] || q.get(x, y + 1)[3];
+        if (rb || (lt && sz >= 3)) p.set(x, y, pal[0], rb ? 1 : 0.67);
       }
   }
   chipCache.set(key, p);
