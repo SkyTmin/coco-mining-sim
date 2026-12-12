@@ -1,50 +1,284 @@
-// «ТЕЛО» — герой Сцилла на мини-3D риге. ЗАГОТОВКА сводящего: грубая фигура, чтобы мозг и
-// сцена работали. Роль «Тело» переписывает этот файл целиком (договор — в docs/brief-body.md).
+// «ТЕЛО» — герой Сцилла, павлиний рак-богомол, на мини-3D риге (перенос f15-rig.ts эталона).
+//
+// Кадр героя: поза действия по времени действия (body/act.ts) → скелет (body/skel.ts) → глаза
+// (body/eyes.ts) → примитивы и узоры (body/dress.ts) → рендер рига → смаз быстрого кулака,
+// затемнение того, что в норе, точки тела для Техник и мозга, тень.
+//
+// Вторичное движение — пружины по дорожке позы самого действия, как у Повелителя часа
+// (f14-art.ts:3727–3846, lSecTrack): чешуи, антеннулы, стебельки глаз и веер догоняют корпус
+// и доигрывают после остановки. Дорожка считается один раз на действие и хранится в кеше.
 
 import { ACTS } from './engine/acts';
-import { F3, Rig, type V3 } from './engine/rig';
-import { doorKeep, rigToFrame, type HeroFrame } from './engine/stage';
-import type { Points, Scene } from './engine/state';
-import { toScreen } from './engine/state';
+import { Rig, vadd, vmul, type V3 } from './engine/rig';
+import { Px } from './engine/px';
+import { rigToFrame, type HeroFrame } from './engine/stage';
+import { CAM_SE, DOOR, type Points, type Scene, toScreen } from './engine/state';
+import { FPS, clamp, evFrame, q24, settle } from './engine/track';
 import { HERO } from './palette';
-import { q24 } from './engine/track';
-import { objPrims } from './world';
+import { actOf, type ActOut } from './body/act';
+import { eyeGeo, type EyeGeo } from './body/eyes';
+import { dress, type Sec } from './body/dress';
+import { CF, skel, toPx, type Skel, type SkelCtx } from './body/skel';
+import type { Pose } from './body/pose';
+
+const CW = 230;
+const CH_ = 176;
+const AX = 115;
+const AY = 112;
+const SE = CAM_SE;
+const CE = Math.sqrt(1 - SE * SE);
+
+// ——— Пружины вторичного движения ———
+const SEC_HZ = 48;
+/** [ω, ζ]: чешуи, антеннулы, стебельки глаз, веер. */
+const SPR: [number, number][] = [
+  [13, 0.3],
+  [10, 0.28],
+  [16, 0.38],
+  [9, 0.25],
+];
+function secTarget(p: Pose, o: Float64Array): void {
+  // высота и вынос головы, ход хвоста — за ними тянутся лёгкие части
+  o[0] = p.bz + 22 * p.fl + 24 * p.pitch;
+  o[1] = p.bx + 3 * p.bz + 14 * p.fl;
+  o[2] = p.bx + 10 * p.fl;
+  o[3] = p.bz - 30 * p.ab - 12 * p.pitch + 0.25 * p.u;
+}
+interface SecTrack {
+  s: Float32Array[];
+  st: Float64Array;
+  prev: Float64Array;
+}
+const SECS = new Map<string, SecTrack>();
+function secOf(key: string, pose: (t: number) => Pose, t: number): Sec {
+  let tr = SECS.get(key);
+  const N = SPR.length;
+  const X = new Float64Array(N);
+  if (!tr) {
+    secTarget(pose(0), X);
+    tr = { s: [new Float32Array(N)], st: new Float64Array(N * 2), prev: X.slice() };
+    for (let i = 0; i < N; i++) tr.st[i * 2] = X[i];
+    SECS.set(key, tr);
+    if (SECS.size > 12) SECS.delete(SECS.keys().next().value as string);
+  }
+  const need = Math.ceil(t * SEC_HZ) + 1;
+  const dt = 1 / SEC_HZ / 2;
+  while (tr.s.length <= need) {
+    secTarget(pose(tr.s.length / SEC_HZ), X);
+    for (let sub = 1; sub <= 2; sub++) {
+      const k = sub / 2;
+      for (let i = 0; i < N; i++) {
+        const [w, z] = SPR[i];
+        const tg = tr.prev[i] + (X[i] - tr.prev[i]) * k;
+        const y = tr.st[i * 2];
+        let v = tr.st[i * 2 + 1];
+        v += (w * w * (tg - y) - 2 * z * w * v) * dt;
+        tr.st[i * 2] = y + v * dt;
+        tr.st[i * 2 + 1] = v;
+      }
+    }
+    const o = new Float32Array(N);
+    for (let i = 0; i < N; i++) o[i] = tr.st[i * 2] - X[i];
+    tr.s.push(o);
+    tr.prev = X.slice();
+  }
+  const u = t * SEC_HZ;
+  const i = Math.min(tr.s.length - 1, Math.floor(u));
+  const a = tr.s[i];
+  const b = tr.s[Math.min(tr.s.length - 1, i + 1)];
+  const f = u - Math.floor(u);
+  const g = (j: number) => a[j] + (b[j] - a[j]) * f;
+  return {
+    sc: clamp(g(0) * 0.09, -0.7, 0.7),
+    an: clamp(g(1) * 0.9, -4, 4),
+    eye: clamp(g(2) * 0.35, -1.6, 1.6),
+    tail: clamp(-g(3) * 0.05, -0.5, 0.5),
+    shake: 0,
+  };
+}
+const SEC0: Sec = { sc: 0, an: 0, eye: 0, tail: 0, shake: 0 };
+
+/** То, что ниже песка, видно только сквозь вход (как doorKeep, но всегда: хвост уходит в нору и на песке). */
+function holeKeep(S: Scene): (x: number, y: number, z: number) => boolean {
+  const hx = DOOR.x - S.hero.x;
+  const hy = DOOR.y - S.hero.y;
+  const r2 = (DOOR.r - 0.5) ** 2;
+  return (x, y, z) => {
+    if (z >= -0.01) return true;
+    const gy = y + (-z / SE) * CE;
+    return (x - hx) ** 2 + (gy - hy) ** 2 < r2;
+  };
+}
+
+// ——— Действие кадра (кеш на действие) ———
+let actKey = '';
+let actO: ActOut | null = null;
+function actFor(S: Scene): ActOut {
+  const k = `${S.seed}|${S.act.n}|${S.act.name}`;
+  if (k !== actKey || !actO) {
+    actKey = k;
+    actO = actOf({ S, name: S.act.name, dur: S.act.dur, d: S.act.data, n: S.act.n });
+  }
+  // ход и разворот зависят от пройденного пути — пересчёт каждый кадр
+  if (S.act.name === 'walk' || S.act.name === 'stalk' || S.act.name === 'turn')
+    actO = actOf({ S, name: S.act.name, dur: S.act.dur, d: S.act.data, n: S.act.n });
+  return actO;
+}
+
+function ctxOf(S: Scene, a: ActOut): SkelCtx {
+  return { S, tL: a.tL ?? null, tR: a.tR ?? null, gait: a.gait ?? { phase: 0, turn: 0 } };
+}
+
+// ——— Смаз: дуга быстрой части по прошлым подкадрам ———
+const HOLE: [number, number, number] = [18, 12, 30];
+function smear(img: Px, zb: Float32Array, S: Scene, a: ActOut, t: number, cur: Skel): void {
+  if (!a.smear) return;
+  const n = 7;
+  const back = 1.5 / FPS;
+  const ctx = ctxOf(S, a);
+  const tracks: V3[][][] = [];
+  const pick = (k: Skel): V3[][] =>
+    a.smear === 'clubs'
+      ? k.arms.map((A) => [vadd(A.W, vmul(A.face, CF * 1.05)), vadd(A.W, vmul(A.face, -0.6))])
+      : [
+          [k.car.p(26, 0, 4), k.car.p(14, 0, 4)],
+          [k.car.p(24, -3, 8), k.car.p(24, 3, 8)],
+        ];
+  for (let i = 0; i <= n; i++) {
+    const ti = Math.max(0, t - (back * i) / n);
+    const k = i === 0 ? cur : skel(a.pose(ti), ctx);
+    tracks.push(pick(k));
+  }
+  const T = a.smear === 'clubs' ? HERO.club : HERO.shell;
+  const W = img.w;
+  for (let part = 0; part < tracks[0].length; part++) {
+    for (let i = 0; i < n; i++) {
+      const A = tracks[i][part];
+      const B = tracks[i + 1][part];
+      const pa = A.map((v) => [AX + v[0], AY + v[1] * SE - v[2] * CE, v[1] * CE + v[2] * SE]);
+      const pb = B.map((v) => [AX + v[0], AY + v[1] * SE - v[2] * CE, v[1] * CE + v[2] * SE]);
+      if (Math.hypot(pa[0][0] - pb[0][0], pa[0][1] - pb[0][1]) < 1.6) continue;
+      const age = (i + 0.5) / n;
+      const quad = [pa[0], pb[0], pb[1], pa[1]];
+      let x0 = 1e9;
+      let x1 = -1e9;
+      let y0 = 1e9;
+      let y1 = -1e9;
+      for (const q of quad) {
+        x0 = Math.min(x0, q[0]);
+        x1 = Math.max(x1, q[0]);
+        y0 = Math.min(y0, q[1]);
+        y1 = Math.max(y1, q[1]);
+      }
+      const dep = (pa[0][2] + pb[0][2]) / 2;
+      for (let y = Math.floor(y0); y <= Math.ceil(y1); y++)
+        for (let x = Math.floor(x0); x <= Math.ceil(x1); x++) {
+          if (x < 0 || y < 0 || x >= W || y >= img.h) continue;
+          let inside = false;
+          const px = x + 0.5;
+          const py = y + 0.5;
+          for (let p = 0, q = 3; p < 4; q = p++) {
+            const [xi, yi] = quad[p];
+            const [xj, yj] = quad[q];
+            if (yi > py !== yj > py && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi) inside = !inside;
+          }
+          if (!inside) continue;
+          if (age > 0.45 && (x + y) % 2) continue;
+          if (age > 0.75 && (x + 2 * y) % 3) continue;
+          const j = y * W + x;
+          const solid = img.data[j * 4 + 3] > 0 && zb[j] > -1e8;
+          if (solid && zb[j] > dep - 1) continue;
+          const c = age < 0.3 ? (a.smear === 'clubs' ? HERO.clubDot : T[3]) : age < 0.6 ? T[2] : T[1];
+          img.set(x, y, c, age < 0.3 ? 0.95 : 0.8 - age * 0.35);
+        }
+    }
+  }
+}
+
+/** Что под песком (в норе) — темнеет к цвету нутра норы с глубиной. */
+function holeShade(img: Px, zb: Float32Array): void {
+  const d = img.data;
+  for (let y = 0; y < img.h; y++) {
+    const Y = y + 0.5 - AY;
+    for (let x = 0; x < img.w; x++) {
+      const j = y * img.w + x;
+      if (d[j * 4 + 3] === 0 || zb[j] < -1e8) continue;
+      const wz = -Y * CE + zb[j] * SE;
+      if (wz >= -0.5) continue;
+      const k = clamp((-wz - 0.5) / 13) * 0.94;
+      // ступенями (без мыльной каши): 4 уровня
+      const kq = Math.ceil(k * 4) / 4;
+      const i = j * 4;
+      d[i] = d[i] + (HOLE[0] - d[i]) * kq;
+      d[i + 1] = d[i + 1] + (HOLE[1] - d[i + 1]) * kq;
+      d[i + 2] = d[i + 2] + (HOLE[2] - d[i + 2]) * kq;
+    }
+  }
+}
 
 export function paintHero(S: Scene): HeroFrame {
   const h = S.hero;
   const t = q24(S.act.t);
-  const rig = new Rig();
-  const F = F3.yaw(h.yaw, [0, 0, -h.sink * 34]);
-  const body = F.pitch(-0.35 * h.sink);
-  rig.ell(body, [8, 0, 9], [20, 10, 7], { T: HERO.shell });
-  rig.cap(body.p(-8, 0, 8), body.p(-46, 0, 5), 8, 5, { T: HERO.shell });
-  rig.ell(body, [-52, 0, 4], [6, 9, 2], { T: HERO.uropod });
-  const hit = ACTS[S.act.name].hits?.some((x) => Math.abs(t - x) < 0.05);
-  const fwd = hit ? 34 : 24;
-  for (const s of [-1, 1]) {
-    rig.cap(body.p(22, s * 5, 6), body.p(fwd, s * 7, 4), 2.5, 3.5, { T: HERO.club });
-    rig.cap(body.p(28, s * 3, 12), body.p(34, s * 4, 20), 1, 1, { T: HERO.eyeStalk });
-    rig.ball(body.p(34, s * 4, 21), 2.6, { T: HERO.eyeBall });
-    for (const k of [-1, 0, 1]) rig.cap(body.p(k * 6, s * 6, 3), body.p(k * 6 + 2, s * 12, -1), 1, 0.8, { T: HERO.leg });
+  const a = actFor(S);
+  const p = a.pose(t);
+  const ctx = ctxOf(S, a);
+  const k = skel(p, ctx);
+  const sec: Sec = a.springs ? secOf(`${S.seed}|${S.act.n}|${S.act.name}`, a.pose, t) : { ...SEC0 };
+  // дрожь кулака после контакта
+  const def = ACTS[S.act.name];
+  if (a.shake && def.hits) {
+    let last = -1;
+    for (const ht of def.hits) if (t >= evFrame(ht) / FPS - 1e-6) last = evFrame(ht) / FPS;
+    if (last >= 0) sec.shake = settle((t - last) * (a.shakeK ?? 1), 0.9 * a.shake, 7.5, 7);
   }
-  if (h.held) objPrims(rig, h.held.kind, h.held.look, h.held.crack, body.at(24, 0, 6));
-  const W = 200;
-  const Hh = 150;
-  const fr = rigToFrame(rig, S, W, Hh, 100, 100, { outline: HERO.outline, keep: doorKeep(S) });
-  const P = (v: V3) => {
-    const [x, y] = toScreen(h.x + v[0], h.y + v[1], v[2]);
-    return { x, y, z: v[2] };
+  const aims = a.eyes(t, S.wt);
+  const eyes = [eyeGeo(k.car, 0, aims[0], S.wt), eyeGeo(k.car, 1, aims[1], S.wt)] as [EyeGeo, EyeGeo];
+  const rig = new Rig();
+  let held = h.held;
+  const hp = held && a.heldPt ? a.heldPt(t) : null;
+  if (hp && held) {
+    // предмет положен на песок перед ртом (щелчок кулаком по нему)
+    const save = k.mouth;
+    k.mouth = hp;
+    dress(rig, k, { S, p: { ...p, hold: 0 }, eyes, wt: S.wt, sec, held, sand: p.sd });
+    k.mouth = save;
+    held = null;
+  } else dress(rig, k, { S, p, eyes, wt: S.wt, sec, held, sand: p.sd });
+  const fr = rigToFrame(rig, S, CW, CH_, AX, AY, { outline: HERO.outline, keep: holeKeep(S) });
+  smear(fr.img, fr.z, S, a, t, k);
+  holeShade(fr.img, fr.z);
+  // ——— Точки тела ———
+  const P = (v: V3) => toPx(S, v);
+  const sh = (A: (typeof k.arms)[number]): V3 => vadd(A.tip, vmul(A.face, sec.shake));
+  const scl = (sd: number) => k.car.p(26.2 + 3.5, sd * 7.8, 3.2);
+  const tl = k.tel.pitch(sec.tail);
+  const pts: Points = {
+    center: P(k.root.p(0, 0, 3)),
+    head: P(k.car.p(26, 0, 2)),
+    mouth: P(hp ?? k.mouth),
+    eyeL: P(eyes[0].c),
+    eyeR: P(eyes[1].c),
+    clubL: P(sh(k.arms[0])),
+    clubR: P(sh(k.arms[1])),
+    scaleL: P(scl(-1)),
+    scaleR: P(scl(1)),
+    telson: P(tl.p(-5.5, 0, 0)),
+    tail: P(tl.p(-11, 0, 0)),
   };
-  const pts: Partial<Points> = {
-    center: P(body.p(0, 0, 8)),
-    mouth: P(body.p(24, 0, 6)),
-    clubL: P(body.p(fwd, -7, 4)),
-    clubR: P(body.p(fwd, 7, 4)),
-    eyeL: P(body.p(34, -4, 21)),
-    eyeR: P(body.p(34, 4, 21)),
-    tail: P(body.p(-52, 0, 4)),
-    telson: P(body.p(-48, 0, 5)),
-  };
-  const [sx, sy] = toScreen(h.x, h.y);
-  return { ...fr, pts, shadow: h.sink > 0.3 ? null : { x: sx, y: sy + 2, rx: 34, ry: 9, k: 0.6 } };
+  // ——— Тень: под тем, что лежит на песке ———
+  const out = clamp(1 - p.bw * (1 - seg01(p.u)));
+  let shadow: HeroFrame['shadow'] = null;
+  if (out > 0.05) {
+    const m = vmul(vadd(k.root.o, k.ab[3].o), 0.5);
+    const [sx, sy] = toScreen(h.x + m[0], h.y + m[1], 0);
+    const c = Math.abs(Math.cos(h.yaw));
+    const s = Math.abs(Math.sin(h.yaw));
+    shadow = { x: sx, y: sy + 1, rx: (16 + 24 * c) * (0.4 + 0.6 * out), ry: (6 + 8 * s) * (0.4 + 0.6 * out), k: 0.55 * out };
+  }
+  return { ...fr, pts, shadow };
+}
+
+/** Доля «на песке» по положению груди на пути норы. */
+function seg01(u: number): number {
+  return clamp((u - 0) / 30);
 }
