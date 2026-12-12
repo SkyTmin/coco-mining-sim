@@ -222,7 +222,9 @@ function burstCloud(px: Px, r: Rec, age: number): void {
   }
   // Столб: клубы рвутся вверх и в стороны, садятся.
   // Столб рвётся вверх за ~0,7 с, расползается и оседает к 3,5 с.
-  murk(px, r.seed, age, dx, dy - 2, { n: 22, v: [4, 24], r: [3, 10], rise: 56, rf: 0.1, riseT: 0.9, sink: 0.4, life: 3.8, a: 0.85, cur: CUR, delay: 0.35 });
+  murk(px, r.seed, age, dx, dy - 2, { n: 13, v: [4, 18], r: [3, 9], rise: 50, rf: 0.1, riseT: 0.9, sink: 0.4, life: 3.8, a: 0.85, cur: CUR, delay: 0.3 });
+  // Шапка: наверху столб упирается в воду и расползается вширь (гриб), садится медленнее.
+  murk(px, r.seed + 3, age, dx, dy - 2, { n: 12, v: [22, 52], r: [4, 10], rise: 42, rf: 0.55, riseT: 1.1, sink: 0.3, life: 4, a: 0.85, cur: CUR, delay: 0.25 });
   // Низом — кольцо мути наружу по песку.
   murk(px, r.seed + 7, age, dx, dy, { n: 8, v: [18, 34], r: [2, 7], rise: 4, riseT: 0.5, life: 2.8, a: 0.8, cur: CUR });
   // Тонкая взвесь: пылинки висят и медленно опускаются (до 8 с).
