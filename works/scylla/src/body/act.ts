@@ -399,14 +399,15 @@ export function actOf(c: ActCtx): ActOut {
     // ——————————————— Сосед ———————————————
     case 'spread': {
       const C = CT(1.0);
-      const UP: Partial<Pose> = { bz: 4.2, lh: 1.7, fl: 0.62, pitch: 0.16, oL: 1.25, oR: 1.25, mL: 0.62, mR: 0.62, pL: 2.35, pR: 2.35, sc: 1.1, an: 0.7, tsp: 1, tl: 0.12, spl: 0.35 };
+      // меральный веер: мерусы разведены в стороны (внутренней стороной с глазком — вперёд, к соседу), проподусы торчат вверх, кулаки над ними
+      const UP: Partial<Pose> = { bz: 4.6, lh: 1.7, fl: 0.5, pitch: 0.12, oL: 1.4, oR: 1.3, mL: -0.1, mR: -0.15, pL: 2.0, pR: 1.95, sc: 1.1, an: 0.7, tsp: 1, tl: 0.12, spl: 0.35 };
       const keys = [
         K(0, {}),
         K(0.38, { bz: 1.8, lh: 1.3, fl: 0.36, pitch: 0.08, oL: 0.5, oR: 0.5, mL: 0.1, mR: 0.1, pL: 1.8, pR: 1.8, sc: 0.5, tsp: 0.7 }, 'in'),
         K(C, { ...UP }, 'out'),
-        K(C + 5 * F, { bz: 3.7, fl: 0.58, oL: 1.18, oR: 1.18 }, 'inOut'),
-        K(C + 10 * F, { bz: 4.0, fl: 0.6, oL: 1.22, oR: 1.22 }, 'inOut'),
-        K(2.7, { bz: 3.8, fl: 0.6, oL: 1.2, oR: 1.2, sc: 1 }),
+        K(C + 5 * F, { bz: 4.1, fl: 0.46, oL: 1.34, oR: 1.24, mL: -0.14, mR: -0.19, pL: 1.95, pR: 1.9 }, 'inOut'),
+        K(C + 10 * F, { bz: 4.4, fl: 0.49, oL: 1.38, oR: 1.28, mL: -0.11, mR: -0.16, pL: 1.99, pR: 1.94 }, 'inOut'),
+        K(2.7, { bz: 4.2, fl: 0.48, oL: 1.37, oR: 1.27, mL: -0.12, mR: -0.17, pL: 1.97, pR: 1.92, sc: 1 }),
         K(3.35, { bz: 0.8, lh: 1.1, fl: 0.28, pitch: 0.05, oL: 0.25, oR: 0.25, mL: -0.4, mR: -0.4, pL: 1.5, pR: 1.5, sc: 0.2, an: 0.1, tsp: 0.5, tl: REST.tl, spl: 0.1 }, 'inOut'),
         K(3.8, { ...REST }),
       ];

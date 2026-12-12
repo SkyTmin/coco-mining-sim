@@ -106,6 +106,22 @@ export const BODY_SC: Record<string, Scenario> = {
     crop: C(122, 196, 140, 96),
     cols: 8,
   },
+  'body-crab34': {
+    ru: 'тело: стойка вполоборота к зрителю',
+    secs: 4.2,
+    make: () => {
+      let id = 0;
+      const a = 1.05;
+      const tx = 110 + Math.cos(a) * BODY.reach;
+      const ty = 146 + Math.sin(a) * BODY.reach;
+      return scripted(17, (b) => {
+        out(b, 110, 146, a);
+        id = prey(b, 'crab', tx, ty).id;
+      }, [st('spread', () => ({ id, tx, ty }))]);
+    },
+    crop: C(122, 160, 110, 96),
+    cols: 8,
+  },
   'body-slow': {
     ru: 'тело: рапид сбоку',
     secs: 6.5,

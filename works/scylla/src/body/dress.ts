@@ -81,8 +81,8 @@ const clubMat: Mat = {
 const merusMat: Mat = {
   T: HERO.merus,
   pat: (q, l) => {
-    if (q[1] < 0.1) return null;
-    const d = (q[0] / 0.62) ** 2 + (q[2] / 0.8) ** 2;
+    if (q[1] < -0.05) return null;
+    const d = (q[0] / 0.7) ** 2 + (q[2] / 0.92) ** 2;
     if (d < 0.55) return band(HERO.meralSpot, l + 0.25);
     if (d < 1) return HERO.meralSpot[0];
     return null;
@@ -290,12 +290,15 @@ export function dress(rig: Rig, k: Skel, c: DressCtx): void {
 function arm(rig: Rig, A: Arm, car: F3, p: Pose, shake: number): void {
   const sd = A.side;
   // мерус: толстое «плечо», внутренняя сторона — к середине тела
-  let med = A.nrm;
-  if (vdot(med, car.s) * sd > 0) med = vmul(med, -1);
+  // внутренняя сторона меруса (с глазком) — к середине тела и чуть вперёд: при разведении рук она смотрит на соперника
   const mid = vlerp(A.S, A.E, 0.5);
-  const fm = vsub(A.E, A.S);
-  const up = vcross(vnorm(fm), med);
-  rig.ell(new F3(mid, vnorm(fm), med, vnorm(up)), [0, 0, 0], [5.6, 2.1, 2.5], merusMat);
+  const fm = vnorm(vsub(A.E, A.S));
+  let med = vadd(vmul(car.s, -sd), vmul(car.f, 0.9));
+  med = vsub(med, vmul(fm, vdot(med, fm)));
+  if (Math.hypot(med[0], med[1], med[2]) < 1e-3) med = A.nrm;
+  med = vnorm(med);
+  const up = vcross(fm, med);
+  rig.ell(new F3(mid, fm, med, vnorm(up)), [0, 0, 0], [6.6, 2.2, 2.6], merusMat);
   // карпус — маленький сустав
   rig.ball(A.E, 1.7, { T: HERO.merus, bias: -0.05 });
   // проподус — «предплечье»

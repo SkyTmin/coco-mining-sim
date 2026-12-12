@@ -24,8 +24,8 @@ export const SEG = 6.2;
 export const NSEG = 6;
 const AB0 = -3;
 /** Ударная нога: мерус, проподус, вынос пятки кулака поперёк проподуса. */
-export const L1 = 10;
-export const LP = 8;
+export const L1 = 11;
+export const LP = 8.5;
 export const CF = 3.2;
 const L2 = Math.hypot(LP, CF);
 const DEL = Math.atan2(CF, LP);
