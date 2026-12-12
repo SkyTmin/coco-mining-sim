@@ -25,20 +25,23 @@ interface ShardP {
   sz: number;
   spin: number;
 }
+/** Куски раковины: 7 крупных клиньев (4/3/3/3/2/2/2 px) и 5 крошек — отдельные, не клякса. */
+const SIZES = [4, 3, 3, 3, 2, 2, 2, 1, 1, 1, 1, 1];
 const shardOf = (r: Rec, i: number): ShardP => {
   const h = (c: number) => hz(r.seed, i, c);
+  const sz = SIZES[i];
   return {
-    // Разлёт от героя (по ходу удара) веером, часть — вбок.
-    th: (r.e.dir ?? 0) + (h(1) - 0.5) * 2.8,
-    v: 24 + 40 * h(2),
-    vz: 18 + 30 * h(3),
-    sz: h(4) < 0.3 ? 3 : h(4) < 0.75 ? 2 : 1,
-    spin: 7 + 9 * h(5),
+    // Разлёт веером от героя по ходу удара (крупные — ближе к оси, мелочь — шире), вверх дугой.
+    th: (r.e.dir ?? 0) + ((i + h(1)) / SIZES.length - 0.5) * (sz >= 3 ? 2.6 : 3.8),
+    v: (sz >= 3 ? 30 : 40) + 46 * h(2),
+    vz: 22 + 30 * h(3),
+    sz,
+    spin: 6 + 9 * h(5),
   };
 };
-const SHARD_K = 2.2;
+const SHARD_K = 2.0;
 const SHARD_G = 40;
-const SHARDS = 10;
+const SHARDS = SIZES.length;
 
 /** Крошки еды: тонут ещё медленнее, течение уносит. */
 const CRUMB_K = 3;
@@ -125,10 +128,11 @@ function shardsFly(px: Px, S: Scene, r: Rec, age: number): void {
     if (fl.down) continue;
     const gx = r.gx + Math.cos(s.th) * fl.d + CUR * 0.3 * age;
     const gy = r.gy + Math.sin(s.th) * fl.d * CAM_SE;
-    // Тень под летящим осколком на песке (выше — бледнее).
-    if (fl.z < 24) {
-      px.mul(gx, gy + 1, 0.84, 0.78, 0.94);
-      if (s.sz >= 2) px.mul(gx - 1, gy + 1, 0.84, 0.78, 0.94);
+    // Тень под летящим осколком на песке: низко — тёмная и по размеру куска, высоко — бледная точка.
+    const sh = fl.z < 10 ? [0.7, 0.62, 0.86] : fl.z < 26 ? [0.82, 0.76, 0.92] : null;
+    if (sh) {
+      const w = fl.z < 10 ? Math.max(1, s.sz - 1) : 1;
+      for (let q = -Math.floor(w / 2); q < Math.ceil(w / 2) + (w === 1 ? 0 : 0); q++) px.mul(Math.round(gx) + q, Math.round(gy) + 1, sh[0], sh[1], sh[2]);
     }
     const im = chipImg(s.sz, Math.floor(age * s.spin + i) & 7, pal);
     px.blit(im, Math.round(gx - im.w / 2), Math.round(gy - fl.z * CE - im.h / 2));
@@ -218,7 +222,9 @@ function burstCloud(px: Px, r: Rec, age: number): void {
   }
   // Столб: клубы рвутся вверх и в стороны, садятся.
   // Столб рвётся вверх за ~0,7 с, расползается и оседает к 3,5 с.
-  murk(px, r.seed, age, dx, dy - 2, { n: 22, v: [4, 24], r: [3, 10], rise: 56, rf: 0.1, riseT: 0.9, sink: 0.4, life: 3.8, a: 0.85, cur: CUR, delay: 0.35 });
+  murk(px, r.seed, age, dx, dy - 2, { n: 13, v: [4, 18], r: [3, 9], rise: 50, rf: 0.1, riseT: 0.9, sink: 0.4, life: 3.8, a: 0.85, cur: CUR, delay: 0.3 });
+  // Шапка: наверху столб упирается в воду и расползается вширь (гриб), садится медленнее.
+  murk(px, r.seed + 3, age, dx, dy - 2, { n: 12, v: [22, 52], r: [4, 10], rise: 42, rf: 0.55, riseT: 1.1, sink: 0.3, life: 4, a: 0.85, cur: CUR, delay: 0.25 });
   // Низом — кольцо мути наружу по песку.
   murk(px, r.seed + 7, age, dx, dy, { n: 8, v: [18, 34], r: [2, 7], rise: 4, riseT: 0.5, life: 2.8, a: 0.8, cur: CUR });
   // Тонкая взвесь: пылинки висят и медленно опускаются (до 8 с).
@@ -244,9 +250,11 @@ function thudAbove(px: Px, S: Scene, r: Rec, age: number): void {
   const [dx, dy] = toScreen(DOOR.x, DOOR.y);
   const p = r.e.power ?? 0.5;
   // Подскок: кольцо вокруг входа (с камнями затворки) — вверх на 1–2 пикс, 2 кадра.
+  // Затворка вздрагивает: подскок по кадрам — сильный толчок 2,2,1, слабый 1,1 (потом осела).
   const fr = Math.floor((S.T - r.e.T) * 24 + 1e-6);
-  if (fr <= 1) {
-    const up = fr === 0 ? (p >= 0.55 ? 2 : 1) : 1;
+  const seq = p >= 0.55 ? [2, 2, 1] : [1, 1];
+  if (fr >= 0 && fr < seq.length) {
+    const up = seq[fr];
     const R = DOOR.r + 10;
     const g = grab(px, dx - R - 1, dy - R * CAM_SE - 3, dx + R + 1, dy + R * CAM_SE + 3);
     for (let y = Math.floor(dy - R * CAM_SE - 2); y <= dy + R * CAM_SE + 1; y++)
@@ -267,9 +275,21 @@ function thudAbove(px: Px, S: Scene, r: Rec, age: number): void {
     for (let i = 0; i + 1 < sorted.length; i++) gaps.push(toScreen((sorted[i].x + sorted[i + 1].x) / 2, (sorted[i].y + sorted[i + 1].y) / 2));
     gaps.push(toScreen(sorted[0].x - 4, sorted[0].y), toScreen(sorted[sorted.length - 1].x + 4, sorted[sorted.length - 1].y));
   } else for (let k = 0; k < 3; k++) gaps.push([dx + (k - 1) * DOOR.r * 0.7, dy - 1]);
-  gaps.forEach(([x, y], k) =>
-    murk(px, r.seed + k * 3.1, age, x, y - 1, { n: 2, ang: -Math.PI / 2, spread: 1.4, v: [2, 6], r: [1.5, 2.5 + 2 * p], rise: 8 + 8 * p, riseT: 0.4, life: 1.2, a: 0.8, cur: CUR }),
-  );
+  gaps.forEach(([x, y], k) => {
+    // Из щели бьёт пыль: клубки вверх и песчинки фонтанчиком (свет сверху, тень снизу).
+    murk(px, r.seed + k * 3.1, age, x, y - 1, { n: 3, ang: -Math.PI / 2, spread: 1.2, v: [3, 8], r: [1.5, 3 + 2 * p], rise: 10 + 10 * p, riseT: 0.35, life: 1.4, a: 0.85, cur: CUR });
+    for (let i = 0; i < 4; i++) {
+      const t = age - 0.02 * hz(r.seed + k, i, 31);
+      if (t < 0) continue;
+      const th = (hz(r.seed + k, i, 32) - 0.5) * Math.PI;
+      const fl = waterFly(t, 3 + 7 * hz(r.seed + k, i, 33), (24 + 22 * hz(r.seed + k, i, 34)) * (0.6 + 0.6 * p), 1, 4, 60);
+      if (fl.down) continue;
+      const gx = Math.round(x + Math.cos(th) * fl.d + CUR * 0.4 * t);
+      const gy = Math.round(y - 1 + Math.sin(th) * fl.d * CAM_SE - fl.z * CE);
+      px.set(gx, gy, GRAIN[3]);
+      px.set(gx, gy + 1, GRAIN[0], 0.67);
+    }
+  });
 }
 
 /** Завихрение у входа: рывок хвоста закрутил воду — песок кругом, вверх, и тает. */
@@ -297,29 +317,19 @@ function swirl(px: Px, r: Rec, age: number): void {
 }
 
 /** Рябь перехода облика: волнистая полоса пробегает по воде сверху вниз (не вспышка). */
-function visionRipple(px: Px, age: number, down: boolean): void {
-  const dur = 0.7;
+/**
+ * Переход облика: от героя по воде один раз расходится тонкое кольцо ряби — пиксели картины
+ * сдвигаются на 1 px, гребень чуть светлее. Без полос и без вспышки.
+ */
+function visionRipple(px: Px, S: Scene, age: number): void {
+  const dur = 0.9;
   if (age > dur) return;
   const k = age / dur;
-  const H = px.h;
-  const yc = down ? -16 + (H + 32) * k : H + 16 - (H + 32) * k;
-  const hw = 12;
-  const g = grab(px, 0, yc - hw - 1, px.w - 1, yc + hw + 1);
-  for (let y = Math.max(0, Math.floor(yc - hw)); y <= Math.min(H - 1, Math.ceil(yc + hw)); y++) {
-    const w = 1 - Math.abs(y + 0.5 - yc) / hw;
-    if (w <= 0) continue;
-    const off = Math.round(Math.sin(y * 0.55 + age * 26) * 2 * w);
-    if (!off) continue;
-    for (let x = 0; x < px.w; x++) put(px, x, y, sample(g, x + off, y));
-  }
-  // Гребень ряби — тонкая волнистая нитка света (вода преломила свет), под ней — тень.
-  for (let x = 0; x < px.w; x++) {
-    const y = Math.round(yc + Math.sin(x * 0.21 + age * 18) * 1.5);
-    const c = px.get(x, y);
-    if (!c[3]) continue;
-    px.set(x, y, SEA.caustic, 0.34);
-    px.mul(x, y + 1, 0.9, 0.92, 0.97);
-  }
+  const c = S.pts.head ?? S.pts.center;
+  const cx = c.x;
+  const cy = c.y;
+  const r = 3 + 240 * (0.35 * k + 0.65 * eOut(k));
+  wave(px, cx, cy, r, 2.2, 1, 0.3 * (1 - k));
 }
 
 export function waterAbove(px: Px, S: Scene): void {
@@ -378,7 +388,7 @@ export function waterAbove(px: Px, S: Scene): void {
       }
       case 'visionOn':
       case 'visionOff':
-        visionRipple(px, age, e.type === 'visionOn');
+        visionRipple(px, S, age);
         break;
     }
   }

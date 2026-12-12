@@ -12,45 +12,50 @@ import { CAM_SE } from '../engine/state';
 import { TAU, hz } from './kit';
 import { M } from './memo';
 
-/** Какие события толкают воду (и сколько). */
+/**
+ * Какие события толкают воду (и сколько). Толчки у норы, песок и камни светит Мир
+ * (world/light.ts, своё облако искр) — у Техник только удар и схлопывание, чтобы искры
+ * не ложились вдвое.
+ */
 const STIR: Partial<Record<string, number>> = {
-  thud: 0.6,
-  doorBurst: 1,
-  sandPuff: 0.5,
-  sandThrow: 0.7,
-  sealStone: 0.35,
   hit: 0.6,
   collapse: 1,
-  land: 0.4,
-  stoneDrop: 0.4,
 };
 
+/**
+ * Искры планктона: отдельные точки по 1 px, неяркие (≤ 45 % ночью), каждая вспыхивает на
+ * 0,1–0,3 с — россыпь по краю тронутой воды, а не ком. Точки не складываются друг на друга.
+ */
 function plankton(px: Px, S: Scene): void {
   const dark = 1 - S.day;
   if (dark < 0.15) return;
+  const used = new Set<number>();
   for (const r of M.recs) {
     const stir = STIR[r.e.type];
     if (!stir) continue;
     const age = S.wt - r.e.wt;
-    if (age < 0 || age > 1.6) continue;
+    if (age < 0 || age > 1.4) continue;
     const p = (r.e.power ?? 0.6) * stir;
-    const n = Math.round(6 + 22 * p);
-    const R = 6 + 22 * p;
+    const n = Math.round(4 + 12 * p);
+    const R0 = 5 + 6 * p;
+    const R1 = 10 + 22 * p;
     const sx = r.e.sx ?? r.gx;
     const sy = r.e.sy ?? r.gy - 3;
     for (let i = 0; i < n; i++) {
-      const t0 = 0.35 * hz(r.seed, i, 41) * (0.4 + Math.sqrt(hz(r.seed, i, 42)));
-      const life = 0.4 + 0.7 * hz(r.seed, i, 43);
+      const t0 = 0.9 * hz(r.seed, i, 41) ** 1.5;
+      const life = 0.1 + 0.2 * hz(r.seed, i, 43);
       const t = age - t0;
       if (t < 0 || t > life) continue;
-      const k = 1 - t / life;
       const th = hz(r.seed, i, 44) * TAU;
-      const d = R * Math.sqrt(hz(r.seed, i, 42));
-      const x = sx + Math.cos(th) * d + 3 * age;
-      const y = sy + Math.sin(th) * d * (0.4 + CAM_SE * 0.6) - 4 * hz(r.seed, i, 45) * age;
-      const a = dark * (k > 0.6 ? 0.9 : k > 0.25 ? 0.55 : 0.3);
+      const d = R0 + (R1 - R0) * hz(r.seed, i, 42);
+      const x = Math.round(sx + Math.cos(th) * d + 3 * age);
+      const y = Math.round(sy + Math.sin(th) * d * (0.4 + CAM_SE * 0.6) - 3 * hz(r.seed, i, 45) * age);
+      const key = y * 512 + x;
+      if (used.has(key)) continue;
+      used.add(key);
+      const k = t / life;
+      const a = dark * (k < 0.4 ? 0.45 : 0.25);
       px.add(x, y, NIGHT.plankton, a);
-      if (hz(r.seed, i, 46) < 0.25 && k > 0.5) px.add(x + 1, y, NIGHT.plankton, a * 0.5);
     }
   }
 }

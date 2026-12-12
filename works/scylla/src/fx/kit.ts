@@ -38,7 +38,7 @@ export const FLASH: RGBA = rgb('#fff1d6');
 export const FLESH: [RGBA, RGBA, RGBA, RGBA] = [rgb('#7a3a4a'), rgb('#c4707a'), rgb('#f0aeaa'), rgb('#ffe0d4')];
 /** Осколки раковин по виду добычи. */
 export const SHARD: Record<string, [RGBA, RGBA, RGBA, RGBA]> = {
-  snail: [rgb('#4e2e3e'), rgb('#9a6a62'), rgb('#e0b48c'), rgb('#fff0d8')],
+  snail: [rgb('#3e2238'), rgb('#8e5a5c'), rgb('#dba27a'), rgb('#fff0d8')],
   clam: [SEA.shell[0], SEA.shell[1], SEA.shell[2], SEA.shell[3]],
   crab: [rgb('#4a2a3a'), rgb('#9a4a4a'), rgb('#e08a6a'), rgb('#ffd0b0')],
 };
@@ -108,9 +108,9 @@ export function puffImg(r: number, v: number, pal = MURK): Px {
   const key = R * 8 + (v & 7) + (pal === MURK ? 0 : 1000);
   let p = puffCache.get(key);
   if (p) return p;
-  const s = 2 * R + 3;
+  const s = 2 * R + 5;
   p = new Px(s, s);
-  const c = R + 1.5;
+  const c = R + 2.5;
   const rot = (v & 7) * 0.785 + 0.4;
   const lobes: [number, number, number][] = [
     [0, 0, R],
@@ -135,14 +135,46 @@ export function puffImg(r: number, v: number, pal = MURK): Px {
     puffCache.set(key, p);
     return p;
   }
-  const inside = (x: number, y: number) =>
-    lobes.some(([ox, oy, rr]) => (x + 0.5 - c - ox) ** 2 + ((y + 0.5 - c - oy) * 1.18) ** 2 <= rr * rr);
+  // Клуб-«цветная капуста»: тело внизу приплюснуто, сверху — бугры; каждый бугор освещён
+  // сверху-слева сам (свет на каждой шапке), низ клуба в тени, край — дизеринг (бугристый).
+  const nb = 4 + (v % 3);
+  const parts: [number, number, number][] = [[0, R * 0.18, R * 0.86]];
+  for (let j = 0; j < nb; j++) {
+    const an = -Math.PI + ((j + 0.5) / nb) * Math.PI + (hash(j * 3.1 + v * 7.7, R) - 0.5) * 0.5;
+    const rr = R * (0.38 + 0.2 * hash(j * 5.3 + v, R + 1));
+    parts.push([Math.cos(an) * R * 0.52, Math.sin(an) * R * 0.5 + R * 0.05, rr]);
+  }
+  void lobes;
+  // Спереди — нижние: порядок «назад → вперёд» по высоте центра, тело клуба — самое переднее.
+  const order = parts.map((q, i) => [q[1], i] as const).sort((A, B) => A[0] - B[0]).map((q) => q[1]);
+  order.splice(order.indexOf(0), 1);
+  order.push(0);
+  const own = (x: number, y: number) => {
+    let o = -1;
+    for (const i of order) {
+      const [ox, oy, rr] = parts[i];
+      if ((x + 0.5 - c - ox) ** 2 + ((y + 0.5 - c - oy) * 1.15) ** 2 <= rr * rr) o = i;
+    }
+    return o;
+  };
+  const ow = new Int8Array(s * s).fill(-1);
+  for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) ow[y * s + x] = own(x, y);
+  const at = (x: number, y: number) => (x < 0 || y < 0 || x >= s || y >= s ? -1 : ow[y * s + x]);
   for (let y = 0; y < s; y++)
     for (let x = 0; x < s; x++) {
-      if (!inside(x, y)) continue;
-      const l = ((x + 0.5 - c) * -0.55 + (y + 0.5 - c) * -0.83) / Math.max(1, R);
-      const low = !inside(x, y + 2) && l < 0.1;
-      p.set(x, y, R <= 1 ? pal[2] : low && R > 2 ? pal[1] : l > 0.35 ? pal[3] : pal[2]);
+      const o = at(x, y);
+      if (o < 0) continue;
+      const [ox, oy, rr] = parts[o];
+      const l = ((x + 0.5 - c - ox) * -0.6 + (y + 0.5 - c - oy) * -0.8) / rr;
+      const g = ((x + 0.5 - c) * -0.5 + (y + 0.5 - c) * -0.86) / R;
+      let t = l > 0.42 ? 3 : l > -0.3 ? 2 : 1;
+      if (g < -0.55 || at(x, y + 2) < 0) t = Math.min(t, 1);
+      // Складка: над пикселем другой, передний бугор — тень под его краем.
+      const up = at(x, y - 1);
+      if (up >= 0 && up !== o && order.indexOf(up) > order.indexOf(o)) t = Math.min(t, 1);
+      const edge = at(x - 1, y) < 0 || at(x + 1, y) < 0 || at(x, y - 1) < 0 || at(x, y + 1) < 0;
+      const col = pal[t];
+      p.set(x, y, [col[0], col[1], col[2], edge && R >= 4 ? 128 : 255]);
     }
   puffCache.set(key, p);
   return p;
@@ -162,6 +194,8 @@ export function blitPuff(px: Px, im: Px, x: number, y: number, a: number): void 
     for (let i = 0; i < im.w; i++) {
       const q = (j * im.w + i) * 4;
       if (!d[q + 3]) continue;
+      // Край клуба — через клетку (бугристый, не циркульный).
+      if (d[q + 3] < 255 && bayer(x + i, y + j) >= 0.5) continue;
       px.set(x + i, y + j, [d[q], d[q + 1], d[q + 2], 255], al);
     }
 }
@@ -261,13 +295,17 @@ export function chipImg(sz: number, f: number, pal: [RGBA, RGBA, RGBA, RGBA]): P
       const l = -dx * 0.6 - dy * 0.8 + (w < 0 ? 0.5 : -0.4);
       p.set(x, y, l > 0.7 ? pal[3] : l > -0.1 ? pal[2] : l > -0.9 ? pal[1] : pal[0]);
     }
-  if (sz >= 3) {
-    // Контур тёмной ступенью своей же раковины (не чёрный).
+  if (sz >= 2) {
+    // Контур тёмной ступенью своей же раковины (не чёрный): кусок отделён от песка. У средних —
+    // только снизу-справа (свет сверху-слева), у крупных — кругом.
     const q = p.clone();
     for (let y = 0; y < s; y++)
       for (let x = 0; x < s; x++) {
         if (q.get(x, y)[3]) continue;
-        if (q.get(x - 1, y)[3] || q.get(x + 1, y)[3] || q.get(x, y - 1)[3] || q.get(x, y + 1)[3]) p.set(x, y, pal[0], 0.85);
+        // Пустой пиксель справа/снизу от куска — нижне-правый край; слева/сверху — верхне-левый.
+        const rb = q.get(x - 1, y)[3] || q.get(x, y - 1)[3];
+        const lt = q.get(x + 1, y)[3] || q.get(x, y + 1)[3];
+        if (rb || (lt && sz >= 3)) p.set(x, y, pal[0], rb ? 1 : 0.67);
       }
   }
   chipCache.set(key, p);

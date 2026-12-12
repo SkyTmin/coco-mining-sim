@@ -19,10 +19,6 @@ import { SEA } from '../palette';
 import { BUB, CE, FLASH, GRAIN, TAU, bayer, eIn, eOut, grab, hz, k01, mix, murk, put, ring, sample, stepA, waterFly } from './kit';
 import { M, type Rec, whenReset } from './memo';
 
-/** Путь кулака в рапиде по кадрам (для пузырьков, сорванных с кромки). */
-const trail = new Map<number, [number, number][]>();
-whenReset(() => trail.clear());
-
 /** Какой кулак ближе к точке — тот и бьёт. */
 export function strikingClub(S: Scene, x: number, y: number): Pt {
   const a = S.pts.clubL;
@@ -74,29 +70,39 @@ function bubble(px: Px, cx: number, cy: number, Rm: number, rad: (th: number) =>
       const dl = d > 0 ? (dx * 0.6 + dy * 0.8) / d : 0;
       if (d > R) {
         // Тонкая тень по нижне-правой кромке снаружи — пузырь отделён от воды.
-        if (d <= R + 1 && dl > 0.25 && R > 1.5) px.mul(x, y, 0.78, 0.86, 0.9);
+        if (d <= R + 1 && R > 1.5) {
+          if (dl > 0.25) px.mul(x, y, 0.72, 0.8, 0.88);
+          else if (dl > -0.3) px.mul(x, y, 0.88, 0.92, 0.95);
+        }
         continue;
       }
+      // Внутри — чистая линза: уменьшенный вид того, что за пузырём (без мутной плёнки).
       const s = sample(g, cx + dx * 1.7, cy + dy * 1.7);
       let c: number[];
-      if (d > R - 1.15) {
-        c = dl < -0.1 ? mix(s, BUB.rim, 0.72 * shine) : dl < 0.45 ? mix(s, BUB.rimDim, 0.5 * shine) : mix(s, BUB.shade, 0.35);
-      } else {
-        // Внутри — свет сквозь пар: светлее воды, тень к нижней кромке.
-        c = mix(s, BUB.rimDim, d > R - 2.2 && dl > 0.3 ? 0.05 : 0.18);
-      }
+      if (d > R - 1.35) {
+        // Кромка в 1 px: серебро сверху-слева, бирюза сбоку, тёмная снизу-справа — край читается и на светлом.
+        c = dl < -0.1 ? mix(s, BUB.rim, 0.85 * shine) : dl < 0.45 ? mix(s, BUB.rimDim, 0.62 * shine) : mix(s, BUB.shade, 0.5);
+      } else if (d > R - 2.2 && dl > 0.4 && R > 3) {
+        // Свет, собранный пузырём, — светлый серп у нижне-правой кромки изнутри.
+        c = mix(s, BUB.rim, 0.34);
+      } else if (dl < -0.35 && d < R * 0.8 && d > R * 0.3 && R > 4) {
+        // Окно отражения сверху-слева — пузырь объёмный, но насквозь прозрачный.
+        c = mix(s, BUB.rim, 0.14);
+      } else c = s;
       put(px, x, y, c);
     }
-  // Блики: главный сверху-слева, отражённый — снизу-справа, пиксель.
-  if (Rm >= 2.5) {
-    const hx = Math.round(cx - Rm * 0.42);
-    const hy = Math.round(cy - Rm * 0.48);
+  // Блики: главный — дужка сверху-слева у кромки, отражённый — пиксель снизу-справа.
+  const Rh = rad(-2.25);
+  if (Rh >= 2.2) {
+    const hx = cx + Math.cos(-2.25) * Rh * 0.62;
+    const hy = cy + Math.sin(-2.25) * Rh * 0.62;
     px.set(hx, hy, BUB.hi, shine);
-    if (Rm >= 5) {
-      px.set(hx + 1, hy, BUB.hi, shine * 0.8);
-      px.set(hx, hy + 1, BUB.rim, shine * 0.8);
+    if (Rh >= 4.5) {
+      px.set(hx + 1, hy - 0.4, BUB.hi, shine * 0.8);
+      px.set(hx - 0.3, hy + 1, BUB.rim, shine * 0.8);
     }
-    if (Rm >= 4) px.set(Math.round(cx + Rm * 0.45), Math.round(cy + Rm * 0.4), BUB.rim, 0.7 * shine);
+    const Rr = rad(0.9);
+    if (Rr >= 4) px.set(cx + Math.cos(0.9) * Rr * 0.62, cy + Math.sin(0.9) * Rr * 0.62, BUB.rim, 0.67 * shine);
   }
 }
 
@@ -134,52 +140,57 @@ function preBubble(px: Px, S: Scene, f: number, fh: number, p: number): void {
     return 1 / Math.sqrt((Math.cos(a) / along) ** 2 + (Math.sin(a) / across) ** 2) + jit(th);
   };
   bubble(px, cx, cy, Math.max(along, across) + 1, rad, 0.85);
-  if (slow) {
-    // С кромки срываются пузырьки и остаются в воде там, где прошёл кулак (вода почти стоит).
-    let tr = trail.get(S.act.n);
-    if (!tr) trail.set(S.act.n, (tr = []));
-    if (k > 0.25 && (tr.length === 0 || Math.hypot(tr[tr.length - 1][0] - c.x, tr[tr.length - 1][1] - c.y) >= 2)) tr.push([c.x, c.y]);
-  }
 }
 
-/** Пузырьки, сорванные с кромки кулака в рапиде: висят до волны схлопывания. */
-function trailSpecks(px: Px, S: Scene, until: number): void {
-  const tr = trail.get(S.act.n);
-  if (!tr) return;
-  tr.forEach(([x, y], i) => {
-    for (const side of [-1, 1]) {
-      if (hz(i, side, 9) < 0.35) continue;
-      const o = 2 + Math.floor(hz(i, side, 10) * 4);
-      const X = x + side * o * 0.4 - 1;
-      const Y = y + side * o;
-      if (until >= 0 && hz(i, side, 11) < until) continue;
-      px.set(X, Y, BUB.rim, 0.9);
-      if (hz(i, side, 12) < 0.3) px.set(X, Y + 1, BUB.shade, 0.6);
-    }
-  });
-}
-
-/** Пузырь удара: растёт, мнётся, сжимается к кадру схлопывания. u = 0…1 (доля пути к схлопыванию). */
+/**
+ * Пузырь удара: рождается у пятки кулака МЕЖДУ кулаком и раковиной — сначала плоская линза,
+ * зажатая поверхностями (вдоль удара тонкая, поперёк длинная), растёт, мнётся, к кадру
+ * схлопывания сжимается в бусину. Назад, к голове и глазам, не заходит: центр сдвигается вперёд,
+ * пока задняя кромка не отойдёт от глаз. u = 0…1 — доля пути к схлопыванию.
+ */
 function strikeBubble(px: Px, S: Scene, r: Rec, u: number, p: number, f: number): void {
   if (r.cx === undefined || r.cy === undefined) return;
-  const size = u < 0.6 ? 0.68 + 0.32 * eOut(u / 0.6) : 1 - eIn((u - 0.6) / 0.4) * 0.97;
-  const Rm = (3.5 + 10 * p) * size;
-  // Пузырь встаёт между кулаком и раковиной: чуть к герою от точки контакта.
-  const hc = S.pts.center;
-  let ax = hc ? hc.x - r.cx : -1;
-  let ay = hc ? hc.y - r.cy : 0;
-  const n = Math.hypot(ax, ay) || 1;
-  ax /= n;
-  ay /= n;
-  const cx = r.cx + ax * Rm * 0.12;
-  const cy = r.cy + ay * Rm * 0.12 - 1;
-  // Сначала сплющен между поверхностями (поперёк удара), потом мнётся и дрожит.
-  const axis = Math.atan2(ay, ax);
-  const a2 = 0.3 * (1 - u) * Math.cos(u * 11) + 0.05;
-  const a3 = 0.09 * Math.sin(u * 17 + r.seed);
-  const jit = (th: number) => (hz(f, Math.floor(((th + Math.PI) / TAU) * 12), 6) - 0.5) * 0.5;
-  const rad = (th: number) => Rm * (1 - a2 * Math.cos(2 * (th - axis)) + a3 * Math.cos(3 * th + r.seed)) + jit(th);
-  bubble(px, cx, cy, Rm * 1.4 + 1, rad, 1);
+  const size = u < 0.6 ? 0.5 + 0.5 * eOut(u / 0.6) : 1 - eIn((u - 0.6) / 0.4) * 0.88;
+  // Ось удара: от героя к цели (удар в профиль — почти горизонталь).
+  const d = S.act.data;
+  const [tx, ty] = d.tx !== undefined && d.ty !== undefined ? toScreen(d.tx, d.ty, BODY.reachZ) : [r.cx, r.cy];
+  const club = strikingClub(S, tx, ty);
+  let ux = Math.cos(S.hero.yaw);
+  let uy = Math.sin(S.hero.yaw) * 0.5;
+  const n = Math.hypot(ux, uy) || 1;
+  ux /= n;
+  uy /= n;
+  // Сначала сплющен поверхностями, потом круглеет (к середине жизни — почти овал 3:5).
+  const swell = 0.5 + 0.75 * eOut(Math.min(1, u / 0.6));
+  const a = Math.max(1.2, (1.4 + 4.4 * p) * size * swell);
+  const b = Math.max(1.4, (2.6 + 10 * p) * size);
+  const hx = club && Math.hypot(club.x - r.cx, club.y - r.cy) < 14 ? club.x : r.cx;
+  const hy = club && Math.hypot(club.x - r.cx, club.y - r.cy) < 14 ? club.y : r.cy;
+  let cx = hx + ux * (a * 0.8 + 0.8);
+  let cy = hy + uy * (a * 0.8 + 0.8);
+  // Глаза и голова — позади задней кромки с запасом.
+  for (const E of [S.pts.eyeL, S.pts.eyeR, S.pts.head]) {
+    if (!E) continue;
+    const vx = cx - E.x;
+    const vy = cy - E.y;
+    const al = vx * ux + vy * uy;
+    const lat = Math.abs(vx * -uy + vy * ux);
+    if (lat < b + 5) {
+      const need = a + 5 - al;
+      if (need > 0) {
+        cx += ux * need;
+        cy += uy * need;
+      }
+    }
+  }
+  const axis = Math.atan2(uy, ux);
+  const wob = (th: number) => 1 + 0.09 * (1 - u * 0.5) * Math.sin(3 * th + u * 9 + r.seed) + 0.06 * Math.cos(2 * th - u * 13);
+  const jit = (th: number) => (hz(f, Math.floor(((th + Math.PI) / TAU) * 10), 6) - 0.5) * 0.4;
+  const rad = (th: number) => {
+    const q = th - axis;
+    return (1 / Math.sqrt((Math.cos(q) / a) ** 2 + (Math.sin(q) / b) ** 2)) * wob(th) + jit(th);
+  };
+  bubble(px, cx, cy, Math.max(a, b) * 1.15 + 1, rad, 1);
   (r as Rec & { bx?: number; by?: number }).bx = cx;
   (r as Rec & { bx?: number; by?: number }).by = cy;
 }
@@ -247,7 +258,6 @@ export function strikeAbove(px: Px, S: Scene): void {
     const fh = hitNow ? hitNow.f : evFrame(pr.th);
     const fc = Math.max(fh + 1, evFrame(pr.tc));
     if (!hitNow && f < fh) preBubble(px, S, f, fh, pr.p);
-    if (S.act.name === 'slowmo') trailSpecks(px, S, colNow ? 1 : -1);
     // Если схлопывание запаздывает на кадр (мозг шлёт его кадром позже расписания), пузырь
     // держится сжатой бусиной до его прихода, а не пропадает раньше вспышки.
     if (hitNow && !colNow && f >= fh && f < fc + 3) {
@@ -334,7 +344,9 @@ export function strikeAbove(px: Px, S: Scene): void {
         const d0 = (2 + 5 * p) * Math.sqrt(hz(r.seed, i, 4)) * (0.4 + 0.6 * eOut(k01(t / 0.05)));
         const vz = 10 + 16 * hz(r.seed, i, 5);
         const x = cx + Math.cos(a0) * d0 + Math.sin(t * 7 + i) * 0.9 + 4 * t;
-        const y = cy + Math.sin(a0) * d0 * 0.8 - vz * t - 4 * t * t;
+        // В рапиде облачко всё же ползёт вверх — медленно (до 9 px за окно), время почти стоит.
+        const creep = r.act === 'slowmo' ? Math.min(9, (5 + 4 * hz(r.seed, i, 7)) * (S.T - e.T)) : 0;
+        const y = cy + Math.sin(a0) * d0 * 0.8 - vz * t - 4 * t * t - creep;
         const big = hz(r.seed, i, 6) < 0.3;
         const fade = t > life * 0.75 ? 0.67 : 1;
         px.set(x, y, BUB.rim, fade);
@@ -345,7 +357,8 @@ export function strikeAbove(px: Px, S: Scene): void {
         }
       }
       // Муть со дна: волна сдула песок у цели.
-      murk(px, r.seed, age, r.gx, r.gy, { n: 3 + Math.round(4 * p), v: [6, 18], r: [1.5, 3 + 3 * p], rise: 4 + 4 * p, life: 1.8, a: 0.7, cur: 3, delay: 0.03 });
+      // Клубки мелкие и разлетаются в стороны — пыль, а не ком поверх расколотой раковины.
+      murk(px, r.seed, age, r.gx, r.gy, { n: 3 + Math.round(3 * p), v: [12, 26], r: [1, 1.8 + 1.6 * p], rise: 4 + 3 * p, life: 1.5, a: 0.6, cur: 3, delay: 0.03 });
     }
   }
 }
