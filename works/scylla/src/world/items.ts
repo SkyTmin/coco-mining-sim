@@ -24,7 +24,7 @@ const unit = (a: number, e = 0): V3 => [Math.cos(a) * Math.cos(e), Math.sin(a) *
 // ———————————————————————————— Камень ————————————————————————————
 
 /** Окатанный камешек: форма и порода по `look`, `size` — масштаб. Нижняя точка — на песке. */
-export function stonePrims(r: Rig, F: F3, look: number, size0: number): void {
+export function stonePrims(r: Rig, F: F3, look: number, size0: number, vis = false): void {
   // Камни крупнее на 15 %: рядом с героем ×1,3 вал должен читаться кольцом.
   const size = size0 * 1.15;
   const T = WP.stones[look % WP.stones.length];
@@ -37,6 +37,14 @@ export function stonePrims(r: Rig, F: F3, look: number, size0: number): void {
   const mat: Mat = {
     T,
     pat: (q, l) => {
+      if (vis) {
+        // Скрытое (видно только «его глазами»): слои породы светятся в ультрафиолете —
+        // зелёные пропластки и сиреневые вкрапления.
+        const v = Math.sin(dot3(q, vn) * 9 + look * 0.7 + Math.sin(q[0] * 3 + look) * 1.2);
+        if (v > 0.62) return l > 0 ? WP.algae[3] : WP.algae[2];
+        if (v < -0.8) return WP.flame[2];
+        return null;
+      }
       // Прожилка кварца — ровная светлая полоса поперёк камня.
       if (vein && Math.abs(dot3(q, vn)) < 0.11) return l > 0.2 ? WP.stoneVein : T[2];
       // Камень в водорослях: верх оливковый.
@@ -342,7 +350,7 @@ export function lyingShell(F: F3, look: number): F3 {
 /** Предмет на песке (F — точка на песке) или в лапах. */
 export function buildObj(r: Rig, F: F3, kind: ObjKind, look: number, crack: number, L: Look = {}): void {
   const vis = !!L.vis;
-  if (kind === 'stone') stonePrims(r, F, look, crack || 1);
+  if (kind === 'stone') stonePrims(r, F, look, crack || 1, vis);
   else if (kind === 'shell') trochusPrims(r, lyingShell(F.scale(SNAIL_K), look), look, { crack, crackA: (look % 7) * 0.9, mouth: 'nacre', vis });
   else if (kind === 'snail') trochusPrims(r, F.scale(SNAIL_K), look, { crack, crackA: 0, mouth: 'operc', vis });
   else if (kind === 'clamShell') clamShellPrims(r, F, look, vis, !!L.pair);

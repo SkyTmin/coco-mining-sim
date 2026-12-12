@@ -7,7 +7,7 @@
 
 import type { Px } from '../engine/px';
 import type { RGBA, Tones } from '../engine/rig';
-import { HORIZ, W } from '../engine/state';
+import { H, HORIZ, W } from '../engine/state';
 import { clamp01, h3, mixc, sstep } from './kit';
 import { WP } from './pal';
 
@@ -152,6 +152,9 @@ function vaseSponge(x: number, base: number, h: number, s: number): Shape {
   return { prims: [vase(x, base, hh, Math.max(0.9, hh * 0.24), r1)], T: WP.sponge, base, x0: x - r1 - 1, x1: x + r1 + 1, y0: base - h - 1 };
 }
 
+/** Где на фоне риф (1 — дальний, 2 — средний, 3 — ближний план): облик «его глазами» светит им по-своему. */
+export const REEF_MASK = new Uint8Array(W * H);
+
 const MAKERS = [ball, table, branching, tubes, vaseSponge];
 
 /** Раскладка плана: шаг, высоты, глубина основания, тип — по хешу. */
@@ -182,7 +185,7 @@ function tone(T: Tones, l: number): RGBA {
   return l > 0.38 ? T[3] : l > 0.02 ? T[2] : l > -0.42 ? T[1] : T[0];
 }
 
-function drawShape(p: Px, S: Shape, haze: number, outline: boolean): void {
+function drawShape(p: Px, S: Shape, haze: number, outline: boolean, plane: number): void {
   const xa = Math.max(0, Math.floor(S.x0));
   const xb = Math.min(W - 1, Math.ceil(S.x1));
   const ya = Math.max(0, Math.floor(S.y0));
@@ -215,6 +218,7 @@ function drawShape(p: Px, S: Shape, haze: number, outline: boolean): void {
       const sink = sstep(S.base - 3.5, S.base + 0.5, y);
       if (sink > 0) c = mixc(c, p.get(x, y), sink * 0.75);
       p.set(x, y, c);
+      if (sink < 0.6) REEF_MASK[y * W + x] = plane;
     }
 }
 
@@ -228,8 +232,8 @@ export function paintReef(p: Px): void {
   const far = plane(3, 8, 4, 13, HORIZ - 2, HORIZ + 2, all, [4, 0.7, 3, 1, 0]);
   const midP = plane(7, 15, 8, 20, HORIZ + 1, HORIZ + 6, mid, [3, 0.8, 3, 2, 0.4]);
   const near = plane(11, 14, 18, 36, HORIZ + 7, HORIZ + 17, (x) => (edges(x) > 0.05 ? 0.55 + 0.45 * edges(x) : 0), [3, 0.7, 3, 2, 0.6]);
-  for (const s of back) drawShape(p, s, 0.8, false);
-  for (const s of far) drawShape(p, s, 0.64 + (HORIZ + 2 - s.base) * 0.02, false);
-  for (const s of midP) drawShape(p, s, 0.42, false);
-  for (const s of near) drawShape(p, s, 0.16, true);
+  for (const s of back) drawShape(p, s, 0.8, false, 1);
+  for (const s of far) drawShape(p, s, 0.64 + (HORIZ + 2 - s.base) * 0.02, false, 1);
+  for (const s of midP) drawShape(p, s, 0.42, false, 2);
+  for (const s of near) drawShape(p, s, 0.16, true, 3);
 }
