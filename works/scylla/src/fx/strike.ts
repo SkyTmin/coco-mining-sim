@@ -248,7 +248,12 @@ export function strikeAbove(px: Px, S: Scene): void {
     const fc = Math.max(fh + 1, evFrame(pr.tc));
     if (!hitNow && f < fh) preBubble(px, S, f, fh, pr.p);
     if (S.act.name === 'slowmo') trailSpecks(px, S, colNow ? 1 : -1);
-    if (hitNow && !colNow && f >= fh && f < fc) strikeBubble(px, S, hitNow, (f - fh) / Math.max(1, fc - fh), pr.p, f);
+    // Если схлопывание запаздывает на кадр (мозг шлёт его кадром позже расписания), пузырь
+    // держится сжатой бусиной до его прихода, а не пропадает раньше вспышки.
+    if (hitNow && !colNow && f >= fh && f < fc + 3) {
+      const span = Math.max(1, fc - fh);
+      strikeBubble(px, S, hitNow, Math.min((f - fh) / span, (span - 0.4) / span), pr.p, f);
+    }
   }
 
   for (const r of M.recs) {

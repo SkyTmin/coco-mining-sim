@@ -67,7 +67,8 @@ export function sync(S: Scene): void {
       seed: (Math.round(e.T * 240) % 50021) + TYPES.indexOf(e.type) * 0.173 + (Math.round(e.x * 3) % 97) * 0.0131,
       act: S.act.name,
       actN: S.act.n,
-      f: Math.round(S.act.t * 24),
+      // Кадр прихода — по времени события, а не по кадру, когда слой его заметил (кадры могут пропускаться).
+      f: Math.round((S.act.t - (S.T - e.T)) * 24),
       gx,
       gy,
     };
