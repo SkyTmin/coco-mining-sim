@@ -103,10 +103,12 @@ export class Brain {
       S.world.stones.push(
         this.obj('stone', STONE_BED.x + (this.r() - 0.5) * 40, STONE_BED.y + (this.r() - 0.5) * 30, 0.8 + this.r() * 0.6),
       );
-    for (let i = 0; i < 5; i++)
-      S.world.midden.push(
-        this.obj(i % 3 === 2 ? 'clamShell' : 'shell', MIDDEN.x + (this.r() - 0.5) * 22, MIDDEN.y + (this.r() - 0.5) * 12, 0.8 + this.r() * 0.4),
-      );
+    for (let i = 0; i < 5; i++) {
+      // старые объедки: почти все пробиты, одна-две целые (пустые, выброшенные)
+      const o = this.obj(i % 3 === 2 ? 'clamShell' : 'shell', MIDDEN.x + (this.r() - 0.5) * 22, MIDDEN.y + (this.r() - 0.5) * 12, 0.8 + this.r() * 0.4);
+      o.crack = i === 1 ? 0 : 1;
+      S.world.midden.push(o);
+    }
     this.begin({ name: 'peek', plan: () => ({ yaw0: 0.35, yaw1: 0.35 }) });
   }
 
@@ -311,6 +313,11 @@ export class Brain {
         const c = Math.cos(S.hero.yaw);
         const s = Math.sin(S.hero.yaw);
         const o = this.obj(held?.kind === 'clamShell' || held?.kind === 'clam' ? 'clamShell' : 'shell', S.hero.x + c * BODY.mouth, S.hero.y + s * BODY.mouth);
+        // летит та самая раковина, что была в лапах: тот же облик, разбитая
+        if (held) {
+          o.look = held.look;
+          o.crack = Math.max(held.crack, 1);
+        }
         const tx = MIDDEN.x + (this.r() - 0.5) * 20;
         const ty = MIDDEN.y + (this.r() - 0.5) * 10;
         const def = ACTS.toss;

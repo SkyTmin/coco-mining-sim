@@ -43,6 +43,8 @@ export interface Obj {
   fly?: { x0: number; y0: number; x1: number; y1: number; T0: number; T1: number; h: number };
   /** Когда лёг (для пыли и оседания). */
   at: number;
+  /** Раковина: разбита 0…1 (съеденная — 1; нет поля — целая). */
+  crack?: number;
 }
 
 export type PreyKind = 'snail' | 'crab' | 'clam';
