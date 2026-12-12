@@ -87,13 +87,19 @@ export function actOf(c: ActCtx): ActOut {
         springs: true,
         pose: (t) => {
           const b = Math.sin((t / 4) * Math.PI * 2);
+          // волна дыхания идёт от груди к хвосту: брюшко, потом веер, чешуи и антеннулы с запозданием
+          const b2 = Math.sin((t / 4) * Math.PI * 2 - 0.7);
+          const b3 = Math.sin((t / 4) * Math.PI * 2 - 1.2);
           const twL = tw(t, 1.1 + H * 0.4);
           const twR = tw(t, 2.7 - H * 0.3);
           return {
             ...REST,
             bz: 0.35 * b,
             fl: REST.fl + 0.025 * b,
-            ab: REST.ab - 0.008 * b,
+            ab: REST.ab - 0.02 * b2,
+            tl: REST.tl + 0.07 * b3,
+            sc: REST.sc + 0.18 * b2,
+            an: REST.an + 0.25 * b3,
             pL: ARM.p + 0.32 * twL,
             mL: ARM.m + 0.08 * twL,
             pR: ARM.p + 0.32 * twR,
@@ -134,12 +140,13 @@ export function actOf(c: ActCtx): ActOut {
       // в конце обе протягивают антеннулы
       const keys = [
         K(0, {}),
-        K(0.45, { grL: 1, oL: 0.35, pL: 1.6, fl: 0.24, hy: -0.06 }, 'out'),
+        // ударные ноги — только чуть в сторону, чтобы не заслонить ногочелюсть
+        K(0.45, { grL: 1, oL: 0.25, fl: 0.24, hy: -0.06 }, 'out'),
         K(1.45, { grL: 1 }),
-        K(1.75, { grL: 0, oL: REST.oL, pL: ARM.p, hy: 0 }),
-        K(2.15, { grR: 1, oR: 0.35, pR: 1.6, hy: 0.06 }, 'out'),
+        K(1.75, { grL: 0, oL: REST.oL, hy: 0 }),
+        K(2.15, { grR: 1, oR: 0.25, hy: 0.06 }, 'out'),
         K(3.0, { grR: 1, an: 0 }),
-        K(3.25, { grR: 0, oR: REST.oR, pR: ARM.p, hy: 0, an: -0.9, mx: 0.8 }),
+        K(3.25, { grR: 0, oR: REST.oR, hy: 0, an: -0.9, mx: 0.8 }),
         K(3.6, { an: 0, mx: 0, fl: REST.fl }),
       ];
       return {
@@ -148,9 +155,11 @@ export function actOf(c: ActCtx): ActOut {
         eyes: (t) => {
           const gL = trk(REST, keys, t).grL;
           const gR = trk(REST, keys, t).grR;
+          // глаз наклоняется к ногочелюсти и покачивается под её ходом
+          const rub = 0.25 * Math.sin(t * Math.PI * 2 * 3);
           return [
-            { k: gL, az: 0.7, el: -0.35, tor: 0.5 },
-            { k: gR, az: -0.7, el: -0.35, tor: -0.5 },
+            { k: gL, az: 0.7, el: -0.45 + rub * 0.4, tor: 0.5 + rub },
+            { k: gR, az: -0.7, el: -0.45 + rub * 0.4, tor: -0.5 - rub },
           ];
         },
       };
@@ -208,8 +217,9 @@ export function actOf(c: ActCtx): ActOut {
             ...REST,
             gait: g,
             // голова ведёт, брюшко отстаёт — корпус догоняет голову
-            hy: sg * 0.2 * Math.sin(Math.min(1, t / (c.dur * 0.6)) * Math.PI * 0.5) * (1 - seg(t, c.dur * 0.6, c.dur)),
-            abY: -sg * 0.045 * k,
+            hy: sg * 0.28 * Math.sin(Math.min(1, t / (c.dur * 0.45)) * Math.PI * 0.5) * (1 - seg(t, c.dur * 0.55, c.dur)),
+            abY: -sg * 0.065 * k,
+            tl: REST.tl - 0.05 * k,
             bz: -0.25 + 0.2 * Math.cos(2 * a) * g,
             roll: 0.02 * Math.sin(a) * g,
           };
@@ -583,14 +593,15 @@ export function actOf(c: ActCtx): ActOut {
     }
     case 'peek': {
       // сначала только два глаза над песком: глядят врозь; потом голова, потом весь
-      const U_EYE = U_DOOR - 15;
+      const U_EYE = U_DOOR - 21;
       const keys = [
         K(0, { ...HID_P }),
         K(0.2, {}),
-        K(1.25, { u: U_EYE, sc: -0.6, fl: -0.06 }, 'out'),
+        // перископ: над песком только глаза на стебельках, антеннулы прижаты
+        K(1.25, { u: U_EYE, sc: 0.4, fl: -0.06, an: -1.6 }, 'out'),
         K(1.45, { u: U_EYE - 0.6 }, 'inOut'),
-        K(2.8, { u: U_EYE - 0.3 }),
-        K(4.2, { u: U_DOOR + 0.8, fl: DOOR_P.fl - 0.03, sc: 0.1 }, 'inOut'),
+        K(3.0, { u: U_EYE - 0.3, an: -1.6, sc: 0.4 }),
+        K(4.2, { u: U_DOOR + 0.8, fl: DOOR_P.fl - 0.03, sc: 0.1, an: 0 }, 'inOut'),
         K(4.6, { u: U_DOOR - 0.3, fl: DOOR_P.fl }, 'inOut'),
         K(5.0, { ...DOOR_P }),
       ];
@@ -600,10 +611,16 @@ export function actOf(c: ActCtx): ActOut {
         eyes: (t) => {
           const k = seg(t, 1.0, 1.3) * (1 - seg(t, 3.0, 3.6));
           // по слотам: каждый глаз перескакивает сам, широко
-          const sl = (e: number) => Math.floor((t - e * 0.27) / 0.55);
+          // перескок за 3 кадра, потом держит; у глаз разный ритм — вращаются независимо
+          const per = [0.55, 0.71];
+          const g = (s: number, e: number) => ({ az: (hash(s, 31 + e + c.n) - 0.5) * 3.2, el: 0.2 + hash(s, 41 + e) * 0.6, tor: (hash(s, 51 + e) - 0.5) * 1.2 });
           const a = (e: number): Aim => {
-            const s = sl(e);
-            return { k, az: (hash(s, 31 + e + c.n) - 0.5) * 3.2, el: 0.2 + hash(s, 41 + e) * 0.6, tor: (hash(s, 51 + e) - 0.5) * 1.2 };
+            const x = (t - e * 0.27) / per[e];
+            const s = Math.floor(x);
+            const u = clamp(((x - s) * per[e]) / (3 * F));
+            const A = g(s - 1, e);
+            const B = g(s, e);
+            return { k, az: lerp(A.az, B.az, u), el: lerp(A.el, B.el, u), tor: lerp(A.tor, B.tor, u) };
           };
           return [a(0), a(1)];
         },

@@ -23,6 +23,8 @@ const EYE: Tones = [rgb('#08181e'), rgb('#164a52'), rgb('#2f8a86'), rgb('#9ad8c8
 const MIDB: Tones = [rgb('#2a1c10'), rgb('#c09a4a'), rgb('#f2dc92'), rgb('#fff8dc')];
 const ANT_TIP: RGBA = rgb('#5f9fb8');
 const MIDB_D: RGBA = rgb('#8a9a3a');
+/** Песок в охапке: светлее панциря и кулаков, чтобы читался. */
+const SANDT: Tones = [rgb('#7a6a7e'), rgb('#bfa682'), rgb('#ead8aa'), rgb('#fff4d6')];
 const PLEO: Tones = [rgb('#4a1420'), rgb('#9c2c2a'), rgb('#e8583a'), rgb('#ffa070')];
 
 /** Леопардовые пятна по точке на единичной сфере эллипсоида. */
@@ -256,6 +258,22 @@ export function dress(rig: Rig, k: Skel, c: DressCtx): void {
       rig.cap(a, b, 0.75, 0.5, { T: MOUTHP });
     }
   }
+  // чистка: ногочелюсть тянется вверх к своему глазу и трёт стебелёк вверх-вниз щёточкой
+  for (const sd of [-1, 1]) {
+    const g = sd < 0 ? p.grL : p.grR;
+    if (g < 0.02) continue;
+    const E = c.eyes[sd < 0 ? 0 : 1];
+    const rub = 0.5 + 0.5 * Math.sin(S.act.t * TAU * 3);
+    // щёточка ходит по наружной стороне глаза и стебелька (видно со стороны зрителя)
+    const onStalk = vadd(vlerp(E.base, E.c, 0.45 + 0.55 * rub), vadd(vmul(car.s, sd * 3.4), vmul(car.f, 1.0)));
+    const a = car.p(21.2, sd * 2.0, -2.6);
+    const rest = car.p(24, sd * 2.2, -4.6);
+    const tip = vlerp(rest, onStalk, g);
+    const knee = vadd(vlerp(a, tip, 0.5), vadd(vmul(car.f, 3.2 * g), vmul(car.s, sd * 1.4 * g)));
+    rig.cap(a, knee, 0.75, 0.6, { T: MOUTHP });
+    rig.cap(knee, tip, 0.6, 0.45, { T: MOUTHP, bias: 0.1 });
+    rig.ball(tip, 1.25, { T: MOUTHP, bias: 0.45 });
+  }
   // предмет в ногочелюстях
   if (c.held) {
     const mid = vlerp(k.arms[0].tip, k.arms[1].tip, 0.5);
@@ -266,11 +284,15 @@ export function dress(rig: Rig, k: Skel, c: DressCtx): void {
     c.heldF = new F3(at, car.f, car.s, car.u);
   }
   if (c.sand > 0.02) {
-    const at = vadd(k.mouth, vmul(car.f, 1.5));
-    const r = 1.4 + c.sand * 1.8;
+    // охапка песка — перед мордой, в «рогатке» сложенных ударных ног (как камень): её видно
+    const mid = vlerp(k.arms[0].tip, k.arms[1].tip, 0.5);
+    const em = vlerp(k.arms[0].E, k.arms[1].E, 0.5);
+    const at = vadd(vadd(vlerp(em, mid, 0.45), vmul(car.f, 4.0)), vmul(car.u, 2.4));
+    const r = 2.0 + c.sand * 2.2;
     rig.ell(new F3(at, car.f, car.s, car.u), [0, 0, 0], [r, r * 1.1, r * 0.8], {
-      T: [rgb('#5e4f86'), rgb('#a88a7e'), rgb('#dcc39a'), rgb('#fbe8bf')],
-      pat: (q, l) => (hash(Math.floor(q[0] * 5) * 9 + Math.floor(q[1] * 5) * 31 + Math.floor(q[2] * 5), 3) < 0.25 ? rgb('#d98a7a') : band([rgb('#5e4f86'), rgb('#a88a7e'), rgb('#dcc39a'), rgb('#fbe8bf')], l)),
+      T: SANDT,
+      bias: 0.15,
+      pat: (q, l) => (hash(Math.floor(q[0] * 4) * 9 + Math.floor(q[1] * 4) * 31 + Math.floor(q[2] * 4), 3) < 0.18 ? SANDT[1] : band(SANDT, l + 0.15)),
     });
   }
   // ——— Ударные ноги ———
@@ -306,15 +328,26 @@ export function dress(rig: Rig, k: Skel, c: DressCtx): void {
     const a = car.p(29.4, sd * 1.2, 1.6);
     const up = 0.2 + p.an * 0.5 + c.sec.an * 0.06;
     const pd = vnorm(vadd(vadd(car.f, vmul(car.u, up)), vmul(car.s, sd * 0.75)));
-    const b = vadd(a, vmul(pd, 5));
-    rig.cap(a, b, 0.7, 0.5, { T: HERO.eyeStalk });
+    // прижаты (an < −1): жгутики подобраны, торчат коротко
+    const ln = Math.max(0.2, Math.min(1, 1 + (p.an + 1) * 1.6));
+    const b = vadd(a, vmul(pd, 5 * Math.max(0.5, ln)));
+    rig.cap(a, b, 0.55, 0.4, { T: HERO.eyeStalk });
+    // жгутики — тонкие плавные дуги без изломов: изгиб медленно дышит, отстаёт от головы (пружина)
     for (let j = 0; j < 3; j++) {
-      const sw = Math.sin(c.wt * TAU * (0.55 + j * 0.13) + j * 2.1 + sd) * 0.9;
-      const spr = (j - 1) * 0.3 + sd * 0.2;
-      const dir = vnorm(vadd(vadd(pd, vmul(car.s, spr)), vmul(car.u, (j - 1) * 0.12)));
-      const m1 = vadd(vadd(b, vmul(dir, 7)), vmul(car.u, 0.8 + sw * 0.4 - c.sec.an * 0.2));
-      const t1 = vadd(vadd(m1, vmul(dir, 8 - j * 0.9)), vadd(vmul(car.u, -0.6 + sw * 1.2 - c.sec.an * 0.5), vmul(car.s, sw * 0.6)));
-      c.lines.push([b, m1, HERO.antennule], [m1, t1, ANT_TIP]);
+      const sw = Math.sin(c.wt * TAU * (0.31 + j * 0.07) + j * 2.1 + sd) * 0.6;
+      const spr = (j - 1) * 0.28 + sd * 0.15;
+      const dir = vnorm(vadd(vadd(pd, vmul(car.s, spr)), vmul(car.u, (j - 1) * 0.1)));
+      const L = (11 - j * 1.2) * ln;
+      const bend = -0.35 + sw * 0.35 - c.sec.an * 0.15;
+      const side = sw * 0.25;
+      const n = 6;
+      let prev = b;
+      for (let q = 1; q <= n; q++) {
+        const u = q / n;
+        const P = vadd(vadd(b, vmul(dir, L * u)), vadd(vmul(car.u, bend * L * 0.35 * u * u), vmul(car.s, side * L * 0.3 * u * u)));
+        c.lines.push([prev, P, u > 0.55 ? ANT_TIP : HERO.antennule]);
+        prev = P;
+      }
     }
   }
   // ——— Глаза на стебельках ———
