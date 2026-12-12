@@ -503,18 +503,30 @@ function trackMotion(S: Scene): void {
   while (TRAIL.length && S.wt - TRAIL[0].wt > 3.2) TRAIL.shift();
 }
 
+const SPK = new Uint8Array(W * H);
 function plankton(px: Px, S: Scene, n: number): void {
   const k = clamp01((n - 0.08) / 0.45);
   const c = NIGHT.plankton;
+  // Каждая искра — отдельная точка в 1 пикс, не ярче 0,6; на занятый пиксель (и вплотную
+  // к нему) вторая не ложится — облако остаётся россыпью, а не комом. Крест — только у
+  // редких крупных (по хешу места).
+  SPK.fill(0);
   const spark = (x: number, y: number, a: number) => {
-    if (a <= 0.04) return;
-    px.add(x, y, c, Math.min(1, a));
-    if (a > 0.45) {
-      const g = a * 0.35;
-      px.add(x - 1, y, c, g);
-      px.add(x + 1, y, c, g);
-      px.add(x, y - 1, c, g);
-      px.add(x, y + 1, c, g);
+    if (a <= 0.05) return;
+    const ix = Math.round(x);
+    const iy = Math.round(y);
+    if (ix < 1 || iy < 1 || ix >= W - 1 || iy >= H - 1) return;
+    const i = iy * W + ix;
+    if (SPK[i] || SPK[i - 1] || SPK[i + 1] || SPK[i - W] || SPK[i + W]) return;
+    SPK[i] = 1;
+    const v = Math.min(0.6, a * 0.6);
+    px.add(ix, iy, c, v);
+    if (v > 0.45 && h3(ix, iy, 88) < 0.12) {
+      const g = v * 0.3;
+      px.add(ix - 1, iy, c, g);
+      px.add(ix + 1, iy, c, g);
+      px.add(ix, iy - 1, c, g);
+      px.add(ix, iy + 1, c, g);
     }
   };
   // Ровный фон: искры вспыхивают быстро и гаснут медленно (около двух секунд), не все циклы.
@@ -540,14 +552,14 @@ function plankton(px: Px, S: Scene, n: number): void {
     const cx = e.sx ?? e.x;
     const cy = e.sy ?? HORIZ + e.y * 0.5;
     const big = e.type === 'doorBurst';
-    const m = big ? 34 : 14;
+    const m = big ? 18 : 6;
     const seed = Math.floor(e.T * 24);
     for (let q = 0; q < m; q++) {
       const a = h3(q, seed, 3) * Math.PI * 2;
       const sp = 0.4 + h3(q, 7, seed);
-      const rr = (3 + sp * (big ? 30 : 14)) * (1 - Math.exp(-age * 1.6));
+      const rr = (5 + sp * (big ? 30 : 16)) * (1 - Math.exp(-age * 1.6));
       const fade = (1 - age / life) ** 1.5 * (0.65 + 0.35 * Math.sin(age * (5 + sp * 4) + q));
-      spark(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * 0.55 - age * (3 + sp * 3), fade * k * 1.2);
+      spark(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * 0.55 - age * (3 + sp * 3), fade * k);
     }
   }
   // У входа норы планктона гуще: вода здесь всё время в движении.
@@ -561,7 +573,7 @@ function plankton(px: Px, S: Scene, n: number): void {
     const a = f < 0.04 ? f / 0.04 : (1 - (f - 0.04) / 0.6) ** 2 * (f < 0.64 ? 1 : 0);
     const ang = h3(i, cyc, 25) * Math.PI * 2;
     const rr = DOOR.r * (0.8 + h3(i, cyc, 26) * 1.6);
-    spark(dx + Math.cos(ang) * rr, dy + Math.sin(ang) * rr * 0.5 - f * 5, a * k * 0.8);
+    spark(dx + Math.cos(ang) * rr, dy + Math.sin(ang) * rr * 0.5 - f * 5, a * k * 0.7);
   }
   // Он дышит за затворкой: из щелей между камнями толчками выходит ток воды — цепочка
   // искр поднимается и гаснет. Ритм — вдох-выдох жабр, около трёх секунд.
@@ -574,11 +586,11 @@ function plankton(px: Px, S: Scene, n: number): void {
         const ga = (g / 3) * Math.PI * 2 + h3(c, g, 27) * 1.2;
         const gx = dx + Math.cos(ga) * DOOR.r * 0.55;
         const gy = dy + Math.sin(ga) * DOOR.r * 0.27;
-        for (let q = 0; q < 6; q++) {
-          const age = S.wt - t0 - q * 0.14 - g * 0.3;
+        for (let q = 0; q < 4; q++) {
+          const age = S.wt - t0 - q * 0.22 - g * 0.3;
           if (age < 0 || age > 2.4) continue;
           const fade = (1 - age / 2.4) ** 2 * (0.75 + 0.25 * Math.sin(age * 9 + q));
-          spark(gx + Math.sin(age * 2 + q + g) * 2 + age * 2, gy - age * 9 - q * 0.6, fade * k);
+          spark(gx + Math.sin(age * 2 + q + g) * 2 + age * 2, gy - age * 9 - q * 1.5, fade * k * 0.85);
         }
       }
     }
@@ -588,8 +600,9 @@ function plankton(px: Px, S: Scene, n: number): void {
     const p = TRAIL[t];
     const age = S.wt - p.wt;
     const sd = Math.floor(p.wt * 24) * 7 + p.s;
-    for (let q = 0; q < 2; q++) {
-      const ox = (h3(sd, q, 31) - 0.5) * 7;
+    for (let q = 0; q < 1; q++) {
+      if (h3(sd, q, 30) < 0.4) continue;
+      const ox = (h3(sd, q, 31) - 0.5) * 9;
       const oy = (h3(sd, q, 32) - 0.5) * 4 - age * 2;
       const fade = (1 - age / 3.2) ** 2 * (0.7 + 0.3 * Math.sin(age * 7 + q * 2));
       spark(p.x + ox, p.y + oy, fade * k);
