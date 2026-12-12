@@ -14,6 +14,7 @@ import { floorLayer } from './fx/floor';
 import { lightLayer } from './fx/light';
 import { M, sync } from './fx/memo';
 import { strikeAbove, strikeLight } from './fx/strike';
+import { slowAbove } from './fx/slow';
 import { schedule, waterAbove } from './fx/water';
 
 export function paintFloor(px: Px, S: Scene): void {
@@ -24,6 +25,7 @@ export function paintFloor(px: Px, S: Scene): void {
 
 export function paintAbove(px: Px, S: Scene): void {
   waterAbove(px, S);
+  slowAbove(px, S);
   strikeAbove(px, S);
 }
 
