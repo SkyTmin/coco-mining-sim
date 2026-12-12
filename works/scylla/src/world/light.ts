@@ -105,38 +105,65 @@ function hiddenTex(): Uint8Array {
 // ———————————————————————————— Сутки ————————————————————————————
 
 export interface DayLight {
-  /** Ночь 0…1. */
+  /** Ночь 0…1 (свой ход света: сумерки держатся дольше, ночь наступает к концу смены). */
   n: number;
-  /** Закатный тёплый свет 0…1, рассветный розовый 0…1. */
   dusk: number;
   dawn: number;
 }
+
 export function dayLight(S: Scene): DayLight {
   const p = (S.T + 4) % CYCLE;
-  const n = 1 - S.day;
-  let dusk = 0;
-  let dawn = 0;
-  // Закат: тёплый свет нарастает ещё днём, держится почти всю смену и гаснет к ночи.
-  const kd = (p - DAY.day) / DAY.dusk;
-  if (kd > -0.6 && kd < 1.25) dusk = sstep(-0.6, 0.15, kd) * (1 - sstep(0.55, 1.25, kd) * 0.85);
-  if (p >= CYCLE - DAY.dawn) dawn = Math.min(1, 1.25 * Math.sin(Math.PI * ((p - (CYCLE - DAY.dawn)) / DAY.dawn) * 0.8 + 0.3));
-  if (p < 10) dawn = Math.max(dawn, 0.3 * (1 - p / 10)) * (S.T > 50 ? 1 : 0);
+  const d0 = DAY.day;
+  const d1 = d0 + DAY.dusk;
+  const n1 = d1 + DAY.night;
+  // Закат: тёплый свет нарастает ещё днём (последние 10 с), держится и гаснет, когда приходит ночь.
+  const dusk = sstep(d0 - 10, d0 + 2, p) * (1 - sstep(d1 - 2, d1 + 5, p));
+  // Ночь: синева приходит после заката и уходит в первую половину рассвета.
+  const n = p < n1 ? sstep(d1 - 2, d1 + 6, p) : 1 - sstep(n1 + 1, CYCLE - 3, p);
+  // Рассвет: розово-золотой, заходит и в первые секунды нового дня (не в самом начале жизни).
+  const q = p < 8 && S.T > 50 ? p + CYCLE : p;
+  const dawn = sstep(n1 - 1, n1 + 6, q) * (1 - sstep(CYCLE - 1, CYCLE + 8, q));
   return { n, dusk, dawn };
 }
 
-/** Ночная синева по яркости: тёмное — почти чёрно-синее, светлое — лунно-голубое. */
-const NR = [
-  [4, 8, 24],
-  [10, 22, 52],
-  [26, 54, 96],
-  [70, 110, 150],
-];
-function nightOf(L: number): [number, number, number] {
-  const f = clamp01(L * 1.15) * 3;
+// Яркость кадра и её размытие (5×5): разница — «рельеф» (гребни ряби, верхние грани камней
+// светлее соседей, щели и тени темнее). Ночью на рельеф ложится лунный блик.
+const LUM = new Float32Array(N);
+const HPF = new Float32Array(N);
+/** Рельеф открытого фона (без предметов): у песка блик не обводит камни ореолом. */
+const HPB = new Float32Array(N);
+const SAT = new Float64Array((W + 1) * (H + 1));
+function relief(d: Uint8ClampedArray, out: Float32Array): void {
+  for (let i = 0, j = 0; i < N; i++, j += 4) LUM[i] = (0.3 * d[j] + 0.59 * d[j + 1] + 0.11 * d[j + 2]) / 255;
+  const W1 = W + 1;
+  for (let y = 0; y < H; y++) {
+    let row = 0;
+    for (let x = 0; x < W; x++) {
+      row += LUM[y * W + x];
+      SAT[(y + 1) * W1 + x + 1] = SAT[y * W1 + x + 1] + row;
+    }
+  }
+  const R = 2;
+  for (let y = 0; y < H; y++) {
+    const y0 = Math.max(0, y - R);
+    const y1 = Math.min(H, y + R + 1);
+    for (let x = 0; x < W; x++) {
+      const x0 = Math.max(0, x - R);
+      const x1 = Math.min(W, x + R + 1);
+      const s = SAT[y1 * W1 + x1] - SAT[y0 * W1 + x1] - SAT[y1 * W1 + x0] + SAT[y0 * W1 + x0];
+      out[y * W + x] = LUM[y * W + x] - s / ((y1 - y0) * (x1 - x0));
+    }
+  }
+}
+
+/** Цвет воды по высоте (0 — поверхность, 1 — у горизонта) из четырёх тонов «сверху вниз». */
+function skyAt(T: readonly (readonly number[])[], t: number): [number, number, number] {
+  // Тона лежат от тёмного (низ) к светлому (поверхность).
+  const f = clamp01(1 - t) * 3;
   const i = Math.min(2, Math.floor(f));
   const k = f - i;
-  const a = NR[i];
-  const b = NR[i + 1];
+  const a = T[i];
+  const b = T[i + 1];
   return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
 }
 
@@ -173,12 +200,25 @@ export function grade(px: Px, S: Scene): void {
   const o2y = Math.floor(t * 2.1) + 37;
   // Открытый фон (до света): облик «его глазами» перекрашивает его по-своему.
   const vw = S.vision > 0 ? visionWave(S) : null;
-  if (vw) for (let i = 0, j = 0; i < N; i++, j += 4) BGM[i] = BACK[j] === d[j] && BACK[j + 1] === d[j + 1] && BACK[j + 2] === d[j + 2] ? 1 : 0;
-  const warm = D.dusk > 0.01 ? { c: WP.dusk, s: WP.duskShade, k: D.dusk } : D.dawn > 0.01 ? { c: WP.dawn, s: WP.dawnShade, k: D.dawn } : null;
+  const lit = D.dusk > 0.01 || D.dawn > 0.01 || D.n > 0.01;
+  if (vw || lit) for (let i = 0, j = 0; i < N; i++, j += 4) BGM[i] = BACK[j] === d[j] && BACK[j + 1] === d[j + 1] && BACK[j + 2] === d[j + 2] ? 1 : 0;
+  if (lit) {
+    relief(BACK, HPB);
+    relief(d, HPF);
+  }
+  // Тёплая смена: закат или рассвет (на рассвете ещё есть остаток ночи — он ложится поверх).
+  const warm =
+    D.dusk >= D.dawn
+      ? { k: D.dusk, sky: WP.duskSky, lit: WP.duskLit, sh: WP.duskShade, glow: WP.duskSky[3] }
+      : { k: D.dawn, sky: WP.dawnSky, lit: WP.dawnLit, sh: WP.dawnShade, glow: WP.dawnSky[3] };
   for (let y = 0; y < H; y++) {
     const floor = y >= HORIZ - 1;
     const wy = (y - HORIZ) * 2;
     const far = clamp01(1 - (y - HORIZ) / (H - HORIZ));
+    const ty = clamp01(y / HORIZ);
+    const sky = warm.k > 0.01 ? skyAt(warm.sky, ty) : null;
+    const dark = warm.k > 0.01 ? skyAt(warm.sky, Math.min(1, ty + 0.45)) : null;
+    const farTone = warm.k > 0.01 ? skyAt(warm.sky, 0.74) : null;
     for (let x = 0; x < W; x++) {
       const i = y * W + x;
       const j = i * 4;
@@ -207,25 +247,97 @@ export function grade(px: Px, S: Scene): void {
           b += (WP.caustic[2] - b) * a;
         }
       }
-      if (D.n > 0.001) {
-        const L = (0.3 * r + 0.59 * g + 0.11 * b) / 255;
-        const [nr, ng, nb] = nightOf(L * (hero ? 1.25 : 1));
-        // В сумерки ночь наступает не сразу: сначала тёплый свет, синева — к концу.
-        const nn = D.dusk > 0.01 || D.dawn > 0.01 ? D.n ** 2.6 : D.n;
-        const k = nn * (hero ? 0.78 : 0.92);
-        r += (nr - r) * k;
-        g += (ng - g) * k;
-        b += (nb - b) * k;
+      if (!lit) {
+        d[j] = r;
+        d[j + 1] = g;
+        d[j + 2] = b;
+        continue;
       }
-      if (warm) {
-        // Тёплый свет на светлое, фиолет — в тени; сверху (вода) теплее.
-        const L = (0.3 * r + 0.59 * g + 0.11 * b) / 255;
-        const top = y < HORIZ ? 1 - y / HORIZ : 0;
-        const kh = warm.k * (0.42 * L + top * top * 0.5) * (hero ? 0.55 : 1);
-        const ks = warm.k * 0.4 * (1 - L);
-        r += (warm.c[0] - r) * kh + (warm.s[0] - r) * ks;
-        g += (warm.c[1] - g) * kh + (warm.s[1] - g) * ks;
-        b += (warm.c[2] - b) * kh + (warm.s[2] - b) * ks;
+      const L = LUM[i];
+      const hp = BGM[i] ? HPB[i] : HPF[i];
+      const water = y < HORIZ && !hero;
+      const r0 = r;
+      const g0 = g;
+      const b0 = b;
+      if (warm.k > 0.01 && sky && dark && farTone) {
+        let tr: number;
+        let tg: number;
+        let tb: number;
+        if (water) {
+          // Вода окрашена светом сверху: у поверхности горит, ниже — малина и слива.
+          // Тёмное (риф, стая) уходит в тон глубже; лучи и блики — ярче.
+          const br = Math.min(1.5, Math.max(0.35, (L / 0.42) ** 0.9));
+          const dk = sstep(0.42, 0.18, L);
+          tr = (sky[0] + (dark[0] - sky[0]) * dk) * br;
+          tg = (sky[1] + (dark[1] - sky[1]) * dk) * br;
+          tb = (sky[2] + (dark[2] - sky[2]) * dk) * br;
+        } else {
+          // Песок и предметы: тёплый отсвет на освещённом, фиолет — в тенях и щелях.
+          const s = clamp01(-hp * 8 + (0.42 - L) * 2) * 0.85;
+          const m0 = warm.lit;
+          const m1 = warm.sh;
+          tr = r0 * (m0[0] + (m1[0] - m0[0]) * s);
+          tg = g0 * (m0[1] + (m1[1] - m0[1]) * s);
+          tb = b0 * (m0[2] + (m1[2] - m0[2]) * s);
+          // Низкое солнце цепляет гребни ряби и верхние грани — тёплым бликом.
+          if (hp > 0.03 && !hero) {
+            const a = hp > 0.06 ? 0.32 : 0.16;
+            tr += (warm.glow[0] - tr) * a;
+            tg += (warm.glow[1] - tg) * a;
+            tb += (warm.glow[2] - tb) * a;
+          }
+          // Дальний песок у горизонта подхватывает цвет воды.
+          const fa = far ** 2.2 * 0.6;
+          tr += (farTone[0] * 0.85 - tr) * fa;
+          tg += (farTone[1] * 0.85 - tg) * fa;
+          tb += (farTone[2] * 0.85 - tb) * fa;
+        }
+        const k = warm.k * (hero ? 0.4 : 1);
+        r += (tr - r) * k;
+        g += (tg - g) * k;
+        b += (tb - b) * k;
+      }
+      if (D.n > 0.01) {
+        let tr: number;
+        let tg: number;
+        let tb: number;
+        if (water) {
+          // Вода: тёмно-синяя у поверхности, почти чёрная внизу; на самом верху — лунная рябь.
+          const fv = 1 - 0.6 * ty ** 1.3;
+          const m = WP.nightWater;
+          tr = r0 * m[0] * fv;
+          tg = g0 * m[1] * fv;
+          tb = b0 * m[2] * fv;
+          if (y < 10) {
+            const w = Math.sin(x * 0.21 + Math.sin(x * 0.05 + S.wt * 0.4) * 3 + y * 1.3 + S.wt * 0.7);
+            const a = w > 0.82 - (10 - y) * 0.012 ? 0.22 * (1 - y / 10) : 0;
+            tr += (WP.moon[0] - tr) * a;
+            tg += (WP.moon[1] - tg) * a;
+            tb += (WP.moon[2] - tb) * a;
+          }
+        } else {
+          const m = hero ? WP.nightHero : WP.nightSand;
+          // Рельеф усилен (ночью свет только сверху), дальний песок темнее.
+          const c = Math.max(0.45, 1 + hp * 2.6) * (0.62 + 0.38 * (1 - far) ** 0.7) * (hero ? 1.15 : 1);
+          tr = r0 * m[0] * c;
+          tg = g0 * m[1] * c;
+          tb = b0 * m[2] * c;
+          // Тени и щели — густое индиго.
+          const s = clamp01(-hp * 8 + (0.4 - L) * 1.5);
+          tr *= 1 + (WP.indigo[0] - 1) * s;
+          tg *= 1 + (WP.indigo[1] - 1) * s;
+          // Лунный блик на гребнях ряби и верхних гранях камней — двумя ступенями.
+          if (hp > 0.035) {
+            const a = (hp > 0.07 ? 0.5 : 0.26) * (hero ? 0.6 : 1) * (1 - far * 0.5);
+            tr += (WP.moon[0] - tr) * a;
+            tg += (WP.moon[1] - tg) * a;
+            tb += (WP.moon[2] - tb) * a;
+          }
+        }
+        const k = D.n * (hero ? 0.85 : 1);
+        r += (tr - r) * k;
+        g += (tg - g) * k;
+        b += (tb - b) * k;
       }
       d[j] = r;
       d[j + 1] = g;
@@ -233,7 +345,8 @@ export function grade(px: Px, S: Scene): void {
     }
   }
   if (S.vision > 0) visionGrade(px, S);
-  if (D.n > 0.15) plankton(px, S, D.n);
+  trackMotion(S);
+  if (D.n > 0.08) plankton(px, S, D.n);
 }
 
 function visionGrade(px: Px, S: Scene): void {
@@ -306,40 +419,88 @@ function visionGrade(px: Px, S: Scene): void {
 }
 
 /** Ночной планктон: редкие голубые искры в воде; сильнее — там, где его потревожили. */
+/** След движения ночью: где шевелился герой (точки тела), отсюда планктон вспыхивает. */
+const TRAIL: { wt: number; x: number; y: number; s: number }[] = [];
+let trailWt = -1;
+function trackMotion(S: Scene): void {
+  if (S.wt < trailWt) TRAIL.length = 0;
+  if (S.wt === trailWt) return;
+  trailWt = S.wt;
+  const P = S.pts;
+  if (!P) return;
+  for (const name of ['clubL', 'clubR', 'telson', 'tail', 'head'] as const) {
+    const p = P[name];
+    if (!p) continue;
+    // Сравниваем с последней записью этой точки: вспыхивает, только если она сдвинулась.
+    let last: { x: number; y: number } | null = null;
+    for (let k = TRAIL.length - 1; k >= 0 && k >= TRAIL.length - 40; k--)
+      if (TRAIL[k].s === name.length) {
+        last = TRAIL[k];
+        break;
+      }
+    if (last && Math.hypot(p.x - last.x, p.y - last.y) < 1.2) continue;
+    TRAIL.push({ wt: S.wt, x: p.x, y: p.y, s: name.length });
+  }
+  while (TRAIL.length && S.wt - TRAIL[0].wt > 3.2) TRAIL.shift();
+}
+
 function plankton(px: Px, S: Scene, n: number): void {
-  const k = clamp01((n - 0.15) / 0.5);
+  const k = clamp01((n - 0.08) / 0.45);
   const c = NIGHT.plankton;
   const spark = (x: number, y: number, a: number) => {
-    if (a <= 0.05) return;
-    px.add(x, y, c, a * 0.75);
-    if (a > 0.6) {
-      px.add(x - 1, y, c, a * 0.22);
-      px.add(x + 1, y, c, a * 0.22);
-      px.add(x, y - 1, c, a * 0.22);
-      px.add(x, y + 1, c, a * 0.22);
+    if (a <= 0.04) return;
+    px.add(x, y, c, Math.min(1, a));
+    if (a > 0.45) {
+      const g = a * 0.35;
+      px.add(x - 1, y, c, g);
+      px.add(x + 1, y, c, g);
+      px.add(x, y - 1, c, g);
+      px.add(x, y + 1, c, g);
     }
   };
-  for (let i = 0; i < 44; i++) {
-    const f = 0.35 + h3(i, 1, 21) * 0.5;
-    const blink = Math.max(0, Math.sin(S.wt * f + h3(i, 2, 21) * 40)) ** 10;
-    if (blink < 0.05) continue;
-    const x = ((h3(i, 3, 21) * W + S.wt * (0.8 + h3(i, 5, 21))) % W + W) % W;
-    const y = h3(i, 4, 21) * (H - 10) + Math.sin(S.wt * 0.2 + i) * 4;
-    spark(x, y, blink * k);
+  // Ровный фон: искры вспыхивают быстро и гаснут медленно (около двух секунд), не все циклы.
+  for (let i = 0; i < 120; i++) {
+    const per = 3 + h3(i, 1, 21) * 5;
+    const ph = S.wt / per + h3(i, 2, 21) * 7;
+    const cyc = Math.floor(ph);
+    if (h3(i, cyc, 22) > 0.6) continue;
+    const f = ph - cyc;
+    const a = f < 0.03 ? f / 0.03 : (1 - (f - 0.03) / 0.5) ** 2 * (f < 0.53 ? 1 : 0);
+    if (a < 0.05) continue;
+    const x = ((h3(i, 3 + cyc, 21) * W + S.wt * (0.8 + h3(i, 5, 21))) % W + W) % W;
+    const y = h3(i, 4 + cyc, 21) * (H - 10) + Math.sin(S.wt * 0.2 + i) * 4;
+    spark(x, y, a * k * (0.7 + 0.5 * h3(i, 6, 21)));
   }
-  // Потревоженный планктон: удары изнутри, вылет затворки, облачка песка.
+  // Потревоженный планктон: удары изнутри, вылет затворки, облачка песка — облако искр
+  // расходится, всплывает и медленно гаснет; каждая искра мерцает по-своему.
   for (const e of S.events) {
-    if (e.type !== 'thud' && e.type !== 'doorBurst' && e.type !== 'sandPuff' && e.type !== 'sealStone') continue;
+    if (e.type !== 'thud' && e.type !== 'doorBurst' && e.type !== 'sandPuff' && e.type !== 'sealStone' && e.type !== 'sandThrow' && e.type !== 'land' && e.type !== 'stoneDrop') continue;
     const age = S.wt - e.wt;
-    if (age < 0 || age > 2.6) continue;
+    const life = 3.6;
+    if (age < 0 || age > life) continue;
     const cx = e.sx ?? e.x;
     const cy = e.sy ?? HORIZ + e.y * 0.5;
-    const m = e.type === 'doorBurst' ? 22 : 9;
+    const big = e.type === 'doorBurst';
+    const m = big ? 34 : 14;
+    const seed = Math.floor(e.T * 24);
     for (let q = 0; q < m; q++) {
-      const a = h3(q, Math.floor(e.T * 24), 3) * Math.PI * 2;
-      const rr = (4 + h3(q, 7, Math.floor(e.T * 24)) * (e.type === 'doorBurst' ? 34 : 16)) * (0.5 + age * 0.4);
-      const fade = (1 - age / 2.6) * (0.5 + 0.5 * Math.sin(age * 9 + q));
-      spark(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * 0.6 - age * 6, fade * k);
+      const a = h3(q, seed, 3) * Math.PI * 2;
+      const sp = 0.4 + h3(q, 7, seed);
+      const rr = (3 + sp * (big ? 30 : 14)) * (1 - Math.exp(-age * 1.6));
+      const fade = (1 - age / life) ** 1.5 * (0.65 + 0.35 * Math.sin(age * (5 + sp * 4) + q));
+      spark(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * 0.55 - age * (3 + sp * 3), fade * k * 1.2);
+    }
+  }
+  // Где прошёл герой — вспышки вдоль следа, гаснут за три секунды.
+  for (let t = 0; t < TRAIL.length; t++) {
+    const p = TRAIL[t];
+    const age = S.wt - p.wt;
+    const sd = Math.floor(p.wt * 24) * 7 + p.s;
+    for (let q = 0; q < 2; q++) {
+      const ox = (h3(sd, q, 31) - 0.5) * 7;
+      const oy = (h3(sd, q, 32) - 0.5) * 4 - age * 2;
+      const fade = (1 - age / 3.2) ** 2 * (0.7 + 0.3 * Math.sin(age * 7 + q * 2));
+      spark(p.x + ox, p.y + oy, fade * k);
     }
   }
 }

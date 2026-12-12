@@ -77,9 +77,19 @@ export const WP = {
 
   // ——— Свет ———
   caustic: hx('#fff6d8'),
-  dusk: hx('#ffc89a'),
-  duskShade: hx('#5a3a8a'),
-  dawn: hx('#ffb4c8'),
-  dawnShade: hx('#4a4a9a'),
-  moon: hx('#8aa8d8'),
+  // Сумерки: вода у поверхности горит янтарём, ниже малиновая, у дна — сливовая.
+  duskSky: tn('#2e2858', '#7a3a7e', '#e0607a', '#ffbe6e'),
+  /** Множитель света на песке и предметах (тёплый отсвет) и в тени (фиолет). */
+  duskLit: [1.04, 0.84, 0.74] as const,
+  duskShade: [0.58, 0.44, 0.88] as const,
+  // Рассвет: розово-золотой.
+  dawnSky: tn('#3e4c92', '#9a76b4', '#f29cb0', '#ffdca0'),
+  dawnLit: [1.02, 0.88, 0.88] as const,
+  dawnShade: [0.66, 0.58, 0.96] as const,
+  // Ночь: насыщенная синева, лунный блик, индиго в тенях.
+  nightWater: [0.13, 0.3, 0.9] as const,
+  nightSand: [0.19, 0.31, 0.8] as const,
+  nightHero: [0.4, 0.55, 0.95] as const,
+  indigo: [1.25, 0.72, 1.0] as const,
+  moon: hx('#9cc4f4'),
 };
