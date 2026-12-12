@@ -424,18 +424,30 @@ function paintFloorNow(px: Px, S: Scene): void {
         px.set(x, y, i & 1 ? SEA.sand[3] : SEA.sand[1]);
       }
     } else if (e.type === 'sealStone' && age < 1.4) {
-      // Песок осыпается в щели затворки: струйки зёрен переваливают через край входа.
-      const [dx, dy] = toScreen(DOOR.x, DOOR.y);
-      for (let i = 0; i < 14; i++) {
-        const t = age - 0.6 * hz(r.seed, i, 1);
-        if (t < 0 || t > 0.7) continue;
-        const a = -Math.PI * (0.15 + 0.7 * hz(r.seed, i, 2));
-        const k = t / 0.7;
-        const R = DOOR.r * (1.35 - 0.55 * eOut(k));
-        const x = dx + Math.cos(a) * R;
-        const y = dy + Math.sin(a) * R * CAM_SE + k * 3;
-        px.set(x, y, k < 0.5 ? SEA.sand[3] : SEA.sand[2]);
-        if (hz(r.seed, i, 3) < 0.5) px.set(x, y - 1, SEA.sand[2]);
+      // Камень лёг во вход: в кадр касания из-под него прыскают зёрна, потом по обе его
+      // стороны песок с края входа ссыпается струйками в щели (зёрна катятся вниз, во тьму).
+      const [sx, sy] = toScreen(r.tx ?? DOOR.x, r.ty ?? DOOR.y);
+      const sr = r.cx ?? 4.5;
+      if (age < 0.25) {
+        for (let i = 0; i < 4; i++) {
+          const k = age / 0.25;
+          const side = i & 1 ? 1 : -1;
+          const x = sx + side * (sr + 1 + k * (2 + 2 * hz(r.seed, i, 4)));
+          const y = sy + 1 - Math.sin(Math.PI * k) * (1.5 + hz(r.seed, i, 5)) + (i >> 1);
+          px.set(x, y, SEA.sand[3]);
+        }
+      }
+      for (let side = -1; side <= 1; side += 2) {
+        const gx = sx + side * (sr + 0.5);
+        for (let j = 0; j < 9; j++) {
+          const t = age - 0.08 - j * 0.11 - 0.05 * hz(r.seed, j + side * 17, 1);
+          if (t < 0 || t > 0.32) continue;
+          const k = t / 0.32;
+          const x = gx + side * 0.6 * hz(r.seed, j, 2);
+          const y = sy - 3 + k * k * 6;
+          px.set(x, y, k < 0.5 ? SEA.sand[3] : SEA.sand[2]);
+          px.set(x, y + 1, SEA.sand[0], 0.67);
+        }
       }
     }
   }
@@ -462,6 +474,15 @@ export function floorLayer(px: Px, S: Scene): void {
     if (r.e.type === 'stoneLift') {
       r.tx = S.act.data.tx;
       r.ty = S.act.data.ty;
+    }
+    if (r.e.type === 'sealStone') {
+      // Какой камень встал: последний в затворке (мозг кладёт его в этом же кадре).
+      const st = S.world.seal[S.world.seal.length - 1];
+      if (st) {
+        r.tx = st.x;
+        r.ty = st.y;
+        r.cx = 4.5 * (st.size || 1);
+      }
     }
     stampEvent(S, r);
   }
