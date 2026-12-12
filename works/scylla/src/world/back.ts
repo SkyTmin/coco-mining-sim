@@ -7,7 +7,7 @@
 import { Px } from '../engine/px';
 import type { RGBA } from '../engine/rig';
 import { DOOR, H, HORIZ, MIDDEN, W, type Scene } from '../engine/state';
-import { Lru, clamp01, fbm, h3, mixc, smooth, vnoise } from './kit';
+import { Lru, clamp01, fbm, h3, mixc, smooth, vnoise, voronoi } from './kit';
 import { WP } from './pal';
 
 /** Байер 4×4: ступенчатый переход тонов без «мыла». */
@@ -25,7 +25,7 @@ export function rampD(cs: RGBA[], k: number, x: number, y: number): RGBA {
 }
 
 /** Второй выход U-норы (маленькая ямка в стороне от главного входа). */
-export const BACKDOOR = { x: 104, y: 122, r: 4.5 };
+export const BACKDOOR = { x: 104, y: 122, r: 5.5 };
 
 /** Доля «дали» экранной строки песка: 1 — дальний край, 0 — нижний край кадра. */
 export const farOf = (sy: number) => clamp01(1 - (sy - HORIZ) / (H - HORIZ));
@@ -346,13 +346,17 @@ function buildHole(fill: number, sealed: number): { p: Px; x: number; y: number 
   const cx = DOOR.x;
   const cy = HORIZ + DOOR.y * 0.5;
   const r = DOOR.r;
-  const ox = Math.floor(cx - 34);
-  const oy = Math.floor(cy - 16);
-  const p = new Px(68, 32);
+  const HW = Math.ceil(r * 2) + 2;
+  const HH = Math.ceil(r) + 2;
+  const ox = Math.floor(cx - HW);
+  const oy = Math.floor(cy - HH);
+  const p = new Px(HW * 2, HH * 2);
+  // Затворка: изнутри вход забит песком с галькой — пробка растёт с каждым камнем.
+  const plugR = sealed ? Math.min(0.97, 0.5 + 0.17 * sealed) : 0;
   // Горло (самое тёмное): сужается, когда нору заносит.
   const throat = (1 - fill) ** 0.8;
-  for (let y = 0; y < 32; y++)
-    for (let x = 0; x < 68; x++) {
+  for (let y = 0; y < HH * 2; y++)
+    for (let x = 0; x < HW * 2; x++) {
       const X = ox + x;
       const Y = oy + y;
       const wx = X + 0.5 - cx;
@@ -366,6 +370,19 @@ function buildHole(fill: number, sealed: number): { p: Px; x: number; y: number 
         const depth = ((v + Math.sqrt(Math.max(0, 1 - u * u))) * r) / 1.732;
         const fillZ = 15 - fill * 12; // ниже этой глубины — осыпавшийся песок
         let c: RGBA;
+        const dp = Math.hypot(u, (v + 0.18) * 1.1);
+        if (dp < plugR) {
+          // Пробка: песок с галькой, свет слева-сверху, к краю — тень под кромкой.
+          const vc = voronoi(X, Y * 2, 5, 61);
+          const edge = dp > plugR - 0.12;
+          const peb = vc.id < 0.35 && vc.d1 < 0.55;
+          const lit = -u * 0.5 - v * 0.6;
+          if (peb) c = WP.stones[Math.floor(vc.id * 14) % 5][vc.d1 < 0.25 && lit > -0.2 ? 2 : 1];
+          else c = WP.sand[edge ? 1 : lit > 0.25 ? 4 : lit > -0.25 ? 3 : 2];
+          if (vc.d2 - vc.d1 < 0.08 && !edge) c = WP.sand[1];
+          p.set(x, y, c);
+          continue;
+        }
         if (depth < fillZ || fill < 0.02) {
           // Стенка: ступени по глубине (без шума); правая часть смотрит влево, к свету.
           let k = Math.floor(depth / 2.3) + (u < -0.45 ? 1 : 0) - (u > 0.4 ? 1 : 0);

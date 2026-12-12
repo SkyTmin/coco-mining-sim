@@ -3,6 +3,7 @@
 // времени мира волной от основания к кончику (кончик запаздывает — тот же приём, что
 // «запаздывающие части» у боссов: те же ключи со сдвигом).
 
+import { dayLight } from './light';
 import { Px } from '../engine/px';
 import { H, W, toScreen, type Scene } from '../engine/state';
 import { TAU, h3, mixc } from './kit';
@@ -152,7 +153,9 @@ export function plantProps(S: Scene): Drawable[] {
       y,
       draw: (px) => {
         const [sx, sy] = toScreen(x, y);
-        contactShadow(px, sx + 3, sy + 1, 13, 2.5, 0.9);
+        // В закат тень длинная, тянется вправо.
+        const long = dayLight(S).dusk;
+        contactShadow(px, sx + 3 + long * 18, sy + 1, 13 + long * 16, 2.5, 0.9 * (1 + long * 0.5));
         px.blit(coralImg(k), sx - 15, sy - 18);
       },
     });

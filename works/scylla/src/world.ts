@@ -20,7 +20,9 @@ import { clamp01 } from './world/kit';
 export function paintBack(px: Px, S: Scene): void {
   px.data.set(staticBack().data);
   paintSchool(px, S);
-  paintRays(px, S, S.day);
+  // Лучи держатся и в закат (свет низкий, но вода у поверхности горит), на рассвете — слабее.
+  const D = dayLight(S);
+  paintRays(px, S, Math.max(S.day, D.dusk * 0.9, D.dawn * 0.6));
   paintMiddenBase(px, S);
   paintBurrow(px, S);
   snapBack(px);
@@ -59,7 +61,7 @@ function objDrawable(S: Scene, o: Obj, sunk = 0): Drawable {
       const rad = (kind === 'stone' ? 4.2 * o.size : 5.5) * (1 - lift * 0.4);
       // В сумерки свет низкий — тени длинные, тянутся вправо.
       const long = dayLight(S).dusk;
-      if (!sunk) contactShadow(px, gx + 1.5 + rad * long * 0.9, gy + 1, rad * (1 + long * 0.9), rad * 0.4, 1 - lift * 0.6);
+      if (!sunk) contactShadow(px, gx + 1.5 + rad * long * 2, gy + 1, rad * (1 + long * 2.2), rad * (0.4 - long * 0.06), (1 - lift * 0.6) * (1 + long * 0.6));
       px.blit(sp.p, Math.round(sx - sp.ax), Math.round(sy - sp.ay));
     },
   };
