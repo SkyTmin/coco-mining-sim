@@ -297,29 +297,19 @@ function swirl(px: Px, r: Rec, age: number): void {
 }
 
 /** Рябь перехода облика: волнистая полоса пробегает по воде сверху вниз (не вспышка). */
-function visionRipple(px: Px, age: number, down: boolean): void {
-  const dur = 0.7;
+/**
+ * Переход облика: от героя по воде один раз расходится тонкое кольцо ряби — пиксели картины
+ * сдвигаются на 1 px, гребень чуть светлее. Без полос и без вспышки.
+ */
+function visionRipple(px: Px, S: Scene, age: number): void {
+  const dur = 0.9;
   if (age > dur) return;
   const k = age / dur;
-  const H = px.h;
-  const yc = down ? -16 + (H + 32) * k : H + 16 - (H + 32) * k;
-  const hw = 12;
-  const g = grab(px, 0, yc - hw - 1, px.w - 1, yc + hw + 1);
-  for (let y = Math.max(0, Math.floor(yc - hw)); y <= Math.min(H - 1, Math.ceil(yc + hw)); y++) {
-    const w = 1 - Math.abs(y + 0.5 - yc) / hw;
-    if (w <= 0) continue;
-    const off = Math.round(Math.sin(y * 0.55 + age * 26) * 2 * w);
-    if (!off) continue;
-    for (let x = 0; x < px.w; x++) put(px, x, y, sample(g, x + off, y));
-  }
-  // Гребень ряби — тонкая волнистая нитка света (вода преломила свет), под ней — тень.
-  for (let x = 0; x < px.w; x++) {
-    const y = Math.round(yc + Math.sin(x * 0.21 + age * 18) * 1.5);
-    const c = px.get(x, y);
-    if (!c[3]) continue;
-    px.set(x, y, SEA.caustic, 0.34);
-    px.mul(x, y + 1, 0.9, 0.92, 0.97);
-  }
+  const c = S.pts.head ?? S.pts.center;
+  const cx = c.x;
+  const cy = c.y;
+  const r = 3 + 240 * (0.35 * k + 0.65 * eOut(k));
+  wave(px, cx, cy, r, 2.2, 1, 0.3 * (1 - k));
 }
 
 export function waterAbove(px: Px, S: Scene): void {
@@ -378,7 +368,7 @@ export function waterAbove(px: Px, S: Scene): void {
       }
       case 'visionOn':
       case 'visionOff':
-        visionRipple(px, age, e.type === 'visionOn');
+        visionRipple(px, S, age);
         break;
     }
   }

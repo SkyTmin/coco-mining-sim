@@ -344,7 +344,9 @@ export function strikeAbove(px: Px, S: Scene): void {
         const d0 = (2 + 5 * p) * Math.sqrt(hz(r.seed, i, 4)) * (0.4 + 0.6 * eOut(k01(t / 0.05)));
         const vz = 10 + 16 * hz(r.seed, i, 5);
         const x = cx + Math.cos(a0) * d0 + Math.sin(t * 7 + i) * 0.9 + 4 * t;
-        const y = cy + Math.sin(a0) * d0 * 0.8 - vz * t - 4 * t * t;
+        // В рапиде облачко всё же ползёт вверх — медленно (до 9 px за окно), время почти стоит.
+        const creep = r.act === 'slowmo' ? Math.min(9, (5 + 4 * hz(r.seed, i, 7)) * (S.T - e.T)) : 0;
+        const y = cy + Math.sin(a0) * d0 * 0.8 - vz * t - 4 * t * t - creep;
         const big = hz(r.seed, i, 6) < 0.3;
         const fade = t > life * 0.75 ? 0.67 : 1;
         px.set(x, y, BUB.rim, fade);
