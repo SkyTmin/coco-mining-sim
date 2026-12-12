@@ -53,7 +53,7 @@ function objDrawable(S: Scene, o: Obj, sunk = 0): Drawable {
       const [gx, gy] = toScreen(p.x, p.y, 0);
       const vis = visAt(S, sx, sy);
       const kind = o.kind as ObjKind;
-      const sp = objSprite(kind, o.look, kind === 'stone' ? o.size : 1, o.rot, p.spin, { vis });
+      const sp = objSprite(kind, o.look, kind === 'stone' ? o.size : (o.crack ?? 0), o.rot, p.spin, { vis });
       // Тень на песке: под летящим — меньше и бледнее.
       const lift = clamp01(p.z / 30);
       const rad = (kind === 'stone' ? 4.2 * o.size : 5.5) * (1 - lift * 0.4);

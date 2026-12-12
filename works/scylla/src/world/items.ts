@@ -307,7 +307,7 @@ export function lyingShell(F: F3, look: number): F3 {
 export function buildObj(r: Rig, F: F3, kind: ObjKind, look: number, crack: number, L: Look = {}): void {
   const vis = !!L.vis;
   if (kind === 'stone') stonePrims(r, F, look, crack || 1);
-  else if (kind === 'shell') trochusPrims(r, lyingShell(F, look), look, { crack: 1, crackA: (look % 7) * 0.9, mouth: 'nacre', vis });
+  else if (kind === 'shell') trochusPrims(r, lyingShell(F, look), look, { crack, crackA: (look % 7) * 0.9, mouth: 'nacre', vis });
   else if (kind === 'snail') trochusPrims(r, F, look, { crack, crackA: 0, mouth: 'operc', vis });
   else if (kind === 'clamShell') clamShellPrims(r, F, look, vis, !!L.pair);
   else clamPrims(r, F.at(0, 0, 1), look, { open: 1, breathe: 0, meat: true, vis, flinch: 0 });
