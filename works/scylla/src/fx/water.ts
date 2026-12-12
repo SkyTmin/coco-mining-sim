@@ -182,6 +182,24 @@ function sandJet(px: Px, r: Rec, age: number): void {
   murk(px, r.seed, age, o.ox, o.oy - o.z0 * CE, { n: 8, ang: r.e.dir ?? 0, spread: 0.45, v: [10, 50 * p], r: [1.5, 4.5], rise: 5, life: 1.9, a: 0.6, cur: CUR, delay: 0.3 });
 }
 
+/** Раковина/камень шлёпнулись на песок: песчинки прыснули низко в стороны, кольцо мути
+ *  прижато к дну (вода гасит подъём), оседает за ~1,3 с. */
+function landSplash(px: Px, r: Rec, age: number, m: number): void {
+  const n = Math.round(9 * m);
+  for (let i = 0; i < n; i++) {
+    const t = age - 0.02 * hz(r.seed, i, 7);
+    if (t < 0) continue;
+    const th = (i / n + 0.3 * hz(r.seed, i, 1)) * TAU;
+    const fl = waterFly(t, (14 + 16 * hz(r.seed, i, 2)) * m, 10 + 14 * hz(r.seed, i, 3), 0, 3.4, 60);
+    if (fl.down) continue;
+    const x = Math.round(r.gx + Math.cos(th) * (2 + fl.d) + CUR * 0.4 * t);
+    const y = Math.round(r.gy + Math.sin(th) * (1 + fl.d) * CAM_SE - fl.z * CE);
+    px.set(x, y, GRAIN[2 + (i & 1)]);
+    px.set(x, y + 1, GRAIN[1], 0.67);
+  }
+  murk(px, r.seed, age, r.gx, r.gy, { n: Math.round(7 * m), v: [8, 20 * m], r: [1.5, 2 + 2.5 * m], rise: 4, riseT: 0.4, life: 1.4, a: 0.8, cur: CUR, delay: 0.03 });
+}
+
 /** Облако вышибленной затворки: рвётся вверх из норы, оседает 3–4 с; взвесь держится дольше. */
 function burstCloud(px: Px, r: Rec, age: number): void {
   const [dx, dy] = toScreen(DOOR.x, DOOR.y);
@@ -322,6 +340,12 @@ export function waterAbove(px: Px, S: Scene): void {
         break;
       case 'sandPuff': {
         const [x, y] = toScreen(e.x, e.y);
+        if (r.act === 'freeze') {
+          // Замер рывком: ноги взбили пыль у самого дна — она стелется у ног, перед телом,
+          // а не лезет на спину (точка — под брюхом, клубы сдвинуты к нам и прижаты).
+          murk(px, r.seed, age, x, y + 3, { n: 6, ang: Math.PI / 2, spread: 1.45, v: [8, 16 + 20 * p], r: [1, 2 + 1.5 * p], rise: 1.5, riseT: 0.3, life: 1.4, a: 0.8, cur: CUR });
+          break;
+        }
         murk(px, r.seed, age, x, y, { n: 3 + Math.round(5 * p), v: [3, 6 + 16 * p], r: [1 + p, 2.5 + 5 * p], rise: 3 + 7 * p, life: 1.0 + 1.0 * p, a: 0.8, cur: CUR });
         if (r.act === 'hide' && p >= 0.9) swirl(px, r, age);
         break;
@@ -334,7 +358,7 @@ export function waterAbove(px: Px, S: Scene): void {
         murk(px, r.seed, age, r.gx, r.gy, { n: 2, v: [2, 6], r: [1, 2], rise: 3, life: 0.8, a: 0.7, cur: CUR });
         break;
       case 'land':
-        murk(px, r.seed, age, r.gx, r.gy, { n: e.kind === 'stone' ? 4 : 3, v: [4, 12], r: [1, e.kind === 'stone' ? 4 : 3], rise: 3, life: 1.1, a: 0.75, cur: CUR });
+        landSplash(px, r, age, e.kind === 'stone' ? 1 : 0.7);
         break;
       case 'thud':
         if (age < 1.4) thudAbove(px, S, r, age);
