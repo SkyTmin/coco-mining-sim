@@ -180,7 +180,7 @@ export function trochusPrims(r: Rig, A: F3, look: number, o: TrochOpt): void {
 // ———————————————————————————— Створки и моллюск ————————————————————————————
 
 /** Створка: рёбра веером от замка, полосы прироста; `up` — вогнутой стороной вверх (фарфор внутри). */
-function valvePrims(r: Rig, V: F3, look: number, up: boolean, vis: boolean, sc = 1): void {
+export function valvePrims(r: Rig, V: F3, look: number, up: boolean, vis: boolean, sc = 1): void {
   const ribs = 9 + (look % 4);
   const mat: Mat = {
     T: up ? WP.valveIn : WP.valve,
@@ -234,6 +234,8 @@ export interface ClamOpt {
   vis: boolean;
   /** Мантия втянута (вздрогнул). */
   flinch: number;
+  /** Верхняя створка сорвана схлопыванием пузыря (улетела) — остаётся нижняя с мясом. */
+  noLid?: boolean;
 }
 
 /**
@@ -246,6 +248,7 @@ export function clamPrims(r: Rig, F: F3, look: number, o: ClamOpt): void {
   F = F.scale(1.15);
   const ang0 = 0.18 + o.breathe * 0.12 + o.open * 1.05;
   for (const s of [-1, 1]) {
+    if (s > 0 && o.noLid) continue;
     const V = F.roll(s * ang0);
     const mat: Mat = {
       T: WP.valve,
@@ -277,6 +280,7 @@ export function clamPrims(r: Rig, F: F3, look: number, o: ClamOpt): void {
       },
     });
     for (const s of [-1, 1]) {
+      if (s > 0 && o.noLid) continue;
       const V = F.roll(s * ang0);
       r.ell(V, [0, s * 0.9, 4.9], [7.4, 0.8, 0.7], { T: WP.mantle, pat: (q) => (h3(Math.floor(q[0] * 10 + 20), 1, look) < 0.3 ? WP.mantleSpot : null) });
     }
@@ -354,7 +358,7 @@ export function buildObj(r: Rig, F: F3, kind: ObjKind, look: number, crack: numb
   else if (kind === 'shell') trochusPrims(r, lyingShell(F.scale(SNAIL_K), look), look, { crack, crackA: (look % 7) * 0.9, mouth: 'nacre', vis });
   else if (kind === 'snail') trochusPrims(r, F.scale(SNAIL_K), look, { crack, crackA: 0, mouth: 'operc', vis });
   else if (kind === 'clamShell') clamShellPrims(r, F, look, vis, !!L.pair);
-  else clamPrims(r, F.at(0, 0, 1), look, { open: 1, breathe: 0, meat: true, vis, flinch: 0 });
+  else clamPrims(r, F.at(0, 0, 1), look, { open: 1, breathe: 0, meat: true, vis, flinch: 0, noLid: true });
 }
 
 // ———————————————————————————— Рендер маленьких рамок ————————————————————————————

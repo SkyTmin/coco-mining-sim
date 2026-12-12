@@ -12,7 +12,7 @@ import { F3, Rig } from './engine/rig';
 import { DOOR, MIDDEN, toScreen, type Obj, type Scene } from './engine/state';
 import { paintBurrow, paintMiddenBase, paintRays, paintSchool, staticBack } from './world/back';
 import { buildObj, contactShadow, MID_Z, objSprite, type ObjKind } from './world/items';
-import { drawPrey } from './world/guests';
+import { clamLids, drawPrey } from './world/guests';
 import { frontLeaves, marineSnow, plantProps } from './world/plants';
 import { dayLight, grade as gradeAll, heroSentinels, snapBack, visAt } from './world/light';
 import { clamp01 } from './world/kit';
@@ -102,6 +102,8 @@ export function props(S: Scene): Drawable[] {
         drawPrey(px, S, p, visAt(S, sx, sy - 4));
       },
     });
+  // Створки, сорванные в рапиде, летят и ложатся на песок.
+  out.push(...clamLids(S, (sx, sy) => visAt(S, sx, sy)));
   out.push(...plantProps(S));
   // Часовые маски героя — последними (перед героем и сразу после него).
   out.push(...heroSentinels(S));

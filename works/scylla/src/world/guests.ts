@@ -10,7 +10,8 @@ import { Px } from '../engine/px';
 import { toScreen, type Ev, type Prey, type Scene } from '../engine/state';
 import { TAU, clamp01, h3, ik2, smooth, sstep } from './kit';
 import { WP } from './pal';
-import { SNAIL_K, clamPrims, contactShadow, outlineOf, renderSmall, trochusPrims, whelkPrims, type Sprite } from './items';
+import { SNAIL_K, clamPrims, contactShadow, outlineOf, renderSmall, trochusPrims, valvePrims, whelkPrims, type Sprite } from './items';
+import type { Drawable } from '../engine/stage';
 import { fishNow, fishShade } from './fish';
 
 const dist = (ax: number, ay: number, bx: number, by: number) => Math.hypot(bx - ax, by - ay);
@@ -184,7 +185,12 @@ function clamRig(S: Scene, p: Prey, vis: boolean): Rig {
   const breathe = (0.5 + 0.5 * Math.sin(S.wt * 0.85 + p.look)) * (1 - flinch);
   let open = 0;
   if (p.mode === 'open') open = 0.55 * sstep(0, 0.1, aw) + 0.45 * sstep(0.1, 0.7, aw);
-  clamPrims(r, F3.yaw(p.yaw, [0, 0, 0.4]), p.look, { open, breathe, meat: open > 0.25, vis, flinch });
+  // Схлопнулся пузырь — верхнюю створку сорвало (её полёт рисует clamLids), нижняя
+  // откидывается до конца, мясо наружу.
+  const col = lastEv(S, 'collapse', p.id);
+  const lid = col ? S.wt - col.wt >= 0 : false;
+  if (lid) open = Math.max(open, 0.6 + 0.4 * sstep(0, 0.4, S.wt - col!.wt));
+  clamPrims(r, F3.yaw(p.yaw, [0, 0, 0.4]), p.look, { open, breathe, meat: open > 0.25, vis, flinch, noLid: lid });
   return r;
 }
 
@@ -223,3 +229,76 @@ export function drawPrey(px: Px, S: Scene, p: Prey, vis: boolean): void {
   px.blit(sp.p, Math.round(sx - sp.ax + shake), Math.round(sy - sp.ay));
 }
 
+
+// ———————————————————————————— Сорванная створка ————————————————————————————
+
+/**
+ * Створка тридакны, сорванная схлопыванием пузыря: рывком вверх и прочь от героя, кувырком,
+ * а дальше вода гасит скорость — створка «листом» покачивается и медленно ложится на песок
+ * вогнутой стороной вверх. Всё по времени мира: в рапиде полёт идёт медленно.
+ * Рисуется от события (не от гостя): гостя потом съедят, а створка останется лежать,
+ * пока событие помнится (≈20 с), и под конец её затягивает песком.
+ */
+function lidAt(e: Ev, age: number): { x: number; y: number; z: number; roll: number; pitch: number } {
+  const k = 2.6;
+  const reach = 1 - Math.exp(-k * age);
+  const dx = Math.cos(e.dir ?? 0);
+  const dy = Math.sin(e.dir ?? 0);
+  // Вверх рывком, вода тормозит, тонет медленно; ложится, когда z дошёл до песка.
+  const rise = (34 / k) * reach - 5.2 * age;
+  const z = Math.max(0, rise);
+  const fl = 10 + 12 * reach;
+  // Кувырок: полтора оборота, гаснет; лёг вогнутой стороной вверх.
+  const roll = Math.PI * (1 + 2 * reach) * 0.5 + Math.PI * 0.5;
+  const pitch = z > 0 ? Math.sin(age * 5) * 0.45 * Math.exp(-age * 0.8) : 0;
+  return { x: e.x + dx * fl + dy * 4, y: e.y + dy * fl * 0.6 - dx * 3, z, roll, pitch };
+}
+
+const LID = new Map<string, Sprite>();
+export function clamLids(S: Scene, visAt: (sx: number, sy: number) => boolean): Drawable[] {
+  const out: Drawable[] = [];
+  for (const e of S.events) {
+    if (e.type !== 'collapse' || e.kind !== 'clam') continue;
+    const age = S.wt - e.wt;
+    if (age < 0) continue;
+    const L = lidAt(e, age);
+    const look = (e.id ?? 0) * 7 + 3;
+    out.push({
+      y: L.y,
+      draw: (px) => {
+        const [sx, sy] = toScreen(L.x, L.y, L.z);
+        const [gx, gy] = toScreen(L.x, L.y, 0);
+        const vis = visAt(sx, sy);
+        const rq = Math.round((L.roll / TAU) * 24) % 24;
+        const pq = Math.round(L.pitch * 6);
+        const key = `${look}|${rq}|${pq}|${vis ? 1 : 0}`;
+        let sp = LID.get(key);
+        if (!sp) {
+          const r = new Rig();
+          const ro = (rq / 24) * TAU;
+          // Наклон — к зрителю, кувырок — вокруг оси вдоль хода.
+          const V = F3.yaw(0.3, [0, 0, 0]).roll(ro).pitch(pq / 6);
+          valvePrims(r, V, look, Math.cos(ro) < 0, vis, 1.35);
+          sp = renderSmall(r, 40, 36, 20, 20, outlineOf(WP.valve));
+          LID.set(key, sp);
+        }
+        const lift = clamp01(L.z / 24);
+        // Под конец памяти события створку затягивает песком (через пиксель, потом вся).
+        const fade = sstep(15, 19.5, S.T - e.T);
+        contactShadow(px, gx + 1, gy + 1, 7 * (1 - lift * 0.5), 2.2, 0.9 * (1 - lift * 0.7) * (1 - fade));
+        if (fade > 0.95) return;
+        if (fade <= 0.05) px.blit(sp.p, Math.round(sx - sp.ax), Math.round(sy - sp.ay - 2));
+        else {
+          const q = sp.p;
+          for (let y = 0; y < q.h; y++)
+            for (let x = 0; x < q.w; x++) {
+              const c = q.get(x, y);
+              if (!c[3] || h3(x, y, 77) < fade) continue;
+              px.set(Math.round(sx - sp.ax) + x, Math.round(sy - sp.ay - 2) + y, c);
+            }
+        }
+      },
+    });
+  }
+  return out;
+}
