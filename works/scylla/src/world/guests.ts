@@ -10,7 +10,7 @@ import { Px } from '../engine/px';
 import { toScreen, type Ev, type Prey, type Scene } from '../engine/state';
 import { TAU, clamp01, h3, ik2, smooth, sstep } from './kit';
 import { WP } from './pal';
-import { clamPrims, contactShadow, outlineOf, renderSmall, trochusPrims, whelkPrims, type Sprite } from './items';
+import { SNAIL_K, clamPrims, contactShadow, outlineOf, renderSmall, trochusPrims, whelkPrims, type Sprite } from './items';
 import { fishNow, fishShade } from './fish';
 
 const dist = (ax: number, ay: number, bx: number, by: number) => Math.hypot(bx - ax, by - ay);
@@ -47,7 +47,8 @@ function snailRig(S: Scene, p: Prey, vis: boolean): { r: Rig; shake: number } {
   const ph = gaitPh(p, 7);
   const crawl = p.mode === 'crawl' ? 1 : 0;
   const e = 1 - retract;
-  const F = F3.yaw(p.yaw);
+  // Улитка крупнее на 30 % — вместе с героем (×1,3), иначе её не разглядеть в клешнях.
+  const F = F3.yaw(p.yaw).scale(SNAIL_K);
   // Дрожь от удара — затухает (по времени мира).
   const shake = aw < 2 ? Math.sin(aw * 52) * Math.exp(-aw * 3.2) * 1.1 : 0;
   if (e > 0.12) {
@@ -201,7 +202,7 @@ export function drawPrey(px: Px, S: Scene, p: Prey, vis: boolean): void {
   if (p.kind === 'snail') {
     const o = snailRig(S, p, vis);
     shake = o.shake;
-    sp = renderSmall(o.r, 46, 38, 23, 27, outlineOf(WP.troch), keepAbove);
+    sp = renderSmall(o.r, 58, 48, 29, 34, outlineOf(WP.troch), keepAbove);
   } else if (p.kind === 'crab') {
     if (p.mode === 'tumble') {
       const k = smooth(clamp01((S.T - p.t0) / 1.3));
@@ -211,7 +212,7 @@ export function drawPrey(px: Px, S: Scene, p: Prey, vis: boolean): void {
     sp = renderSmall(crabRig(S, p, vis), 48, 40, 24, 28, outlineOf(WP.crab));
   } else sp = renderSmall(clamRig(S, p, vis), 44, 32, 22, 20, outlineOf(WP.valve), keepAbove);
   const [sx, sy] = toScreen(x, y);
-  contactShadow(px, sx + 1.5, sy + 1, p.kind === 'clam' ? 9 : 7, 2.6, p.kind === 'clam' ? 0.7 : 1);
+  contactShadow(px, sx + 1.5, sy + 1, p.kind === 'clam' ? 9 : p.kind === 'snail' ? 9 : 7, 2.6, p.kind === 'clam' ? 0.7 : 1);
   if (p.kind === 'clam') {
     // Песок, нагребённый вокруг зарытой раковины, — светлый бортик.
     for (let i = -9; i <= 9; i++) {

@@ -24,7 +24,9 @@ const unit = (a: number, e = 0): V3 => [Math.cos(a) * Math.cos(e), Math.sin(a) *
 // ———————————————————————————— Камень ————————————————————————————
 
 /** Окатанный камешек: форма и порода по `look`, `size` — масштаб. Нижняя точка — на песке. */
-export function stonePrims(r: Rig, F: F3, look: number, size: number): void {
+export function stonePrims(r: Rig, F: F3, look: number, size0: number): void {
+  // Камни крупнее на 15 %: рядом с героем ×1,3 вал должен читаться кольцом.
+  const size = size0 * 1.15;
   const T = WP.stones[look % WP.stones.length];
   const kind = look % WP.stones.length;
   const a = (4.4 + h3(look, 1, 2) * 2.2) * size;
@@ -74,11 +76,15 @@ export function trochusPrims(r: Rig, A: F3, look: number, o: TrochOpt): void {
   const holeDir = unit(o.crackA, 0.1);
   const crackDir = unit(o.crackA, 0.25);
   const n = 5;
+  // Каждая третья раковина — конус (конусы тоже ползают по рифовому песку): узкий передний
+  // конец, широкое плечо у вершины, низкий завиток, узор «палатками».
+  const cone = look % 3 === 0;
+  const CR = [1.1, 2.2, 3.4, 4.6, 2.2];
   for (let i = 0; i < n; i++) {
     const t = i / (n - 1);
-    const R = 5.6 * (1 - t * 0.8);
-    const hc = 1.4 + i * 2.05;
-    const hh = 1.75 - t * 0.45;
+    const R = cone ? CR[i] : 5.6 * (1 - t * 0.8);
+    const hc = cone ? 1.6 + i * 2.2 - (i === 4 ? 1.3 : 0) : 1.4 + i * 2.05;
+    const hh = cone ? (i === 4 ? 0.9 : 1.9) : 1.75 - t * 0.45;
     const mat: Mat = {
       T: WP.troch,
       pat: (q, l) => {
@@ -107,6 +113,17 @@ export function trochusPrims(r: Rig, A: F3, look: number, o: TrochOpt): void {
         if (i === 0 && q[2] < -0.55) return Math.abs(Math.sin(Math.hypot(q[0], q[1]) * 14)) < 0.3 ? WP.troch[1] : WP.troch[2];
         // Шов оборота — тонкая тень снизу витка.
         if (q[2] < -0.62 && i > 0) return band(WP.troch, l - 0.6);
+        if (cone) {
+          // «Палатки»: тёмные треугольники на сливочном, две спиральные полосы погуще.
+          const u = ang * 2.2 + tw;
+          const v = hc * 0.55 + q[2] * 0.6;
+          const fu = u - Math.floor(u);
+          const fv = v - Math.floor(v);
+          const bandK = Math.abs(Math.sin(v * 1.3)) > 0.85;
+          if (fu + fv * 0.8 < 0.55 || (bandK && fu > 0.5)) return band(WP.flame, l + 0.05);
+          if (i === 4 && Math.abs(Math.sin(Math.hypot(q[0], q[1]) * 9)) < 0.35) return WP.flame[1];
+          return null;
+        }
         // Косые «языки»: крупные, по одному-два на виток.
         if (Math.sin(ang * freq + q[2] * 1.6 + i * 0.9 + tw) > 0.3) return band(WP.flame, l + 0.15);
         return null;
@@ -114,10 +131,20 @@ export function trochusPrims(r: Rig, A: F3, look: number, o: TrochOpt): void {
     };
     r.ell(A, [0, 0, hc], [R, R, hh + 0.55], mat);
   }
-  r.ell(A, [0, 0, 1.4 + n * 2.05 - 0.4], [0.9, 0.9, 0.9], { T: WP.flame });
-  // Устье: диск у основания, смотрит вперёд-вниз.
-  const D = A.at(4.6, 0, 1.6).pitch(0.35);
+  if (!cone) r.ell(A, [0, 0, 1.4 + n * 2.05 - 0.4], [0.9, 0.9, 0.9], { T: WP.flame });
+  else r.ell(A, [0, 0, 10.6], [0.7, 0.7, 0.8], { T: WP.troch });
   if (o.mouth === 'body') return;
+  if (cone && o.mouth === 'nacre') {
+    // Устье конуса — узкая щель вдоль всего тела, изнутри фарфорово-перламутровая.
+    const D2 = A.at(2.9, 0, 5.2).pitch(-0.28);
+    r.ell(D2, [0, 0, 0], [0.6, 1.1, 4.4], {
+      T: WP.troch,
+      pat: (q) => (Math.abs(q[1]) < 0.45 ? WP.hole[4] : WP.nacre[(Math.floor(q[2] * 3) & 3)]),
+    });
+    return;
+  }
+  // Устье: диск у основания, смотрит вперёд-вниз.
+  const D = A.at(cone ? 2.4 : 4.6, 0, 1.6).pitch(0.35);
   const mouthMat: Mat =
     o.mouth === 'nacre'
       ? {
@@ -139,7 +166,7 @@ export function trochusPrims(r: Rig, A: F3, look: number, o: TrochOpt): void {
             return Math.sin(rr * 16 - a * 1.6) > 0.6 ? WP.operc[0] : band(WP.operc, l);
           },
         };
-  r.ell(D, [0, 0, 0], [0.7, 3.1, 2.3], mouthMat);
+  r.ell(D, [0, 0, 0], o.mouth === 'nacre' ? [0.8, 3.6, 2.9] : [0.7, 3.1, 2.3], mouthMat);
 }
 
 // ———————————————————————————— Створки и моллюск ————————————————————————————
@@ -170,7 +197,7 @@ function valvePrims(r: Rig, V: F3, look: number, up: boolean, vis: boolean, sc =
   };
   const R: V3 = [5.6 * sc, 5.0 * sc, 1.9 * sc];
   if (up) r.ell(V, [0, 0, R[2]], R, mat, (q) => q[2] > 0.15);
-  else r.ell(V, [0, 0, 0.1], R, mat, (q) => q[2] < -0.1);
+  else r.ell(V, [0, 0, -0.2], R, mat, (q) => q[2] > 0.05);
 }
 
 /** Пустая створка (или пара на замке — раскрытая «бабочкой»). */
@@ -182,7 +209,11 @@ export function clamShellPrims(r: Rig, F: F3, look: number, vis: boolean, pair: 
     }
     return;
   }
-  valvePrims(r, F, look, (look >> 3) % 3 === 0, vis);
+  // На песке створка лежит наклонно (край на соседних раковинах) — веер рёбер читается.
+  // Наклон — всегда к зрителю (в осях мира), поворот веера — свой у каждой.
+  const a = Math.atan2(F.f[1], F.f[0]);
+  const Wf = F3.yaw(0, F.o).at(0, 0, 1.4).roll(0.7).turn(a);
+  valvePrims(r, Wf, look, (look >> 3) % 3 !== 2, vis, 1.3);
 }
 
 export interface ClamOpt {
@@ -295,20 +326,25 @@ export function whelkPrims(r: Rig, W: F3, look: number, vis: boolean): void {
 // ———————————————————————————— Сборка предмета ————————————————————————————
 
 /** Высота середины предмета над песком (для objPrims: рамка героя — в середине предмета). */
-export const MID_Z: Record<ObjKind, number> = { stone: 2.4, shell: 4.5, snail: 6, clam: 3, clamShell: 1 };
+/** Улитки и их раковины крупнее первой мерки — вместе с героем. */
+export const SNAIL_K = 1.3;
+export const MID_Z: Record<ObjKind, number> = { stone: 2.4, shell: 4.5 * SNAIL_K, snail: 6 * SNAIL_K, clam: 3, clamShell: 1.5 };
 
 /** Пустая раковина трохуса лежит на боку: ось почти по песку, устье вбок-вверх. */
 export function lyingShell(F: F3, look: number): F3 {
+  // Лежит на боку: ось вдоль песка (вправо или влево), устье смотрит на зрителя и чуть вверх.
   const side = look & 1 ? 1 : -1;
-  return F.at(0, 0, 5.2).roll(side * 1.25).at(0, 0, -6.2).turn(0.3 * side);
+  const cone = look % 3 === 0;
+  const B = side > 0 ? F : F.turn(Math.PI);
+  return B.at(0, 0, cone ? 3.6 : 4.3).pitch(Math.PI / 2).turn(side * 1.05).at(0, 0, -5.4);
 }
 
 /** Предмет на песке (F — точка на песке) или в лапах. */
 export function buildObj(r: Rig, F: F3, kind: ObjKind, look: number, crack: number, L: Look = {}): void {
   const vis = !!L.vis;
   if (kind === 'stone') stonePrims(r, F, look, crack || 1);
-  else if (kind === 'shell') trochusPrims(r, lyingShell(F, look), look, { crack, crackA: (look % 7) * 0.9, mouth: 'nacre', vis });
-  else if (kind === 'snail') trochusPrims(r, F, look, { crack, crackA: 0, mouth: 'operc', vis });
+  else if (kind === 'shell') trochusPrims(r, lyingShell(F.scale(SNAIL_K), look), look, { crack, crackA: (look % 7) * 0.9, mouth: 'nacre', vis });
+  else if (kind === 'snail') trochusPrims(r, F.scale(SNAIL_K), look, { crack, crackA: 0, mouth: 'operc', vis });
   else if (kind === 'clamShell') clamShellPrims(r, F, look, vis, !!L.pair);
   else clamPrims(r, F.at(0, 0, 1), look, { open: 1, breathe: 0, meat: true, vis, flinch: 0 });
 }
@@ -332,6 +368,9 @@ export const outlineOf = (T: Tones): RGBA => mixc(T[0], [8, 24, 30, 255], 0.55);
 /** Кеш спрайтов предметов на песке. */
 const OBJ = new Lru<Sprite>(900);
 export function objSprite(kind: ObjKind, look: number, crack: number, rot: number, pitch: number, L: Look = {}): Sprite {
+  // Пустая раковина на песке лежит устьем к нам (перламутр — первое, что видно в куче):
+  // поворот сжат в сектор вокруг направления на зрителя.
+  if (kind === 'shell') rot = ((((rot / TAU) % 1) + 1) % 1 - 0.5) * 1.0;
   const rq = Math.round((rot / TAU) * 32) & 31;
   const pq = Math.round((pitch / TAU) * 16) & 15;
   const cq = Math.round(crack * 10);
@@ -342,7 +381,7 @@ export function objSprite(kind: ObjKind, look: number, crack: number, rot: numbe
     if (pq) F = F.at(0, 0, MID_Z[kind]).pitch((pq / 16) * TAU).at(0, 0, -MID_Z[kind]);
     buildObj(r, F, kind, look, cq / 10, L);
     const T = kind === 'stone' ? WP.stones[look % WP.stones.length] : kind === 'clamShell' || kind === 'clam' ? WP.valve : WP.troch;
-    return renderSmall(r, 34, 30, 17, 21, outlineOf(T));
+    return renderSmall(r, 44, 38, 22, 27, outlineOf(T));
   });
 }
 
