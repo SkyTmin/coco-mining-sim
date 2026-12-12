@@ -228,11 +228,14 @@ export function grade(px: Px, S: Scene): void {
       let shade = 0;
       if (floor && fish) {
         shade = fishShade(fish, x, wy);
+        // Полутень — через пиксель (Байер), чтобы край был мягким, но ступенчатым.
+        if (shade === 1 && bayer(x, y) < 0.5) shade = 0;
         if (shade) {
-          const k = shade === 2 ? 1 : 0.55;
-          r *= 1 - 0.5 * k;
+          // Песок в тени холодеет: красное гаснет сильнее синего.
+          const k = shade === 3 ? 1 : shade === 2 ? 0.72 : 0.42;
+          r *= 1 - 0.52 * k;
           g *= 1 - 0.42 * k;
-          b *= 1 - 0.22 * k;
+          b *= 1 - 0.2 * k;
         }
       }
       const inVis = vw ? Math.hypot(x + 0.5 - vw.x, y + 0.5 - vw.y) < vw.R + 1 : false;
