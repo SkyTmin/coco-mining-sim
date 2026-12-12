@@ -269,7 +269,6 @@ export function paintHero(S: Scene): HeroFrame {
   const p = a.pose(t);
   const ctx = ctxOf(S, a);
   const k = skel(p, ctx);
-  (globalThis as any).__sk = k; // DBG
   const sec: Sec = a.springs ? secOf(`${S.seed}|${S.act.n}|${S.act.name}`, a.pose, t) : { ...SEC0 };
   // дрожь кулака после контакта
   const def = ACTS[S.act.name];
