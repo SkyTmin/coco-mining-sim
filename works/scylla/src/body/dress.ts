@@ -110,17 +110,27 @@ const merusMat: Mat = {
   },
 };
 
-/** Спиральный поляризованный свет (облик «его глазами»): цвет по углу и радиусу от центра веера. */
-function polar(c: V3, ax: V3, ay: V3, S: Scene): (P: V3) => RGBA {
-  const rot = S.wt * 0.9;
-  return (P) => {
-    const d = vsub(P, c);
+/**
+ * Спиральный поляризованный свет (облик «его глазами»): две спокойные ветви спирали от центра
+ * веера, медленно вращаются (≈ оборот за 18 с). Цвета VISION.pol, приглушённые к тону панциря
+ * и по свету — не неоновая радуга: ветвь бирюзовая, промежуток фиолетовый, тонкий розовый кант.
+ */
+function polar(c: V3, ax: V3, ay: V3, S: Scene, base: Tones): (P: V3, l: number) => RGBA {
+  const rot = S.wt * 0.35;
+  const P = VISION.pol;
+  const mix = (a: RGBA, b: RGBA, k: number): RGBA => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k, 255];
+  return (Q, l) => {
+    const d = vsub(Q, c);
     const x = vdot(d, ax);
     const y = vdot(d, ay);
     const r = Math.hypot(x, y);
     const a = Math.atan2(y, x);
-    const k = (((a - rot + r * 0.55) / TAU) * 4) % 4;
-    return VISION.pol[((Math.floor(k) % 4) + 4) % 4];
+    const k = ((((2 * a - rot + r * 0.7) / TAU) % 1) + 1) % 1;
+    const arm = k < 0.42;
+    const col = k < 0.05 || (k > 0.42 && k < 0.47) ? P[0] : arm ? P[1] : P[3];
+    // по свету: в тени — ближе к тёмному тону панциря, на свету — чище; промежуток темнее ветви
+    const sh = (l > 0.38 ? 0.28 : l > -0.02 ? 0.42 : 0.58) + (arm ? 0 : 0.2);
+    return mix(col, base[0], sh);
   };
 }
 
@@ -191,9 +201,9 @@ export function dress(rig: Rig, k: Skel, c: DressCtx): void {
   const tl = tel.pitch(c.sec.tail);
   const telC = tl.p(-5.5, 0, 0.2);
   const polOn = vis > 0.02;
-  const pol = polOn ? polar(tl.p(-5, 0, 0), tl.f, tl.s, S) : null;
+  const pol = polOn ? polar(tl.p(-5, 0, 0), tl.f, tl.s, S, HERO.telson) : null;
   const telMat: Mat = polOn
-    ? { T: HERO.telson, glow: vis * 0.85, pat: (q) => pol!(vadd(telC, vadd(vmul(tl.f, q[0] * 6), vmul(tl.s, q[1] * 5)))) }
+    ? { T: HERO.telson, glow: vis * 0.45, pat: (q, l) => pol!(vadd(telC, vadd(vmul(tl.f, q[0] * 6), vmul(tl.s, q[1] * 5))), l) }
     : { T: HERO.telson, bias: -0.3, pat: (q, l) => (Math.abs(q[1]) < 0.16 && q[2] > 0.3 ? band(HERO.telson, l) : null) };
   rig.ell(tl, [-5.5, 0, 0.2], [6.6, 5.4, 1.8], telMat);
   // киль по середине
@@ -225,7 +235,7 @@ export function dress(rig: Rig, k: Skel, c: DressCtx): void {
       return (x / 6.8) ** 2 + (y / 3.6) ** 2;
     };
     const um: Mat = polOn
-      ? { T: HERO.uropod, glow: vis * 0.85, pat: (q) => pol!(q) }
+      ? { T: HERO.uropod, glow: vis * 0.45, pat: (q, l) => pol!(q, l) }
       : { T: HERO.uropod, pat: (q, l) => (edge(q) > 0.5 && vdot(vsub(q, o), d) > 4 ? HERO.uropodEdge : band(HERO.uropod, l - 0.15)) };
     rig.poly(pts, um, 0.3);
     // основание уроподы
