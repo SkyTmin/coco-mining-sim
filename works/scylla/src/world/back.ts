@@ -353,28 +353,29 @@ function buildHole(fill: number, sealed: number): { p: Px; x: number; y: number 
         const fillZ = 15 - fill * 12; // ниже этой глубины — осыпавшийся песок
         let c: RGBA;
         if (depth < fillZ || fill < 0.02) {
-          // Стенка: тон по глубине, правая часть (смотрит влево, к свету) светлее.
-          let k = depth / 2.6 - u * 0.7;
-          // Слои грунта: тонкие светлые и тёмные пропластки.
-          const strata = Math.sin(depth * 2.3 + vnoise(X, 0, 5, 3) * 3);
-          if (strata > 0.85) k -= 0.6;
-          else if (strata < -0.9) k += 0.5;
+          // Стенка: ступени по глубине (без шума); правая часть смотрит влево, к свету.
+          let k = Math.floor(depth / 2.3) + (u < -0.45 ? 1 : 0) - (u > 0.4 ? 1 : 0);
           if (sealed) k += 1;
-          c = WP.hole[Math.max(0, Math.min(5, Math.round(k + (bayer(X, Y) - 0.5) * 0.6)))];
+          // Пропластки грунта — ровные светлые нитки на двух глубинах, с разрывами.
+          const gapS = h3(Math.floor(X / 3), 0, 12) < 0.3;
+          if (!gapS && (Math.abs(depth - 3.4) < 0.32 || Math.abs(depth - 7.2) < 0.3)) k -= 1;
+          c = WP.hole[Math.max(0, Math.min(5, k))];
           // Обломки, вмурованные в стенку у края.
-          if (depth < 4 && h3(X, Y, 44) < 0.06) c = WP.stones[3][2];
+          if (depth < 3 && h3(X, Y, 44) < 0.05) c = WP.stones[3][2];
         } else {
-          // Воронка осыпи: песок светлее у края, к горлу темнеет; полосы оползня к центру.
+          // Воронка осыпи: песок светлый у стенки, к горлу темнеет; борозды оползня к центру.
           const tx = cx;
           const ty = cy + 1.5;
           const dd = Math.hypot(X + 0.5 - tx, (Y + 0.5 - ty) * 2) / r;
-          const tr = throat * 0.55;
-          const ang = Math.atan2(Y + 0.5 - ty, X + 0.5 - tx);
-          const streak = h3(Math.floor((ang + 4) * 7), 0, 12) < 0.35 ? 0.5 : 0;
+          const tr = Math.max(0.06, throat * 0.55);
+          const ang = Math.atan2((Y + 0.5 - ty) * 2, X + 0.5 - tx);
+          const streak = h3(Math.floor((ang + 4) * 5), 0, 12) < 0.3;
           if (dd < tr * (sealed ? 0.8 : 1)) c = WP.hole[5];
+          else if (dd < tr + 0.08) c = WP.hole[3];
           else {
-            const k = 1 + (1 - (dd - tr) / (1 - tr + 0.01)) * 2.4 + streak - u * 0.5;
-            c = WP.hole[Math.max(0, Math.min(4, Math.round(k + (bayer(X, Y) - 0.5) * 0.6)))];
+            const t = (dd - tr) / Math.max(0.1, 1 - tr);
+            const i = t > 0.62 ? 4 : t > 0.3 ? 3 : 2;
+            c = WP.sand[Math.max(1, i - (streak ? 1 : 0) - (u < -0.45 ? 1 : 0))];
           }
         }
         p.set(x, y, c);
