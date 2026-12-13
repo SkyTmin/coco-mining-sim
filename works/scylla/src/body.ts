@@ -229,6 +229,31 @@ function scaleRig(rig: Rig, k: number): void {
   if (rig.eye) rig.eye = m3(rig.eye);
 }
 
+/** Кончики антеннул из щели затворки (мир, от точки героя): по три коротких дуги с каждой стороны. */
+function nightAntennules(S: Scene): [V3, V3, RGBA][] {
+  const h = S.hero;
+  const out: [V3, V3, RGBA][] = [];
+  for (const sd of [-1, 1]) {
+    const o: V3 = [DOOR.x - h.x + sd * 2.6, DOOR.y - h.y + 1.5, 2.5];
+    for (let j = 0; j < 2; j++) {
+      // медленное покачивание и редкое подёргивание (как во сне)
+      const w = S.wt * (0.7 + j * 0.23) + sd * 1.3 + j * 2;
+      const tw = Math.max(0, Math.sin(S.wt * 0.9 + sd + j) - 0.85) * 6;
+      const sx = sd * (1.2 + j * 1.4) + Math.sin(w) * 1.2;
+      const L = 9 - j * 2;
+      let prev = o;
+      for (let q = 1; q <= 4; q++) {
+        const u = q / 4;
+        const P: V3 = [o[0] + sx * u + Math.sin(w * 1.3) * 0.6 * u * u, o[1] - 0.6 * u, o[2] + L * u - (1.5 + tw) * u * u];
+        out.push([prev, P, u > 0.5 ? ANT_TIP_N : HERO.antennule]);
+        prev = P;
+      }
+    }
+  }
+  return out;
+}
+const ANT_TIP_N: RGBA = [95, 159, 184, 255];
+
 /** Тонкие жгутики: 1 пиксель, без контура, за телом — не видны (глубина), под песком — по входу. */
 function thin(img: Px, zb: Float32Array, L: [V3, V3, RGBA][], keep: (x: number, y: number, z: number) => boolean): void {
   for (const [a, b, c] of L) {
@@ -355,6 +380,8 @@ export function paintHero(S0: Scene): HeroFrame {
     S = { ...S0, hero: { ...h0, x: h0.x + (from.x - h0.x) * w, y: h0.y + (from.y - h0.y) * w, yaw: h0.yaw + wrapA(from.yaw - h0.yaw) * w } };
   }
   mem = { n: S0.act.n, T: S0.T, p, x: S.hero.x, y: S.hero.y, yaw: S.hero.yaw };
+  // брюшко дышит всегда (волна 2,6 с от груди к вееру) — поверх любого действия, тело не деревянное
+  p = { ...p, ab: p.ab + 0.012 * Math.sin((S0.wt / 2.6) * Math.PI * 2 - 0.6), tl: p.tl + 0.035 * Math.sin((S0.wt / 2.6) * Math.PI * 2 - 1.3) };
   const h = S.hero;
   const ctx = ctxOf(S, a, t);
   const k = skel(p, ctx);
@@ -388,6 +415,8 @@ export function paintHero(S0: Scene): HeroFrame {
   const keep = holeKeep(S);
   const fr = rigToFrame(rig, S, CW, CH_, AX, AY, { outline: HERO.outline, keep });
   thin(fr.img, fr.z, lines, keep);
+  // ночью из-за затворки торчат только кончики антеннул — между камнями, чуть шевелятся
+  if (!keep(0, 0, 1)) thin(fr.img, fr.z, nightAntennules(S), () => true);
   smear(fr.img, fr.z, S, a, t, k, keep);
   holeShade(fr.img, fr.z);
   // ——— Точки тела ———

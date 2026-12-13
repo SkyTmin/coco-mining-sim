@@ -234,7 +234,8 @@ export function skel(p: Pose, c: SkelCtx): Skel {
         foot = vlerp(foot, folded, tuck);
       }
       const mid = vlerp(hip, foot, 0.45);
-      const knee = vadd(vadd(mid, root.v(0, sd * 1.6, 0)), [0, 0, (3.2 * p.lh + 0.4) * (1 - tuck * 0.6)]);
+      // колено — всегда сустав: даже раскинутая нога (замер) согнута вверх-наружу, не прямая палка
+      const knee = vadd(vadd(mid, root.v(0, sd * (1.6 + 1.4 * p.spl), 0)), [0, 0, Math.max(2.2, 3.2 * p.lh + 0.4) * (1 - tuck * 0.6)]);
       legs.push({ hip, foot, knee });
     });
   const mouth = car.p(20.5, 0, -2.4);

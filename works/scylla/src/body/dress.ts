@@ -6,7 +6,8 @@
 import { F3, Rig, vadd, vcross, vdot, vlerp, vmul, vnorm, vsub, type Mat, type RGBA, type Tones, type V3 } from '../engine/rig';
 import { rgb } from '../engine/px';
 import { HERO, VISION } from '../palette';
-import { TAU, hash } from '../engine/track';
+import { FPS, TAU, evFrame, hash } from '../engine/track';
+import { ACTS } from '../engine/acts';
 import type { Scene } from '../engine/state';
 import { CF, LP, NSEG, SEG, type Arm, type Skel } from './skel';
 import type { EyeGeo } from './eyes';
@@ -120,7 +121,7 @@ const merusMat: Mat = {
  * веера, медленно вращаются (≈ оборот за 18 с). Цвета VISION.pol, приглушённые к тону панциря
  * и по свету — не неоновая радуга: ветвь бирюзовая, промежуток фиолетовый, тонкий розовый кант.
  */
-function polar(c: V3, ax: V3, ay: V3, S: Scene, base: Tones): (P: V3, l: number) => RGBA {
+function polar(c: V3, ax: V3, ay: V3, S: Scene, base: Tones): (P: V3, l: number) => RGBA | null {
   const rot = S.wt * 0.35;
   const P = VISION.pol;
   const mix = (a: RGBA, b: RGBA, k: number): RGBA => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k, 255];
@@ -130,12 +131,12 @@ function polar(c: V3, ax: V3, ay: V3, S: Scene, base: Tones): (P: V3, l: number)
     const y = vdot(d, ay);
     const r = Math.hypot(x, y);
     const a = Math.atan2(y, x);
-    const k = ((((2 * a - rot + r * 0.7) / TAU) % 1) + 1) % 1;
-    const arm = k < 0.42;
-    const col = k < 0.05 || (k > 0.42 && k < 0.47) ? P[0] : arm ? P[1] : P[3];
-    // по свету: в тени — ближе к тёмному тону панциря, на свету — чище; промежуток темнее ветви
-    const sh = (l > 0.38 ? 0.28 : l > -0.02 ? 0.42 : 0.58) + (arm ? 0 : 0.2);
-    return mix(col, base[0], sh);
+    // одна ветвь спирали-кольца поверх своего тона веера: светлая полоса с тёмной кромкой
+    const k = ((((a - rot + r * 0.9) / TAU) % 1) + 1) % 1;
+    if (k < 0.08) return mix(P[3], base[0], 0.35);
+    if (k < 0.34) return mix(k < 0.2 ? P[1] : P[0], base[l > 0.38 ? 2 : 1], l > 0.38 ? 0.2 : 0.4);
+    void base;
+    return null;
   };
 }
 
@@ -209,7 +210,7 @@ export function dress(rig: Rig, k: Skel, c: DressCtx): void {
   const polOn = vis > 0.02;
   const pol = polOn ? polar(tl.p(-5, 0, 0), tl.f, tl.s, S, HERO.telson) : null;
   const telMat: Mat = polOn
-    ? { T: HERO.telson, glow: vis * 0.45, pat: (q, l) => pol!(vadd(telC, vadd(vmul(tl.f, q[0] * 6), vmul(tl.s, q[1] * 5))), l) }
+    ? { T: HERO.telson, glow: vis * 0.3, pat: (q, l) => pol!(vadd(telC, vadd(vmul(tl.f, q[0] * 6), vmul(tl.s, q[1] * 5))), l) }
     : { T: HERO.telson, bias: -0.3, pat: (q, l) => (Math.abs(q[1]) < 0.16 && q[2] > 0.3 ? band(HERO.telson, l) : null) };
   rig.ell(tl, [-5.5, 0, 0.2], [6.6, 5.4, 1.8], telMat);
   // киль по середине
@@ -241,7 +242,7 @@ export function dress(rig: Rig, k: Skel, c: DressCtx): void {
       return (x / 6.8) ** 2 + (y / 3.6) ** 2;
     };
     const um: Mat = polOn
-      ? { T: HERO.uropod, glow: vis * 0.45, pat: (q, l) => pol!(q, l) }
+      ? { T: HERO.uropod, glow: vis * 0.3, pat: (q, l) => pol!(q, l) ?? (edge(q) > 0.5 && vdot(vsub(q, o), d) > 4 ? HERO.uropodEdge : band(HERO.uropod, l - 0.15)) }
       : { T: HERO.uropod, pat: (q, l) => (edge(q) > 0.5 && vdot(vsub(q, o), d) > 4 ? HERO.uropodEdge : band(HERO.uropod, l - 0.15)) };
     rig.poly(pts, um, 0.3);
     // основание уроподы
@@ -269,7 +270,7 @@ export function dress(rig: Rig, k: Skel, c: DressCtx): void {
   for (const sd of [-1, 1]) {
     for (let j = 0; j < 2; j++) {
       const a = car.p(20.5 + j * 1.6, sd * 1.6, -3.1);
-      const reach = p.mx;
+      const reach = Math.max(p.mx, c.held && !c.heldAt ? 0.8 : 0);
       const b = car.p(23 + j * 1.2 + reach * 3 + chew * sd * 0.8, sd * (2.2 - reach * 0.8), -5.2 - reach * 1.5 + (j ? 0.6 : 0));
       rig.cap(a, b, 0.75, 0.5, { T: MOUTHP });
     }
@@ -279,23 +280,26 @@ export function dress(rig: Rig, k: Skel, c: DressCtx): void {
     const g = sd < 0 ? p.grL : p.grR;
     if (g < 0.02) continue;
     const E = c.eyes[sd < 0 ? 0 : 1];
-    const rub = 0.5 + 0.5 * Math.sin(S.act.t * TAU * 3);
+    const rub = 0.5 + 0.5 * Math.sin(S.act.t * TAU * 2.2);
     // щёточка ходит по наружной стороне глаза и стебелька (видно со стороны зрителя)
-    const onStalk = vadd(vlerp(E.base, E.c, 0.45 + 0.55 * rub), vadd(vmul(car.s, sd * 3.4), vmul(car.f, 1.0)));
+    const onStalk = vadd(vlerp(E.base, E.c, 0.3 + 0.75 * rub), vadd(vmul(car.s, sd * 3.6), vmul(car.f, 1.4)));
     const a = car.p(21.2, sd * 2.0, -2.6);
     const rest = car.p(24, sd * 2.2, -4.6);
     const tip = vlerp(rest, onStalk, g);
     const knee = vadd(vlerp(a, tip, 0.5), vadd(vmul(car.f, 3.2 * g), vmul(car.s, sd * 1.4 * g)));
-    rig.cap(a, knee, 0.75, 0.6, { T: MOUTHP });
-    rig.cap(knee, tip, 0.6, 0.45, { T: MOUTHP, bias: 0.1 });
-    rig.ball(tip, 1.25, { T: MOUTHP, bias: 0.45 });
+    // горячий оранжевый (как ходильные ноги) — на тёмном глазу его видно и при ×1
+    rig.cap(a, knee, 0.75, 0.6, { T: HERO.leg });
+    rig.cap(knee, tip, 0.65, 0.5, { T: HERO.leg, bias: 0.15 });
+    rig.ball(tip, 1.35, { T: HERO.leg, bias: 0.5 });
   }
   // предмет в ногочелюстях
   if (c.held) {
     const mid = vlerp(k.arms[0].tip, k.arms[1].tip, 0.5);
     // несёт перед мордой, в «рогатке» сложенных ударных ног (между локтями и кулаками) — так его видно, рука не закрывает
     const em = vlerp(k.arms[0].E, k.arms[1].E, 0.5);
-    const under = vadd(vlerp(em, mid, 0.4), vmul(car.f, 3.5));
+    // у самого рта, в ногочелюстях — выше сложенных кулаков, под глазами (не висит перед руками)
+    void em;
+    const under = vadd(vadd(k.mouth, vmul(car.f, 10.5)), vmul(car.u, 4.2));
     const at = c.heldAt ?? vlerp(under, vadd(mid, vmul(car.u, -0.5)), p.hold);
     c.heldF = new F3(at, car.f, car.s, car.u);
   }
@@ -310,6 +314,27 @@ export function dress(rig: Rig, k: Skel, c: DressCtx): void {
       bias: 0.15,
       pat: (q, l) => (hash(Math.floor(q[0] * 4) * 9 + Math.floor(q[1] * 4) * 31 + Math.floor(q[2] * 4), 3) < 0.18 ? SANDT[1] : band(SANDT, l + 0.15)),
     });
+  }
+  // ——— Выброс песка (копает): горсть летит назад-вверх через плечи, крупинки по дуге и оседают ———
+  for (const e of ACTS[S.act.name].ev ?? []) {
+    if (e.type !== 'sandThrow') continue;
+    const tau = S.act.t - evFrame(e.t) / FPS;
+    if (tau < 0 || tau > 1.0) continue;
+    const o = vadd(k.mouth, vadd(vmul(car.f, 1.5), vmul(car.u, 1.5)));
+    for (let g = 0; g < 22; g++) {
+      const h1 = hash(g, 61);
+      const h2 = hash(g, 67);
+      const h3 = hash(g, 71);
+      // назад (−f) и вверх, веером в стороны
+      const v = 30 + 22 * h1;
+      const hf = vnorm([car.f[0], car.f[1], 0]);
+      const hs: V3 = [-hf[1], hf[0], 0];
+      const dir = vnorm(vadd(vadd(vmul(hf, -0.45 - 0.35 * h2), vmul(hs, (h3 - 0.5) * 1.6)), [0, 0, 1.4 + 0.5 * h1]));
+      const P = vadd(o, vadd(vmul(dir, v * tau), [0, 0, -38 * tau * tau]));
+      if (P[2] < 0) continue;
+      // на светлом песке светлая крупинка теряется: комочки — с тёмной серединой (фиолетовая тень песка)
+      rig.dot(P, h2 < 0.5 ? SANDT[0] : SANDT[2], 0, tau < 0.45 && g % 3 === 0 ? 2 : 1, 0.6);
+    }
   }
   // ——— Ударные ноги ———
   for (const A of k.arms) arm(rig, A, car, p, c.sec.shake);
