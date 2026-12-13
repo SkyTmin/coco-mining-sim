@@ -13,6 +13,9 @@ import { WP } from './pal';
 import { SNAIL_K, clamPrims, contactShadow, outlineOf, renderSmall, trochusPrims, valvePrims, whelkPrims, type Sprite } from './items';
 import type { Drawable } from '../engine/stage';
 import { fishNow, fishShade } from './fish';
+import { dayLight } from './light';
+
+const MOONLIT = [236, 244, 255, 255] as const;
 
 const dist = (ax: number, ay: number, bx: number, by: number) => Math.hypot(bx - ax, by - ay);
 
@@ -226,7 +229,20 @@ export function drawPrey(px: Px, S: Scene, p: Prey, vis: boolean): void {
       px.set(sx + i, yy, WP.sand[i < 0 ? 6 : 5]);
     }
   }
-  px.blit(sp.p, Math.round(sx - sp.ax + shake), Math.round(sy - sp.ay));
+  const ox = Math.round(sx - sp.ax + shake);
+  const oy = Math.round(sy - sp.ay);
+  px.blit(sp.p, ox, oy);
+  // Ночью рак — тёмный силуэт, по верхней кромке раковины и панциря лежит лунный блик
+  // (светлая нитка под контуром), чтобы его было видно в темноте.
+  if (p.kind === 'crab' && dayLight(S).n > 0.3) {
+    const q = sp.p;
+    for (let x = 0; x < q.w; x++)
+      for (let y = 0; y < q.h - 1; y++) {
+        if (!q.get(x, y)[3]) continue;
+        if (q.get(x, y + 1)[3]) px.set(ox + x, oy + y + 1, MOONLIT);
+        break;
+      }
+  }
 }
 
 
