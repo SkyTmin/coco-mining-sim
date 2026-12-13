@@ -33,6 +33,8 @@ export interface ActOut {
   tR?: V3 | null;
   /** Цель левой руки, если она движется (ведёт камень). */
   tLf?: (t: number) => V3;
+  /** Цель правой руки, если она движется (тычок по раковине, что сдвинулась). */
+  tRf?: (t: number) => V3;
   /** Где предмет, если не у рта/кулаков (положил на песок). */
   heldPt?: (t: number) => V3 | null;
   /** Чей смаз рисовать при быстром ходе: кулаки или весь передок (рывок в нору). */
@@ -320,14 +322,26 @@ export function actOf(c: ActCtx): ActOut {
         K(1.05, { rR: 0, pR: ARM.p, mR: ARM.m, bx: 0, bz: 0, fl: REST.fl, sc: 0, pL: ARM.p, pitch: REST.pitch }),
         K(1.4, {}),
       ];
-      const pt: V3 = [tgt[0], tgt[1], 3];
+      // цель — раковина там, где она сейчас (рак мог отползти, пока шёл взвод), а не точка начала действия
+      const shell = (): V3 => {
+        const pr = d.id !== undefined ? S.world.prey.find((q) => q.id === d.id) : undefined;
+        return pr ? [(pr.x - h.x) / HK, (pr.y - h.y) / HK, BODY.reachZ] : tgt;
+      };
       return {
         springs: true,
-        pose: (t) => trk(REST, keys, t),
-        tR: atSide(tgt, 0.8),
+        pose: (t) => {
+          const p = trk(REST, keys, t);
+          // рак отполз дальше, чем достаёт нога: корпус подаётся к нему на взводе (пятка — точно на раковину)
+          const sh = shell();
+          const ex = Math.max(0, Math.hypot(sh[0], sh[1]) - 43);
+          p.bx += ex * seg(t, C - 0.35, C - F) * (1 - seg(t, C + 6 * F, 1.1));
+          return p;
+        },
+        tR: tgt,
+        tRf: () => shell(),
         smear: 'clubs',
         shake: 0.5,
-        eyes: (t) => trackScan(1, pt, clamp(t / 0.15), 0.4, 0.9),
+        eyes: (t) => trackScan(1, [shell()[0], shell()[1], 3], clamp(t / 0.15), 0.4, 0.9),
       };
     }
     case 'grab': {
