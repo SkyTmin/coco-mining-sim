@@ -541,9 +541,9 @@ export class Brain {
     if (S.day > 0.7 && !has('clam') && T > this.nextClam) {
       let best: [number, number] = [140, 200];
       let bestC = -99;
-      for (let k = 0; k < 12; k++) {
-        const x = 90 + this.r() * 110;
-        const y = 182 + this.r() * 30;
+      for (let k = 0; k < 48; k++) {
+        const x = 70 + this.r() * 150;
+        const y = 184 + this.r() * 44;
         const c = Math.max(this.clearance(x - BODY.reach, y, -1), this.clearance(x + BODY.reach, y, 1));
         if (c > bestC) {
           bestC = c;
@@ -655,6 +655,11 @@ export class Brain {
       if (dist(h.x, h.y, df.x, df.y) < 80) return [...this.goDoorFront(), one('hide'), one('peek')];
       return [one('freeze'), one('look', lookFish)];
     }
+    // Тело легло на вал или нору (только что вылезла, отпрянула) — сперва отойти на чистый песок.
+    if (this.bodyClear(h.x, h.y, h.yaw) < -3) {
+      const sp = this.clearSpot();
+      if (sp) return [...this.goTo(sp.x, sp.y), ...this.show(), one('idle')];
+    }
     if (this.poked) {
       this.poked = false;
       if (S.T - this.lastVision > 40) return [...this.faceViewer(), one('vision')];
@@ -665,7 +670,10 @@ export class Brain {
     const clam = W.prey.find((q) => q.kind === 'clam' && q.mode === 'filter');
     if (clam && this.hunger > 0.3 && S.T - this.lastSlow > this.slowGap) return this.huntPlan(clam);
     const snail = W.prey.find((q) => q.kind === 'snail' && (q.mode === 'stop' || q.mode === 'crawl') && q.x > 80 && q.x < 210);
-    if (snail && this.hunger > 0.45) return this.huntPlan(snail);
+    if (snail && this.hunger > 0.45) {
+      const sp = this.strikeSpot(snail.x, snail.y);
+      if (this.bodyClear(sp.x, sp.y, sp.yaw) > -4) return this.huntPlan(snail);
+    }
     return pick([
       [last === 'idle' ? 0 : 1.4, () => [...this.show(), one('idle')]],
       [last === 'look' ? 0 : 1.2, () => [...this.show(), one('look', () => ({ tx: h.x + (this.r() - 0.5) * 200, ty: h.y + 40 + this.r() * 80 }))]],
@@ -684,9 +692,36 @@ export class Brain {
     return { x: DOOR.x + Math.cos(yaw) * BODY.doorFront, y: DOOR.y + Math.sin(yaw) * BODY.doorFront, yaw };
   }
 
-  /** Повернуть (если нужно) и дойти до точки; finalYaw — повернуть в конце. */
+  /**
+   * Обход норы: если прямой путь от героя к точке режет вал у входа, сначала — точка в обход
+   * (сбоку от норы, на той стороне, куда ближе). Нет пересечения — null.
+   */
+  private detour(x0: number, y0: number, x1: number, y1: number): { x: number; y: number } | null {
+    // Режет ли путь саму яму с валом (ноги и брюхо пройдут по камням); к самой норе — не обходим.
+    const R = DOOR.r + 18;
+    if (dist(x1, y1, DOOR.x, DOOR.y) < R + 8) return null;
+    const dx = x1 - x0;
+    const dy = y1 - y0;
+    const L2 = dx * dx + dy * dy || 1;
+    const t = clamp(((DOOR.x - x0) * dx + (DOOR.y - y0) * dy) / L2);
+    const qx = x0 + dx * t;
+    const qy = y0 + dy * t;
+    if (dist(qx, qy, DOOR.x, DOOR.y) > R || t >= 1) return null;
+    // В сторону от центра норы, перпендикулярно пути.
+    const L = Math.sqrt(L2);
+    let nx = -dy / L;
+    let ny = dx / L;
+    if ((qx - DOOR.x) * nx + (qy - DOOR.y) * ny < 0) {
+      nx = -nx;
+      ny = -ny;
+    }
+    const wx = clamp(DOOR.x + nx * (R + 40), FIELD.x0 + 12, FIELD.x1 - 12);
+    const wy = clamp(DOOR.y + ny * (R + 40), FIELD.y0 + 8, FIELD.y1 - 8);
+    return { x: wx, y: wy };
+  }
+
+  /** Повернуть (если нужно) и дойти до точки, обходя нору; finalYaw — повернуть в конце. */
   goTo(x: number, y: number, finalYaw?: number, crouch = false): Step[] {
-    const steps: Step[] = [];
     const turnTo = (getYaw: (S: Scene) => number): Step => ({
       name: 'turn',
       plan: (S) => {
@@ -696,17 +731,37 @@ export class Brain {
       },
       dur: (_S, d) => Math.max(0.5, Math.abs(d.yaw1! - d.yaw0!) / WALK.turnRate),
     });
-    // уже на месте — не поворачиваться «к точке» (сразу последний разворот, без двух подряд)
-    steps.push({ ...turnTo((S) => Math.atan2(y - S.hero.y, x - S.hero.x)), plan: (S) => (dist(S.hero.x, S.hero.y, x, y) < 2 || Math.abs(wrapA(Math.atan2(y - S.hero.y, x - S.hero.x) - S.hero.yaw)) < 0.6 ? null : turnTo((S2) => Math.atan2(y - S2.hero.y, x - S2.hero.x)).plan(S)) });
-    steps.push({
+    // Первая цель — обходная точка, если прямой путь режет нору; решается в момент шага.
+    let via: { x: number; y: number } | null = null;
+    const firstGoal = (S: Scene) => {
+      via = this.detour(S.hero.x, S.hero.y, x, y);
+      return via ?? { x, y };
+    };
+    const walk = (goal: (S: Scene) => { x: number; y: number } | null): Step => ({
       name: crouch ? 'stalk' : 'walk',
       plan: (S) => {
-        const L = dist(S.hero.x, S.hero.y, x, y);
+        const g = goal(S);
+        if (!g) return null;
+        const L = dist(S.hero.x, S.hero.y, g.x, g.y);
         if (L < 2) return null;
-        return { x0: S.hero.x, y0: S.hero.y, x1: x, y1: y, yaw0: Math.atan2(y - S.hero.y, x - S.hero.x), speed: crouch ? WALK.stalk : WALK.speed, crouch: crouch ? 1 : 0 };
+        return { x0: S.hero.x, y0: S.hero.y, x1: g.x, y1: g.y, yaw0: Math.atan2(g.y - S.hero.y, g.x - S.hero.x), speed: crouch ? WALK.stalk : WALK.speed, crouch: crouch ? 1 : 0 };
       },
       dur: (_S, d) => Math.max(0.6, dist(d.x0!, d.y0!, d.x1!, d.y1!) / d.speed!),
     });
+    // Поворот перед шагом — только если цель заметно в стороне (мелкое шаг доворачивает на ходу).
+    const turnBefore = (goal: (S: Scene) => { x: number; y: number } | null): Step => ({
+      name: 'turn',
+      plan: (S) => {
+        const g = goal(S);
+        if (!g || dist(S.hero.x, S.hero.y, g.x, g.y) < 2) return null;
+        const a = Math.atan2(g.y - S.hero.y, g.x - S.hero.x);
+        if (Math.abs(wrapA(a - S.hero.yaw)) < 0.6) return null;
+        return turnTo(() => a).plan(S);
+      },
+      dur: (_S, d) => Math.max(0.5, Math.abs(d.yaw1! - d.yaw0!) / WALK.turnRate),
+    });
+    const steps: Step[] = [turnBefore(firstGoal), walk(() => via)];
+    steps.push(turnBefore(() => ({ x, y })), walk(() => ({ x, y })));
     if (finalYaw !== undefined) steps.push(turnTo(() => finalYaw));
     return steps;
   }
@@ -719,11 +774,18 @@ export class Brain {
   private faceViewer(): Step[] {
     // Встать на свободное место и повернуться к зрителю (к нам — это +y).
     const h = this.S.hero;
-    const x = clamp(h.x, 90, 200);
-    const y = clamp(h.y, 175, 200);
     // Вполоборота, не в лоб: сверху в лоб брюшко уходит вверх «морковкой», а в ¾ видно тело.
-    const yaw = Math.PI / 2 + (x < 144 ? -0.65 : 0.65);
-    return this.goTo(x, y, yaw);
+    // Место — ближайшее к герою, где тело ляжет на чистый песок.
+    let best = { x: clamp(h.x, 90, 200), y: clamp(h.y, 175, 200), yaw: Math.PI / 2 - 0.65, c: -999 };
+    for (let k = 0; k < 20; k++) {
+      const x = clamp(h.x + (this.r() - 0.5) * 120, 80, 210);
+      const y = 170 + this.r() * 40;
+      for (const yaw of [Math.PI / 2 - 0.65, Math.PI / 2 + 0.65]) {
+        const c = Math.min(this.bodyClear(x, y, yaw), 14) - dist(x, y, h.x, h.y) * 0.05;
+        if (c > best.c) best = { x, y, yaw, c };
+      }
+    }
+    return this.goTo(best.x, best.y, best.yaw);
   }
 
   /**
@@ -736,7 +798,10 @@ export class Brain {
         name: 'turn',
         plan: (S) => {
           if (Math.sin(S.hero.yaw) > 0.3 || this.last[this.last.length - 1] === 'turn') return null;
-          const opts = [Math.PI / 2 - 0.7, Math.PI / 2 + 0.7];
+          // Из двух курсов вполоборота — ближний, у которого хвост ляжет на песок; оба на камнях — не вертеться.
+          const h = S.hero;
+          const opts = [Math.PI / 2 - 0.7, Math.PI / 2 + 0.7].filter((y) => this.bodyClear(h.x, h.y, y) > -2 && this.sweepClear(h.x, h.y, h.yaw, y) > -2);
+          if (!opts.length) return null;
           const y1 = opts.reduce((a, b) => (Math.abs(wrapA(b - S.hero.yaw)) < Math.abs(wrapA(a - S.hero.yaw)) ? b : a));
           return { yaw0: S.hero.yaw, yaw1: S.hero.yaw + wrapA(y1 - S.hero.yaw) };
         },
@@ -745,11 +810,35 @@ export class Brain {
     ];
   }
 
+  /** Ближайшее место впереди или рядом, где тело, пришедшее туда по прямой, лежит на чистом песке. */
+  private clearSpot(): { x: number; y: number } | null {
+    const h = this.S.hero;
+    let best: { x: number; y: number; c: number } | null = null;
+    for (let k = 0; k < 24; k++) {
+      const a = h.yaw + (k < 8 ? (k - 3.5) * 0.25 : (this.r() - 0.5) * Math.PI * 2);
+      const L = 50 + (k % 4) * 20;
+      const x = clamp(h.x + Math.cos(a) * L, FIELD.x0 + 20, FIELD.x1 - 20);
+      const y = clamp(h.y + Math.sin(a) * L, FIELD.y0 + 20, FIELD.y1 - 6);
+      const yaw = Math.atan2(y - h.y, x - h.x);
+      const c = Math.min(this.bodyClear(x, y, yaw), 10) - Math.abs(wrapA(yaw - h.yaw)) * 3;
+      if (!best || c > best.c) best = { x, y, c };
+    }
+    return best && best.c > -20 ? best : null;
+  }
+
   private wander(): Step[] {
-    const x = FIELD.x0 + 20 + this.r() * (FIELD.x1 - FIELD.x0 - 40);
-    const y = FIELD.y0 + 20 + this.r() * (FIELD.y1 - FIELD.y0 - 40);
-    if (Math.abs(x - DOOR.x) < 20 && Math.abs(y - DOOR.y) < 14) return this.wander();
-    return [...this.goTo(x, y), ...this.show(), { name: 'idle', plan: () => ({}) }];
+    // Место и курс вполоборота к нам, где всё тело ляжет на чистый песок.
+    let best = { x: 120, y: 205, yaw: Math.PI / 2 - 0.7, c: -99 };
+    for (let k = 0; k < 16; k++) {
+      const x = FIELD.x0 + 20 + this.r() * (FIELD.x1 - FIELD.x0 - 40);
+      const y = FIELD.y0 + 30 + this.r() * (FIELD.y1 - FIELD.y0 - 40);
+      for (const yaw of [Math.PI / 2 - 0.7, Math.PI / 2 + 0.7]) {
+        const c = this.bodyClear(x, y, yaw) + this.r() * 4;
+        if (c > best.c) best = { x, y, yaw, c };
+      }
+      if (best.c > 12) break;
+    }
+    return [...this.goTo(best.x, best.y, best.yaw), { name: 'idle', plan: () => ({}) }];
   }
 
   /** Встать на длину удара от цели лицом к ней. */
@@ -768,17 +857,46 @@ export class Brain {
 
   /** Насколько тело героя, стоящего в (x, y) мордой от side, далеко от камней и кучи (мин. расстояние, мир). */
   clearance(x: number, y: number, side: number): number {
-    const W = this.S.world;
-    const obs = [...W.rim, ...W.stones, ...W.midden, ...W.seal];
-    // тело — отрезок от морды (вперёд на 30) до хвоста (назад на 75), side = -1 значит морда вправо
-    const ax = x - side * 34;
-    const bx = x + side * 105;
+    return this.bodyClear(x, y, side < 0 ? 0 : Math.PI);
+  }
+
+  /** Свободно ли телу на всём развороте на месте от yaw0 к yaw1 (кратчайшим путём). */
+  sweepClear(x: number, y: number, yaw0: number, yaw1: number): number {
+    const d = wrapA(yaw1 - yaw0);
     let m = 99;
-    for (const o of obs) {
-      const t = Math.max(0, Math.min(1, (o.x - ax) / (bx - ax)));
-      const qx = ax + (bx - ax) * t;
-      m = Math.min(m, Math.hypot(o.x - qx, (o.y - y) * 1.6) - 6 * o.size);
-    }
+    for (let k = 0; k <= 6; k++) m = Math.min(m, this.bodyClear(x, y, yaw0 + (d * k) / 6));
+    return m;
+  }
+
+  /**
+   * Сколько свободного песка вокруг тела героя, стоящего в (x, y) с курсом yaw: тело — отрезок от
+   * морды (вперёд на 34) до хвоста (назад на 105); мешают камни вала, россыпи, куча, затворка и
+   * сама нора. Меньше нуля — тело ляжет на что-то.
+   */
+  bodyClear(x: number, y: number, yaw: number): number {
+    const W = this.S.world;
+    const c = Math.cos(yaw);
+    const s = Math.sin(yaw);
+    const ax = x + c * 34;
+    const ay = y + s * 34;
+    const bx = x - c * 90;
+    const by = y - s * 90;
+    const seg2 = (px: number, py: number) => {
+      const dx = bx - ax;
+      const dy = by - ay;
+      const t = clamp(((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy || 1));
+      return Math.hypot(px - (ax + dx * t), py - (ay + dy * t));
+    };
+    let m = seg2(DOOR.x, DOOR.y) - (DOOR.r + 14);
+    // Голова с глазами высокая: на экране она встаёт над тем, что лежит до ~50 позади неё по глубине.
+    const hx = x + c * 14;
+    const hy = y + s * 14;
+    const headHits = (ox: number, oy: number, r: number) =>
+      oy < hy && oy > hy - 50 ? Math.abs(ox - hx) - r - 6 : 99;
+    m = Math.min(m, headHits(DOOR.x, DOOR.y, DOOR.r + 6));
+    for (const o of [...W.rim, ...W.stones, ...W.midden, ...W.seal]) m = Math.min(m, seg2(o.x, o.y) - 7 * o.size, headHits(o.x, o.y, 6 * o.size));
+    // и в поле
+    m = Math.min(m, Math.min(ax, bx) - FIELD.x0 + 20, FIELD.x1 + 20 - Math.max(ax, bx));
     return m;
   }
 
@@ -870,13 +988,14 @@ export class Brain {
     const sx = st.x - Math.cos(a) * BODY.mouth;
     const sy = st.y - Math.sin(a) * BODY.mouth;
     const [rx, ry] = this.rimSpot();
-    const b = Math.atan2(ry - sy, rx - sx);
-    const tx = rx - Math.cos(b) * BODY.mouth;
-    const ty = ry - Math.sin(b) * BODY.mouth;
+    // К валу — снаружи, мордой к норе: тело лежит наружу по лучу, а не поперёк входа.
+    const b = Math.atan2(ry - DOOR.y, rx - DOOR.x);
+    const tx = rx + Math.cos(b) * BODY.mouth;
+    const ty = ry + Math.sin(b) * BODY.mouth;
     return [
       ...this.goTo(sx, sy),
       { name: 'pick', plan: () => ({ id: st.id, tx: st.x, ty: st.y }) },
-      ...this.goTo(tx, ty),
+      ...this.goTo(tx, ty, b + Math.PI),
       { name: 'place', plan: () => ({ tx: rx, ty: ry }) },
     ];
   }

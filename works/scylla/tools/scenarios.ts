@@ -121,7 +121,7 @@ const BASE: Record<string, Scenario> = {
   vision: {
     ru: 'облик 2: его глазами',
     secs: 11.2,
-    make: () => scripted(10, (b) => out(b, 144, 196, Math.PI / 2), [st('vision')]),
+    make: () => scripted(10, (b) => out(b, 120, 200, Math.PI / 2 - 0.65), [st('vision')]),
     crop: [0, 0, 288, 216],
     cols: 12,
   },

@@ -180,7 +180,7 @@ export const BODY_SC: Record<string, Scenario> = {
   'body-vision': {
     ru: 'тело: его глазами — крупно',
     secs: 11,
-    make: () => scripted(22, (b) => out(b, 144, 170, Math.PI / 2), [st('vision')]),
+    make: () => scripted(22, (b) => out(b, 120, 196, Math.PI / 2 - 0.65), [st('vision')]),
     crop: C(144, 160, 100, 100),
     cols: 8,
   },
