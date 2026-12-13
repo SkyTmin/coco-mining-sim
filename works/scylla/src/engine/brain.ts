@@ -274,7 +274,9 @@ export class Brain {
     if (at === 'door') return { x: DOOR.x, y: DOOR.y, z: 0 };
     if (at === 'target') {
       if (S.act.name === 'toss') return { x: MIDDEN.x, y: MIDDEN.y, z: 0 };
-      return { x: d.tx ?? S.hero.x, y: d.ty ?? S.hero.y, z: BODY.reachZ };
+      // Где цель лежит сейчас (рак мог отползти с момента решения), а не где была.
+      const q = d.id !== undefined ? S.world.prey.find((o) => o.id === d.id) : undefined;
+      return { x: q ? q.x : (d.tx ?? S.hero.x), y: q ? q.y : (d.ty ?? S.hero.y), z: BODY.reachZ };
     }
     const pt = S.pts[(at ?? 'center') as keyof Points];
     // Экранная точка → песок под ней (для пыли и следов): y мира по высоте z.
@@ -759,8 +761,8 @@ export class Brain {
     const W = this.S.world;
     const obs = [...W.rim, ...W.stones, ...W.midden, ...W.seal];
     // тело — отрезок от морды (вперёд на 30) до хвоста (назад на 75), side = -1 значит морда вправо
-    const ax = x - side * 30;
-    const bx = x + side * 75;
+    const ax = x - side * 34;
+    const bx = x + side * 105;
     let m = 99;
     for (const o of obs) {
       const t = Math.max(0, Math.min(1, (o.x - ax) / (bx - ax)));
