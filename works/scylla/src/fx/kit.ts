@@ -388,3 +388,26 @@ export const put = (px: Px, x: number, y: number, c: readonly number[]) => {
 };
 
 export { mix };
+
+/** Пузырёк воздуха: 1 px — точка кромки; 2 — комок с тенью; 3 — полое колечко (сквозь видно). */
+export function bead(px: Px, x: number, y: number, sz: number, a: number): void {
+  x = Math.round(x);
+  y = Math.round(y);
+  if (sz <= 1) {
+    px.set(x, y, BUB.rim, a);
+    return;
+  }
+  if (sz === 2) {
+    px.set(x, y, BUB.hi, a);
+    px.set(x + 1, y, BUB.rim, a);
+    px.set(x, y + 1, BUB.rimDim, a);
+    px.set(x + 1, y + 1, BUB.shade, 0.67 * a);
+    return;
+  }
+  px.set(x, y - 1, BUB.rim, a);
+  px.set(x - 1, y, BUB.rim, a);
+  px.set(x - 1, y - 1, BUB.hi, 0.67 * a);
+  px.set(x + 1, y, BUB.rimDim, a);
+  px.set(x, y + 1, BUB.rimDim, a);
+  px.set(x + 1, y + 1, BUB.shade, 0.67 * a);
+}

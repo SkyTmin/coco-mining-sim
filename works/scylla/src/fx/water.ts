@@ -220,28 +220,43 @@ function burstCloud(px: Px, r: Rec, age: number): void {
     px.set(x, y, GRAIN[1 + (i % 3)]);
     if (i % 3 === 0) px.set(x, y + 1, GRAIN[1]);
   }
-  // Столб: клубы рвутся вверх и в стороны, садятся.
-  // Столб рвётся вверх за ~0,7 с, расползается и оседает к 3,5 с.
-  murk(px, r.seed, age, dx, dy - 2, { n: 13, v: [4, 18], r: [3, 9], rise: 50, rf: 0.1, riseT: 0.9, sink: 0.4, life: 3.8, a: 0.85, cur: CUR, delay: 0.3 });
-  // Шапка: наверху столб упирается в воду и расползается вширь (гриб), садится медленнее.
-  murk(px, r.seed + 3, age, dx, dy - 2, { n: 12, v: [22, 52], r: [4, 10], rise: 42, rf: 0.55, riseT: 1.1, sink: 0.3, life: 4, a: 0.85, cur: CUR, delay: 0.25 });
-  // Низом — кольцо мути наружу по песку.
-  murk(px, r.seed + 7, age, dx, dy, { n: 8, v: [18, 34], r: [2, 7], rise: 4, riseT: 0.5, life: 2.8, a: 0.8, cur: CUR });
-  // Тонкая взвесь: пылинки висят и медленно опускаются (до 8 с).
-  for (let i = 0; i < 40; i++) {
-    const t = age - 0.4 - 0.8 * hz(r.seed, i, 11);
+  // Облако песка — зерно, а не клубы: сотни песчинок рвутся вверх из пролома, плотно у
+  // земли и редеют кверху (мало быстрых), тормозятся водой и оседают за ~1,5 с.
+  const N = 320;
+  for (let i = 0; i < N; i++) {
+    const t = age - 0.12 * hz(r.seed, i, 61) ** 2;
     if (t < 0) continue;
-    const life = 5 + 3 * hz(r.seed, i, 12);
+    const th = hz(r.seed, i, 62) * TAU;
+    const hv = hz(r.seed, i, 63);
+    const fl = waterFly(t, 6 + 30 * hv * hv, 22 + 120 * hz(r.seed, i, 64) ** 1.7, 1, 3.2, 85);
+    if (fl.down) continue;
+    const R0 = DOOR.r * 0.7 * Math.sqrt(hz(r.seed, i, 65));
+    const x = Math.round(dx + Math.cos(th) * (R0 + fl.d) + CUR * 0.6 * t);
+    const y = Math.round(dy + Math.sin(th) * (R0 + fl.d) * CAM_SE - fl.z * CE);
+    // Песчинка — свет над тенью (иначе песок на песке не виден). Низ облака плотнее и темнее,
+    // верх и край — светлые редкие зёрна.
+    const hi = fl.z > 18 ? 3 : fl.z > 7 ? (i % 2 ? 3 : 2) : 2;
+    px.set(x, y, GRAIN[hi]);
+    px.set(x, y + 1, GRAIN[fl.z > 18 ? 1 : 0], fl.z > 18 ? 0.67 : 1);
+  }
+  // Низ облака — плотная пыль у самого входа (клубки прижаты, оседают за 1,5 с).
+  murk(px, r.seed + 5, age, dx, dy, { n: 9, v: [6, 22], r: [2.5, 6], rise: 9, riseT: 0.35, sink: 0.6, life: 1.6, a: 0.85, cur: CUR, delay: 0.08 });
+  // Кольцо мути наружу по песку.
+  murk(px, r.seed + 7, age, dx, dy, { n: 8, v: [18, 34], r: [2, 5], rise: 3, riseT: 0.4, life: 1.8, a: 0.8, cur: CUR });
+  // Отдельные песчинки по краю ещё держатся в воде и садятся (до 3 с).
+  for (let i = 0; i < 22; i++) {
+    const t = age - 0.5 - 0.6 * hz(r.seed, i, 11);
+    if (t < 0) continue;
+    const life = 2 + 1.2 * hz(r.seed, i, 12);
     if (t > life) continue;
     const th = hz(r.seed, i, 13) * TAU;
-    const R = 6 + 26 * Math.sqrt(hz(r.seed, i, 14));
-    const z = 10 + 40 * hz(r.seed, i, 15) - 3.5 * t;
+    const R = 10 + 24 * Math.sqrt(hz(r.seed, i, 14));
+    const z = 8 + 30 * hz(r.seed, i, 15) - 12 * t;
     if (z < 0) continue;
     const x = dx + Math.cos(th) * R + CUR * t + Math.sin(t * 1.3 + i) * 1.2;
     const y = dy + Math.sin(th) * R * CAM_SE - z * CE;
-    const c = t > life * 0.7 ? MURK[1] : MURK[2];
-    if (t > life * 0.85 && hz(r.seed, i, 16) < 0.5) continue;
-    px.set(x, y, c);
+    px.set(x, y, GRAIN[3]);
+    px.set(x, y + 1, GRAIN[0], 0.67);
   }
 }
 
@@ -387,7 +402,8 @@ export function waterAbove(px: Px, S: Scene): void {
         break;
       }
       case 'visionOn':
-      case 'visionOff':
+        // Только на входе в облик. На выходе — ничего: облик гаснет полностью, без дуг
+        // (в цвете «его глазами» гребень ряби становился неоновой дугой).
         visionRipple(px, S, age);
         break;
     }

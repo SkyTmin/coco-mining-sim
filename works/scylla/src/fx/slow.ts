@@ -10,17 +10,14 @@
 import { ACTS } from '../engine/acts';
 import type { Px } from '../engine/px';
 import { type Scene, toScreen } from '../engine/state';
-import { BUB, CE, GRAIN, hz, murk } from './kit';
+import { CE, GRAIN, hz, murk } from './kit';
 import { M, whenReset } from './memo';
 import { shockR, strikingClub } from './strike';
 
 const CUR = 4;
-
-interface Trail {
-  x: number;
-  y: number;
-  t: number;
-}
+/** Планктон в толще: бледно-бирюзовая точка над тёмно-бирюзовой тенью. */
+const SILT_HI: [number, number, number, number] = [214, 246, 240, 255];
+const SILT_LO: [number, number, number, number] = [42, 98, 112, 255];
 
 interface SlowSt {
   /** Время мира в начале действия. */
@@ -30,7 +27,9 @@ interface SlowSt {
   gy0: number;
   tx: number;
   ty: number;
-  trail: Trail[];
+  /** Центр крупного плана (как в stage.ts closeUp) — поле взвеси на весь увеличенный кадр. */
+  zx: number;
+  zy: number;
 }
 
 const st = new Map<number, SlowSt>();
@@ -66,7 +65,9 @@ function stateOf(S: Scene): SlowSt | null {
     const [tx, ty] = d.tx !== undefined && d.ty !== undefined ? toScreen(d.tx, d.ty, 0) : [S.pts.center.x + 30, S.pts.center.y + 10];
     // Песок взводом поднимается перед головой: от кулаков (в покое) до цели и чуть за неё.
     const c = strikingClub(S, tx, ty) ?? S.pts.center;
-    s = { w0: S.wt - W(S.act.t), gx0: c.x, gy0: c.y + c.z * CE, tx, ty, trail: [] };
+    const [ztx, zty] = d.tx !== undefined && d.ty !== undefined ? toScreen(d.tx, d.ty, 4) : [tx, ty];
+    const h = S.pts.head ?? S.pts.center;
+    s = { w0: S.wt - W(S.act.t), gx0: c.x, gy0: c.y + c.z * CE, tx, ty, zx: (ztx * 2 + h.x) / 3, zy: (zty * 2 + h.y) / 3 - 6 };
     st.set(S.act.n, s);
     for (const k of st.keys()) if (k < S.act.n - 3) st.delete(k);
   }
@@ -91,50 +92,15 @@ function pushOf(S: Scene, n: number, x: number, y: number): [number, number] {
   return [x + (dx / d) * k, y + (dy / d) * k];
 }
 
-/** Пузырёк воздуха: 1 px — точка кромки; 2 — комок с тенью; 3 — полое колечко (сквозь видно). */
-function bead(px: Px, x: number, y: number, sz: number, a: number): void {
-  x = Math.round(x);
-  y = Math.round(y);
-  if (sz <= 1) {
-    px.set(x, y, BUB.rim, a);
-    return;
-  }
-  if (sz === 2) {
-    px.set(x, y, BUB.hi, a);
-    px.set(x + 1, y, BUB.rim, a);
-    px.set(x, y + 1, BUB.rimDim, a);
-    px.set(x + 1, y + 1, BUB.shade, 0.67 * a);
-    return;
-  }
-  px.set(x, y - 1, BUB.rim, a);
-  px.set(x - 1, y, BUB.rim, a);
-  px.set(x - 1, y - 1, BUB.hi, 0.67 * a);
-  px.set(x + 1, y, BUB.rimDim, a);
-  px.set(x, y + 1, BUB.rimDim, a);
-  px.set(x + 1, y + 1, BUB.shade, 0.67 * a);
-}
-
 /** Взвесь рапида: песчинки и муть от взвода, пузырьки с кулака. Слой воды, до пузыря удара. */
 export function slowAbove(px: Px, S: Scene): void {
-  const s = stateOf(S);
-  if (s) {
-    // Кулак на подходе: каждый кадр, где он сдвинулся, — пузырьки с кромки (время тела 1,3…2,6).
-    const t = S.act.t;
-    if (t >= 1.3 && t <= 2.62) {
-      const c = strikingClub(S, s.tx, s.ty);
-      const last = s.trail[s.trail.length - 1];
-      // Только впереди глаз: пузырьки на лице читались бы сором на голове.
-      const E = S.pts.eyeR ?? S.pts.eyeL;
-      const ahead = !E || (c && (c.x - E.x) * Math.cos(S.hero.yaw) + (c.y - E.y) * Math.sin(S.hero.yaw) > 2);
-      if (c && ahead && (!last || Math.hypot(last.x - c.x, last.y - c.y) >= 1.5)) s.trail.push({ x: c.x, y: c.y, t });
-    }
-  }
+  stateOf(S);
   for (const [n, q] of st) {
     const seed = n * 7.13 + 3.1;
     const now = S.wt - q.w0;
     if (now > 14) continue;
     // 1. Песок, взбитый взводом у дна: зёрна поднимаются и застывают на полпути.
-    for (let i = 0; i < 72; i++) {
+    for (let i = 0; i < 36; i++) {
       const tb = 0.3 + 0.8 * hz(seed, i, 1);
       const tau = now - W(tb);
       if (tau < 0) continue;
@@ -170,23 +136,34 @@ export function slowAbove(px: Px, S: Scene): void {
       const [x, y] = pushOf(S, n, q.gx0 + (q.tx - q.gx0) * u + (hz(seed, i, 13) - 0.5) * 14, q.gy0 + (q.ty - q.gy0) * u + 1);
       murk(px, seed + i * 3.7, tau, x, y, { n: 1, v: [4, 12], r: [2, 4.5], rise: 6, riseT: 0.6, life: 4.5, a: 0.67, cur: CUR });
     }
-    // 3. Пузырьки с кромки кулака: висят, после окна всплывают, качаясь.
-    q.trail.forEach((p, j) => {
-      const tau = now - W(p.t);
-      if (tau < 0) return;
-      for (let m = 0; m < 4; m++) {
-        if (hz(j, m, 21 + n) < 0.25) continue;
-        const side = m === 1 ? 0 : m === 0 || m === 3 ? -1 : 1;
-        const off = side * (2 + 4 * hz(j, m, 22)) + (hz(j, m, 23) - 0.5) * 2;
-        const vz = 7 + 9 * hz(j, m, 24);
-        const lift = vz * tau + 2 * tau * tau;
-        if (lift > 120) continue;
-        let x = p.x - 2 + (hz(j, m, 25) - 0.5) * 3 + Math.sin(tau * 5 + j) * 0.8 * Math.min(1, tau * 4) + CUR * 0.5 * tau;
-        let y = p.y + off - lift;
-        [x, y] = pushOf(S, n, x, y);
-        const h = hz(j, m, 26);
-        bead(px, x, y, h < 0.12 ? 3 : h < 0.4 ? 2 : 1, 1);
+    // 3. Взвесь во всём крупном плане: песчинки и планктон, поднятые взводом, висят в воде и
+    // медленно плывут (время мира почти стоит — сдвиг по настоящему времени ползком, ~1 px/с).
+    // Каждая — свет над тенью: видна и на песке, и на воде; три оттенка.
+    for (let i = 0; i < 34; i++) {
+      const tb = 0.55 + 0.55 * hz(seed, i, 41);
+      if (S.act.n === n && S.act.t < tb) continue;
+      const tau = now - W(tb);
+      if (tau < 0) continue;
+      const real = S.act.n === n ? S.act.t - tb : 6;
+      let x = q.zx + (hz(seed, i, 42) - 0.5) * 140;
+      let y = q.zy + (hz(seed, i, 43) - 0.5) * 100;
+      const dir = (hz(seed, i, 44) - 0.5) * 2;
+      x += (CUR * 0.8 + dir * 3) * tau + dir * 1.1 * Math.min(real, 6) + Math.sin(tau * 1.7 + i) * 0.6;
+      y += 1.5 * tau - 0.5 * Math.min(real, 6) * hz(seed, i, 45) + Math.sin(real * 0.9 + i * 1.3) * 0.7;
+      if (tau > 7) continue;
+      [x, y] = pushOf(S, n, x, y);
+      const kind = i % 3;
+      const hi = kind === 0 ? GRAIN[3] : kind === 1 ? SILT_HI : GRAIN[2];
+      const lo = kind === 0 ? GRAIN[0] : kind === 1 ? SILT_LO : GRAIN[1];
+      const a = tau > 6 ? 0.67 : 1;
+      x = Math.round(x);
+      y = Math.round(y);
+      px.set(x, y, hi, a);
+      px.set(x, y + 1, lo, 0.67 * a);
+      if (hz(seed, i, 46) < 0.35) {
+        px.set(x + 1, y, hi, a);
+        px.set(x + 1, y + 1, lo, 0.67 * a);
       }
-    });
+    }
   }
 }

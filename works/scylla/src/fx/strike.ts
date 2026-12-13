@@ -16,7 +16,7 @@ import type { Px } from '../engine/px';
 import { type Pt, type Scene, toScreen } from '../engine/state';
 import { evFrame, frameOf } from '../engine/track';
 import { SEA } from '../palette';
-import { BUB, CE, FLASH, GRAIN, TAU, bayer, eIn, eOut, grab, hz, k01, mix, murk, put, ring, sample, stepA, waterFly } from './kit';
+import { BUB, CE, FLASH, GRAIN, TAU, bayer, bead, eIn, eOut, grab, hz, k01, mix, murk, put, ring, sample, stepA, waterFly } from './kit';
 import { M, type Rec, whenReset } from './memo';
 
 /** Какой кулак ближе к точке — тот и бьёт. */
@@ -49,10 +49,11 @@ function pairOf(S: Scene): { th: number; tc: number; p: number } | null {
 // ---- Пузырь ----------------------------------------------------------------------------
 
 /**
- * Пузырь пара: центр, радиус по углу `rad(θ)`. Внутри — уменьшенный вид того, что за ним
- * (линза ×1,7), чуть светлее воды; кромка — серебро сверху-слева и бирюза снизу-справа, под
- * ней тонкая тень; блик сверху-слева. Без сглаживания: каждый пиксель — либо пузырь, либо нет.
+ * Пузырь пара — плотный шар: тёмный край (свет уходит вбок — полное внутреннее отражение),
+ * внутри линза (уменьшенный сдвинутый фон), светлое ядро в три ступени, блик-отражение
+ * сверху-слева и серп света изнутри у нижне-правого края. Без сглаживания.
  */
+const BUB_DARK: [number, number, number] = [10, 44, 58];
 function bubble(px: Px, cx: number, cy: number, Rm: number, rad: (th: number) => number, shine = 1): void {
   if (Rm < 0.8) return;
   const g = grab(px, cx - Rm * 2.2, cy - Rm * 2.2, cx + Rm * 2.2, cy + Rm * 2.2);
@@ -69,40 +70,41 @@ function bubble(px: Px, cx: number, cy: number, Rm: number, rad: (th: number) =>
       const R = rad(th);
       const dl = d > 0 ? (dx * 0.6 + dy * 0.8) / d : 0;
       if (d > R) {
-        // Тонкая тень по нижне-правой кромке снаружи — пузырь отделён от воды.
-        if (d <= R + 1 && R > 1.5) {
-          if (dl > 0.25) px.mul(x, y, 0.72, 0.8, 0.88);
-          else if (dl > -0.3) px.mul(x, y, 0.88, 0.92, 0.95);
-        }
+        // Тень снаружи снизу-справа — шар отделён от воды.
+        if (d <= R + 1 && R > 1.5 && dl > 0.1) px.mul(x, y, 0.74, 0.8, 0.88);
         continue;
       }
-      // Внутри — чистая линза: уменьшенный вид того, что за пузырём (без мутной плёнки).
-      const s = sample(g, cx + dx * 1.7, cy + dy * 1.7);
+      // Линза: фон внутри уменьшен и сдвинут (рассеивающая линза пара в воде).
+      const s = sample(g, cx + dx * 1.8, cy + dy * 1.8);
       let c: number[];
-      if (d > R - 1.35) {
-        // Кромка в 1 px: серебро сверху-слева, бирюза сбоку, тёмная снизу-справа — край читается и на светлом.
-        c = dl < -0.1 ? mix(s, BUB.rim, 0.85 * shine) : dl < 0.45 ? mix(s, BUB.rimDim, 0.62 * shine) : mix(s, BUB.shade, 0.5);
-      } else if (d > R - 2.2 && dl > 0.4 && R > 3) {
-        // Свет, собранный пузырём, — светлый серп у нижне-правой кромки изнутри.
-        c = mix(s, BUB.rim, 0.34);
-      } else if (dl < -0.35 && d < R * 0.8 && d > R * 0.3 && R > 4) {
-        // Окно отражения сверху-слева — пузырь объёмный, но насквозь прозрачный.
-        c = mix(s, BUB.rim, 0.14);
-      } else c = s;
+      const q = d / Math.max(1, R);
+      if (d > R - 1.3) {
+        // Тёмный край: сверху-слева чуть светлее (там свет), снизу-справа — плотный.
+        c = mix(s, BUB_DARK, dl < -0.3 ? 0.55 : 0.8);
+      } else if (d > R - 2.4 && R > 3) {
+        // Вторая ступень: серебро внутри края снизу-справа (свет, собранный шаром), сбоку — бирюза.
+        c = dl > 0.25 ? mix(s, BUB.rim, 0.6 * shine) : dl > -0.4 ? mix(s, BUB.rimDim, 0.35) : mix(s, BUB_DARK, 0.25);
+      } else {
+        // Ядро светлее к середине — три ступени.
+        c = q < 0.35 ? mix(s, BUB.rim, 0.5 * shine) : q < 0.62 ? mix(s, BUB.rim, 0.3 * shine) : mix(s, BUB.rimDim, 0.14);
+      }
       put(px, x, y, c);
     }
-  // Блики: главный — дужка сверху-слева у кромки, отражённый — пиксель снизу-справа.
-  const Rh = rad(-2.25);
+  // Блик-отражение: окошко сверху-слева (2×2 белое у крупных) и дужка; пиксель снизу-справа.
+  const Rh = rad(-2.3);
   if (Rh >= 2.2) {
-    const hx = cx + Math.cos(-2.25) * Rh * 0.62;
-    const hy = cy + Math.sin(-2.25) * Rh * 0.62;
+    const hx = Math.round(cx + Math.cos(-2.3) * Rh * 0.5);
+    const hy = Math.round(cy + Math.sin(-2.3) * Rh * 0.5);
     px.set(hx, hy, BUB.hi, shine);
     if (Rh >= 4.5) {
-      px.set(hx + 1, hy - 0.4, BUB.hi, shine * 0.8);
-      px.set(hx - 0.3, hy + 1, BUB.rim, shine * 0.8);
+      px.set(hx + 1, hy, BUB.hi, shine);
+      px.set(hx, hy + 1, BUB.hi, shine);
+      px.set(hx + 1, hy + 1, BUB.rim, shine * 0.67);
+      px.set(hx + 2, hy - 1, BUB.rim, shine * 0.67);
+      px.set(hx - 1, hy + 2, BUB.rim, shine * 0.67);
     }
-    const Rr = rad(0.9);
-    if (Rr >= 4) px.set(cx + Math.cos(0.9) * Rr * 0.62, cy + Math.sin(0.9) * Rr * 0.62, BUB.rim, 0.67 * shine);
+    const Rr = rad(0.85);
+    if (Rr >= 4) px.set(Math.round(cx + Math.cos(0.85) * Rr * 0.55), Math.round(cy + Math.sin(0.85) * Rr * 0.55), BUB.hi, 0.67 * shine);
   }
 }
 
@@ -161,9 +163,9 @@ function strikeBubble(px: Px, S: Scene, r: Rec, u: number, p: number, f: number)
   ux /= n;
   uy /= n;
   // Сначала сплющен поверхностями, потом круглеет (к середине жизни — почти овал 3:5).
-  const swell = 0.5 + 0.75 * eOut(Math.min(1, u / 0.6));
-  const a = Math.max(1.2, (1.4 + 4.4 * p) * size * swell);
-  const b = Math.max(1.4, (2.6 + 10 * p) * size);
+  const swell = 0.5 + 0.5 * eOut(Math.min(1, u / 0.55));
+  const a = Math.max(1.2, (1.4 + 6.4 * p) * size * swell);
+  const b = Math.max(1.4, (2.6 + 7.2 * p) * size);
   const hx = club && Math.hypot(club.x - r.cx, club.y - r.cy) < 14 ? club.x : r.cx;
   const hy = club && Math.hypot(club.x - r.cx, club.y - r.cy) < 14 ? club.y : r.cy;
   let cx = hx + ux * (a * 0.8 + 0.8);
@@ -322,17 +324,30 @@ export function strikeAbove(px: Px, S: Scene): void {
       const hit = M.recs.find((h) => h.e.type === 'hit' && h.actN === r.actN && h.e.T <= e.T) as (Rec & { bx?: number; by?: number }) | undefined;
       const cx = hit?.bx ?? hit?.cx ?? r.gx;
       const cy = hit?.by ?? hit?.cy ?? r.gy - 4;
-      // Схлопнулся в точку — кадр события: искра пара в центре.
-      if (S.T - e.T < 1 / 48) {
-        px.set(cx, cy, BUB.hi);
-        px.set(cx - 1, cy, BUB.rim);
-        px.set(cx + 1, cy, BUB.rim);
-        px.set(cx, cy - 1, BUB.rim);
-        px.set(cx, cy + 1, BUB.rim);
+      // Венчик: в момент схлопывания пар рвётся на мелкие пузырьки — кольцом наружу, потом
+      // они всплывают вместе с остальными.
+      if (age >= 0) {
+        const nc = 16;
+        const t = age;
+        const life = 1.8;
+        if (t < life) {
+          const rr = 1.5 + (5 + 6 * p) * eOut(k01(t / 0.035));
+          const creep = r.act === 'slowmo' ? Math.min(9, 6 * (S.T - e.T)) : 0;
+          for (let i = 0; i < nc; i++) {
+            const an = (i / nc) * TAU + (hz(r.seed, i, 51) - 0.5) * 0.35;
+            const rk = rr * (0.85 + 0.3 * hz(r.seed, i, 52));
+            const vz = 8 + 10 * hz(r.seed, i, 53);
+            const x = cx + Math.cos(an) * rk + Math.sin(t * 6 + i) * 0.6 * k01(t / 0.2);
+            const y = cy + Math.sin(an) * rk * 0.85 - vz * t - 3 * t * t - creep;
+            bead(px, x, y, i % 4 === 0 ? 2 : 1, t > life * 0.75 ? 0.67 : 1);
+          }
+        }
       }
       // Ударная волна-линза.
       const sw = shockR(p, age);
-      if (sw.a > 0.04) wave(px, cx, cy, sw.r, 3 + sw.r * 0.035, (1.2 + 1.8 * p) * sw.a, sw.a * 1.2);
+      // В рапиде кадр увеличен вдвое (stage.ts closeUp) — кольцо тоньше и мягче, чтобы не было толстой трубы.
+      const slowW = r.act === 'slowmo';
+      if (sw.a > 0.04) wave(px, cx, cy, sw.r, slowW ? 1.6 + sw.r * 0.02 : 3 + sw.r * 0.035, (slowW ? 0.8 + 1.2 * p : 1.2 + 1.8 * p) * sw.a, sw.a * 1.2);
       // За волной — облачко пузырьков: всплывают, качаясь, течение сносит.
       const nb = 10 + Math.round(14 * p);
       for (let i = 0; i < nb; i++) {
@@ -376,6 +391,17 @@ export function strikeLight(px: Px, S: Scene): void {
     const hit = M.recs.find((h) => h.e.type === 'hit' && h.actN === r.actN && h.e.T <= r.e.T) as (Rec & { bx?: number; by?: number }) | undefined;
     const cx = hit?.bx ?? hit?.cx ?? r.gx;
     const cy = hit?.by ?? hit?.cy ?? r.gy - 4;
+    // Точка схлопывания — белый кадр: в кадр события ядро 3×3 белое с лучами, следующий — 1 px.
+    if (now) {
+      for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) px.set(cx + ox, cy + oy, [255, 255, 255, 255]);
+      for (let q = 2; q <= 3; q++) {
+        const c: [number, number, number, number] = q === 2 ? [236, 252, 255, 255] : [200, 240, 248, 255];
+        px.set(cx + q, cy, c);
+        px.set(cx - q, cy, c);
+        px.set(cx, cy + q, c);
+        px.set(cx, cy - q, c);
+      }
+    } else if (S.T - r.e.T < 2 / 24 + 1e-6) px.set(cx, cy, [255, 255, 255, 255]);
     const R3 = (6 + 10 * p) * (0.7 + 0.3 * k);
     for (let y = Math.floor(cy - R3); y <= cy + R3; y++)
       for (let x = Math.floor(cx - R3); x <= cx + R3; x++) {
