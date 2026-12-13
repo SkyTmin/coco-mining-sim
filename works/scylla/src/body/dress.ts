@@ -64,7 +64,7 @@ function segMat(i: number): Mat {
     bias: -0.12,
     pat: (q, l) => {
       // задний край — красно-оранжевая кайма во всю высоту бока (видна и в профиль)
-      if (q[0] < -0.5 && q[2] > -0.8) return band(HERO.segEdge, l + 0.45);
+      if (q[0] < -0.66 && q[2] > -0.8) return band(HERO.segEdge, l + 0.45);
       if (q[0] > 0.9 && q[2] > 0.55) return HERO.shell[0];
       // брюшко без пятен: ряд точек читается как дыхальца гусеницы; пятна — на голове
       void sp;
@@ -184,14 +184,17 @@ export function dress(rig: Rig, k: Skel, c: DressCtx): void {
   const vis = S.vision;
   // ——— Брюшко: шесть широких сегментов, шире головогруди ———
   // от груди к вееру шире: шестой — самый широкий
-  const W = [5.6, 6.6, 7.6, 8.5, 9.3, 10.0];
+  const W = [5.8, 6.8, 7.8, 8.9, 10.2, 10.6];
   for (let i = 0; i < NSEG; i++) {
     const F = ab[i];
     const n = ab[i + 1];
     const mid = vlerp(F.o, n.o, 0.5);
     const Fs = frameAlong(mid, vsub(F.o, n.o), vadd(F.u, n.u));
     // черепицей: задний край сегмента чуть выше переднего края следующего
-    rig.ell(Fs.pitch(0.05), [-0.3, 0, 0.3], [SEG * 0.98, W[i], 2.0 + i * 0.22], segMat(i));
+    // черепицей: сегмент наклонён носом вниз — задний край выше и нависает над передним краем следующего
+    // (ступенька в контуре спины), бока свисают плевритами — нижний край зубчатый
+    rig.ell(Fs.pitch(0.2), [-0.5, 0, 0.3 + i * 0.12], [SEG * 1.02, W[i], 1.6 + i * 0.32], segMat(i));
+    for (const sd of [-1, 1]) rig.ell(Fs, [-1.0, sd * (W[i] - 1.4), -0.9 + i * 0.05], [SEG * 0.45, 1.5, 1.1 + i * 0.18], segMat(i));
     // плавнички (плеоподы) под сегментами 1–5: мерно гребут, волна сзади вперёд
     if (i < 5) {
       const ph = c.wt * TAU * 1.7 + (4 - i) * 0.95;
@@ -199,7 +202,8 @@ export function dress(rig: Rig, k: Skel, c: DressCtx): void {
       for (const sd of [-1, 1]) {
         // короткие: из-под края сегмента видна только бахрома
         const a = Fs.p(0.4, sd * (W[i] - 2.8), -1.6);
-        const b = Fs.p(-0.8 + sw * 1.2, sd * (W[i] - 2.2), -3.4 + Math.max(0, -sw) * 0.5);
+        // гребут всегда (гонят воду под брюшком): размах вперёд-назад, на возврате поджимаются
+        const b = Fs.p(-0.6 + sw * 2.0, sd * (W[i] - 2.2), -3.0 - (1.5 + i * 0.18) * 0.4 + Math.max(0, -sw) * 0.9);
         rig.cap(a, b, 0.55, 0.4, { T: PLEO, bias: 0.05 });
       }
     }
@@ -212,7 +216,7 @@ export function dress(rig: Rig, k: Skel, c: DressCtx): void {
   const telMat: Mat = polOn
     ? { T: HERO.telson, glow: vis * 0.3, pat: (q, l) => pol!(vadd(telC, vadd(vmul(tl.f, q[0] * 6), vmul(tl.s, q[1] * 5))), l) }
     : { T: HERO.telson, bias: -0.3, pat: (q, l) => (Math.abs(q[1]) < 0.16 && q[2] > 0.3 ? band(HERO.telson, l) : null) };
-  rig.ell(tl, [-5.5, 0, 0.2], [6.6, 5.4, 1.8], telMat);
+  rig.ell(tl, [-5.8, 0, 0.2], [7.2, 6.0, 1.8], telMat);
   // киль по середине
   rig.cap(tl.p(-1, 0, 1.4), tl.p(-9.5, 0, 1.1), 0.9, 0.6, { T: HERO.telson, bias: 0.15 });
   // шипы по заднему краю
@@ -234,12 +238,12 @@ export function dress(rig: Rig, k: Skel, c: DressCtx): void {
     const pts: V3[] = [];
     for (let i = 0; i < 10; i++) {
       const a = (i / 10) * TAU;
-      pts.push(P(6.4 + 6.8 * Math.cos(a), 3.6 * Math.sin(a), -0.3 * Math.cos(a)));
+      pts.push(P(7.2 + 7.6 * Math.cos(a), 4.3 * Math.sin(a), -0.3 * Math.cos(a)));
     }
     const edge = (q: V3) => {
-      const x = vdot(vsub(q, o), d) - 6.4;
+      const x = vdot(vsub(q, o), d) - 7.2;
       const y = vdot(vsub(q, o), n);
-      return (x / 6.8) ** 2 + (y / 3.6) ** 2;
+      return (x / 7.6) ** 2 + (y / 4.3) ** 2;
     };
     const um: Mat = polOn
       ? { T: HERO.uropod, glow: vis * 0.3, pat: (q, l) => pol!(q, l) ?? (edge(q) > 0.5 && vdot(vsub(q, o), d) > 4 ? HERO.uropodEdge : band(HERO.uropod, l - 0.15)) }

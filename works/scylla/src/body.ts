@@ -350,17 +350,21 @@ function mixPose(a: Pose, b: Pose, w: number): Pose {
 }
 
 /**
- * Глаза при ×1 не встают «столбиком»: если по горизонтали экрана шары ближе 3,5 px (в профиль
- * стебли расходятся вглубь кадра), стебли чуть разводятся вдоль экрана — каждый глаз виден сам.
+ * Глаза при ×1 не встают «столбиком» и не перекрываются: шары (≈9 px) разводятся вдоль экрана так,
+ * чтобы по горизонтали было не меньше 5,5 px, а между центрами — не меньше 8,5 px. В профиль стебли
+ * расходятся вглубь кадра и на экране встают друг над другом — тогда дальний уходит вперёд/назад по x.
  */
-const EYE_DX = 3.5;
+const EYE_DX = 5.5;
+const EYE_D = 8.5;
 function apart(e: [EyeGeo, EyeGeo], k: Skel): [EyeGeo, EyeGeo] {
   const dx = (e[1].c[0] - e[0].c[0]) * K;
-  if (Math.abs(dx) >= EYE_DX) return e;
+  const dy = ((e[1].c[1] - e[0].c[1]) * SE - (e[1].c[2] - e[0].c[2]) * CE) * K;
+  const need = Math.max(EYE_DX, Math.sqrt(Math.max(0, EYE_D * EYE_D - dy * dy)));
+  if (Math.abs(dx) >= need) return e;
   // порядок — по раскрытию стебельков в этом ракурсе (не по взгляду: иначе глаза прыгали бы на дрожи взгляда);
   // меняется только на развороте, когда стебли проходят друг за друга
-  const sg = Math.sign(0.45 * k.car.f[0] + 0.7 * k.car.s[0]) || 1;
-  const d = (sg * EYE_DX - dx) / 2 / K;
+  const sg = Math.abs(dx) > 1.5 ? Math.sign(dx) : Math.sign(0.45 * k.car.f[0] + 0.7 * k.car.s[0]) || 1;
+  const d = (sg * need - dx) / 2 / K;
   const mv = (E: EyeGeo, s: number): EyeGeo => {
     const c: V3 = [E.c[0] + s * d, E.c[1], E.c[2]];
     return { ...E, c, F: new F3(c, E.F.f, E.F.s, E.F.u) };
@@ -381,7 +385,7 @@ export function paintHero(S0: Scene): HeroFrame {
   }
   mem = { n: S0.act.n, T: S0.T, p, x: S.hero.x, y: S.hero.y, yaw: S.hero.yaw };
   // брюшко дышит всегда (волна 2,6 с от груди к вееру) — поверх любого действия, тело не деревянное
-  p = { ...p, ab: p.ab + 0.012 * Math.sin((S0.wt / 2.6) * Math.PI * 2 - 0.6), tl: p.tl + 0.035 * Math.sin((S0.wt / 2.6) * Math.PI * 2 - 1.3) };
+  p = { ...p, ab: p.ab + 0.03 * Math.sin((S0.wt / 2.6) * Math.PI * 2 - 0.6), tl: p.tl + 0.09 * Math.sin((S0.wt / 2.6) * Math.PI * 2 - 1.3) };
   const h = S.hero;
   const ctx = ctxOf(S, a, t);
   const k = skel(p, ctx);

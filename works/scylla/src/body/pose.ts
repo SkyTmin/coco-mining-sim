@@ -74,7 +74,7 @@ export const REST: Pose = {
   ab: 0.025,
   abY: 0,
   tl: 0.06,
-  tsp: 0.75,
+  tsp: 0.95,
   mL: ARM.m,
   pL: ARM.p,
   oL: 0.05,

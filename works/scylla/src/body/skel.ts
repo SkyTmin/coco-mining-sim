@@ -29,6 +29,8 @@ const H0Z = ROOT_Z - RA * (1 - Math.cos(TH));
 export const SEG = 6.2;
 export const NSEG = 6;
 const AB0 = -3;
+/** Дуга брюшка: спина выше к середине (первые суставы — хвост вверх, задние — вниз к вееру). */
+const ARCH = [-0.15, -0.08, -0.01, 0.06, 0.12, 0.1];
 /** Ударная нога: мерус, проподус, вынос пятки кулака поперёк проподуса. */
 export const L1 = 13;
 export const LP = 11.5;
@@ -155,7 +157,7 @@ export function skel(p: Pose, c: SkelCtx): Skel {
   let F = root.at(AB0, 0, 0);
   ab.push(F);
   for (let j = 1; j <= NSEG; j++) {
-    F = F.at(-SEG, 0, 0).pitch(-p.ab * (j === 1 ? 0.6 : 1)).turn(p.abY);
+    F = F.at(-SEG, 0, 0).pitch(-(p.ab * (j === 1 ? 0.6 : 1) + ARCH[j - 1])).turn(p.abY);
     ab.push(F);
   }
   const wf = p.wf * p.bw;
