@@ -436,19 +436,28 @@ export class Brain {
           p.y += Math.sin(p.yaw) * v;
         }
       }
-      if (p.kind === 'snail' && !this.scripted && (p.mode === 'stop' || p.mode === 'crawl') && p.id !== this.aim) {
+      if ((p.kind === 'snail' || p.kind === 'crab') && !this.scripted && (p.mode === 'stop' || p.mode === 'crawl') && p.id !== this.aim) {
         const h = S.hero;
         const c = Math.cos(h.yaw);
         const sn = Math.sin(h.yaw);
         // Тело рядом (не охота на неё) — улитка отползает в сторону от брюха, чтобы не торчать «рогом».
         const along = (p.x - h.x) * c + (p.y - h.y) * sn;
         const across = -(p.x - h.x) * sn + (p.y - h.y) * c;
-        if (h.base === 'out' && along > -95 && along < 40 && Math.abs(across) < 16 && p.mode === 'stop') {
+        const aimP = W.prey.find((q) => q.id === this.aim && q.kind === 'clam');
+        const nearAim = p.kind === 'snail' && aimP && dist(p.x, p.y, aimP.x, aimP.y) < 45;
+        const underBody = h.base === 'out' && along > -95 && along < (p.kind === 'crab' ? 10 : 40) && Math.abs(across) < 16;
+        if ((underBody && (p.mode === 'stop' || p.kind === 'crab')) || (nearAim && p.mode === 'stop')) {
           const side = across < 0 ? -1 : 1;
           p.mode = 'crawl';
           p.t0 = T;
-          p.tx = clamp(p.x - sn * side * 26, FIELD.x0, FIELD.x1);
-          p.ty = clamp(p.y + c * side * 26, FIELD.y0 + 10, FIELD.y1);
+          if (nearAim && aimP) {
+            const a = Math.atan2(p.y - aimP.y, p.x - aimP.x);
+            p.tx = clamp(aimP.x + Math.cos(a) * 60, FIELD.x0, FIELD.x1);
+            p.ty = clamp(aimP.y + Math.sin(a) * 40, FIELD.y0 + 10, FIELD.y1);
+          } else {
+            p.tx = clamp(p.x - sn * side * 26, FIELD.x0, FIELD.x1);
+            p.ty = clamp(p.y + c * side * 26, FIELD.y0 + 10, FIELD.y1);
+          }
         }
         // Долго не трогают — уползает за край, приходит другая.
         if (T - (this.born.get(p.id) ?? T) > 110 && p.tx > -40) {
@@ -469,7 +478,7 @@ export class Brain {
             p.ty = S.hero.y + Math.sin(S.hero.yaw) * 30;
           } else {
             // Улитка бродит по открытой части сцены, к норе не ползёт.
-            p.tx = clamp(p.x + (this.r() - 0.5) * 50, 60, 175);
+            p.tx = clamp(p.x + (this.r() - 0.5) * 50, 55, 140);
             p.ty = clamp(p.y + (this.r() - 0.5) * 30, 172, 226);
           }
         }
@@ -548,7 +557,7 @@ export class Brain {
       // Ползёт к месту, где героине будет где встать для удара.
       let best = { x: left ? 110 : 180, y: p.y, c: -99 };
       for (let k = 0; k < 40; k++) {
-        const x = 70 + this.r() * 100;
+        const x = 60 + this.r() * 80;
         const y = 175 + this.r() * 50;
         const c = Math.max(this.clearance(x - BODY.reach, y, -1), this.clearance(x + BODY.reach, y, 1)) - Math.abs(y - p.y) * 0.05;
         if (c > best.c) best = { x, y, c };
@@ -567,7 +576,7 @@ export class Brain {
       this.nextCrab = T + 80 + this.r() * 40;
     }
     // Ночью, пока она в норе, по песку неспешно проходит рак-отшельник — ночь не пустая.
-    if (S.day < 0.15 && !has('crab') && T > this.nextNightCrab && S.hero.base === 'door') {
+    if (S.day < 0.15 && !W.prey.some((p) => p.kind === 'crab' && p.mode !== 'flee') && W.prey.filter((p) => p.kind === 'crab').length < 2 && T > this.nextNightCrab && S.hero.base === 'door') {
       const left = this.r() < 0.5;
       const y = 170 + this.r() * 40;
       const p = this.spawn('crab', left ? -14 : 302, y, 'flee', left ? 0 : Math.PI);
@@ -580,7 +589,7 @@ export class Brain {
       let best: [number, number] = [140, 200];
       let bestC = -99;
       for (let k = 0; k < 48; k++) {
-        const x = 70 + this.r() * 150;
+        const x = 60 + this.r() * 95;
         const y = 184 + this.r() * 44;
         const c = Math.max(this.clearance(x - BODY.reach, y, -1), this.clearance(x + BODY.reach, y, 1));
         if (c > bestC) {
@@ -711,7 +720,7 @@ export class Brain {
         this.nextClam = S.T + 20;
       } else return this.huntPlan(clam);
     }
-    const snail = W.prey.find((q) => q.kind === 'snail' && (q.mode === 'stop' || q.mode === 'crawl') && q.x > 50 && q.x < 166);
+    const snail = W.prey.find((q) => q.kind === 'snail' && (q.mode === 'stop' || q.mode === 'crawl') && q.x > 45 && q.x < 148);
     if (snail && this.hunger > 0.45) {
       const sp = this.strikeSpot(snail.x, snail.y);
       if (this.bodyClear(sp.x, sp.y, sp.yaw, false) > -6) return this.huntPlan(snail);
