@@ -668,7 +668,14 @@ export class Brain {
     const crab = W.prey.find((q) => q.kind === 'crab' && (q.mode === 'crawl' || q.mode === 'stop') && dist(q.x, q.y, h.x, h.y) < 70);
     if (crab) return this.crabPlan(crab);
     const clam = W.prey.find((q) => q.kind === 'clam' && q.mode === 'filter');
-    if (clam && this.hunger > 0.3 && S.T - this.lastSlow > this.slowGap) return this.huntPlan(clam);
+    if (clam && this.hunger > 0.3 && S.T - this.lastSlow > this.slowGap) {
+      // Встать для удара негде (вал подрос) — моллюск зарывается, появится в другом месте.
+      const sp = this.strikeSpot(clam.x, clam.y);
+      if (this.bodyClear(sp.x, sp.y, sp.yaw) < -6) {
+        W.prey = W.prey.filter((q) => q !== clam);
+        this.nextClam = S.T + 20;
+      } else return this.huntPlan(clam);
+    }
     const snail = W.prey.find((q) => q.kind === 'snail' && (q.mode === 'stop' || q.mode === 'crawl') && q.x > 80 && q.x < 210);
     if (snail && this.hunger > 0.45) {
       const sp = this.strikeSpot(snail.x, snail.y);
@@ -889,10 +896,10 @@ export class Brain {
     };
     let m = seg2(DOOR.x, DOOR.y) - (DOOR.r + 14);
     // Голова с глазами высокая: на экране она встаёт над тем, что лежит до ~50 позади неё по глубине.
-    const hx = x + c * 14;
-    const hy = y + s * 14;
+    const hx = x + c * 30;
+    const hy = y + s * 30;
     const headHits = (ox: number, oy: number, r: number) =>
-      oy < hy && oy > hy - 50 ? Math.abs(ox - hx) - r - 6 : 99;
+      oy < hy && oy > hy - 72 ? Math.abs(ox - hx) - r - 7 : 99;
     m = Math.min(m, headHits(DOOR.x, DOOR.y, DOOR.r + 6));
     for (const o of [...W.rim, ...W.stones, ...W.midden, ...W.seal]) m = Math.min(m, seg2(o.x, o.y) - 7 * o.size, headHits(o.x, o.y, 6 * o.size));
     // и в поле
