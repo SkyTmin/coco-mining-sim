@@ -74,10 +74,11 @@ export class Brain {
   private actStartT = 0;
   private hunger = 0.35;
   private lastVision = -45;
-  private lastSlow = -200;
+  private lastSlow = -60;
   private nextSnail = 6;
   private nextCrab = 70;
   private nextClam = 95;
+  private nextNightCrab = 0;
   private nextFish = 40;
   private alarm = false;
   private poked = false;
@@ -211,6 +212,12 @@ export class Brain {
       h.walked += Math.hypot(nx - h.x, ny - h.y);
       h.x = nx;
       h.y = ny;
+      const want = d.yaw0 ?? Math.atan2(d.y1! - d.y0!, d.x1! - d.x0);
+      const dy = wrapA(want - h.yaw);
+      const cap = 3 * dt;
+      const step = Math.max(-cap, Math.min(cap, dy));
+      h.turned += Math.abs(step);
+      h.yaw += step;
     } else if (a.name === 'turn' && d.yaw0 !== undefined) {
       const ny = d.yaw0 + wrapA(d.yaw1! - d.yaw0) * (k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2);
       h.turned += Math.abs(wrapA(ny - h.yaw));
@@ -477,6 +484,13 @@ export class Brain {
         const calm = ['idle', 'look', 'groom', 'walk', 'turn'];
         if (calm.includes(S.act.name) && !S.hero.held) {
           this.plan = [];
+          // Обрываем на месте: поворот и шаг замирают там, где были, без доскока в конец.
+          const d = S.act.data;
+          if (d.yaw1 !== undefined) d.yaw0 = d.yaw1 = S.hero.yaw;
+          if (d.x1 !== undefined) {
+            d.x0 = d.x1 = S.hero.x;
+            d.y0 = d.y1 = S.hero.y;
+          }
           S.act.dur = Math.min(S.act.dur, S.act.t + 1 / 24);
         }
       } else if (S.hero.base === 'door') this.alarm = true;
@@ -499,9 +513,19 @@ export class Brain {
       p.speed = 9;
       this.nextCrab = T + 80 + this.r() * 40;
     }
+    // Ночью, пока она в норе, по песку неспешно проходит рак-отшельник — ночь не пустая.
+    if (S.day < 0.15 && !has('crab') && T > this.nextNightCrab && S.hero.base === 'door') {
+      const left = this.r() < 0.5;
+      const y = 170 + this.r() * 40;
+      const p = this.spawn('crab', left ? -14 : 302, y, 'flee', left ? 0 : Math.PI);
+      p.tx = left ? 380 : -90;
+      p.ty = y + (this.r() - 0.5) * 16;
+      p.speed = 7;
+      this.nextNightCrab = T + 200;
+    }
     if (S.day > 0.7 && !has('clam') && T > this.nextClam) {
       this.spawn('clam', 100 + this.r() * 90, 178 + this.r() * 22, 'filter', this.r() * 6);
-      this.nextClam = T + 150 + this.r() * 60;
+      this.nextClam = T + 250 + this.r() * 60;
     }
   }
 
@@ -529,7 +553,7 @@ export class Brain {
     const def = ACTS[st.name];
     const dur = def.dur || (st.dur ? st.dur(S, data) : 1);
     if (dur <= 0.02) return false;
-    if (data.yaw0 !== undefined && st.name !== 'turn') S.hero.yaw = data.yaw0;
+    if (data.yaw0 !== undefined && st.name !== 'turn' && st.name !== 'walk' && st.name !== 'stalk') S.hero.yaw = data.yaw0;
     if (st.name === 'walk' || st.name === 'stalk') {
       S.hero.x = data.x0!;
       S.hero.y = data.y0!;
@@ -599,7 +623,7 @@ export class Brain {
       const near = dist(h.x, h.y, df.x, df.y) < 6 && Math.abs(wrapA(h.yaw - df.yaw)) < 0.3;
       if (near) return [one('hide'), one('peek')];
       // Недалеко от норы — бегом к входу и нырок; далеко — замер и глаза за тенью.
-      if (dist(h.x, h.y, df.x, df.y) < 50) return [...this.goDoorFront(), one('hide'), one('peek')];
+      if (dist(h.x, h.y, df.x, df.y) < 80) return [...this.goDoorFront(), one('hide'), one('peek')];
       return [one('freeze'), one('look', lookFish)];
     }
     if (this.poked) {
@@ -610,7 +634,7 @@ export class Brain {
     const crab = W.prey.find((q) => q.kind === 'crab' && (q.mode === 'crawl' || q.mode === 'stop') && dist(q.x, q.y, h.x, h.y) < 70);
     if (crab) return this.crabPlan(crab);
     const clam = W.prey.find((q) => q.kind === 'clam' && q.mode === 'filter');
-    if (clam && this.hunger > 0.3 && S.T - this.lastSlow > 80) return this.huntPlan(clam);
+    if (clam && this.hunger > 0.3 && S.T - this.lastSlow > 200) return this.huntPlan(clam);
     const snail = W.prey.find((q) => q.kind === 'snail' && (q.mode === 'stop' || q.mode === 'crawl') && q.x > 80 && q.x < 210);
     if (snail && this.hunger > 0.45) return this.huntPlan(snail);
     return pick([
@@ -644,7 +668,7 @@ export class Brain {
       dur: (_S, d) => Math.max(0.5, Math.abs(d.yaw1! - d.yaw0!) / WALK.turnRate),
     });
     // уже на месте — не поворачиваться «к точке» (сразу последний разворот, без двух подряд)
-    steps.push({ ...turnTo((S) => Math.atan2(y - S.hero.y, x - S.hero.x)), plan: (S) => (dist(S.hero.x, S.hero.y, x, y) < 2 ? null : turnTo((S2) => Math.atan2(y - S2.hero.y, x - S2.hero.x)).plan(S)) });
+    steps.push({ ...turnTo((S) => Math.atan2(y - S.hero.y, x - S.hero.x)), plan: (S) => (dist(S.hero.x, S.hero.y, x, y) < 2 || Math.abs(wrapA(Math.atan2(y - S.hero.y, x - S.hero.x) - S.hero.yaw)) < 0.6 ? null : turnTo((S2) => Math.atan2(y - S2.hero.y, x - S2.hero.x)).plan(S)) });
     steps.push({
       name: crouch ? 'stalk' : 'walk',
       plan: (S) => {
@@ -680,7 +704,7 @@ export class Brain {
       {
         name: 'turn',
         plan: (S) => {
-          if (Math.sin(S.hero.yaw) > 0.55 || this.last[this.last.length - 1] === 'turn') return null;
+          if (Math.sin(S.hero.yaw) > 0.3 || this.last[this.last.length - 1] === 'turn') return null;
           const opts = [Math.PI / 2 - 0.7, Math.PI / 2 + 0.7];
           const y1 = opts.reduce((a, b) => (Math.abs(wrapA(b - S.hero.yaw)) < Math.abs(wrapA(a - S.hero.yaw)) ? b : a));
           return { yaw0: S.hero.yaw, yaw1: S.hero.yaw + wrapA(y1 - S.hero.yaw) };

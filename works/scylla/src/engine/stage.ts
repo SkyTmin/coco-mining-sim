@@ -118,6 +118,45 @@ export function compose(S: Scene, out: Px): void {
   world.grade(out, S);
   if (hero.lit) out.blitAdd(hero.lit, hero.x, hero.y, 1);
   fx.paintLight(out, S);
+  closeUp(out, S);
+}
+
+/**
+ * Рапид — крупный план. Когда время мира встаёт (окно рапида), кадр перескакивает на удар
+ * вдвое крупнее (целые пиксели, без мыла), как монтажная склейка в кино; когда время
+ * трогается — склейка обратно. Центр — между головой героя и целью, неподвижен всё окно.
+ */
+const ZOOM_IN = 1.15;
+const ZOOM_OUT = 4.9;
+let zoomBuf: Px | null = null;
+let zoomAt: { n: number; cx: number; cy: number } | null = null;
+function closeUp(out: Px, S: Scene): void {
+  const a = S.act;
+  if (a.name !== 'slowmo' || a.t < ZOOM_IN || a.t >= ZOOM_OUT || a.data.tx === undefined) return;
+  if (!zoomAt || zoomAt.n !== a.n) {
+    const [tx, ty] = toScreen(a.data.tx, a.data.ty ?? S.hero.y, 4);
+    const h = S.pts.head;
+    zoomAt = { n: a.n, cx: Math.round((tx * 2 + h.x) / 3), cy: Math.round((ty * 2 + h.y) / 3) - 6 };
+  }
+  const w = out.w >> 1;
+  const hh = out.h >> 1;
+  const x0 = Math.max(0, Math.min(out.w - w, zoomAt.cx - (w >> 1)));
+  const y0 = Math.max(0, Math.min(out.h - hh, zoomAt.cy - (hh >> 1)));
+  if (!zoomBuf || zoomBuf.w !== out.w || zoomBuf.h !== out.h) zoomBuf = new Px(out.w, out.h);
+  zoomBuf.data.set(out.data);
+  const s = zoomBuf.data;
+  const d = out.data;
+  for (let y = 0; y < out.h; y++) {
+    const sy = y0 + (y >> 1);
+    for (let x = 0; x < out.w; x++) {
+      const i = (sy * out.w + x0 + (x >> 1)) * 4;
+      const j = (y * out.w + x) * 4;
+      d[j] = s[i];
+      d[j + 1] = s[i + 1];
+      d[j + 2] = s[i + 2];
+      d[j + 3] = 255;
+    }
+  }
 }
 
 /** Вернуть пиксели героя, у которых глубина к зрителю больше d. */
