@@ -25,6 +25,9 @@ const ANT_TIP: RGBA = rgb('#5f9fb8');
 const MIDB_D: RGBA = rgb('#8a9a3a');
 /** Песок в охапке: светлее панциря и кулаков, чтобы читался. */
 const SANDT: Tones = [rgb('#7a6a7e'), rgb('#bfa682'), rgb('#ead8aa'), rgb('#fff4d6')];
+/** Головогрудь: оливково-зелёная, темнее изумрудного брюшка (голова тяжелее, читается отдельно). */
+const OLIVE: Tones = [rgb('#16200e'), rgb('#3a5420'), rgb('#62822e'), rgb('#a4bc58')];
+const OLIVE_SPOT: RGBA = rgb('#0e1608');
 const PLEO: Tones = [rgb('#4a1420'), rgb('#9c2c2a'), rgb('#e8583a'), rgb('#ffa070')];
 
 /** Леопардовые пятна по точке на единичной сфере эллипсоида. */
@@ -59,25 +62,27 @@ function segMat(i: number): Mat {
     T: HERO.shell,
     bias: -0.12,
     pat: (q, l) => {
-      if (q[0] < -0.8 && q[2] > -0.5) return band(HERO.segEdge, l + 0.2);
-      if (q[0] > 0.9 && q[2] > -0.2) return HERO.shell[0];
-      // пятна — только по спинке: на боку ряд точек читается как дыхальца гусеницы
-      if (q[2] < 0.35) return null;
-      return sp.pat!(q, l);
+      // задний край — красно-оранжевая кайма во всю высоту бока (видна и в профиль)
+      if (q[0] < -0.5 && q[2] > -0.8) return band(HERO.segEdge, l + 0.45);
+      if (q[0] > 0.9 && q[2] > 0.55) return HERO.shell[0];
+      // брюшко без пятен: ряд точек читается как дыхальца гусеницы; пятна — на голове
+      void sp;
+      return null;
     },
   };
 }
 
 /** Щиток головогруди: пятна, тёмный кант по краям (отдельный панцирь над телом). */
 function shieldMat(): Mat {
-  const sp = leopard(HERO.shell, 7, 2.2, 0.3, false, 0.3);
+  const sp = leopard(OLIVE, 7, 2.2, 0.32, false, 0.55);
   return {
-    T: HERO.shell,
-    bias: 0.02,
+    T: OLIVE,
+    bias: -0.02,
     pat: (q, l) => {
-      if (Math.abs(q[1]) > 0.9 || q[0] < -0.86) return HERO.shell[0];
+      if (Math.abs(q[1]) > 0.9 || q[0] < -0.86) return OLIVE[0];
       if (q[0] < -0.72 && q[2] > -0.3) return band(HERO.segEdge, l + 0.2);
-      return sp.pat!(q, l);
+      const v = sp.pat!(q, l);
+      return v === HERO.spot ? OLIVE_SPOT : v;
     },
   };
 }
@@ -177,23 +182,24 @@ export function dress(rig: Rig, k: Skel, c: DressCtx): void {
   const { root, car, ab, tel } = k;
   const vis = S.vision;
   // ——— Брюшко: шесть широких сегментов, шире головогруди ———
-  const W = [7.4, 7.9, 8.4, 8.7, 8.8, 8.3];
+  // от груди к вееру шире: шестой — самый широкий
+  const W = [5.6, 6.6, 7.6, 8.5, 9.3, 10.0];
   for (let i = 0; i < NSEG; i++) {
     const F = ab[i];
     const n = ab[i + 1];
     const mid = vlerp(F.o, n.o, 0.5);
     const Fs = frameAlong(mid, vsub(F.o, n.o), vadd(F.u, n.u));
     // черепицей: задний край сегмента чуть выше переднего края следующего
-    rig.ell(Fs.pitch(0.05), [-0.3, 0, 0.3], [SEG * 0.98, W[i], 2.6 - i * 0.08], segMat(i));
+    rig.ell(Fs.pitch(0.05), [-0.3, 0, 0.3], [SEG * 0.98, W[i], 2.0 + i * 0.22], segMat(i));
     // плавнички (плеоподы) под сегментами 1–5: мерно гребут, волна сзади вперёд
     if (i < 5) {
       const ph = c.wt * TAU * 1.7 + (4 - i) * 0.95;
       const sw = Math.sin(ph);
       for (const sd of [-1, 1]) {
         // короткие: из-под края сегмента видна только бахрома
-        const a = Fs.p(0.4, sd * (W[i] - 3.0), -1.7);
-        const b = Fs.p(-0.6 + sw * 1.1, sd * (W[i] - 1.9), -2.6 + Math.max(0, -sw) * 0.4);
-        rig.cap(a, b, 0.6, 0.35, { T: PLEO, bias: -0.45 });
+        const a = Fs.p(0.4, sd * (W[i] - 2.8), -1.6);
+        const b = Fs.p(-0.8 + sw * 1.2, sd * (W[i] - 2.2), -3.4 + Math.max(0, -sw) * 0.5);
+        rig.cap(a, b, 0.55, 0.4, { T: PLEO, bias: 0.05 });
       }
     }
   }
@@ -242,8 +248,8 @@ export function dress(rig: Rig, k: Skel, c: DressCtx): void {
     rig.ell(frameAlong(P(1.4, 0), d, tl.u), [0, 0, 0], [2.2, 1.6, 1.2], { T: HERO.telson });
   }
   // ——— Грудь (свободные сегменты) ———
-  rig.ell(root, [0.6, 0, 0.5], [3, 6.4, 2.8], segMat(7));
-  rig.ell(root, [-1.9, 0, 0.4], [2.6, 7.0, 2.7], segMat(8));
+  rig.ell(root, [0.6, 0, 0.5], [3, 5.2, 2.6], segMat(7));
+  rig.ell(root, [-1.9, 0, 0.4], [2.6, 5.4, 2.4], segMat(8));
   // ——— Ходильные ноги: тонкие, горячие ———
   for (const L of k.legs) {
     rig.cap(L.hip, L.knee, 0.95, 0.8, { T: HERO.leg });
@@ -251,13 +257,13 @@ export function dress(rig: Rig, k: Skel, c: DressCtx): void {
   }
   // ——— Головогрудь: щиток в пятнах, голова, рострум ———
   // щиток — уже брюшка и площе, отдельной пластиной; под ним — тёмное тело
-  rig.ell(car, [12.5, 0, 0.4], [12.6, 6.4, 3.4], { T: HERO.shell, bias: -0.45 });
+  rig.ell(car, [12.5, 0, 0.4], [12.6, 7.0, 3.8], { T: OLIVE, bias: -0.45 });
   // щиток — широкая пластина почти во всю ширину передних сегментов, сзади шире, спереди сужается
-  rig.ell(car, [11.0, 0, 1.6], [11.6, 7.2, 3.4], shieldMat());
-  rig.ell(car, [18.5, 0, 1.9], [8.4, 5.6, 3.0], shieldMat());
-  rig.ell(car, [25.2, 0, 1.4], [3.4, 4.0, 2.7], { T: HERO.shell, bias: -0.1 });
+  rig.ell(car, [11.5, 0, 1.8], [12.2, 7.8, 4.0], shieldMat());
+  rig.ell(car, [19.0, 0, 2.2], [8.6, 6.4, 3.6], shieldMat());
+  rig.ell(car, [25.4, 0, 1.6], [4.0, 4.8, 3.2], { T: OLIVE, bias: -0.05 });
   // рострум — светлая пластинка спереди между глазами
-  rig.ell(car, [28.4, 0, 3.0], [3.0, 1.8, 0.8], { T: HERO.shell, bias: 0.25 });
+  rig.ell(car, [29.0, 0, 3.2], [3.0, 1.8, 0.8], { T: OLIVE, bias: 0.3 });
   // ——— Ногочелюсти у рта (держат еду, камень; жуют) ———
   const chew = p.chew * Math.sin(S.act.t * TAU * 3.2);
   for (const sd of [-1, 1]) {
@@ -388,7 +394,7 @@ function arm(rig: Rig, A: Arm, car: F3, p: Pose, shake: number): void {
   rig.cap(vadd(W, vmul(A.face, 0.6)), vadd(vadd(W, vmul(back, LP * 0.72)), vmul(A.face, 1.2)), 0.85, 0.35, { T: HERO.club, bias: 0.1 });
   // кулак — округлая пятка дактиля
   const cc = vadd(W, vmul(A.face, CF * 0.45));
-  rig.ell(new F3(cc, A.face, A.nrm, A.dir), [0, 0, 0], [3.0, 2.5, 3.1], clubMat);
+  rig.ell(new F3(cc, A.face, A.nrm, A.dir), [0, 0, 0], [3.5, 3.0, 3.5], clubMat);
 }
 
 function eye(rig: Rig, E: EyeGeo, lag: number, car: F3): void {
@@ -399,7 +405,7 @@ function eye(rig: Rig, E: EyeGeo, lag: number, car: F3): void {
   const P1 = Math.cos(0.5);
   const P2 = Math.sin(0.5);
   const m: Mat = {
-    T: EYE,
+    T: HERO.eyeBall,
     pat: (q, l) => {
       // три псевдозрачка — тёмные точки там, куда глаз смотрит: в поясе и над/под ним
       const d0 = q[0];
@@ -407,10 +413,10 @@ function eye(rig: Rig, E: EyeGeo, lag: number, car: F3): void {
       const d2 = q[0] * P1 - q[2] * P2;
       if (d0 > 0.97 || d1 > 0.975 || d2 > 0.975) return HERO.pupil;
       const z = Math.abs(q[2]);
-      if (z < 0.24) return band(MIDB, l + 0.4);
-      if (z < 0.33) return MIDB[0];
+      if (z < 0.28) return band(MIDB, l + 0.5);
+      if (z < 0.37) return MIDB[0];
       // полушария: верхнее светлее (свет сверху), фасеточная рябь — редкие тёмные точки
-      return band(EYE, l + (q[2] > 0 ? 0.12 : -0.12));
+      return band(HERO.eyeBall, l + (q[2] > 0 ? 0.12 : -0.12));
     },
   };
   rig.ell(F, [0, 0, 0], [3.6, 3.5, 4.2], m);

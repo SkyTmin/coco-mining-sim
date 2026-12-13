@@ -324,6 +324,25 @@ function mixPose(a: Pose, b: Pose, w: number): Pose {
   return o as unknown as Pose;
 }
 
+/**
+ * Глаза при ×1 не встают «столбиком»: если по горизонтали экрана шары ближе 3,5 px (в профиль
+ * стебли расходятся вглубь кадра), стебли чуть разводятся вдоль экрана — каждый глаз виден сам.
+ */
+const EYE_DX = 3.5;
+function apart(e: [EyeGeo, EyeGeo], k: Skel): [EyeGeo, EyeGeo] {
+  const dx = (e[1].c[0] - e[0].c[0]) * K;
+  if (Math.abs(dx) >= EYE_DX) return e;
+  // порядок — по раскрытию стебельков в этом ракурсе (не по взгляду: иначе глаза прыгали бы на дрожи взгляда);
+  // меняется только на развороте, когда стебли проходят друг за друга
+  const sg = Math.sign(0.45 * k.car.f[0] + 0.7 * k.car.s[0]) || 1;
+  const d = (sg * EYE_DX - dx) / 2 / K;
+  const mv = (E: EyeGeo, s: number): EyeGeo => {
+    const c: V3 = [E.c[0] + s * d, E.c[1], E.c[2]];
+    return { ...E, c, F: new F3(c, E.F.f, E.F.s, E.F.u) };
+  };
+  return [mv(e[0], -1), mv(e[1], 1)];
+}
+
 export function paintHero(S0: Scene): HeroFrame {
   const t = poseTime(S0);
   const a = actFor(S0);
@@ -348,7 +367,7 @@ export function paintHero(S0: Scene): HeroFrame {
     if (last >= 0) sec.shake = settle((t - last) * (a.shakeK ?? 1), 0.9 * a.shake, 7.5, 7);
   }
   const aims = a.eyes(t, S.wt);
-  const eyes = [eyeGeo(k.car, 0, aims[0], S.wt), eyeGeo(k.car, 1, aims[1], S.wt)] as [EyeGeo, EyeGeo];
+  const eyes = apart([eyeGeo(k.car, 0, aims[0], S.wt), eyeGeo(k.car, 1, aims[1], S.wt)], k);
   const rig = new Rig();
   const lines: [V3, V3, RGBA][] = [];
   const held = h.held;
