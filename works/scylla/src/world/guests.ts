@@ -95,6 +95,12 @@ function snailRig(S: Scene, p: Prey, vis: boolean): { r: Rig; shake: number } {
 
 // ———————————————————————————— Рак-отшельник ————————————————————————————
 
+/** Ход кувырка 0…1: быстрый старт без разгона, торможение к концу (1,3 с). */
+function tumbleK(age: number): number {
+  const k = clamp01(age / 1.3);
+  return 1 - (1 - k) ** 2.2;
+}
+
 function crabRig(S: Scene, p: Prey, vis: boolean): Rig {
   const r = new Rig();
   const age = S.T - p.t0;
@@ -111,9 +117,10 @@ function crabRig(S: Scene, p: Prey, vis: boolean): Rig {
   let C = F3.yaw(p.yaw);
   if (p.mode === 'tumble') {
     // Кувырок: раковина катится по ходу удара, подпрыгивая.
+    // Удар — толчок: в кадр события раковина уже наклонена, дальше катится и тормозит.
     const k = clamp01(age / 1.3);
     const dir = Math.atan2(p.ty - p.y, p.tx - p.x);
-    const roll = smooth(k) * TAU * 1.5;
+    const roll = 0.45 + tumbleK(age) * (TAU * 1.5 - 0.45);
     const hop = Math.abs(Math.sin(k * Math.PI * 2.5)) * 6 * (1 - k);
     C = F3.yaw(dir, [0, 0, 4.4 + hop]).roll(roll).at(0, 0, -4.4).turn(p.yaw - dir);
   }
@@ -214,7 +221,8 @@ export function drawPrey(px: Px, S: Scene, p: Prey, vis: boolean): void {
     sp = renderSmall(o.r, 58, 48, 29, 34, outlineOf(WP.troch), keepAbove);
   } else if (p.kind === 'crab') {
     if (p.mode === 'tumble') {
-      const k = smooth(clamp01((S.T - p.t0) / 1.3));
+      // Сдвиг сразу в кадр удара (~2 px), потом катится с торможением.
+      const k = 0.05 + 0.95 * tumbleK(S.T - p.t0);
       x = p.x + (p.tx - p.x) * k;
       y = p.y + (p.ty - p.y) * k;
     }
