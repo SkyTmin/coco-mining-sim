@@ -460,6 +460,16 @@ export class Brain {
         p.t0 = T;
       }
     }
+    // На закате дневной рак, торчавший у норы, уходит прочь — ночью он идёт мимо, а не стоит.
+    if (S.day < 0.5)
+      for (const p of W.prey)
+        if (p.kind === 'crab' && (p.mode === 'stop' || p.mode === 'crawl')) {
+          p.mode = 'flee';
+          p.t0 = T;
+          p.tx = p.x < 144 ? -90 : 380;
+          p.ty = clamp(p.y + 10, 150, 220);
+          p.speed = 7;
+        }
     W.prey = W.prey.filter((p) => !(p.mode === 'held' || p.x < -60 || p.x > 350));
     // Летящие предметы: долетели — легли.
     for (const o of W.flying) {
