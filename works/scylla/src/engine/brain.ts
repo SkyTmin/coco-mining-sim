@@ -75,6 +75,8 @@ export class Brain {
   private hunger = 0.35;
   private lastVision = -45;
   private lastSlow = -60;
+  /** Пауза до следующего рапида: секрет случается не по расписанию. */
+  private slowGap = 0;
   private nextSnail = 6;
   private nextCrab = 70;
   private nextClam = 95;
@@ -101,6 +103,7 @@ export class Brain {
       seed,
     };
     this.S = S;
+    this.nextClam = 60 + this.r() * 180;
     S.pts = fallbackPoints(S);
     // Вал у входа, россыпь камней, старая куча раковин.
     for (let i = 0; i < 5; i++) S.world.rim.push(this.obj('stone', ...this.rimSpot(), 0.9 + this.r() * 0.4));
@@ -524,7 +527,18 @@ export class Brain {
       this.nextNightCrab = T + 200;
     }
     if (S.day > 0.7 && !has('clam') && T > this.nextClam) {
-      this.spawn('clam', 100 + this.r() * 90, 178 + this.r() * 22, 'filter', this.r() * 6);
+      let best: [number, number] = [140, 200];
+      let bestC = -99;
+      for (let k = 0; k < 12; k++) {
+        const x = 90 + this.r() * 110;
+        const y = 182 + this.r() * 30;
+        const c = Math.max(this.clearance(x - BODY.reach, y, -1), this.clearance(x + BODY.reach, y, 1));
+        if (c > bestC) {
+          bestC = c;
+          best = [x, y];
+        }
+      }
+      this.spawn('clam', best[0], best[1], 'filter', this.r() * 6);
       this.nextClam = T + 250 + this.r() * 60;
     }
   }
@@ -571,7 +585,10 @@ export class Brain {
     this.last.push(st.name);
     if (this.last.length > 6) this.last.shift();
     if (st.name === 'vision') this.lastVision = S.T;
-    if (st.name === 'slowmo') this.lastSlow = S.T;
+    if (st.name === 'slowmo') {
+      this.lastSlow = S.T;
+      this.slowGap = 180 + this.r() * 220;
+    }
     return true;
   }
   endBase: Base = 'hid';
@@ -634,7 +651,7 @@ export class Brain {
     const crab = W.prey.find((q) => q.kind === 'crab' && (q.mode === 'crawl' || q.mode === 'stop') && dist(q.x, q.y, h.x, h.y) < 70);
     if (crab) return this.crabPlan(crab);
     const clam = W.prey.find((q) => q.kind === 'clam' && q.mode === 'filter');
-    if (clam && this.hunger > 0.3 && S.T - this.lastSlow > 200) return this.huntPlan(clam);
+    if (clam && this.hunger > 0.3 && S.T - this.lastSlow > this.slowGap) return this.huntPlan(clam);
     const snail = W.prey.find((q) => q.kind === 'snail' && (q.mode === 'stop' || q.mode === 'crawl') && q.x > 80 && q.x < 210);
     if (snail && this.hunger > 0.45) return this.huntPlan(snail);
     return pick([
@@ -725,11 +742,30 @@ export class Brain {
   private strikeSpot(px: number, py: number) {
     // Удар показываем в профиль: герой стоит слева или справа от цели и бьёт вдоль экрана —
     // кулак и раковина открыты, глаза их не закрывают. Сторона — ближняя к герою, если влезает.
+    // Сторону выбираем так, чтобы тело (от морды до хвоста) не легло на вал, россыпь и кучу.
     const h = this.S.hero;
+    const fits = (side: number) => px + side * BODY.reach > FIELD.x0 + 10 && px + side * BODY.reach < FIELD.x1 - 10;
     let side = h.x <= px ? -1 : 1;
-    if (px + side * BODY.reach < FIELD.x0 + 10 || px + side * BODY.reach > FIELD.x1 - 10) side = -side;
+    if (!fits(side)) side = -side;
+    else if (fits(-side) && this.clearance(px - side * BODY.reach, py, -side) > this.clearance(px + side * BODY.reach, py, side) + 4) side = -side;
     const a = side < 0 ? 0 : Math.PI;
     return { x: px + side * BODY.reach, y: py, yaw: a };
+  }
+
+  /** Насколько тело героя, стоящего в (x, y) мордой от side, далеко от камней и кучи (мин. расстояние, мир). */
+  clearance(x: number, y: number, side: number): number {
+    const W = this.S.world;
+    const obs = [...W.rim, ...W.stones, ...W.midden, ...W.seal];
+    // тело — отрезок от морды (вперёд на 30) до хвоста (назад на 75), side = -1 значит морда вправо
+    const ax = x - side * 30;
+    const bx = x + side * 75;
+    let m = 99;
+    for (const o of obs) {
+      const t = Math.max(0, Math.min(1, (o.x - ax) / (bx - ax)));
+      const qx = ax + (bx - ax) * t;
+      m = Math.min(m, Math.hypot(o.x - qx, (o.y - y) * 1.6) - 6 * o.size);
+    }
+    return m;
   }
 
   private huntPlan(p: Prey): Step[] {

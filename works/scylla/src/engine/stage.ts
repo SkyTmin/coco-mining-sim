@@ -122,21 +122,47 @@ export function compose(S: Scene, out: Px): void {
 }
 
 /**
- * Рапид — крупный план. Когда время мира встаёт (окно рапида), кадр перескакивает на удар
- * вдвое крупнее (целые пиксели, без мыла), как монтажная склейка в кино; когда время
- * трогается — склейка обратно. Центр — между головой героя и целью, неподвижен всё окно.
+ * Рапид — крупный план. Пока время тормозит, сверху и снизу въезжают чёрные киношные полосы;
+ * когда время встало — монтажная склейка на удар вдвое крупнее (целые пиксели, без мыла);
+ * когда время трогается — склейка обратно, полосы уезжают. Центр — середина между головой
+ * героя и целью (обе в кадре), неподвижен всё окно.
  */
-const ZOOM_IN = 1.15;
-const ZOOM_OUT = 4.9;
+const SLOW_IN0 = 0.9;
+const ZOOM_IN = 1.2;
+const ZOOM_OUT = 4.6;
+const SLOW_OUT1 = 5.2;
+const BAR = 18;
 let zoomBuf: Px | null = null;
 let zoomAt: { n: number; cx: number; cy: number } | null = null;
 function closeUp(out: Px, S: Scene): void {
   const a = S.act;
-  if (a.name !== 'slowmo' || a.t < ZOOM_IN || a.t >= ZOOM_OUT || a.data.tx === undefined) return;
+  if (a.name !== 'slowmo' || a.t < SLOW_IN0 || a.t >= SLOW_OUT1) return;
+  if (a.t >= ZOOM_IN && a.t < ZOOM_OUT) zoom(out, S);
+  // Полосы: въезд за время торможения, выезд за время разгона.
+  const k = a.t < ZOOM_IN ? (a.t - SLOW_IN0) / (ZOOM_IN - SLOW_IN0) : a.t < ZOOM_OUT ? 1 : 1 - (a.t - ZOOM_OUT) / (SLOW_OUT1 - ZOOM_OUT);
+  const bh = Math.round(BAR * Math.max(0, Math.min(1, k)));
+  const d = out.data;
+  for (let y = 0; y < bh; y++)
+    for (const yy of [y, out.h - 1 - y])
+      for (let x = 0; x < out.w; x++) {
+        const j = (yy * out.w + x) * 4;
+        d[j] = 8;
+        d[j + 1] = 10;
+        d[j + 2] = 16;
+        d[j + 3] = 255;
+      }
+}
+
+function zoom(out: Px, S: Scene): void {
+  const a = S.act;
   if (!zoomAt || zoomAt.n !== a.n) {
-    const [tx, ty] = toScreen(a.data.tx, a.data.ty ?? S.hero.y, 4);
+    // Цель — где она лежит сейчас; голова — экранная точка с высотой.
+    const q = S.world.prey.find((o) => o.id === a.data.id);
+    const [tx, ty] = toScreen(q ? q.x : (a.data.tx ?? S.hero.x), q ? q.y : (a.data.ty ?? S.hero.y), 3);
     const h = S.pts.head;
-    zoomAt = { n: a.n, cx: Math.round((tx * 2 + h.x) / 3) + 26, cy: Math.round((ty * 2 + h.y) / 3) - 30 };
+    const hx = h.x;
+    const hy = h.y - h.z * Math.sqrt(1 - CAM_SE * CAM_SE);
+    zoomAt = { n: a.n, cx: Math.round((tx + hx) / 2), cy: Math.round((ty + hy) / 2) + 2 };
   }
   const w = out.w >> 1;
   const hh = out.h >> 1;
