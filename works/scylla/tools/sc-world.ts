@@ -72,7 +72,7 @@ export const WORLD_SC: Record<string, Scenario> = {
         inDoor(b, 0.6, 'door');
         b.S.world.fill = 1;
       }, [st('dig')]),
-    crop: [92, 118, 124, 76],
+    crop: [DOOR.x - 62, 118, 124, 76],
   },
   'world-night': {
     ru: 'ночь (затворка закрыта) → рассвет: два удара изнутри, третьим вышиб; планктон вспыхивает от толчков',
@@ -102,6 +102,6 @@ export const WORLD_SC: Record<string, Scenario> = {
         out(b, x, y, Math.atan2(MIDDEN.y - y, MIDDEN.x - x));
         b.S.hero.held = { kind: 'shell', look: 77, crack: 1 };
       }, [st('toss')]),
-    crop: [104, 106, 156, 90],
+    crop: [128, 108, 160, 100],
   },
 };
