@@ -15,7 +15,7 @@ import { buildObj, contactShadow, MID_Z, objSprite, type ObjKind } from './world
 import { clamLids, drawPrey } from './world/guests';
 import { nightProps } from './world/night';
 import { frontLeaves, marineSnow, plantProps } from './world/plants';
-import { dayLight, grade as gradeAll, heroSentinels, snapBack, visAt } from './world/light';
+import { dayLight, floorSnap, grade as gradeAll, heroSentinels, snapBack, visAt } from './world/light';
 import { clamp01 } from './world/kit';
 
 export function paintBack(px: Px, S: Scene): void {
@@ -85,7 +85,7 @@ function objDrawable(S: Scene, o: Obj, sunk = 0): Drawable {
 }
 
 export function props(S: Scene): Drawable[] {
-  const out: Drawable[] = [];
+  const out: Drawable[] = [floorSnap()];
   const W_ = S.world;
   for (const o of W_.rim) out.push(objDrawable(S, o));
   for (const o of W_.stones) out.push(objDrawable(S, o));

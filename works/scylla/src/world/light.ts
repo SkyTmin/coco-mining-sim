@@ -36,6 +36,14 @@ const BGM = new Uint8Array(N);
 /** Пиксели ночных гостей (офиуры, звезда): ночь их гасит слабее — свой цвет читается. */
 export const GUEST_MASK = new Uint8Array(N);
 
+/** Снимок после следов на песке (до предметов): следы и вывороченный песок — тоже песок. */
+const FLOOR = new Uint8ClampedArray(N * 4);
+const FLM = new Uint8Array(N);
+/** Первый в props: снимает кадр после следов «Техник», до камней и гостей. */
+export function floorSnap(): Drawable {
+  return { y: -1e9, draw: (q) => FLOOR.set(q.data) };
+}
+
 export function snapBack(px: Px): void {
   BACK.set(px.data);
   GUEST_MASK.fill(0);
@@ -208,6 +216,7 @@ export function grade(px: Px, S: Scene): void {
   const vw = S.vision > 0 ? visionWave(S) : null;
   const lit = D.dusk > 0.01 || D.dawn > 0.01 || D.n > 0.01;
   if (vw || lit) for (let i = 0, j = 0; i < N; i++, j += 4) BGM[i] = BACK[j] === d[j] && BACK[j + 1] === d[j + 1] && BACK[j + 2] === d[j + 2] ? 1 : 0;
+  if (vw) for (let i = 0, j = 0; i < N; i++, j += 4) FLM[i] = !BGM[i] && FLOOR[j] === d[j] && FLOOR[j + 1] === d[j + 1] && FLOOR[j + 2] === d[j + 2] ? 1 : 0;
   if (lit || vw) relief(BACK, HPB);
   if (lit) relief(d, HPF);
   // Тёплая смена: закат или рассвет (на рассвете ещё есть остаток ночи — он ложится поверх).
@@ -425,6 +434,8 @@ function rampV(T: [number, number, number][], t: number, x: number, y: number): 
   return T[Math.min(T.length - 1, i)];
 }
 
+const LB = (i: number) => (0.3 * BACK[i * 4] + 0.59 * BACK[i * 4 + 1] + 0.11 * BACK[i * 4 + 2]) / 255;
+
 function visionGrade(px: Px, S: Scene): void {
   const d = px.data;
   const hp = hiddenTex();
@@ -451,8 +462,12 @@ function visionGrade(px: Px, S: Scene): void {
       const r = d[j];
       const g = d[j + 1];
       const b = d[j + 2];
-      const L = (0.3 * r + 0.59 * g + 0.11 * b) / 255;
-      const bg = BGM[i] === 1 || HERO_MASK[i] === 2;
+      let L = (0.3 * r + 0.59 * g + 0.11 * b) / 255;
+      // Следы на песке (вывороченный песок, борозды) — это песок, а не предмет: его глазами
+      // они видны слабо, иначе светлый песок вокруг норы загорается кольцом.
+      const mark = FLM[i] === 1 && HERO_MASK[i] !== 1;
+      if (mark) L = LB(i) + (L - LB(i)) * 0.3;
+      const bg = BGM[i] === 1 || HERO_MASK[i] === 2 || mark;
       const reef = bg ? REEF_MASK[i] : 0;
       let c: [number, number, number];
       if (reef) {
