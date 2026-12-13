@@ -445,7 +445,9 @@ export class Brain {
         const across = -(p.x - h.x) * sn + (p.y - h.y) * c;
         const aimP = W.prey.find((q) => q.id === this.aim && q.kind === 'clam');
         const nearAim = p.kind === 'snail' && aimP && dist(p.x, p.y, aimP.x, aimP.y) < 45;
-        const underBody = h.base === 'out' && along > -95 && along < (p.kind === 'crab' ? 10 : 40) && Math.abs(across) < 16;
+        // За спиной (дальше от зрителя) тело высокое и закрывает гостя — там нужна полоса шире, иначе «сидит на брюхе».
+        const behind = p.y < h.y + along * sn;
+        const underBody = h.base === 'out' && along > -95 && along < (p.kind === 'crab' ? 10 : 40) && Math.abs(across) < (behind ? 32 : 16);
         if ((underBody && (p.mode === 'stop' || p.kind === 'crab')) || (nearAim && p.mode === 'stop')) {
           const side = across < 0 ? -1 : 1;
           p.mode = 'crawl';
@@ -455,8 +457,10 @@ export class Brain {
             p.tx = clamp(aimP.x + Math.cos(a) * 60, FIELD.x0, FIELD.x1);
             p.ty = clamp(aimP.y + Math.sin(a) * 40, FIELD.y0 + 10, FIELD.y1);
           } else {
-            p.tx = clamp(p.x - sn * side * 26, FIELD.x0, FIELD.x1);
-            p.ty = clamp(p.y + c * side * 26, FIELD.y0 + 10, FIELD.y1);
+            const k = behind ? 40 : 26;
+            if (p.kind === 'crab') p.speed = 22; // рак уходит боком быстро, рывком
+            p.tx = clamp(p.x - sn * side * k, FIELD.x0, FIELD.x1);
+            p.ty = clamp(p.y + c * side * k, FIELD.y0 + 10, FIELD.y1);
           }
         }
         // Долго не трогают — уползает за край, приходит другая.
