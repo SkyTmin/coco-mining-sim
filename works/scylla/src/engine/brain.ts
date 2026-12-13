@@ -448,6 +448,20 @@ export class Brain {
         // За спиной (дальше от зрителя) тело высокое и закрывает гостя — там нужна полоса шире, иначе «сидит на брюхе».
         const behind = p.y < h.y + along * sn;
         const underBody = h.base === 'out' && along > -95 && along < (p.kind === 'crab' ? 10 : 40) && Math.abs(across) < (behind ? 32 : 16);
+        // Сразу за головой (по глубине до ~70): глаза стоят высоко, гость на экране «сидит на макушке» — в сторону.
+        const hx = h.x + c * 30;
+        const hy = h.y + sn * 30;
+        const behindHead = h.base === 'out' && p.y < hy && p.y > hy - 72 && Math.abs(p.x - hx) < 20 && Math.abs(p.tx - hx) < 30;
+        if (behindHead) {
+          // Против взгляда — к хвосту и подальше вглубь: впереди морды добыча и удар.
+          const dirX = c < 0 ? 1 : -1;
+          p.mode = 'crawl';
+          p.t0 = T;
+          p.tx = clamp(hx + dirX * 40, FIELD.x0, FIELD.x1);
+          p.ty = clamp(p.y - 26, FIELD.y0 + 10, FIELD.y1);
+          if (p.kind === 'crab') p.speed = 22;
+          else p.speed = Math.max(p.speed, 6);
+        } else
         if ((underBody && (p.mode === 'stop' || p.kind === 'crab')) || (nearAim && p.mode === 'stop')) {
           const side = across < 0 ? -1 : 1;
           p.mode = 'crawl';
@@ -956,7 +970,7 @@ export class Brain {
     m = Math.min(m, headHits(DOOR.x, DOOR.y, DOOR.r + 6));
     for (const o of [...W.rim, ...W.stones, ...W.midden, ...W.seal]) m = Math.min(m, seg2(o.x, o.y) - 7 * o.size, headHits(o.x, o.y, 6 * o.size));
     // Живые гости (кроме той, по кому бьём: она впереди морды) — их раковины торчат над телом «рогом».
-    if (guests) for (const p of W.prey) if (p.id !== this.aim) m = Math.min(m, seg2(p.x, p.y) - 9);
+    if (guests) for (const p of W.prey) if (p.id !== this.aim) m = Math.min(m, seg2(p.x, p.y) - 9, headHits(p.x, p.y, 5));
     // и в поле
     m = Math.min(m, Math.min(ax, bx) - FIELD.x0 + 20, FIELD.x1 + 20 - Math.max(ax, bx));
     return m;
