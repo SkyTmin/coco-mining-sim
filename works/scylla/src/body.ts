@@ -132,7 +132,7 @@ function actFor(S: Scene): ActOut {
 }
 
 function ctxOf(S: Scene, a: ActOut, t = 0): SkelCtx {
-  return { S, tL: a.tLf ? a.tLf(t) : (a.tL ?? null), tR: a.tR ?? null, gait: a.gait ?? { phase: 0, turn: 0 } };
+  return { S, tL: a.tLf ? a.tLf(t) : (a.tL ?? null), tR: a.tRf ? a.tRf(t) : (a.tR ?? null), gait: a.gait ?? { phase: 0, turn: 0 } };
 }
 
 // ——— Смаз: дуга быстрой части по прошлым подкадрам ———
