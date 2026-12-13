@@ -709,7 +709,9 @@ export class Brain {
     const h = this.S.hero;
     const x = clamp(h.x, 90, 200);
     const y = clamp(h.y, 175, 200);
-    return this.goTo(x, y, Math.PI / 2);
+    // Вполоборота, не в лоб: сверху в лоб брюшко уходит вверх «морковкой», а в ¾ видно тело.
+    const yaw = Math.PI / 2 + (x < 144 ? -0.65 : 0.65);
+    return this.goTo(x, y, yaw);
   }
 
   /**
