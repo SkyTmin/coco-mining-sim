@@ -444,7 +444,7 @@ export class Brain {
         const along = (p.x - h.x) * c + (p.y - h.y) * sn;
         const across = -(p.x - h.x) * sn + (p.y - h.y) * c;
         const aimP = W.prey.find((q) => q.id === this.aim && q.kind === 'clam');
-        const nearAim = p.kind === 'snail' && aimP && dist(p.x, p.y, aimP.x, aimP.y) < 45;
+        const nearAim = p.kind === 'snail' && aimP && (dist(p.x, p.y, aimP.x, aimP.y) < 45 || dist(p.tx, p.ty, aimP.x, aimP.y) < 45);
         // За спиной (дальше от зрителя) тело высокое и закрывает гостя — там нужна полоса шире, иначе «сидит на брюхе».
         const behind = p.y < h.y + along * sn;
         const underBody = h.base === 'out' && along > -95 && along < (p.kind === 'crab' ? 10 : 40) && Math.abs(across) < (behind ? 32 : 16);
@@ -462,7 +462,7 @@ export class Brain {
           if (p.kind === 'crab') p.speed = 22;
           else p.speed = Math.max(p.speed, 6);
         } else
-        if ((underBody && (p.mode === 'stop' || p.kind === 'crab')) || (nearAim && p.mode === 'stop')) {
+        if ((underBody && (p.mode === 'stop' || p.kind === 'crab')) || (nearAim && (p.mode === 'stop' || dist(p.tx, p.ty, aimP!.x, aimP!.y) < 45))) {
           const side = across < 0 ? -1 : 1;
           p.mode = 'crawl';
           p.t0 = T;
@@ -492,8 +492,20 @@ export class Brain {
           p.mode = 'crawl';
           p.t0 = T;
           if (p.kind === 'crab') {
-            p.tx = S.hero.x + Math.cos(S.hero.yaw) * 30;
-            p.ty = S.hero.y + Math.sin(S.hero.yaw) * 30;
+            const h = S.hero;
+            const c = Math.cos(h.yaw);
+            const sn = Math.sin(h.yaw);
+            const along = (p.x - h.x) * c + (p.y - h.y) * sn;
+            // За спиной — сначала обойти сбоку от морды (с той стороны, где нет хвоста), а не лезть через брюхо.
+            if (h.base === 'out' && p.y < h.y + along * sn + 8) {
+              const sx = Math.abs(c) > 0.2 ? Math.sign(c) : p.x < h.x ? -1 : 1;
+              p.tx = clamp(h.x + c * 30 + sx * 48, FIELD.x0 + 8, FIELD.x1 - 8);
+              p.ty = clamp(h.y + sn * 30, FIELD.y0 + 10, FIELD.y1);
+            } else {
+              p.tx = h.x + c * 30;
+              p.ty = h.y + sn * 30;
+            }
+            p.speed = 7;
           } else {
             // Улитка бродит по открытой части сцены, к норе не ползёт.
             p.tx = clamp(p.x + (this.r() - 0.5) * 50, 55, 140);
