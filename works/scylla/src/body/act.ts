@@ -86,17 +86,17 @@ export function actOf(c: ActCtx): ActOut {
       return {
         springs: true,
         pose: (t) => {
-          const b = Math.sin((t / 4) * Math.PI * 2);
-          // волна дыхания идёт от груди к хвосту: брюшко, потом веер, чешуи и антеннулы с запозданием
-          const b2 = Math.sin((t / 4) * Math.PI * 2 - 0.7);
-          const b3 = Math.sin((t / 4) * Math.PI * 2 - 1.2);
+          const b = Math.sin((t / 2.6) * Math.PI * 2);
+          // волна дыхания (2,6 с) идёт от груди к хвосту: брюшко, потом веер, чешуи и антеннулы с запозданием
+          const b2 = Math.sin((t / 2.6) * Math.PI * 2 - 0.7);
+          const b3 = Math.sin((t / 2.6) * Math.PI * 2 - 1.2);
           const twL = tw(t, 1.1 + H * 0.4);
           const twR = tw(t, 2.7 - H * 0.3);
           return {
             ...REST,
             bz: 0.35 * b,
             fl: REST.fl + 0.025 * b,
-            ab: REST.ab - 0.02 * b2,
+            ab: REST.ab - 0.03 * b2,
             tl: REST.tl + 0.07 * b3,
             sc: REST.sc + 0.18 * b2,
             an: REST.an + 0.25 * b3,
@@ -311,10 +311,12 @@ export function actOf(c: ActCtx): ActOut {
         K(0, {}),
         K(0.28, { pR: 1.85, mR: -0.3, oR: 0.0, bx: -0.8, bz: -0.4, fl: 0.27, sc: -0.2, pL: 1.45 }, 'out'),
         K(C - 2 * F, { pR: 1.95, mR: -0.25, bx: -1.0 }),
-        K(C - F, { rR: 0.5, pR: 0.8, mR: -0.2, bx: -0.6 }, 'in'),
+        // спуск идёт прямо в цель (без вылета мимо): один тычок, контакт — кадр события
+        K(C - F, { rR: 0.45, pR: 1.7, mR: -0.25, bx: -0.6 }, 'in'),
         K(C, { rR: 1, bx: -0.3, bz: -0.6, fl: 0.24, pitch: 0 }, 'lin'),
-        K(C + 2 * F, { rR: 0.9, bx: -0.5, pR: 0.6, mR: -0.3 }, 'out'),
-        K(C + 6 * F, { rR: 0.35, bx: 0.6 }),
+        K(C + 2 * F, { rR: 0.95, bx: -0.5 }, 'out'),
+        // отвод — вверх-назад к морде (сгибом), а не вторым выбросом вперёд
+        K(C + 7 * F, { rR: 0.2, pR: 2.1, mR: -0.3, bx: -0.2 }, 'inOut'),
         K(1.05, { rR: 0, pR: ARM.p, mR: ARM.m, bx: 0, bz: 0, fl: REST.fl, sc: 0, pL: ARM.p, pitch: REST.pitch }),
         K(1.4, {}),
       ];
@@ -458,16 +460,40 @@ export function actOf(c: ActCtx): ActOut {
         K(11, { ...REST }),
       ];
       const far: V3 = vmul(VIEWER, 400);
+      // живёт, пока смотрит: брюшко дышит волной (2,6 с), вес переходит с боку на бок (5,3 с),
+      // антеннулы ходят, глаза покачиваются врозь вокруг взгляда на зрителя
+      const live = (t: number) => seg(t, 1.6, 2.6) * (1 - seg(t, 8.6, 9.6));
       return {
         springs: true,
-        pose: (t) => trk(REST, keys, t),
+        pose: (t) => {
+          const p = trk(REST, keys, t);
+          const w = live(t);
+          const b = Math.sin((t / 2.6) * Math.PI * 2);
+          const b2 = Math.sin((t / 2.6) * Math.PI * 2 - 0.8);
+          const sway = Math.sin((t / 5.3) * Math.PI * 2);
+          p.ab += -0.018 * b2 * w;
+          p.tl += 0.08 * Math.sin((t / 2.6) * Math.PI * 2 - 1.4) * w;
+          p.bz += 0.35 * b * w;
+          p.roll += 0.05 * sway * w;
+          p.by += 0.6 * sway * w;
+          p.hy += 0.05 * Math.sin((t / 3.7) * Math.PI * 2) * w;
+          p.an += 0.45 * Math.sin((t / 1.9) * Math.PI * 2) * w;
+          p.sc += 0.15 * b2 * w;
+          return p;
+        },
         eyes: (t) => {
           // левый находит зрителя в 1,05, правый — в 1,35: с этого мига оба смотрят в одну точку
           const kL = seg(t, 1.05, 1.05 + 3 * F) * (1 - seg(t, 9.2, 9.2 + 3 * F));
           const kR = seg(t, 1.35, 1.35 + 3 * F) * (1 - seg(t, 9.6, 9.6 + 3 * F));
+          const w = live(t);
+          const off = (e: number): V3 => [
+            60 * Math.sin(t * 1.7 + e * 2.3) * w,
+            0,
+            40 * Math.sin(t * 1.3 + e * 1.1) * w,
+          ];
           return [
-            { k: kL, pt: far, tor: 0 },
-            { k: kR, pt: far, tor: 0 },
+            { k: kL, pt: vadd(far, off(0)), tor: 0.35 * Math.sin(t * 1.1) * w },
+            { k: kR, pt: vadd(far, off(1)), tor: 0.35 * Math.sin(t * 0.9 + 2) * w },
           ];
         },
       };
