@@ -337,7 +337,7 @@ export function grade(px: Px, S: Scene): void {
             // Пятнами: лунный свет пробивается сквозь рябь поверхности не везде.
             const m = v > 0.85 ? fbm(x + t * 2.2, wy - t * 1.1, 46, 71) : 0;
             if (m > 0.55) {
-              const a = (m > 0.66 ? 0.16 : 0.08) * (1 - far * 0.6);
+              const a = (m > 0.66 ? 0.22 : 0.11) * (1 - far * 0.6);
               tr += (WP.moon[0] - tr) * a;
               tg += (WP.moon[1] - tg) * a;
               tb += (WP.moon[2] - tb) * a;
@@ -530,7 +530,7 @@ function plankton(px: Px, S: Scene, n: number): void {
     }
   };
   // Ровный фон: искры вспыхивают быстро и гаснут медленно (около двух секунд), не все циклы.
-  for (let i = 0; i < 120; i++) {
+  for (let i = 0; i < 170; i++) {
     const per = 3 + h3(i, 1, 21) * 5;
     const ph = S.wt / per + h3(i, 2, 21) * 7;
     const cyc = Math.floor(ph);
