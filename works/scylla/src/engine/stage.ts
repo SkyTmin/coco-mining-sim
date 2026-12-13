@@ -136,7 +136,7 @@ function closeUp(out: Px, S: Scene): void {
   if (!zoomAt || zoomAt.n !== a.n) {
     const [tx, ty] = toScreen(a.data.tx, a.data.ty ?? S.hero.y, 4);
     const h = S.pts.head;
-    zoomAt = { n: a.n, cx: Math.round((tx * 2 + h.x) / 3), cy: Math.round((ty * 2 + h.y) / 3) - 6 };
+    zoomAt = { n: a.n, cx: Math.round((tx * 2 + h.x) / 3) + 26, cy: Math.round((ty * 2 + h.y) / 3) - 30 };
   }
   const w = out.w >> 1;
   const hh = out.h >> 1;
