@@ -204,8 +204,6 @@ export function grade(px: Px, S: Scene): void {
   const o1y = Math.floor(t * 1.6);
   const o2x = Math.floor(-t * 1.7) + 61;
   const o2y = Math.floor(t * 2.1) + 37;
-  const oMx = Math.floor(t * 1.2) + 23;
-  const oMy = Math.floor(t * 0.8) + 71;
   // Открытый фон (до света): облик «его глазами» перекрашивает его по-своему.
   const vw = S.vision > 0 ? visionWave(S) : null;
   const lit = D.dusk > 0.01 || D.dawn > 0.01 || D.n > 0.01;
@@ -335,8 +333,17 @@ export function grade(px: Px, S: Scene): void {
           const home = Math.max(0, 1 - Math.hypot(ddx, ddy) / (DOOR.r * 2.6));
           // Лунные пятна: свет пробивается сквозь рябь поверхности не везде — светлые лужи
           // медленно плывут по дну, между ними песок уходит в темноту.
-          const pm = fbm(x + t * 3, wy - t * 1.6, 46, 71);
-          const pool = hero ? 0.5 : sstep(0.47, 0.62, pm);
+          // Форма пятна — шум со сдвигом по другому шуму: округлые неровные края без
+          // прямых участков; переход — ступенями Байера, а не ровной полосой.
+          const wx0 = x + t * 2.4 + (fbm(x * 0.9, wy - t, 34, 73) - 0.5) * 30;
+          const wy0 = wy - t * 1.4 + (fbm(x + t, wy * 0.9, 34, 74) - 0.5) * 30;
+          const pm = fbm(wx0, wy0, 52, 71);
+          let pool = hero ? 0.5 : sstep(0.46, 0.63, pm);
+          if (!hero) {
+            const q = pool * 3;
+            const b0 = Math.floor(q);
+            pool = (b0 + (bayer(x, y) < q - b0 ? 1 : 0)) / 3;
+          }
           const c =
             Math.max(0.45, 1 + hp * 2.6) *
             (0.5 + 0.5 * far ** 0.7) *
@@ -350,11 +357,15 @@ export function grade(px: Px, S: Scene): void {
           const s = clamp01(-hp * 8 + (0.4 - L) * 1.5);
           tr *= 1 + (WP.indigo[0] - 1) * s;
           tg *= 1 + (WP.indigo[1] - 1) * s;
-          // Лунная каустика — бледные нити только внутри пятен.
-          if (floor && !hero && !GUEST_MASK[i] && pool > 0.3) {
-            const v = ct[((wy + oMy) & 127) * 128 + ((x + oMx) & 127)];
-            if (v > 0.8) {
-              const a = (pool > 0.8 ? 0.32 : 0.16) * (1 - far * 0.5);
+          // Лунная каустика — тонкие извилистые нити только внутри пятен: края ячеек,
+          // изогнутые сдвигом по шуму, медленно текут; холоднее и реже, чем днём.
+          if (floor && !hero && !GUEST_MASK[i] && pool > 0.5) {
+            const qx = x + t * 1.1 + (fbm(x, wy + t * 1.5, 26, 81) - 0.5) * 26;
+            const qy = wy - t * 0.7 + (fbm(x + t * 1.5, wy, 26, 82) - 0.5) * 26;
+            const v = voronoi(qx, qy, 44, 19);
+            const e = v.d2 - v.d1;
+            if (e < 0.075) {
+              const a = (e < 0.04 && pool > 0.9 ? 0.3 : 0.15) * (1 - far * 0.5);
               tr += (WP.moon[0] - tr) * a;
               tg += (WP.moon[1] - tg) * a;
               tb += (WP.moon[2] - tb) * a;
