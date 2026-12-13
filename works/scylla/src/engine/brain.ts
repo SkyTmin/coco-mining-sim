@@ -447,18 +447,18 @@ export class Brain {
         const nearAim = p.kind === 'snail' && aimP && (dist(p.x, p.y, aimP.x, aimP.y) < 45 || dist(p.tx, p.ty, aimP.x, aimP.y) < 45);
         // За спиной (дальше от зрителя) тело высокое и закрывает гостя — там нужна полоса шире, иначе «сидит на брюхе».
         const behind = p.y < h.y + along * sn;
-        const underBody = h.base === 'out' && along > -95 && along < (p.kind === 'crab' ? 10 : 40) && Math.abs(across) < (behind ? 32 : 16);
+        const underBody = h.base === 'out' && along > -95 && along < (p.kind === 'crab' ? 10 : 40) && Math.abs(across) < (behind ? 44 : 16);
         // Сразу за головой (по глубине до ~70): глаза стоят высоко, гость на экране «сидит на макушке» — в сторону.
         const hx = h.x + c * 30;
         const hy = h.y + sn * 30;
         const behindHead = h.base === 'out' && p.y < hy && p.y > hy - 72 && Math.abs(p.x - hx) < 20 && Math.abs(p.tx - hx) < 30;
         if (behindHead) {
-          // Против взгляда — к хвосту и подальше вглубь: впереди морды добыча и удар.
+          // Вглубь и чуть против взгляда: впереди морды добыча и удар, вдоль спины — снова «на брюхе».
           const dirX = c < 0 ? 1 : -1;
           p.mode = 'crawl';
           p.t0 = T;
-          p.tx = clamp(hx + dirX * 40, FIELD.x0, FIELD.x1);
-          p.ty = clamp(p.y - 26, FIELD.y0 + 10, FIELD.y1);
+          p.tx = clamp(p.x + dirX * 14, FIELD.x0, FIELD.x1);
+          p.ty = clamp(p.y - 46, FIELD.y0 + 10, FIELD.y1);
           if (p.kind === 'crab') p.speed = 22;
           else p.speed = Math.max(p.speed, 6);
         } else
@@ -471,7 +471,7 @@ export class Brain {
             p.tx = clamp(aimP.x + Math.cos(a) * 60, FIELD.x0, FIELD.x1);
             p.ty = clamp(aimP.y + Math.sin(a) * 40, FIELD.y0 + 10, FIELD.y1);
           } else {
-            const k = behind ? 40 : 26;
+            const k = behind ? 52 : 26;
             if (p.kind === 'crab') p.speed = 22; // рак уходит боком быстро, рывком
             p.tx = clamp(p.x - sn * side * k, FIELD.x0, FIELD.x1);
             p.ty = clamp(p.y + c * side * k, FIELD.y0 + 10, FIELD.y1);
