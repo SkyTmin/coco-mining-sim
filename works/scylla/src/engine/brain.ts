@@ -72,7 +72,7 @@ export class Brain {
   private nextId = 1;
   private last: ActName[] = [];
   private actStartT = 0;
-  private hunger = 0.35;
+  private hunger = 0.5;
   private lastVision = -45;
   private lastSlow = -60;
   /** Пауза до следующего рапида: секрет случается не по расписанию. */
@@ -181,7 +181,7 @@ export class Brain {
     const p = this.phase();
     S.day =
       p < DAY.day ? 1 : p < DAY.day + DAY.dusk ? 1 - seg(p, DAY.day, DAY.day + DAY.dusk) : p < DAY.day + DAY.dusk + DAY.night ? 0 : seg(p, CYCLE - DAY.dawn, CYCLE);
-    this.hunger = clamp(this.hunger + dt * 0.007, 0, 1);
+    this.hunger = clamp(this.hunger + dt * 0.012, 0, 1);
     S.world.fill = clamp(S.world.fill + dt * 0.0025, 0, 1);
     this.moveHero(dt);
     this.fireEvents(a.t - dt, a.t);
@@ -343,7 +343,7 @@ export class Brain {
         const def = ACTS.toss;
         o.fly = { x0: o.x, y0: o.y, x1: tx, y1: ty, T0: S.T, T1: S.T + (def.ev![1].t - def.ev![0].t), h: 34 };
         W.flying.push(o);
-        this.hunger = Math.max(0, this.hunger - 0.7);
+        this.hunger = Math.max(0, this.hunger - 0.55);
         break;
       }
       case 'stoneLift': {
@@ -515,10 +515,18 @@ export class Brain {
     if (S.day > 0.7 && !has('snail') && T > this.nextSnail) {
       const left = this.r() < 0.5;
       const p = this.spawn('snail', left ? -12 : 300, 140 + this.r() * 70, 'crawl', left ? 0 : Math.PI);
-      p.tx = left ? 90 + this.r() * 40 : 160 + this.r() * 40;
-      p.ty = p.y + (this.r() - 0.5) * 20;
+      // Ползёт к месту, где героине будет где встать для удара.
+      let best = { x: left ? 110 : 180, y: p.y, c: -99 };
+      for (let k = 0; k < 40; k++) {
+        const x = 80 + this.r() * 140;
+        const y = 175 + this.r() * 50;
+        const c = Math.max(this.clearance(x - BODY.reach, y, -1, false), this.clearance(x + BODY.reach, y, 1, false)) - Math.abs(y - p.y) * 0.05;
+        if (c > best.c) best = { x, y, c };
+      }
+      p.tx = best.x;
+      p.ty = best.y;
       p.speed = 4;
-      this.nextSnail = T + 50 + this.r() * 30;
+      this.nextSnail = T + 30 + this.r() * 25;
     }
     if (S.day > 0.7 && !has('crab') && T > this.nextCrab && S.hero.base === 'out') {
       const left = S.hero.x > 144;
@@ -665,6 +673,8 @@ export class Brain {
       if (S.T - this.lastVision > 40) return [...this.faceViewer(), one('vision')];
       return [one('look', () => ({ tx: h.x, ty: 400 }))];
     }
+    // Облик давно не случался (охота всё перебивала) — пора, пока день.
+    if (S.T - this.lastVision > 140 && S.day > 0.9 && last !== 'vision') return [...this.faceViewer(), one('vision')];
     const crab = W.prey.find((q) => q.kind === 'crab' && (q.mode === 'crawl' || q.mode === 'stop') && dist(q.x, q.y, h.x, h.y) < 70);
     if (crab) return this.crabPlan(crab);
     const clam = W.prey.find((q) => q.kind === 'clam' && q.mode === 'filter');
@@ -676,10 +686,10 @@ export class Brain {
         this.nextClam = S.T + 20;
       } else return this.huntPlan(clam);
     }
-    const snail = W.prey.find((q) => q.kind === 'snail' && (q.mode === 'stop' || q.mode === 'crawl') && q.x > 80 && q.x < 210);
+    const snail = W.prey.find((q) => q.kind === 'snail' && (q.mode === 'stop' || q.mode === 'crawl') && q.x > 50 && q.x < 250);
     if (snail && this.hunger > 0.45) {
       const sp = this.strikeSpot(snail.x, snail.y);
-      if (this.bodyClear(sp.x, sp.y, sp.yaw) > -4) return this.huntPlan(snail);
+      if (this.bodyClear(sp.x, sp.y, sp.yaw, false) > -6) return this.huntPlan(snail);
     }
     return pick([
       [last === 'idle' ? 0 : 1.4, () => [...this.show(), one('idle')]],
@@ -687,7 +697,7 @@ export class Brain {
       [last === 'groom' ? 0 : 1, () => [...this.show(), one('groom')]],
       [W.rim.length < 9 && W.stones.length ? 2.4 : 0, () => this.carryPlan()],
       [W.fill > 0.5 ? 1.6 : 0, () => [...this.goDoorFront(), one('enter'), one('dig')]],
-      [S.T - this.lastVision > 70 ? 2.0 : 0, () => [...this.faceViewer(), one('vision')]],
+      [S.T - this.lastVision > 60 ? 3.5 : 0, () => [...this.faceViewer(), one('vision')]],
       [0.7, () => this.wander()],
     ]);
   }
@@ -762,7 +772,7 @@ export class Brain {
         const g = goal(S);
         if (!g || dist(S.hero.x, S.hero.y, g.x, g.y) < 2) return null;
         const a = Math.atan2(g.y - S.hero.y, g.x - S.hero.x);
-        if (Math.abs(wrapA(a - S.hero.yaw)) < 0.6) return null;
+        if (Math.abs(wrapA(a - S.hero.yaw)) < 1.5) return null;
         return turnTo(() => a).plan(S);
       },
       dur: (_S, d) => Math.max(0.5, Math.abs(d.yaw1! - d.yaw0!) / WALK.turnRate),
@@ -863,8 +873,8 @@ export class Brain {
   }
 
   /** Насколько тело героя, стоящего в (x, y) мордой от side, далеко от камней и кучи (мин. расстояние, мир). */
-  clearance(x: number, y: number, side: number): number {
-    return this.bodyClear(x, y, side < 0 ? 0 : Math.PI);
+  clearance(x: number, y: number, side: number, head = true): number {
+    return this.bodyClear(x, y, side < 0 ? 0 : Math.PI, head);
   }
 
   /** Свободно ли телу на всём развороте на месте от yaw0 к yaw1 (кратчайшим путём). */
@@ -880,7 +890,7 @@ export class Brain {
    * морды (вперёд на 34) до хвоста (назад на 105); мешают камни вала, россыпи, куча, затворка и
    * сама нора. Меньше нуля — тело ляжет на что-то.
    */
-  bodyClear(x: number, y: number, yaw: number): number {
+  bodyClear(x: number, y: number, yaw: number, head = true): number {
     const W = this.S.world;
     const c = Math.cos(yaw);
     const s = Math.sin(yaw);
@@ -899,7 +909,7 @@ export class Brain {
     const hx = x + c * 30;
     const hy = y + s * 30;
     const headHits = (ox: number, oy: number, r: number) =>
-      oy < hy && oy > hy - 72 ? Math.abs(ox - hx) - r - 7 : 99;
+      head && oy < hy && oy > hy - 72 ? Math.abs(ox - hx) - r - 7 : 99;
     m = Math.min(m, headHits(DOOR.x, DOOR.y, DOOR.r + 6));
     for (const o of [...W.rim, ...W.stones, ...W.midden, ...W.seal]) m = Math.min(m, seg2(o.x, o.y) - 7 * o.size, headHits(o.x, o.y, 6 * o.size));
     // и в поле

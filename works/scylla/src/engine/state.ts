@@ -18,9 +18,9 @@ export const toScreen = (x: number, y: number, z = 0): [number, number] => [
 ];
 
 /** Нора (U-образная, вход на песке). Центр отверстия и радиус по песку. */
-export const DOOR = { x: 150, y: 156, r: 17 };
+export const DOOR = { x: 212, y: 146, r: 17 };
 /** Куча раковин у входа (мусорная куча-«миддн» — у настоящих раков-богомолов она есть). */
-export const MIDDEN = { x: 214, y: 148 };
+export const MIDDEN = { x: 246, y: 176 };
 /** Где лежат камни, пока их не принесли к норе. */
 export const STONE_BED = { x: 66, y: 146 };
 /** Границы, где ходит герой. */
