@@ -75,6 +75,10 @@ export class Brain {
   private hunger = 0.5;
   private lastVision = -45;
   private lastSlow = -60;
+  /** По кому сейчас охота — не помеха телу. */
+  private aim = -1;
+  /** Когда гость появился. */
+  private born = new Map<number, number>();
   /** Пауза до следующего рапида: секрет случается не по расписанию. */
   private slowGap = 0;
   private nextSnail = 6;
@@ -156,6 +160,7 @@ export class Brain {
   spawn(kind: PreyKind, x: number, y: number, mode: Prey['mode'] = 'stop', yaw = Math.PI): Prey {
     const p: Prey = { id: this.nextId++, kind, x, y, yaw, mode, t0: this.S.T, crack: 0, look: Math.floor(this.r() * 1000), tx: x, ty: y, speed: 0 };
     this.S.world.prey.push(p);
+    this.born.set(p.id, this.S.T);
     return p;
   }
 
@@ -430,7 +435,31 @@ export class Brain {
           p.x += Math.cos(p.yaw) * v;
           p.y += Math.sin(p.yaw) * v;
         }
-      } else if (p.mode === 'stop' && !this.scripted) {
+      }
+      if (p.kind === 'snail' && !this.scripted && (p.mode === 'stop' || p.mode === 'crawl') && p.id !== this.aim) {
+        const h = S.hero;
+        const c = Math.cos(h.yaw);
+        const sn = Math.sin(h.yaw);
+        // Тело рядом (не охота на неё) — улитка отползает в сторону от брюха, чтобы не торчать «рогом».
+        const along = (p.x - h.x) * c + (p.y - h.y) * sn;
+        const across = -(p.x - h.x) * sn + (p.y - h.y) * c;
+        if (h.base === 'out' && along > -95 && along < 40 && Math.abs(across) < 16 && p.mode === 'stop') {
+          const side = across < 0 ? -1 : 1;
+          p.mode = 'crawl';
+          p.t0 = T;
+          p.tx = clamp(p.x - sn * side * 26, FIELD.x0, FIELD.x1);
+          p.ty = clamp(p.y + c * side * 26, FIELD.y0 + 10, FIELD.y1);
+        }
+        // Долго не трогают — уползает за край, приходит другая.
+        if (T - (this.born.get(p.id) ?? T) > 110 && p.tx > -40) {
+          p.mode = 'crawl';
+          p.t0 = T;
+          p.tx = -80;
+          p.ty = p.y;
+          p.speed = 8;
+        }
+      }
+      if (p.mode === 'stop' && !this.scripted) {
         // Улитка постоит и поползёт дальше; краб идёт к герою.
         if (age > 6 + (p.look % 5)) {
           p.mode = 'crawl';
@@ -439,8 +468,9 @@ export class Brain {
             p.tx = S.hero.x + Math.cos(S.hero.yaw) * 30;
             p.ty = S.hero.y + Math.sin(S.hero.yaw) * 30;
           } else {
-            p.tx = clamp(p.x + (this.r() - 0.5) * 70, FIELD.x0, FIELD.x1);
-            p.ty = clamp(p.y + (this.r() - 0.5) * 40, FIELD.y0, FIELD.y1);
+            // Улитка бродит по открытой части сцены, к норе не ползёт.
+            p.tx = clamp(p.x + (this.r() - 0.5) * 50, 60, 175);
+            p.ty = clamp(p.y + (this.r() - 0.5) * 30, 172, 226);
           }
         }
       } else if (p.mode === 'stunned' && age > 3.5 && !this.busyWith(p)) {
@@ -512,15 +542,15 @@ export class Brain {
     }
     // Гости.
     const has = (k: PreyKind) => W.prey.some((p) => p.kind === k);
-    if (S.day > 0.7 && !has('snail') && T > this.nextSnail) {
+    if (S.day > 0.7 && !W.prey.some((p) => p.kind === 'snail' && p.tx > -40) && T > this.nextSnail) {
       const left = this.r() < 0.5;
       const p = this.spawn('snail', left ? -12 : 300, 140 + this.r() * 70, 'crawl', left ? 0 : Math.PI);
       // Ползёт к месту, где героине будет где встать для удара.
       let best = { x: left ? 110 : 180, y: p.y, c: -99 };
       for (let k = 0; k < 40; k++) {
-        const x = 80 + this.r() * 140;
+        const x = 70 + this.r() * 100;
         const y = 175 + this.r() * 50;
-        const c = Math.max(this.clearance(x - BODY.reach, y, -1, false), this.clearance(x + BODY.reach, y, 1, false)) - Math.abs(y - p.y) * 0.05;
+        const c = Math.max(this.clearance(x - BODY.reach, y, -1), this.clearance(x + BODY.reach, y, 1)) - Math.abs(y - p.y) * 0.05;
         if (c > best.c) best = { x, y, c };
       }
       p.tx = best.x;
@@ -663,11 +693,6 @@ export class Brain {
       if (dist(h.x, h.y, df.x, df.y) < 80) return [...this.goDoorFront(), one('hide'), one('peek')];
       return [one('freeze'), one('look', lookFish)];
     }
-    // Тело легло на вал или нору (только что вылезла, отпрянула) — сперва отойти на чистый песок.
-    if (this.bodyClear(h.x, h.y, h.yaw) < -3) {
-      const sp = this.clearSpot();
-      if (sp) return [...this.goTo(sp.x, sp.y), ...this.show(), one('idle')];
-    }
     if (this.poked) {
       this.poked = false;
       if (S.T - this.lastVision > 40) return [...this.faceViewer(), one('vision')];
@@ -686,10 +711,15 @@ export class Brain {
         this.nextClam = S.T + 20;
       } else return this.huntPlan(clam);
     }
-    const snail = W.prey.find((q) => q.kind === 'snail' && (q.mode === 'stop' || q.mode === 'crawl') && q.x > 50 && q.x < 250);
+    const snail = W.prey.find((q) => q.kind === 'snail' && (q.mode === 'stop' || q.mode === 'crawl') && q.x > 50 && q.x < 166);
     if (snail && this.hunger > 0.45) {
       const sp = this.strikeSpot(snail.x, snail.y);
       if (this.bodyClear(sp.x, sp.y, sp.yaw, false) > -6) return this.huntPlan(snail);
+    }
+    // Тело легло на вал или нору (только что вылезла, отпрянула) — сперва отойти на чистый песок.
+    if (this.bodyClear(h.x, h.y, h.yaw, true, false) < -3) {
+      const sp = this.clearSpot();
+      if (sp) return [...this.goTo(sp.x, sp.y), ...this.show(), one('idle')];
     }
     return pick([
       [last === 'idle' ? 0 : 1.4, () => [...this.show(), one('idle')]],
@@ -890,7 +920,7 @@ export class Brain {
    * морды (вперёд на 34) до хвоста (назад на 105); мешают камни вала, россыпи, куча, затворка и
    * сама нора. Меньше нуля — тело ляжет на что-то.
    */
-  bodyClear(x: number, y: number, yaw: number, head = true): number {
+  bodyClear(x: number, y: number, yaw: number, head = true, guests = true): number {
     const W = this.S.world;
     const c = Math.cos(yaw);
     const s = Math.sin(yaw);
@@ -912,12 +942,15 @@ export class Brain {
       head && oy < hy && oy > hy - 72 ? Math.abs(ox - hx) - r - 7 : 99;
     m = Math.min(m, headHits(DOOR.x, DOOR.y, DOOR.r + 6));
     for (const o of [...W.rim, ...W.stones, ...W.midden, ...W.seal]) m = Math.min(m, seg2(o.x, o.y) - 7 * o.size, headHits(o.x, o.y, 6 * o.size));
+    // Живые гости (кроме той, по кому бьём: она впереди морды) — их раковины торчат над телом «рогом».
+    if (guests) for (const p of W.prey) if (p.id !== this.aim) m = Math.min(m, seg2(p.x, p.y) - 9);
     // и в поле
     m = Math.min(m, Math.min(ax, bx) - FIELD.x0 + 20, FIELD.x1 + 20 - Math.max(ax, bx));
     return m;
   }
 
   private huntPlan(p: Prey): Step[] {
+    this.aim = p.id;
     const sp = this.strikeSpot(p.x, p.y);
     const at = (name: ActName): Step => ({
       name,
