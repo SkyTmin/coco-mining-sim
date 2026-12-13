@@ -131,11 +131,11 @@ function polar(c: V3, ax: V3, ay: V3, S: Scene, base: Tones): (P: V3, l: number)
     const y = vdot(d, ay);
     const r = Math.hypot(x, y);
     const a = Math.atan2(y, x);
-    // одна ветвь спирали-кольца поверх своего тона веера: светлая полоса с тёмной кромкой
-    const k = ((((a - rot + r * 0.9) / TAU) % 1) + 1) % 1;
-    if (k < 0.08) return mix(P[3], base[0], 0.35);
-    if (k < 0.34) return mix(k < 0.2 ? P[1] : P[0], base[l > 0.38 ? 2 : 1], l > 0.38 ? 0.2 : 0.4);
-    void base;
+    // одна ветвь туго закрученной спирали — при ×1 читается как кольца, медленно бегущие от центра;
+    // один цвет (бирюза VISION.pol) поверх своего тона веера, с тёмной кромкой — не радуга
+    const k = ((((a - rot) / TAU + r * 0.26) % 1) + 1) % 1;
+    if (k < 0.07) return base[0];
+    if (k < 0.4) return mix(P[1], base[l > 0.38 ? 3 : 2], l > 0.38 ? 0.25 : 0.45);
     return null;
   };
 }
