@@ -36,6 +36,8 @@ export interface Pose {
   tw: number; bend: number; lean: number; // грудь относительно таза: поворот, наклон (плюс — назад), крен
   hy: number; hp: number; hr: number; // голова относительно груди
   sq: number;
+  shx?: [V3, V3]; // плечо тянется вслед за далёкой кистью
+  elb?: [V3, V3]; elbD?: [V3, V3]; // локти, найденные решателем (наш облик и тот)
   hands: [V3, V3]; // мир: рука со стороны +s, рука со стороны −s
   feet: [V3, V3];
   fy: [number, number]; // курс ступней
@@ -59,7 +61,7 @@ export function bones(p: Pose, k = 1): Bones {
   const neck = at(cc, chest, [1, 0, 13 * k]);
   const head = basis(p.hy, p.hp, p.hr, chest);
   const hc = at(neck, head, [3, 0, 12 - p.sq * 2]);
-  return { hip, chest, cc, neck, head, hc, sh: [at(cc, chest, [0, 16.5 * k, 7 * k]), at(cc, chest, [0, -16.5 * k, 7 * k])], crown: at(hc, head, [-5, 0, 9]) };
+  return { hip, chest, cc, neck, head, hc, sh: [0, 1].map((i) => { const v = at(cc, chest, [0, (i ? -16.5 : 16.5) * k, 7 * k]); return p.shx ? add(v, p.shx[i]) : v; }) as [V3, V3], crown: at(hc, head, [-5, 0, 9]) };
 }
 /** Сгиб руки или ноги: две кости, сустав смотрит в сторону pole. */
 export function joint(a: V3, b: V3, l1: number, l2: number, pole: V3): V3 {
@@ -69,6 +71,28 @@ export function joint(a: V3, b: V3, l1: number, l2: number, pole: V3): V3 {
   const pk = pole[0] * n[0] + pole[1] * n[1] + pole[2] * n[2];
   const q = norm(add(pole, n, -pk));
   return add(add(a, n, x), q, h);
+}
+
+export const armPole = (chest: M3, sd: number): V3 => add(add([0, 0, -0.55], chest.s, sd), chest.f, -0.35);
+/** Нижняя пара рук той стороны: плечо и кисть. */
+export const lowArm = (b: Bones, k: number, sd: number, T: number): [V3, V3] => { const w = Math.sin(T * 2.3 + sd) * 2 + 3; return [at(b.cc, b.chest, [-1, sd * 13 * (k / DK), -3]), at(b.cc, b.chest, [12 + w, sd * (27 + w), -11 - w])]; };
+/** Твёрдые части тела — преграды для рук, меча и гривы. */
+export function solids(p: Pose, b: Bones, k: number, T: number): { body: Prim[]; legs: Prim[]; head: Prim[]; horn: Prim[]; low: Prim[] } {
+  const N: Ramp = [], body = [ell(b.cc, b.chest, [10.5 * k, 17.5 * k, 13.5 * k], N), ell(at(p.o, b.hip, [0, 0, 6.2]), b.hip, [11.5, 13.6, 10], N)];
+  const legs: Prim[] = [];
+  for (let i = 0; i < 2; i++) { const [h, kn, lo] = legOf(p, b.hip, i); legs.push(cone(h, kn, 9.4, 9.6, N), cone(kn, lo, 9.6, 9.2, N), cone(p.feet[i], at(p.feet[i], basis(p.fy[i]), [7, 0, 1]), 5, 5, N)); }
+  const head = [ell(b.hc, b.head, HR, N), ell(at(b.hc, b.head, [8, 0, -8.6 - p.mouth * 1.2]), b.head, [7.6, 9.4 + p.puff * 3, 6.4], N), ell(at(b.hc, b.head, [-5.5, 0, 3.5]), b.head, [14.5, 18.5, 17], N), ell(at(b.hc, b.head, [6, 0, 14.5]), basis(0, 0.4, 0, b.head), [9, 9.5, 5.4], N)];
+  const horn: Prim[] = [], dem = k > 1.02, P: V3[] = dem ? [[1, 9, 10], [4, 20, 15], [6, 28, 27], [3, 25, 42], [-2, 16, 52]] : [[1, 9, 10], [2, 18, 16], [2, 24, 27], [-1, 22, 39], [-5, 17, 47]];
+  for (const sd of dem ? [1, -1] : [1]) for (let i = 0; i < 4; i++) horn.push(cone(at(b.hc, b.head, [P[i][0], P[i][1] * sd, P[i][2]]), at(b.hc, b.head, [P[i + 1][0], P[i + 1][1] * sd, P[i + 1][2]]), 5 - i, 4 - i, N));
+  if (!dem) horn.push(cone(at(b.hc, b.head, [1, -9, 10]), at(b.hc, b.head, [2, -15, 15.5]), 4.8, 4.2, N));
+  const low = dem ? [1, -1].flatMap((sd) => { const [s0, h] = lowArm(b, k, sd, T), el = joint(s0, h, 17, 17, add([0, 0, -0.4], b.chest.s, sd)); return [cone(s0, el, 6, 4.6, N), cone(el, h, 4.8, 4.2, N)]; }) : [];
+  return { body, legs, head, horn, low };
+}
+/** Нога: бедро, колено, низ голени. */
+export function legOf(p: Pose, hip: M3, i: number): [V3, V3, V3] {
+  const sd = i ? -1 : 1, h = at(p.o, hip, [0, sd * 7, 0]), f = p.feet[i], an: V3 = [f[0], f[1], f[2] + 5];
+  const kn = joint(h, an, 16, 16, add(add(hip.f, hip.s, sd * (0.45 + p.knee)), [0, 0, 0.2]));
+  return [h, kn, add(an, sub(kn, an), 0.12)];
 }
 
 const HR: V3 = [14.5, 15.5, 16];
@@ -163,7 +187,8 @@ const strands = (m: Ramp, d: Ramp): Dec => (q, n, pt) => (Math.sin(pt[0] * 0.9 +
 export function heroPrims(p: Pose, b: Bones, dem: boolean, T: number): Prim[] {
   const { hip, chest, cc, head, hc, sh } = b;
   const k = dem ? DK : 1;
-  const out: Prim[] = [];
+  const out: Prim[] = []; let tagged = 0;
+  const tag = (g: string) => { while (tagged < out.length) out[tagged++].g = g; };
   const cloth = dem ? D_CLOTH : ROBE, skin = dem ? D_SKIN : FACE, trim = dem ? D_GOLD : GOLD, mn = dem ? D_FIRE : MANE, mn2 = dem ? D_FIRE2 : MANE2;
   const mark: RGB = dem ? TEAL : hex('#fff1e2');
   const front = Math.sin(p.yaw + p.tw);
@@ -194,37 +219,41 @@ export function heroPrims(p: Pose, b: Bones, dem: boolean, T: number): Prim[] {
   // пояс-жгут
   const twist: Dec = (_q, _n, pt) => (Math.sin((pt[2] + (pt[0] + pt[1]) * 1.1) * 1.05) > 0.25 ? trim : [trim[0], trim[0], trim[1], trim[2]]);
   out.push(ell(at(p.o, hip, [0, 0, 6.5]), hip, [11.5, 13.6, 4], trim, 0, twist));
+  tag('body');
   // огромный бант жгута за спиной: виден даже спереди
   for (const sd of [1, -1]) {
     const bm = basis(0, 0, sd * 0.62, chest);
     out.push(ell(at(cc, chest, [-12 * k, sd * 11, 4]), bm, [3.6, 11, 6.2], trim, 0, twist));
   }
   out.push(ell(at(cc, chest, [-13 * k, 0, 1]), chest, [4, 4.4, 4.4], trim, 0, twist));
+  tag('bow');
   for (const r of p.rope) for (let i = 0; i + 1 < r.length; i++) out.push(cone(r[i], r[i + 1], i === r.length - 2 ? 2.2 : 1.7, i === r.length - 2 ? 3.4 : 1.7, i === r.length - 2 ? LACE : trim, 0, i === r.length - 2 ? undefined : twist));
+  tag('rope');
   // ——— ноги: широкие штаны-хакама, белые носки, сандалии ———
   for (let i = 0; i < 2; i++) {
     const sd = i ? -1 : 1;
-    const h = at(p.o, hip, [0, sd * 7, 0]);
+    void sd;
     const f = p.feet[i];
     const fm = basis(p.fy[i]);
     const an: V3 = [f[0], f[1], f[2] + 5];
-    const kn = joint(h, an, 16, 16, add(add(hip.f, hip.s, sd * (0.45 + p.knee)), [0, 0, 0.2]));
+    const [h, kn, lo] = legOf(p, hip, i);
     const pleat: Dec = (_q, n, pt) => {
       if (pt[2] < an[2] + 3.2 && !dem) return trim;
       const s = (pt[0] - an[0]) * fm.s[0] + (pt[1] - an[1]) * fm.s[1];
       return Math.abs(((s + 50) % 5) - 2.5) < 0.55 && n[2] < 0.6 ? [cloth[0], cloth[0], cloth[1], cloth[1]] : null;
     };
     out.push(cone(h, kn, 9.4, 9.6, cloth, 3, pleat));
-    const lo = add(an, sub(kn, an), 0.12);
     out.push(cone(kn, lo, 9.6, 9.2, cloth, 3, pleat));
+    tag('leg');
     out.push(ell(at(f, fm, [3.4, 0, 4]), fm, [8, 4.8, 3.6], dem ? D_SKIN : CREAM, 0));
     out.push(ell(at(f, fm, [3.4, 0, 1.3]), fm, [9, 5.3, 1.6], SOLE, 0));
+    tag('foot');
   }
   // ——— руки ———
   const arms: [V3, V3, V3, number][] = [];
   for (let i = 0; i < 2; i++) arms.push([sh[i], p.hands[i], p.slv[i], i ? -1 : 1]);
   for (const [s0, h, sl, sd] of arms) {
-    const el = joint(s0, h, 17 * k, 17 * k, add(add([0, 0, -0.55], chest.s, sd), chest.f, -0.35));
+    const el = (dem ? p.elbD : p.elb)?.[sd > 0 ? 0 : 1] ?? joint(s0, h, 17 * k, 17 * k, armPole(chest, sd));
     if (dem) {
       out.push(cone(s0, el, 7.2, 5.6, D_SKIN, 3, veins));
       out.push(cone(el, h, 5.8, 4.8, D_SKIN, 2, veins));
@@ -239,6 +268,7 @@ export function heroPrims(p: Pose, b: Bones, dem: boolean, T: number): Prim[] {
       const uu = norm(sub(mid, sl));
       let al = sub(h, el);
       al = norm(add(al, uu, -(al[0] * uu[0] + al[1] * uu[1] + al[2] * uu[2])));
+      tag('arm' + (sd > 0 ? 0 : 1));
       const nn: V3 = [al[1] * uu[2] - al[2] * uu[1], al[2] * uu[0] - al[0] * uu[2], al[0] * uu[1] - al[1] * uu[0]];
       const hgt = len(sub(mid, sl)) / 2 + 4, c = add(add(mid, uu, 4 - hgt), al, -1);
       out.push(shape(c, { f: al, s: nn, u: uu }, hyp(13, 4, hgt), slab(12.5, 3.6, hgt), cloth, (q) => {
@@ -248,15 +278,15 @@ export function heroPrims(p: Pose, b: Bones, dem: boolean, T: number): Prim[] {
         return r < 7.2 && Math.abs(q[0] * 0.72 + q[2] * 0.7 + 2) > 1.3 && (r > 4.4) ? mark : null;
       }));
     }
+    tag(dem ? 'arm' + (sd > 0 ? 0 : 1) : 'slv' + (sd > 0 ? 0 : 1));
     // кисть
     out.push(ell(h, chest, [4.6, 4.6, 4.8], skin, 0, dem ? undefined : (q) => (Math.abs(q[2] - 1.5) < 0.8 ? RED : null)));
+    tag('hand' + (sd > 0 ? 0 : 1));
   }
   if (dem) {
     // нижняя пара рук: когти перебирают воздух
     for (const sd of [1, -1]) {
-      const s0 = at(cc, chest, [-1, sd * 13, -3]);
-      const w = Math.sin(T * 2.3 + sd) * 2 + 3;
-      const h = at(cc, chest, [12 + w, sd * (27 + w), -11 - w]);
+      const [s0, h] = lowArm(b, k, sd, T);
       const el = joint(s0, h, 17, 17, add([0, 0, -0.4], chest.s, sd));
       out.push(cone(s0, el, 6, 4.6, D_SKIN, 3, veins), cone(el, h, 4.8, 3.8, D_SKIN, 2, veins), ell(h, chest, [4.2, 4.2, 4.2], D_SKIN, 0));
       for (let j = -1; j < 2; j++) {
@@ -265,11 +295,13 @@ export function heroPrims(p: Pose, b: Bones, dem: boolean, T: number): Prim[] {
       }
     }
   }
+  tag('low');
   // ——— голова ———
   out.push(cone(b.neck, hc, 7.5, 9, skin, 0));
   out.push(ell(hc, head, HR, skin, 0, faceDec(p, dem)));
   out.push(ell(at(hc, head, [8, 0, -8.6 - p.mouth * 1.2]), head, [7.6, 9.4 + p.puff * 3, 6.4], skin, 4, faceJaw(p, hc, head, dem)));
   out.push(ell(at(hc, head, [15.4, 0, -2.6]), head, [2.6, 2.7, 2.3], skin, 1.5));
+  tag('head');
   // ——— рога ———
   for (const sd of [1, -1]) {
     const whole = dem || sd > 0;
@@ -284,6 +316,7 @@ export function heroPrims(p: Pose, b: Bones, dem: boolean, T: number): Prim[] {
       out.push(ell(at(hc, head, [2, -16.6, 17]), { f: e.f, s: norm(dir(head, [0, -0.72, 0.69])), u: norm(dir(head, [0, 0.69, 0.72])) }, [3.4, 1, 3.4], FACE, 0));
     }
   }
+  tag('horn');
   // ——— грива ———
   const st = strands(mn, mn2);
   out.push(ell(at(hc, head, [-5.5, 0, 3.5]), head, dem ? [12, 15.5, 14] : [14.5, 18.5, 17], mn, 0, st));
@@ -295,6 +328,7 @@ export function heroPrims(p: Pose, b: Bones, dem: boolean, T: number): Prim[] {
     const a = at(hc, head, [x, y, z]);
     out.push(cone(a, at(a, head, [d[0] * l * f, d[1] * l * f, d[2] * l * f]), 7, 0.8, mn, 3, st));
   }
+  tag('hair');
   for (const c of p.mane) {
     if (dem && c.length < 6) continue;
     const n = c.length - 1;
@@ -310,6 +344,7 @@ export function heroPrims(p: Pose, b: Bones, dem: boolean, T: number): Prim[] {
     }
   }
   if (dem) for (const q of out) if (q.mat === D_FIRE) { q.flat = true; q.noShadow = true; }
+  tag('lock');
   // ——— ножны и рукоять ———
   const sp = p.sheath;
   let a = sp.p;
@@ -321,11 +356,13 @@ export function heroPrims(p: Pose, b: Bones, dem: boolean, T: number): Prim[] {
     out.push(cone(a, c, 2.5, 2.4, dem ? SOLE : i === 1 || i === N ? GOLD : LACE, 0, i === 2 ? (_q, _n, pt) => (Math.sin(pt[0] + pt[1] + pt[2] * 1.5) > 0 ? GOLD : null) : undefined));
     a = c;
   }
+  tag('sheath');
   const bd = p.blade;
   const wrapd: Dec = (_q, _n, pt) => { const d = sub(pt, p.hilt); const t = d[0] * bd[0] + d[1] * bd[1] + d[2] * bd[2]; return Math.abs(((t + 60) % 4) - 2) < 0.7 ? CREAM : null; };
   out.push(cone(add(p.hilt, bd, -11), add(p.hilt, bd, 7), 2.2, 2.2, dem ? D_CLOTH : ROBE, 0, wrapd));
   out.push(cone(add(p.hilt, bd, -12.5), add(p.hilt, bd, -10.5), 2.7, 2.7, trim, 0));
   out.push(cone(add(p.hilt, bd, 7.6), add(p.hilt, bd, 8.8), 5, 5, trim, 0));
+  tag('hilt');
   return out;
 }
 const veins: Dec = (_q, _n, pt) => (Math.sin(pt[2] * 0.55 + Math.sin((pt[0] + pt[1]) * 0.35) * 2.2) > 0.93 ? TEAL2 : null);

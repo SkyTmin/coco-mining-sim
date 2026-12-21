@@ -101,6 +101,7 @@ export interface Prim {
   fn?: (x: number, y: number, z: number) => number;
   noShadow?: boolean;
   flat?: boolean; // светится: без теней, самая светлая ступень по нормали
+  g?: string; // часть тела — для проверки, что ничто не проходит насквозь
   cuts?: { n: V3; d: number }[]; // разрезы: остаётся сторона, где n·q < d (в осях формы)
 }
 export const ell = (c: V3, m: M3, r: V3, mat: Ramp, k = 0, dec?: Dec): Prim => ({ t: 0, c, m, r, br: Math.max(r[0], r[1], r[2]), k, mat, dec });
@@ -111,7 +112,7 @@ export function cone(a: V3, b: V3, ra: number, rb: number, mat: Ramp, k = 0, dec
 export const horse = (c: V3, m: M3, R: number, th: number, h: number, mat: Ramp, dec?: Dec): Prim => ({ t: 2, c, m, r: [R, th, h], br: R + th + h, k: 0, mat, dec });
 export const shape = (c: V3, m: M3, br: number, fn: Prim['fn'], mat: Ramp, dec?: Dec): Prim => ({ t: 3, c, m, br, k: 0, mat, fn, dec });
 
-function sd(p: Prim, x: number, y: number, z: number): number {
+export function sd(p: Prim, x: number, y: number, z: number): number {
   let v = sd0(p, x, y, z);
   if (p.cuts && p.m) {
     const q = inv(p.m, [x - p.c[0], y - p.c[1], z - p.c[2]]);

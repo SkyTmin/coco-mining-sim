@@ -1,9 +1,10 @@
 // Жизнь героя. Тело — пружины, шаг с опорой, грива и рукава на верёвочной физике.
 // Меч — направление в осях тела; удар — дуга с настоящей плоскостью разреза. Сценки он выбирает сам.
-import { BL, bones, DK, type Bones, type Pose } from './hero';
-import { add, at, basis, CAM, clamp, dir, dot, halfW, hyp, inv, len, mix, mixV, norm, sub, type M3, type V3 } from './sdf';
+import { armPole, BL, bones, DK, solids, type Bones, type Pose } from './hero';
+import { press, putElbow, putHand, putRod } from './solid';
+import { add, at, basis, CAM, clamp, cone, dir, ell, dot, halfW, hyp, inv, len, mix, mixV, norm, sub, type M3, type Prim, type V3 } from './sdf';
 import type { Rift, Scene } from './stage';
-import { cross, Grass, org, RAD, reform, rng, split, stepPiece, thing, type Fx, type Kind, type MoonCut, type Piece, type Shock, type Thing } from './world';
+import { cross, Grass, org, RAD, reform, rng, split, stepPiece, thing, thingPrims, type Fx, type Kind, type MoonCut, type Piece, type Shock, type Thing } from './world';
 
 const wrap = (a: number) => a - Math.round(a / (2 * Math.PI)) * 2 * Math.PI;
 const ease = (t: number) => t * t * (3 - 2 * t);
@@ -42,6 +43,7 @@ export class Sim implements Scene {
   act: { name: string; g: Gen }; log: string[] = []; last: string[] = [];
   lastRift = -20; lastMoon = -40; nid = 1; tired = 0; tap: V3 | null = null;
   b!: Bones; pose!: Pose; hilt: V3 = [0, 0, 0]; bdir: V3 = [1, 0, 0]; sheath = { p: [0, 0, 0] as V3, d: [1, 0, 0] as V3 };
+  private ea = [0, 0, 0, 0]; private lh: V3 | null = null; private rh: V3 | null = null; private rs: V3 | null = null; private rb: V3 | null = null; private big = 0; private wall: Prim[] = []; private rods: Prim[] = []; pass: Thing | null = null;
 
   constructor(seed: number) {
     this.r = rng(seed);
@@ -96,16 +98,12 @@ export class Sim implements Scene {
     this.x += Math.cos(this.yaw) * this.v * dt; this.y += Math.sin(this.yaw) * this.v * dt;
     if (this.act.name !== 'идёт') this.y = clamp(this.y, -170, 62);
     const lim = this.act.name === 'идёт' ? 400 : halfW(this.y) - 46; this.x = clamp(this.x, -lim, lim);
-    for (const t of this.things) for (const q of t.ps) {
-      if (q.hand >= 0 || q.held || q.c[2] > 45) continue;
-      const dx = this.x - q.c[0], dy = this.y - q.c[1], d = hyp(dx, dy) || 1, R = t.k === 'rock' ? 40 : 24;
-      if (d < R && this.dash === null) { if (q.fixed || t.k === 'rock') { this.x += (dx / d) * (R - d) * 0.4; this.y += (dy / d) * (R - d) * 0.4; } else if (Math.abs(this.v) > 12) { q.v[0] -= (dx / d) * 22 * dt * 8; q.v[1] -= (dy / d) * 22 * dt * 8; } }
-    }
     if (this.air) {
       this.vz -= 330 * dt; this.z += this.vz * dt;
       if (this.z <= 0) { const h = clamp(-this.vz / 190); this.z = 0; this.vz = 0; this.air = false; this.hit('hip', -170 * h); this.hit('bend', -4 * h); this.hit('sq', 8 * h); this.puffs([this.x, this.y, 0], 4, 5 + h * 8, 60); this.shock([this.x, this.y, 0], 0.5 + h * 0.7); }
     }
     this.steps(dt);
+    this.bodyThings(dt);
     const lean = clamp(this.v / 130) * -0.34;
     tg.bend += lean; tg.rol -= clamp(this.w * this.v * 0.0012, -0.2, 0.2);
     for (const k of Object.keys(CH) as Ch[]) for (let i = 0; i < 2; i++) { const [f, z] = CH[k], h = dt / 2; this.cv[k] += ((tg[k] - c[k]) * f * f - this.cv[k] * 2 * z * f) * h; c[k] += this.cv[k] * h; }
@@ -113,6 +111,8 @@ export class Sim implements Scene {
     for (let i = 0; i < 2; i++) for (let j = 0; j < 3; j++) for (let s = 0; s < 2; s++) { const h = dt / 2; this.hv[i][j] += ((this.ht[i][j] - this.h[i][j]) * this.hk * this.hk - this.hv[i][j] * 1.35 * this.hk) * h; this.h[i][j] += this.hv[i][j] * h; }
     if (this.sw.mode === 'out') this.sw.dir = norm(mixV(this.sw.dir, this.sw.tg, clamp(dt * this.sw.k)));
     if (this.sw.shine >= 0) { this.sw.shine += dt * 2.2; if (this.sw.shine > 1.1) this.sw.shine = -1; }
+    this.big += clamp((this.rift.on ? 1 : 0) - this.big, -dt * 2, dt * 2);
+    this.solidThings();
     this.build();
     this.cloth(dt);
     // мир
@@ -158,6 +158,25 @@ export class Sim implements Scene {
     this.fx = this.fx.filter((f) => f.t < f.life);
     if (this.r() < dt * 1.6 * this.wind) this.fx.push({ k: 'petal', p: [-190, this.rnd(-160, 50), this.rnd(40, 130)], v: [40 + this.wind * 24, this.rnd(-6, 6), -4], t: 0, life: 9, s: this.rnd(1.8, 2.8), c: this.r() * 3 });
     if (this.rift.on && this.rift.d1 - this.rift.d0 > 60) for (let i = 0; i < 2; i++) if (this.r() < dt * 14) this.fx.push({ k: 'ember', p: [this.rnd(-160, 160), this.rnd(-150, 60), 2], v: [this.rnd(-6, 14), 0, this.rnd(16, 40)], t: 0, life: this.rnd(1.2, 2.8), s: this.rnd(0.6, 1.7) });
+  }
+  /** Вещи рядом — преграды для рук и меча. */
+  private solidThings(): void { this.wall = this.things.filter((t) => t !== this.pass && !t.ps.some((q) => q.hand >= 0)).flatMap((t) => (t.k === 'rock' && t.ps.length === 1 && t.ps[0].c[2] > 26 ? thingPrims({ ...t, ps: [{ ...t.ps[0], c: [t.ps[0].c[0], t.ps[0].c[1], 23] }] }) : thingPrims(t))).filter((p) => hyp(p.c[0] - this.x, p.c[1] - this.y) < 150 + p.br && p.c[2] < 90); }
+  /** Тяжёлое не пускает его, лёгкое он сдвигает ногами. */
+  private bodyThings(dt: number): void {
+    if (this.dash) return;
+    for (const t of this.things) for (const q of t.ps) {
+      if (q.hand >= 0 || q.c[2] > 45) continue;
+      if (!q.fixed && !q.held && q.cuts.length) for (const p of thingPrims({ ...t, ps: [q] })) for (const u of [30, 50, 70, 88]) { const g = press(p, add(this.sheath.p, this.sheath.d, u), 2); if (g) q.c = add(q.c, norm([g.n[0], g.n[1], 0]), -Math.min(3, g.d)); }
+      if (q.fixed || t.k === 'rock') {
+        for (const p of thingPrims({ ...t, ps: [q] })) {
+          const h = press(p, [this.x, this.y, 13], 19); if (h) { const n = norm([h.n[0], h.n[1], 0]), k = Math.min(h.d / Math.max(0.35, hyp(h.n[0], h.n[1])), 160 * dt); this.x += n[0] * k - n[1] * k * 0.35; this.y += n[1] * k + n[0] * k * 0.35; if (q.cuts.length && !q.held && !q.fixed) q.c = add(q.c, n, -k * 0.7); }
+          for (const f of this.fs) { const g = press(p, [f.p[0], f.p[1], 7], 9.6); if (g) { const n = norm([g.n[0], g.n[1], 0]), k = Math.min(7, g.d / Math.max(0.35, hyp(g.n[0], g.n[1]))); f.p = [f.p[0] + n[0] * k, f.p[1] + n[1] * k, f.p[2]]; } }
+        }
+      } else for (const f of [...this.fs.map((f) => f.p), [this.x, this.y, 0] as V3]) {
+        const dx = q.c[0] - f[0], dy = q.c[1] - f[1], d = hyp(dx, dy) || 1, o = RAD[t.k] * (q.cuts.length ? 0.8 : 1) + 10.5 - d;
+        if (o > 0) { const n: V3 = [dx / d, dy / d, 0]; q.c = add(q.c, n, Math.min(o, 5)); q.v = add(q.v, n, Math.min(o, 5) * 5); if (t.k === 'daruma') q.w = add(q.w, [-n[1], n[0], 0], Math.min(o, 4) * 0.25); }
+      }
+    }
   }
   // ——— шаг ———
   private steps(dt: number): void {
@@ -205,19 +224,48 @@ export class Sim implements Scene {
       feet: this.fs.map((f) => f.p), fy: this.fs.map((f) => f.yaw), out: 1, shine: this.sw.shine,
     } as unknown as Pose;
     const b = bones(P); this.b = b;
+    // преграды: тело (на той стороне оно крупнее), вещи рядом
+    const kk = 1 + (DK - 1) * this.big, S = solids(P, kk > 1.001 ? bones(P, kk) : b, kk, this.T), N = this.wall, body = [...S.body, ...S.legs];
+    const toL = basis(this.yaw + c.tw * 0.25), toW = (v: V3) => norm(dir(toL, v)), H: [V3, V3] = [[0, 0, 0], [0, 0, 0]];
     // ножны на поясе
-    const hy = basis(this.yaw + c.tw * 0.25);
-    this.sheath = { p: at(o, hy, [6, 14, 8]), d: norm(dir(hy, [-0.86, c.shy, c.sh])) };
-    // кисти
-    const H = [0, 1].map((i) => { const f = this.hw[i]; const p = f ? f() : at(b.cc, b.chest, this.h[i]); p[2] = Math.max(4, p[2]); return p; }) as [V3, V3];
-    if (this.sw.mode === 'out') { this.bdir = norm(this.wd(this.sw.dir)); this.hilt = H[1]; if (this.grip) H[0] = add(H[1], this.bdir, -8); P.out = this.sw.out; }
-    else {
+    const sp = at(o, toL, [6, 15.5, 8]), sd0 = toW([-0.86, c.shy, c.sh]);
+    this.sheath = { p: sp, d: putRod(sp, this.rs ? toW(this.rs) : sd0, sd0, 10, BL + 1, 2.6, 7, [...body, ...N], 0).d };
+    if (this.rs) { const w = toW(this.rs), a = Math.acos(clamp(dot(w, this.sheath.d), -1, 1)); if (a > 0.3) this.sheath.d = norm(mixV(w, this.sheath.d, 0.3 / a)); }
+    this.rs = inv(toL, this.sheath.d);
+    const shp = add(this.sheath.p, this.sheath.d, BL + 1), rod = cone(this.sheath.p, [shp[0], shp[1], shp[2] - 5], 2.6, 2.6, []);
+    // правая кисть и меч
+    const hd = (i: number, obs: Prim[]): V3 => { const f = this.hw[i]; const p = f ? f() : putHand(at(b.cc, b.chest, this.h[i]), b.sh[i], 33.6, 5.4, obs); p[2] = Math.max(4, p[2]); return p; };
+    H[1] = hd(1, [...body, ...S.head, ...S.low, ...N]);
+    if (this.sw.mode === 'out') {
+      const want = norm(this.wd(this.sw.dir)), free = this.spinning ? [] : N;
+      const r = putRod(H[1], this.rb ? toW(this.rb) : want, want, 9, BL + 9, 2.4, 7, [...body, ...S.head, ...S.horn, ...S.low, ell(b.sh[1], b.chest, [9.6, 9.6, 9.6], []), ...this.mane.slice(5).map((m) => cone(m.p[0], m.p[2], 4.6, 4.6, [])), rod, ...free], this.hw[1] ? 0 : 9);
+      this.bdir = r.d; H[1] = putHand(r.o, b.sh[1], 33.8, 5, S.body);
+      // двуручный хват: если вторая кисть упёрлась в лицо, отходят обе
+      if (this.grip) for (let i = 0; i < 4; i++) for (const q of [...S.head, ...S.body]) { const g = press(q, add(H[1], this.bdir, -8), 6.4); if (g) H[1] = add(H[1], g.n, g.d); }
+      this.hilt = H[1]; P.out = this.sw.out;
+      this.rb = inv(toL, this.bdir);
+      if (this.grip) H[0] = add(H[1], this.bdir, -8);
+    } else {
       const e = this.sw.mode === 'sheath' ? 0 : this.sw.out;
-      this.bdir = this.sheath.d; this.hilt = add(this.sheath.p, this.sheath.d, -(8 + e * BL)); P.out = e;
+      this.bdir = this.sheath.d; this.hilt = add(this.sheath.p, this.sheath.d, -(8 + e * BL)); P.out = e; this.rb = null;
       if (this.sw.mode === 'noto') { H[1] = [...this.hilt]; H[0] = add(this.sheath.p, this.sheath.d, 4); }
+      else if (this.rh && !this.dash) { const q = at(b.cc, b.chest, this.rh), d = sub(H[1], q), l = len(d); if (l > 13) H[1] = add(q, d, 13 / l); }
     }
-    // клинок не уходит в землю
-    if (this.sw.mode === 'out') { const tip = this.hilt[2] + this.bdir[2] * (BL + 9) - 7; if (tip < 2) { this.bdir = norm([this.bdir[0], this.bdir[1], this.bdir[2] + (2 - tip) / BL]); } }
+    this.rh = inv(b.chest, sub(H[1], b.cc));
+    const tip = add(this.hilt, this.bdir, BL + 9), bl = this.sw.mode === 'out' ? [cone(add(this.hilt, this.bdir, 9), [tip[0], tip[1], tip[2] - 5], 1.5, 1.5, [])] : [];
+    // плечо подаётся к кисти, чтобы рука не была вытянута в струну
+    const pull = (i: number) => { const d = sub(H[i], b.sh[i]), l = len(d) || 1, k = clamp(l - 30.5, 0, 9) / l; P.shx![i] = [d[0] * k, d[1] * k, d[2] * k]; b.sh[i] = add(b.sh[i], P.shx![i]); };
+    P.shx = [[0, 0, 0], [0, 0, 0]]; pull(1);
+    // локти: сперва правый, левый обходит и его
+    const el = (i: number, kq: number, slot: number, ob: Prim[]): V3 => { const B = kq > 1 ? bones(P, kq) : b, q = putElbow(B.sh[i], H[i], 17 * kq, kq > 1 ? 6 : 8.8, armPole(B.chest, i ? -1 : 1), this.ea[slot], ob); this.ea[slot] = q.a; return q.e; };
+    const hold = this.sw.mode === 'noto', base = [...body, ...S.head, ...N];
+    const far = this.sw.mode === 'out' ? [cone(add(this.hilt, this.bdir, 22), tip, 1.5, 1.5, [])] : [], e1 = el(1, 1, 1, [...base, ...far, ...(hold ? [] : [rod])]), arm1 = [cone(b.sh[1], e1, 8.4, 8.6, []), cone(e1, H[1], 8.6, 6, [])];
+    if (!hold && !(this.grip && this.sw.mode === 'out')) H[0] = hd(0, [...body, ...S.head, ...S.low, ...bl, rod, ...arm1.slice(1), ...N]);
+    { const c0 = b.cc, q = this.lh ? at(c0, b.chest, this.lh) : H[0], d = sub(H[0], q), l = len(d); if (l > 13 && !this.dash) H[0] = add(q, d, 13 / l); this.lh = inv(b.chest, sub(H[0], c0)); }
+    pull(0);
+    const e0 = el(0, 1, 0, [...base, ...bl, rod, ...(this.grip || hold ? [] : arm1.slice(1))]);
+    P.elb = [e0, e1]; P.elbD = this.big > 0.5 ? [el(0, DK, 2, [...base, ...bl, rod]), el(1, DK, 3, [...base, rod])] : undefined;
+    this.rods = [rod, ...bl, ...arm1, cone(b.sh[0], e0, 8.4, 8.6, []), cone(e0, H[0], 8.6, 6, [])];
     P.hands = H; P.hilt = this.hilt; P.blade = this.bdir; P.sheath = this.sheath;
     if (first) this.hang(b, H);
     P.mane = this.mane.map((m) => m.p); P.rope = this.rope.map((m) => m.p); P.slv = this.slv.map((s) => s.p) as [V3, V3];
@@ -254,6 +302,7 @@ export class Sim implements Scene {
         for (let i = 1; i < c.p.length; i++) {
           let p = c.p[i];
           for (const [q, R] of [[b.cc, 19], [this.pose.o, 17], [face, 17.5]] as [V3, number][]) { const d = sub(p, q), l = hyp(d[0], d[1], d[2] * 0.85) || 1; if (l < R && (R !== 17.5 || i > 1)) p = add(q, d, R / l); }
+          if (i > 1) for (const r of this.rods) { const q = press(r, p, r.ra! < 4 ? 7.5 : 4.5); if (q) p = add(p, q.n, q.d); }
           if (p[2] < 3) { p = [mix(p[0], c.o[i][0], 0.3), mix(p[1], c.o[i][1], 0.3), 3]; }
           c.p[i] = p;
         }
@@ -262,8 +311,12 @@ export class Sim implements Scene {
     this.mane.forEach((c, i) => go(c, roots[i], i < 5 ? 11 : 8.4, 0.972, i < 5 ? 1 : 0.5, i < 5 ? add([b.head.f[0] * -2, b.head.f[1] * -2, b.head.f[2] * -2], b.head.s, (i - 2) * 0.9) : null));
     this.rope.forEach((c, i) => go(c, at(b.cc, b.chest, [-15, (i ? -1 : 1) * 4, -2]), 8, 0.96, 0.4, null));
     this.slv.forEach((s, i) => {
-      const H = this.pose.hands[i], an = mixV(H, b.sh[i], 0.34);
+      const H = this.pose.hands[i], E = this.pose.elb![i], an = mixV(E, H, 0.42), ax = norm(sub(H, E));
       for (let k = 0; k < 2; k++) { const v = sub(s.p, s.o); s.o = [...s.p]; s.p = [s.p[0] + v[0] * 0.86 + w * 0.5 * (dt / 2) ** 2, s.p[1] + v[1] * 0.86, s.p[2] + v[2] * 0.86 - 420 * (dt / 2) ** 2]; const d = sub(s.p, an), l = len(d) || 1; s.p = add(an, d, 19 / l); }
+      // мешок рукава ложится на бедро, а не сквозь него
+      const S = solids(this.pose, b, 1, this.T), hard = [...S.body, ...S.legs, ...S.head.slice(0, 3), this.rods[0]];
+      for (let j = 0; j < 3; j++) for (const t of [1, 0.6, 0.3]) for (const f of [-9, 0, 9]) for (const q of hard) { const v = add(mixV(an, s.p, t), ax, f), k = press(q, v, 4.6); if (k) s.p = add(s.p, k.n, k.d / t); }
+      { const d = sub(s.p, an), l = len(d) || 1; s.p = add(an, d, 19 / l); }
       if (s.p[2] < 5) s.p[2] = 5;
     });
     this.pose.mane = this.mane.map((m) => m.p); this.pose.rope = this.rope.map((m) => m.p); this.pose.slv = this.slv.map((s) => s.p) as [V3, V3];
@@ -274,7 +327,7 @@ export class Sim implements Scene {
   set(o: Partial<Record<Ch, number>>): void { Object.assign(this.tg, o); }
   *w8(s: number, f?: (t: number, dt: number) => void): Gen { let t = 0; while (t < s) { const d = this.ts / 24; t += d; f?.(clamp(t / s), d); yield; } }
   /** Нести меч на плече. */
-  carry(): void { this.sw.tg = [-0.62, 0.12, 0.72]; this.ht[1] = [11, -15, 7]; }
+  carry(): void { this.sw.tg = norm([-0.6, -0.1, 0.74]); this.ht[1] = [13, -26, 9]; }
   *go(x: number, y: number, v = 46, tol = 8): Gen {
     this.stance = 'stand';
     for (let i = 0; i < 24 * 9; i++) {
@@ -298,8 +351,9 @@ export class Sim implements Scene {
       this.sw.dir = d; this.sw.tg = d; this.sw.k = 30;
       const h = this.handFor(d); this.ht[1] = h; this.h[1] = mixV(this.h[1], h, 0.75); this.hv[1] = [0, 0, 0];
       this.tg.tw = clamp(d[1] * 0.8, -0.9, 0.9) * (o.tw ?? 1); this.c.tw = mix(this.c.tw, this.tg.tw, 0.5);
+      const ld = this.sw.mode === 'out' && i ? this.bdir : norm(this.wd(d)), lh = this.hilt;
       this.build();
-      for (let j = 0; j < 7; j++) { const e = this.wd(pt(eOut(mix(t0, t1, (j + 1) / 7)))), a = add(at(this.b.cc, this.b.chest, this.handFor(pt(eOut(mix(t0, t1, (j + 1) / 7))))), e, 9); this.trail.unshift({ a, b: add(a, e, BL), t: (1 - (j + 1) / 7) * 0.03 }); }
+      for (let j = 0; j < 7; j++) { const q = (j + 1) / 7, e = norm(mixV(ld, this.bdir, q)), a = add(mixV(lh, this.hilt, q), e, 9); this.trail.unshift({ a, b: add(a, e, BL), t: (1 - q) * 0.03 }); }
       if (!done && t1 >= (o.at ?? 0.5)) { done = true; o.cut?.(); }
       yield;
     }
@@ -322,11 +376,14 @@ export class Sim implements Scene {
     yield* this.w8(s);
   }
   /** Стряхнуть и медленно убрать. Щелчок гарды — и всё разрубленное вспоминает об этом. */
-  *noto(slow: number, on?: (left: number) => void): Gen {
+  *noto(slow: number, on?: (left: number) => void, shy = 0.42): Gen {
     this.hw = [null, null]; this.grip = false; this.sw.k = 12;
     this.set({ tw: -0.2 }); this.sw.tg = norm([0.35, -0.9, -0.25]); this.ht[1] = [10, -31, -4]; yield* this.w8(0.42);
-    this.ht[0] = [9, 15, -13]; this.sw.k = 8; this.sw.tg = norm([0.2, -0.3, 0.95]); this.ht[1] = [20, -6, 4]; this.set({ tw: 0.25, sh: -0.12, shy: 0.42, hp: 0 }); yield* this.w8(0.34);
-    const d = inv(basis(this.yaw + this.c.tw * 0.6), this.sheath.d); this.sw.tg = norm(d); this.sw.k = 11; this.ht[1] = [27, 3, -4]; yield* this.w8(0.36);
+    // клинок поднят перед собой, левая рука отходит, пропуская его
+    this.ht[0] = [17, 27, 9]; this.sw.k = 9; this.sw.tg = norm([0.35, 0.1, 0.95]); this.ht[1] = [25, -5, 1]; this.set({ tw: 0.25, sh: -0.12, shy, hp: 0 }); yield* this.w8(0.36);
+    // ложится плашмя слева, снаружи от бедра, и съезжает в устье
+    this.sw.k = 13; this.sw.tg = norm([0.25, 1, 0.12]); this.ht[1] = [27, 5, -5]; yield* this.w8(0.26);
+    const d = inv(basis(this.yaw + this.c.tw * 0.6), this.sheath.d); this.sw.tg = norm(d); this.sw.k = 14; this.ht[1] = [27, 9, -8]; yield* this.w8(0.26);
     this.sw.mode = 'noto'; const a = 0.32;
     yield* this.w8(slow, (t) => { this.sw.out = mix(a, 0.07, t); on?.(mix(1, 0.12, t)); });
     yield* this.w8(0.35);
@@ -361,7 +418,7 @@ export class Sim implements Scene {
 
   // ——— сценки ———
   *enter(): Gen {
-    this.sw.mode = 'out'; this.sw.out = 1; this.sw.dir = norm([-0.62, 0.12, 0.72]); this.carry(); this.h[1] = [...this.ht[1]];
+    this.sw.mode = 'out'; this.sw.out = 1; this.sw.dir = norm([-0.6, -0.1, 0.74]); this.carry(); this.h[1] = [...this.ht[1]];
     this.set({ brow: 0.8, lid: 0.45, hp: -0.12, wind: 1.3 });
     yield* this.go(-8, 4, 58, 12);
     this.want.yaw = 1.45; this.stance = 'wide'; yield* this.w8(0.7);
@@ -466,7 +523,7 @@ export class Sim implements Scene {
     yield* this.face(Math.atan2(M.c[1] - this.y, M.c[0] - this.x), 0.7);
     yield* this.kamae(0.55);
     // поддел носком ножен
-    M.v = [0, 0, 178]; M.w = [s * 1.5, 2.6, 0.6]; this.hit('hip', 40); this.hit('tw', 3); this.puffs([M.c[0], M.c[1], 0], 2.4, 4, 40); this.look = () => M.c;
+    { const g = this.local(50, 2); M.v = [(g[0] - M.c[0]) / 0.46, (g[1] - M.c[1]) / 0.46, 178]; } M.w = [s * 1.5, 2.6, 0.6]; this.hit('hip', 40); this.hit('tw', 3); this.puffs([M.c[0], M.c[1], 0], 2.4, 4, 40); this.look = () => M.c;
     for (let i = 0; i < 40 && !(M.v[2] < 26); i++) yield;
     this.ts = 0.3; yield; yield;
     this.hw = [null, null]; this.stance = 'lunge'; this.ts = 1; M.v = [0, 0, 0];
@@ -507,24 +564,24 @@ export class Sim implements Scene {
   /** Глыба с неба: стойка, тишина, рывок насквозь — и только щелчок ножен её разваливает. */
   *rock(): Gen {
     const s = this.x > 0 ? 1 : -1; // он уходит на свою сторону, рубит к другой
-    const y = clamp(this.y, -30, 12), R = this.spawn('rock', [-s * 4, y - 14, 260]); R.ps[0].v = [0, 0, -120]; R.ps[0].w = [0.6, 1.1, 0.4]; const q = R.ps[0];
+    const y = clamp(this.y, -30, 12), R = this.spawn('rock', [-s * 4, y - 14, 430]); R.ps[0].v = [0, 0, -120]; R.ps[0].w = [0.6, 1.1, 0.4]; const q = R.ps[0];
         this.look = () => q.c; this.set({ lid: 0, brow: -0.6, mouth: 0.2 });
     yield* this.go(s * 80, y, 95, 8); yield* this.face(s > 0 ? Math.PI - 0.5 : 0.5, 0.8);
     for (let i = 0; i < 40 && len(q.v) > 6; i++) yield;
     this.set({ brow: 0.9, mouth: 0 });
     yield* this.kamae(1.5); this.star(add(this.sheath.p, this.sheath.d, -4), 6); this.set({ lid: 0.65 }); yield* this.w8(0.5);
     // рывок
-    const a: V3 = [this.x, this.y, 0], ex = -s * 78, b: V3 = [ex, y, 0];
+    const a: V3 = [this.x, this.y, 0], ex = -s * 88, b: V3 = [ex, y, 0];
     this.hw = [null, null]; this.stance = 'lunge'; this.sw.mode = 'out'; this.sw.out = 1; this.sw.dir = this.sw.tg = norm([0.75, -0.75, 0.12]); this.ht[1] = [17, -26, -2]; this.h[1] = [...this.ht[1]]; this.ht[0] = [-2, 26, -8];
     this.dash = { a, b, t: 0 }; this.x = ex; this.y = y;
     for (const [i, h] of HOME.lunge.entries()) this.fs[i].p = this.local(h[0], h[1]);
-    this.set({ hip: 17, bend: -0.5, tw: -0.4, lid: 0.7, brow: 1, sh: -0.2 }); this.c.hip = 18;
+    this.set({ hip: 17, bend: -0.5, tw: -0.4, lid: 0.7, brow: 1, sh: -0.2, shy: 1 }); this.c.hip = 18; this.c.shy = 1; this.rs = null;
     split(R, add(org(q), [s * 3, 4, 4]), norm([s * 0.5, 0.62, 0.6]));
     this.flash = 0.75; this.star(q.c, 24); this.mow(a, b, 13, 0.25); this.look = null; this.build(); this.teleport(sub(b, a));
     this.stop = 2; yield* this.w8(0.35);
     this.set({ wind: 1.5 }); this.shock([0, y, 0], 0.9); yield* this.w8(1.1);
     this.stance = 'high'; this.set({ hip: 27, bend: 0 });
-    yield* this.noto(1.7);
+    yield* this.noto(1.7, undefined, 0.95);
     yield* this.w8(0.8); this.want.yaw = 1.5; yield* this.finish();
   }
   private teleport(d: V3): void { for (const c of [...this.mane, ...this.rope]) { c.p = c.p.map((p, i) => add(p, d, 1 - i * 0.03)); c.o = c.p.map((p, i) => add(p, d, -0.02 * i)); } for (const v of this.slv) { v.p = add(v.p, d); v.o = add(v.o, d); } }
@@ -593,7 +650,7 @@ export class Sim implements Scene {
     this.moon = { on: true, a: this.rnd(0.35, 0.6), s: 0, g: 0, line: 1.4 }; this.flash = 0.5; this.stop = 2; this.shock([this.x, this.y, 0], 1); yield* this.w8(0.9);
     this.stance = 'stand'; this.want.yaw = 1.5; this.look = () => VIEW; this.set({ lid: 0.45, brow: 0.5, grin: 0.9, hip: 29.5, bend: 0.06 }); const M = this.moon;
     yield* this.noto(1); 
-    this.ht = [[13, -5, -4], [13, 5, -6]]; // руки скрестил, доволен
+    this.ht = [[17, -7, -1], [21, 8, -9]]; // руки скрестил, доволен
     yield* this.w8(2.4, (t) => { M.s = 15 * ease(t); M.g = 1.2 * t; });
     this.look = () => [120, -420, 210]; this.set({ lid: 0.2 }); yield* this.w8(0.6);
     this.set({ lid: 0, brow: -1.2, mouth: 0.9, grin: -0.5, pup: 0.55 }); this.ht = [[8, 30, 14], [8, -30, 14]]; this.hit('hip', 50); this.star(add(this.b.hc, [14, 0, 24]), 8); yield* this.w8(1, () => { M.s += 0.25; });
