@@ -1,0 +1,677 @@
+// Жизнь героя. Тело — пружины, шаг с опорой, грива и рукава на верёвочной физике.
+// Меч — направление в осях тела; удар — дуга с настоящей плоскостью разреза. Сценки он выбирает сам.
+import { BL, bones, DK, type Bones, type Pose } from './hero';
+import { add, at, basis, CAM, clamp, dir, dot, halfW, hyp, inv, len, mix, mixV, norm, sub, type M3, type V3 } from './sdf';
+import type { Rift, Scene } from './stage';
+import { cross, Grass, org, RAD, reform, rng, split, stepPiece, thing, type Fx, type Kind, type MoonCut, type Piece, type Shock, type Thing } from './world';
+
+const wrap = (a: number) => a - Math.round(a / (2 * Math.PI)) * 2 * Math.PI;
+const ease = (t: number) => t * t * (3 - 2 * t);
+const eOut = (t: number) => 1 - (1 - t) ** 3;
+type Gen = Generator<void, void, void>;
+const CH = {
+  hip: [11, 0.62], pit: [10, 0.7], rol: [10, 0.7], tw: [12, 0.7], bend: [10, 0.6], lean: [10, 0.65], hy: [9, 0.75], hp: [10, 0.7], hr: [10, 0.62], sq: [18, 0.35],
+  lid: [30, 0.95], brow: [18, 0.75], gx: [26, 0.9], gy: [26, 0.9], cross: [20, 0.8], pup: [18, 0.6], mouth: [22, 0.65], grin: [16, 0.8], puff: [18, 0.5], wind: [2.4, 1], sh: [9, 0.8], shy: [9, 0.8], knee: [9, 0.9],
+} as const;
+type Ch = keyof typeof CH;
+const BASE: Record<Ch, number> = { hip: 29.5, pit: 0, rol: 0, tw: 0, bend: 0, lean: 0, hy: 0, hp: 0, hr: 0, sq: 0, lid: 0.12, brow: 0.6, gx: 0, gy: 0, cross: 0, pup: 1, mouth: 0, grin: 0.35, puff: 0, wind: 0.8, sh: -0.3, shy: 0.35, knee: 0 };
+type Stance = 'stand' | 'wide' | 'iai' | 'lunge' | 'sit' | 'high';
+const HOME: Record<Stance, [number, number][]> = { stand: [[2, 12], [-3, -12]], wide: [[3, 22], [-3, -22]], iai: [[-17, 13], [19, -9]], lunge: [[-27, 11], [25, -9]], sit: [[13, 5], [15, -7]], high: [[-12, 12], [12, -12]] };
+const VIEW: V3 = [0, CAM[1], CAM[2] - 26];
+const HOMED: V3 = [112, -46, 15];
+const REST0: V3 = [5, 21, -13], REST1: V3 = [5, -24, -13];
+
+export class Sim implements Scene {
+  T = 0; r: () => number;
+  x = 6; y = -250; z = 0; vz = 0; v = 0; yaw = 1.5; w = 0; air = false;
+  tg = { ...BASE }; c = { ...BASE }; cv = Object.fromEntries(Object.keys(BASE).map((k) => [k, 0])) as Record<Ch, number>;
+  want = { v: 0, yaw: null as number | null, turn: 5 };
+  stance: Stance = 'stand'; gait = 0; bob = 0;
+  feet: V3[] = []; fs: { p: V3; from: V3; sw: boolean; u0: number; yaw: number }[] = [];
+  h: [V3, V3] = [[...REST0], [...REST1]]; hv: [V3, V3] = [[0, 0, 0], [0, 0, 0]]; ht: [V3, V3] = [[...REST0], [...REST1]]; hk = 13;
+  hw: [(() => V3) | null, (() => V3) | null] = [null, null]; grip = false;
+  sw = { mode: 'sheath' as 'sheath' | 'out' | 'noto', dir: [0.4, -0.5, 0.75] as V3, tg: [0.4, -0.5, 0.75] as V3, out: 0, k: 9, shine: -1 };
+  happy = 0; look: (() => V3 | null) | null = null; blink = 2;
+  mane: { p: V3[]; o: V3[] }[] = []; rope: { p: V3[]; o: V3[] }[] = []; slv: { p: V3; o: V3 }[] = [];
+  ts = 1; stop = 0;
+  grass: Grass; wind = 0.8; shocks: Shock[] = []; things: Thing[] = []; fx: Fx[] = [];
+  moon: MoonCut = { on: false, a: 0.5, s: 0, g: 0, line: 0 };
+  rift: Rift = { on: false, x: 160, y: 120, a: -0.7, d0: 0, d1: 0, s: 0, line: 0 };
+  glow = 0; trail: Scene['trail'] = []; dash: Scene['dash'] = null; flash = 0; shake = 0;
+  demon = false; private spinning = 0;
+  act: { name: string; g: Gen }; log: string[] = []; last: string[] = [];
+  lastRift = -20; lastMoon = -40; nid = 1; tired = 0; tap: V3 | null = null;
+  b!: Bones; pose!: Pose; hilt: V3 = [0, 0, 0]; bdir: V3 = [1, 0, 0]; sheath = { p: [0, 0, 0] as V3, d: [1, 0, 0] as V3 };
+
+  constructor(seed: number) {
+    this.r = rng(seed);
+    this.grass = new Grass(rng(seed + 77));
+    for (const h of HOME.stand) { const p = this.local(h[0], h[1]); this.fs.push({ p, from: p, sw: false, u0: 0, yaw: this.yaw }); }
+    this.things.push(thing('lamp', [-104, -92, 27.5], this.nid++, 0.35), thing('daruma', [...HOMED], this.nid++, 1.85));
+    this.build(true);
+    this.act = { name: 'идёт', g: this.enter() };
+    this.log.push('0.0 идёт');
+    for (let i = 0; i < 30; i++) { this.build(); this.cloth(1 / 24); }
+  }
+  // ——— мелочи ———
+  rnd(a: number, b: number) { return a + this.r() * (b - a); }
+  sgn() { return this.r() < 0.5 ? -1 : 1; }
+  local(f: number, s: number, z = 0): V3 { const c = Math.cos(this.yaw), n = Math.sin(this.yaw); return [this.x + c * f - n * s, this.y + n * f + c * s, z]; }
+  wd(v: V3): V3 { return dir(basis(this.yaw + this.c.tw * 0.6), v); }
+  hit(k: Ch, v: number) { this.cv[k] += v; }
+  puffs(p: V3, s: number, n: number, sp = 30) { for (let i = 0; i < n; i++) { const a = this.r() * 6.28; this.fx.push({ k: 'dust', p: [p[0] + Math.cos(a) * 3, p[1] + Math.sin(a) * 3, 2 + this.r() * 3], v: [Math.cos(a) * sp * this.r(), Math.sin(a) * sp * this.r(), 6 + this.r() * 16], t: 0, life: 0.4 + this.r() * 0.4, s: s * (0.7 + this.r() * 0.7) }); } }
+  clips(p: V3, up = 60) { this.fx.push({ k: 'clip', p: [...p], v: [this.rnd(-26, 26), this.rnd(-14, 14), this.rnd(up * 0.4, up)], t: 0, life: this.rnd(1, 2.4), s: this.rnd(1.6, 3.4), c: this.r() * 4 }); }
+  sparks(p: V3, n: number, sp: number) { for (let i = 0; i < n; i++) { const a = this.r() * 6.28, b = this.r() * 1.4 - 0.2; this.fx.push({ k: 'spark', p: [...p], v: [Math.cos(a) * Math.cos(b) * sp, Math.sin(a) * Math.cos(b) * sp, Math.sin(b) * sp], t: 0, life: this.rnd(0.15, 0.4), s: 1 }); } }
+  star(p: V3, s: number) { this.fx.push({ k: 'star', p: [...p], v: [0, 0, 0], t: 0, life: 0.45, s }); }
+  shock(p: V3, k: number, v = 170) { this.shocks.push({ p: [p[0], p[1], 0], r: 4, v, k }); }
+  tsuke(c = 0) { this.fx.push({ k: 'tsuke', p: this.b.hc, v: [0, 0, 0], t: 0, life: 0.22, s: 1, c }); }
+  one(k: Kind) { return this.things.find((t) => t.k === k); }
+
+  // ——— такт ———
+  tick(): void {
+    if (this.stop > 0) { this.stop--; this.shake *= 0.6; return; }
+    const dt = this.ts / 24;
+    this.T += dt; this.tired += dt;
+    if (this.act.g.next().done) this.pick();
+    this.step(dt);
+  }
+  private step(dt: number): void {
+    const c = this.c, tg = { ...this.tg };
+    // взгляд
+    if (this.look) {
+      const t = this.look();
+      if (t) {
+        const q = inv(basis(this.yaw + c.tw, c.bend + c.pit), sub(t, this.b.hc));
+        const yw = clamp(Math.atan2(q[1], q[0]), -1.9, 1.9), pt = clamp(Math.atan2(q[2], hyp(q[0], q[1])), -0.7, 0.8);
+        tg.hy += clamp(yw * 0.85, -1.15, 1.15); tg.hp += pt * 0.7;
+        tg.gx += clamp((yw - c.hy) * 1.4, -1, 1); tg.gy += clamp((pt - c.hp) * 1.4, -1, 1);
+      }
+    }
+    this.blink -= dt;
+    if (this.blink < 0 && tg.lid < 0.6) { tg.lid = 1; if (this.blink < -0.09) this.blink = this.rnd(1.6, 5); }
+    // курс и скорость
+    if (this.want.yaw !== null) { const d = wrap(this.want.yaw - this.yaw); const w = clamp(d * 7, -this.want.turn, this.want.turn); this.w += (w - this.w) * clamp(dt * 12); } else this.w *= Math.exp(-dt * 10);
+    this.yaw += this.w * dt + this.spinning * dt;
+    if (!this.air) this.v += clamp(this.want.v - this.v, -260 * dt, 150 * dt);
+    this.x += Math.cos(this.yaw) * this.v * dt; this.y += Math.sin(this.yaw) * this.v * dt;
+    if (this.act.name !== 'идёт') this.y = clamp(this.y, -170, 62);
+    const lim = this.act.name === 'идёт' ? 400 : halfW(this.y) - 46; this.x = clamp(this.x, -lim, lim);
+    for (const t of this.things) for (const q of t.ps) {
+      if (q.hand >= 0 || q.held || q.c[2] > 45) continue;
+      const dx = this.x - q.c[0], dy = this.y - q.c[1], d = hyp(dx, dy) || 1, R = t.k === 'rock' ? 40 : 24;
+      if (d < R && this.dash === null) { if (q.fixed || t.k === 'rock') { this.x += (dx / d) * (R - d) * 0.4; this.y += (dy / d) * (R - d) * 0.4; } else if (Math.abs(this.v) > 12) { q.v[0] -= (dx / d) * 22 * dt * 8; q.v[1] -= (dy / d) * 22 * dt * 8; } }
+    }
+    if (this.air) {
+      this.vz -= 330 * dt; this.z += this.vz * dt;
+      if (this.z <= 0) { const h = clamp(-this.vz / 190); this.z = 0; this.vz = 0; this.air = false; this.hit('hip', -170 * h); this.hit('bend', -4 * h); this.hit('sq', 8 * h); this.puffs([this.x, this.y, 0], 4, 5 + h * 8, 60); this.shock([this.x, this.y, 0], 0.5 + h * 0.7); }
+    }
+    this.steps(dt);
+    const lean = clamp(this.v / 130) * -0.34;
+    tg.bend += lean; tg.rol -= clamp(this.w * this.v * 0.0012, -0.2, 0.2);
+    for (const k of Object.keys(CH) as Ch[]) for (let i = 0; i < 2; i++) { const [f, z] = CH[k], h = dt / 2; this.cv[k] += ((tg[k] - c[k]) * f * f - this.cv[k] * 2 * z * f) * h; c[k] += this.cv[k] * h; }
+    this.wind = Math.max(0, c.wind);
+    for (let i = 0; i < 2; i++) for (let j = 0; j < 3; j++) for (let s = 0; s < 2; s++) { const h = dt / 2; this.hv[i][j] += ((this.ht[i][j] - this.h[i][j]) * this.hk * this.hk - this.hv[i][j] * 1.35 * this.hk) * h; this.h[i][j] += this.hv[i][j] * h; }
+    if (this.sw.mode === 'out') this.sw.dir = norm(mixV(this.sw.dir, this.sw.tg, clamp(dt * this.sw.k)));
+    if (this.sw.shine >= 0) { this.sw.shine += dt * 2.2; if (this.sw.shine > 1.1) this.sw.shine = -1; }
+    this.build();
+    this.cloth(dt);
+    // мир
+    for (const t of this.things) {
+      t.age += dt;
+      for (const q of t.ps) {
+        q.age += dt; q.heat = Math.max(0, q.heat - dt * 0.35);
+        for (let i = 0; i < 3; i++) {
+          const h = stepPiece(t, q, dt / 3);
+          if (h > 60 && q.rest <= 0) { q.rest = 0.25; this.shock([q.c[0], q.c[1], 0], clamp(h / 260) * (t.k === 'rock' ? 1.2 : 0.5)); this.puffs([q.c[0], q.c[1], 0], t.k === 'rock' ? 5 : 2.6, Math.min(10, h / 26), h * 0.3); if (t.k === 'rock' && h > 130) this.shake = 4; }
+        }
+        q.rest -= dt;
+        const lx = halfW(q.c[1]) - 16; if (Math.abs(q.c[0]) > lx) { q.c[0] = clamp(q.c[0], -lx, lx); q.v[0] *= -0.5; }
+        if (q.c[1] > 74 || q.c[1] < -190) { q.c[1] = clamp(q.c[1], -190, 74); q.v[1] *= -0.5; }
+        if (q.age > 24 && t.k !== 'lamp' && q.cuts.length && q.hand < 0) q.sink = true;
+      }
+      t.ps = t.ps.filter((q) => q.c[2] > -26);
+      if (!t.ps.length) t.age = -1;
+    }
+    this.things = this.things.filter((t) => t.ps.length);
+    // вещи не проходят друг сквозь друга
+    const L = this.things.flatMap((t) => t.ps.filter((q) => q.hand < 0 && !q.held).map((q) => ({ t, q, r: RAD[t.k] * (q.cuts.length ? 0.66 : 0.95) * (t.k === 'lamp' ? 0.45 : 1) })));
+    for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
+      const a = L[i], b = L[j], d = sub(b.q.c, a.q.c), l = len(d) || 1, o = a.r + b.r - l;
+      if (o <= 0 || (a.t === b.t && a.q.age < 0.5)) continue;
+      const n: V3 = [d[0] / l, d[1] / l, (d[2] / l) * 0.3];
+      for (const [e, s] of [[a, -1], [b, 1]] as const) if (!e.q.fixed && !e.q.sink) { e.q.c = add(e.q.c, n, s * o * 0.3); e.q.v = add(e.q.v, n, s * o * 3); if (e.t.k === 'daruma') e.q.w = add(e.q.w, [-n[1] * s, n[0] * s, 0], o * 0.4); }
+    }
+    this.grass.step(dt);
+    for (const s of this.shocks) { s.r += s.v * dt; s.k *= Math.exp(-dt * 2.1); }
+    this.shocks = this.shocks.filter((s) => s.k > 0.06);
+    for (const t of this.trail) t.t += dt; this.trail = this.trail.filter((t) => t.t < 0.2);
+    if (this.dash) { this.dash.t += dt; if (this.dash.t > 0.32) this.dash = null; }
+    this.flash *= Math.exp(-dt * 14); this.shake *= Math.exp(-dt * 9); this.glow = Math.max(0, this.glow - dt * 4);
+    this.moon.line = Math.max(0, this.moon.line - dt * 1.6);
+    for (const f of this.fx) {
+      f.t += dt; f.p = add(f.p, f.v, dt);
+      if (f.k === 'clip' || f.k === 'petal') { f.v[2] += (-34 - f.v[2]) * dt * 1.5; f.v[0] += (this.wind * 42 - f.v[0]) * dt * 0.9; if (f.p[2] < 1) { f.p[2] = 1; f.v = [0, 0, 0]; } }
+      else if (f.k === 'juice' || f.k === 'seed') { f.v[2] -= 300 * dt; if (f.p[2] < 0) f.t = f.life; }
+      else if (f.k === 'ember') { f.v[2] += 12 * dt; f.v[0] += Math.sin(this.T * 5 + f.p[1]) * 30 * dt; }
+      else if (f.k === 'dust') f.v = [f.v[0] * 0.9, f.v[1] * 0.9, f.v[2] * 0.9];
+    }
+    this.fx = this.fx.filter((f) => f.t < f.life);
+    if (this.r() < dt * 1.6 * this.wind) this.fx.push({ k: 'petal', p: [-190, this.rnd(-160, 50), this.rnd(40, 130)], v: [40 + this.wind * 24, this.rnd(-6, 6), -4], t: 0, life: 9, s: this.rnd(1.8, 2.8), c: this.r() * 3 });
+    if (this.rift.on && this.rift.d1 - this.rift.d0 > 60) for (let i = 0; i < 2; i++) if (this.r() < dt * 14) this.fx.push({ k: 'ember', p: [this.rnd(-160, 160), this.rnd(-150, 60), 2], v: [this.rnd(-6, 14), 0, this.rnd(16, 40)], t: 0, life: this.rnd(1.2, 2.8), s: this.rnd(0.6, 1.7) });
+  }
+  // ——— шаг ———
+  private steps(dt: number): void {
+    const v = Math.abs(this.v), ve = v + Math.abs(this.w) * 9, home = HOME[this.stance];
+    const vx = Math.cos(this.yaw) * this.v, vy = Math.sin(this.yaw) * this.v;
+    const moving = ve > 5 && this.stance === 'stand' && !this.air;
+    const fr = ve / (26 + ve * 0.42), duty = v > 90 ? 0.42 : 0.6;
+    if (moving) this.gait += fr * dt;
+    const top = (150 + v * 3) * dt;
+    this.fs.forEach((f, i) => {
+      const was = f.p, hm = this.local(home[i][0], home[i][1]);
+      if (this.air) { const t = at([this.x, this.y, this.z], basis(this.yaw), [i ? 13 : -15, i ? -8 : 9, i ? 9 : 5]); const k = clamp(dt * 14); f.p = mixV(f.p, t, k); f.p[2] = Math.max(0, f.p[2]); f.sw = false; }
+      else if (!moving) {
+        const d = hyp(hm[0] - f.p[0], hm[1] - f.p[1]), oth = this.fs[1 - i].p[2] > 0.6;
+        if (f.sw || (d > 2 && !oth)) {
+          f.sw = d > 0.7; const k = clamp(dt * 11); f.p = [mix(f.p[0], hm[0], k), mix(f.p[1], hm[1], k), Math.min(5, d * 0.45)];
+          if (!f.sw) { f.p[2] = 0; if (this.stance !== 'stand') this.puffs(f.p, 1.6, 2, 20); }
+        } else f.p[2] = Math.max(0, f.p[2] - dt * 60);
+      } else {
+        const ph = (((this.gait + i * 0.5) % 1) + 1) % 1;
+        if (ph < duty) { if (f.sw && v > 60) this.puffs(f.p, 2.2, 1, 24); if (f.sw) this.hit('hip', -14); f.sw = false; f.p[2] = Math.max(0, f.p[2] - dt * 90); }
+        else {
+          const u = (ph - duty) / (1 - duty);
+          if (!f.sw) { f.sw = true; f.from = [...f.p]; f.u0 = u; }
+          const t = clamp((u - f.u0) / Math.max(0.05, 1 - f.u0)), ah = (duty * 0.5 + (1 - u) * (1 - duty)) / fr, e = ease(t);
+          f.p = [mix(f.from[0], hm[0] + vx * ah, e), mix(f.from[1], hm[1] + vy * ah, e), Math.sin(Math.PI * t) * (v > 90 ? 11 : 6)];
+        }
+      }
+      const d = hyp(f.p[0] - was[0], f.p[1] - was[1], f.p[2] - was[2]);
+      if (d > top && !this.dash) f.p = mixV(was, f.p, top / d);
+      f.yaw += wrap(this.yaw + (this.stance === 'stand' ? (i ? -0.25 : 0.25) : this.stance === 'iai' || this.stance === 'lunge' || this.stance === 'high' ? (i ? 0 : 0.8) : i ? -0.6 : 0.6) - f.yaw) * clamp(dt * 9);
+    });
+    this.feet = this.fs.map((f) => f.p);
+    const a = this.gait * 2 * Math.PI, m = moving ? clamp(ve / 30) : 0;
+    this.bob += (Math.cos(a * 2) * (v > 90 ? 2.6 : 1.3) * m - this.bob) * clamp(dt * 20);
+    this.tg.rol = moving ? Math.sin(a) * 0.05 * m : this.tg.rol * 0.9;
+  }
+  // ——— сборка позы ———
+  build(first = false): void {
+    const c = this.c, br = Math.sin(this.T * 1.9);
+    const o: V3 = [this.x, this.y, c.hip + this.z + this.bob + br * 0.35];
+    const P = {
+      o, yaw: this.yaw, pit: c.pit, rol: c.rol, tw: c.tw, bend: c.bend + br * 0.012, lean: c.lean, hy: c.hy, hp: c.hp, hr: c.hr, sq: c.sq,
+      lid: clamp(c.lid), brow: clamp(c.brow, -1.2, 1.3), gx: clamp(c.gx, -1, 1), gy: clamp(c.gy, -1, 1), cross: c.cross, pup: c.pup, mouth: clamp(c.mouth, 0, 1.3), grin: c.grin, happy: this.happy, puff: c.puff, knee: c.knee,
+      feet: this.fs.map((f) => f.p), fy: this.fs.map((f) => f.yaw), out: 1, shine: this.sw.shine,
+    } as unknown as Pose;
+    const b = bones(P); this.b = b;
+    // ножны на поясе
+    const hy = basis(this.yaw + c.tw * 0.25);
+    this.sheath = { p: at(o, hy, [6, 14, 8]), d: norm(dir(hy, [-0.86, c.shy, c.sh])) };
+    // кисти
+    const H = [0, 1].map((i) => { const f = this.hw[i]; const p = f ? f() : at(b.cc, b.chest, this.h[i]); p[2] = Math.max(4, p[2]); return p; }) as [V3, V3];
+    if (this.sw.mode === 'out') { this.bdir = norm(this.wd(this.sw.dir)); this.hilt = H[1]; if (this.grip) H[0] = add(H[1], this.bdir, -8); P.out = this.sw.out; }
+    else {
+      const e = this.sw.mode === 'sheath' ? 0 : this.sw.out;
+      this.bdir = this.sheath.d; this.hilt = add(this.sheath.p, this.sheath.d, -(8 + e * BL)); P.out = e;
+      if (this.sw.mode === 'noto') { H[1] = [...this.hilt]; H[0] = add(this.sheath.p, this.sheath.d, 4); }
+    }
+    // клинок не уходит в землю
+    if (this.sw.mode === 'out') { const tip = this.hilt[2] + this.bdir[2] * (BL + 9) - 7; if (tip < 2) { this.bdir = norm([this.bdir[0], this.bdir[1], this.bdir[2] + (2 - tip) / BL]); } }
+    P.hands = H; P.hilt = this.hilt; P.blade = this.bdir; P.sheath = this.sheath;
+    if (first) this.hang(b, H);
+    P.mane = this.mane.map((m) => m.p); P.rope = this.rope.map((m) => m.p); P.slv = this.slv.map((s) => s.p) as [V3, V3];
+    this.pose = P;
+  }
+  private roots(b: Bones): V3[] { return [...[-1, -0.5, 0, 0.5, 1].map((s) => at(b.hc, b.head, [-10, s * 12, 5])), ...[1, -1].map((s) => at(b.hc, b.head, [-1, s * 17, 7]))]; }
+  private hang(b: Bones, H: V3[]): void {
+    this.mane = this.roots(b).map((p, i) => { const n = i < 5 ? 7 : 5, l = i < 5 ? 11 : 8.6; const q = Array.from({ length: n }, (_, j) => add(p, [0, -j * 2, -j * l]) as V3); return { p: q, o: q.map((v) => [...v] as V3) }; });
+    this.rope = [1, -1].map((s) => { const q = Array.from({ length: 4 }, (_, j) => at(b.cc, b.chest, [-15, s * 4, -3 - j * 8])); return { p: q, o: q.map((v) => [...v] as V3) }; });
+    this.slv = H.map((h) => { const p = add(h, [0, 0, -17]); return { p, o: [...p] as V3 }; });
+  }
+  /** Верёвочная физика: грива, жгут, рукава. */
+  private cloth(dt: number): void {
+    if (dt <= 0) return;
+    const b = this.b, face = at(b.hc, b.head, [5, 0, 0]), N = 3, h = dt / N, roots = this.roots(b);
+    const w = this.wind * 95 * (0.6 + 0.6 * Math.sin(this.T * 1.7 - this.x * 0.02) + 0.3 * Math.sin(this.T * 4.3));
+    const go = (c: { p: V3[]; o: V3[] }, root: V3, L: number, damp: number, wk: number, stiff: V3 | null) => {
+      const from = c.p[0];
+      for (let s = 1; s <= N; s++) {
+        const rt = mixV(from, root, s / N);
+        for (let i = 1; i < c.p.length; i++) {
+          const p = c.p[i], o = c.o[i], v: V3 = [(p[0] - o[0]) * damp, (p[1] - o[1]) * damp, (p[2] - o[2]) * damp];
+          c.o[i] = [...p];
+          const a = [w * wk * (0.5 + i * 0.12), Math.sin(this.T * 3 + i + root[0]) * 14 * wk, -300];
+          c.p[i] = [p[0] + v[0] + a[0] * h * h, p[1] + v[1] + a[1] * h * h, p[2] + v[2] + a[2] * h * h];
+          if (stiff && i < 3) c.p[i] = add(c.p[i], stiff, (0.5 / i) * h * 24 * 0.25);
+        }
+        c.p[0] = [...rt];
+        for (let k = 0; k < 4; k++) for (let i = 1; i < c.p.length; i++) {
+          const A = c.p[i - 1], B = c.p[i], d = sub(B, A), l = len(d) || 1, e = (l - L) / l;
+          if (i === 1) c.p[i] = add(B, d, -e); else { c.p[i - 1] = add(A, d, e * 0.35); c.p[i] = add(B, d, -e * 0.65); }
+        }
+        // спина и ноги не пускают внутрь
+        for (let i = 1; i < c.p.length; i++) {
+          let p = c.p[i];
+          for (const [q, R] of [[b.cc, 19], [this.pose.o, 17], [face, 17.5]] as [V3, number][]) { const d = sub(p, q), l = hyp(d[0], d[1], d[2] * 0.85) || 1; if (l < R && (R !== 17.5 || i > 1)) p = add(q, d, R / l); }
+          if (p[2] < 3) { p = [mix(p[0], c.o[i][0], 0.3), mix(p[1], c.o[i][1], 0.3), 3]; }
+          c.p[i] = p;
+        }
+      }
+    };
+    this.mane.forEach((c, i) => go(c, roots[i], i < 5 ? 11 : 8.4, 0.972, i < 5 ? 1 : 0.5, i < 5 ? add([b.head.f[0] * -2, b.head.f[1] * -2, b.head.f[2] * -2], b.head.s, (i - 2) * 0.9) : null));
+    this.rope.forEach((c, i) => go(c, at(b.cc, b.chest, [-15, (i ? -1 : 1) * 4, -2]), 8, 0.96, 0.4, null));
+    this.slv.forEach((s, i) => {
+      const H = this.pose.hands[i], an = mixV(H, b.sh[i], 0.34);
+      for (let k = 0; k < 2; k++) { const v = sub(s.p, s.o); s.o = [...s.p]; s.p = [s.p[0] + v[0] * 0.86 + w * 0.5 * (dt / 2) ** 2, s.p[1] + v[1] * 0.86, s.p[2] + v[2] * 0.86 - 420 * (dt / 2) ** 2]; const d = sub(s.p, an), l = len(d) || 1; s.p = add(an, d, 19 / l); }
+      if (s.p[2] < 5) s.p[2] = 5;
+    });
+    this.pose.mane = this.mane.map((m) => m.p); this.pose.rope = this.rope.map((m) => m.p); this.pose.slv = this.slv.map((s) => s.p) as [V3, V3];
+  }
+
+  // ——— приёмы ———
+  reset(): void { this.tg = { ...BASE }; this.stance = 'stand'; this.want = { v: 0, yaw: null, turn: 5 }; this.ht = [[...REST0], [...REST1]]; this.hk = 13; this.hw = [null, null]; this.grip = false; this.happy = 0; this.look = null; this.ts = 1; this.sw.k = 9; this.spinning = 0; if (this.sw.mode === 'out') this.carry(); }
+  set(o: Partial<Record<Ch, number>>): void { Object.assign(this.tg, o); }
+  *w8(s: number, f?: (t: number, dt: number) => void): Gen { let t = 0; while (t < s) { const d = this.ts / 24; t += d; f?.(clamp(t / s), d); yield; } }
+  /** Нести меч на плече. */
+  carry(): void { this.sw.tg = [-0.62, 0.12, 0.72]; this.ht[1] = [11, -15, 7]; }
+  *go(x: number, y: number, v = 46, tol = 8): Gen {
+    this.stance = 'stand';
+    for (let i = 0; i < 24 * 9; i++) {
+      const dx = x - this.x, dy = y - this.y, d = hyp(dx, dy);
+      if (d < tol) break;
+      const t = Math.atan2(dy, dx), e = Math.abs(wrap(t - this.yaw));
+      this.want.yaw = t; this.want.v = v * clamp(1.25 - e) * clamp(d / 26 + 0.35);
+      yield;
+    }
+    this.want.v = 0;
+  }
+  *face(a: number, s = 0.9): Gen { this.want.yaw = a; for (let i = 0; i < s * 24; i++) { if (Math.abs(wrap(a - this.yaw)) < 0.08 && i > 3) break; yield; } }
+  private handFor(d: V3): V3 { return [9 + 15 * d[0], -7 + 17 * d[1], 3 + 15 * d[2]]; }
+  /** Дуга удара по направлениям клинка; mid — миг касания. */
+  *swing(keys: V3[], s: number, o: { cut?: () => void; at?: number; tw?: number } = {}): Gen {
+    const K = keys.map(norm), n = Math.max(2, Math.round(s * 24)), pt = (t: number): V3 => { const x = t * (K.length - 1), i = Math.min(K.length - 2, Math.floor(x)); return norm(mixV(K[i], K[i + 1], x - i)); };
+    this.sw.mode = 'out'; this.sw.out = 1; let done = false;
+    const off = this.h[1];
+    for (let i = 0; i < n; i++) {
+      const t0 = i / n, t1 = (i + 1) / n, d = pt(eOut(t1));
+      this.sw.dir = d; this.sw.tg = d; this.sw.k = 30;
+      const h = this.handFor(d); this.ht[1] = h; this.h[1] = mixV(this.h[1], h, 0.75); this.hv[1] = [0, 0, 0];
+      this.tg.tw = clamp(d[1] * 0.8, -0.9, 0.9) * (o.tw ?? 1); this.c.tw = mix(this.c.tw, this.tg.tw, 0.5);
+      this.build();
+      for (let j = 0; j < 7; j++) { const e = this.wd(pt(eOut(mix(t0, t1, (j + 1) / 7)))), a = add(at(this.b.cc, this.b.chest, this.handFor(pt(eOut(mix(t0, t1, (j + 1) / 7))))), e, 9); this.trail.unshift({ a, b: add(a, e, BL), t: (1 - (j + 1) / 7) * 0.03 }); }
+      if (!done && t1 >= (o.at ?? 0.5)) { done = true; o.cut?.(); }
+      yield;
+    }
+    void off;
+  }
+  /** След при обороте всем телом: клинок едет по кругу вокруг героя. */
+  private sweep(): void {
+    const o: V3 = [this.x, this.y, 0], h = sub(this.hilt, o), N = 8;
+    for (let j = 1; j <= N; j++) {
+      const m = basis(-(this.spinning / 24) * (1 - j / N)), e = dir(m, this.bdir), a = add(add(o, dir(m, h)), e, 9);
+      this.trail.unshift({ a, b: add(a, e, BL), t: (1 - j / N) * 0.03 });
+    }
+  }
+  /** Плоскость разреза по двум направлениям клинка. */
+  plane(a: V3, b: V3): V3 { const n = norm(cross(this.wd(norm(a)), this.wd(norm(b)))); return n[2] < 0 ? [-n[0], -n[1], -n[2]] : n; }
+  /** Стойка: рука на рукояти, ветер стихает. */
+  *kamae(s: number): Gen {
+    this.stance = 'iai'; this.hw = [() => add(this.sheath.p, this.sheath.d, 3), () => add(this.hilt, this.sheath.d, 1)];
+    this.set({ hip: 21, bend: -0.42, tw: 0.35, hp: 0.3, brow: 1, lid: 0.42, grin: -0.4, wind: 0.04, sh: -0.02, shy: 0.42 });
+    yield* this.w8(s);
+  }
+  /** Стряхнуть и медленно убрать. Щелчок гарды — и всё разрубленное вспоминает об этом. */
+  *noto(slow: number, on?: (left: number) => void): Gen {
+    this.hw = [null, null]; this.grip = false; this.sw.k = 12;
+    this.set({ tw: -0.2 }); this.sw.tg = norm([0.35, -0.9, -0.25]); this.ht[1] = [10, -31, -4]; yield* this.w8(0.42);
+    this.ht[0] = [9, 15, -13]; this.sw.k = 8; this.sw.tg = norm([0.2, -0.3, 0.95]); this.ht[1] = [20, -6, 4]; this.set({ tw: 0.25, sh: -0.12, shy: 0.42, hp: 0 }); yield* this.w8(0.34);
+    const d = inv(basis(this.yaw + this.c.tw * 0.6), this.sheath.d); this.sw.tg = norm(d); this.sw.k = 11; this.ht[1] = [27, 3, -4]; yield* this.w8(0.36);
+    this.sw.mode = 'noto'; const a = 0.32;
+    yield* this.w8(slow, (t) => { this.sw.out = mix(a, 0.07, t); on?.(mix(1, 0.12, t)); });
+    yield* this.w8(0.35);
+    this.sw.out = 0; this.sw.mode = 'sheath'; this.click(); on?.(0);
+    this.hw = [() => add(this.sheath.p, this.sheath.d, 3), () => add(this.hilt, this.sheath.d, 1)];
+    yield* this.w8(0.4);
+    this.hw = [null, null];
+  }
+  click(): void {
+    this.star(add(this.sheath.p, this.sheath.d, -2), 9); this.hit('hip', -16); this.shake = 1.2;
+    for (const t of this.things) this.release(t);
+  }
+  release(t: Thing): void {
+    const hs = t.ps.filter((q) => q.held);
+    if (!hs.length) return;
+    for (const q of hs) {
+      q.held = false; q.age = 0; q.heat = 2;
+      if (q.fixed) continue;
+      const c = q.cuts[q.cuts.length - 1], n = dir(q.m, c.n); // наружу от среза — против нормали
+      q.v = [-n[0] * 34, -n[1] * 34, Math.max(0, -n[2]) * 30 + 6];
+      if (t.k === 'lamp') { const dn = norm([n[0] || 0.3, n[1], 0]); q.v = [dn[0] * -40, dn[1] * -40 + 20, 4]; }
+      if (t.k === 'rock' && n[1] < 0) { q.v = [Math.sign(q.c[0] - this.x) * 62, 46, 30]; q.c = add(q.c, n, -2); }
+      q.w = [this.rnd(-1, 1) - n[1] * 1.2, this.rnd(-1, 1) + n[0] * 1.2, this.rnd(-1, 1)];
+    }
+    const c = hs[0].c;
+    if (t.k === 'melon') this.juice(c, 26); else { this.sparks(c, 12, 90); this.puffs([c[0], c[1], 0], 4, 6, 50); }
+    if (t.k === 'rock') for (let i = 0; i < 6; i++) this.fx.push({ k: 'star', p: add(c, [this.rnd(-16, 16), this.rnd(0, 10), this.rnd(-6, 16)]), v: [0, 0, 6], t: -this.r() * 0.9, life: 0.5, s: this.rnd(4, 8) });
+  }
+  juice(c: V3, n: number) { for (let i = 0; i < n; i++) { const a = this.r() * 6.28; this.fx.push({ k: 'juice', p: add(c, [this.rnd(-6, 6), this.rnd(-6, 6), this.rnd(-6, 6)]), v: [Math.cos(a) * this.rnd(20, 90), Math.sin(a) * this.rnd(10, 60), this.rnd(20, 130)], t: 0, life: 1.2, s: this.rnd(0.6, 2), c: this.r() }); } }
+  mow(a: V3, b: V3, w: number, to = 0.35) { this.grass.mow(a, b, w, to, (p) => this.clips(p), this.r); }
+  *finish(): Gen { this.reset(); this.set({ grin: 0.7, lid: 0.35 }); this.look = () => VIEW; yield* this.w8(0.8); }
+
+  // ——— сценки ———
+  *enter(): Gen {
+    this.sw.mode = 'out'; this.sw.out = 1; this.sw.dir = norm([-0.62, 0.12, 0.72]); this.carry(); this.h[1] = [...this.ht[1]];
+    this.set({ brow: 0.8, lid: 0.45, hp: -0.12, wind: 1.3 });
+    yield* this.go(-8, 4, 58, 12);
+    this.want.yaw = 1.45; this.stance = 'wide'; yield* this.w8(0.7);
+    this.look = () => VIEW; this.set({ lid: 0, brow: 1, grin: 0.8, hp: 0.05 }); this.hit('hip', -30); this.sw.shine = 0; yield* this.w8(1.2);
+    yield* this.noto(0.9);
+  }
+  *stroll(): Gen {
+    const n = this.r() < 0.5 ? 1 : 2;
+    if (this.r() < 0.35 && this.sw.mode === 'sheath') { this.hw[1] = () => add(this.hilt, this.sheath.d, 1); yield* this.w8(0.3); this.hw[1] = null; yield* this.swing([[0.3, 1, 0.1], [1, 0.2, 0.3], [0.2, -0.6, 0.8]], 0.14); this.sw.k = 7; this.carry(); }
+    this.set({ lid: 0.3, brow: 0.35 });
+    for (let i = 0; i < n; i++) {
+      yield* this.go(this.rnd(-95, 95), this.rnd(-120, 40), this.rnd(38, 60));
+      this.want.yaw = this.rnd(0.9, 2.2);
+      this.look = this.r() < 0.5 ? () => [70, -400, 170] : () => VIEW;
+      yield* this.w8(this.rnd(0.9, 2));
+      this.look = null;
+    }
+    if (this.sw.mode === 'out') yield* this.noto(0.7);
+  }
+  /** Миэ: топот, голова описывает круг, глаза сходятся к переносице — и всё замирает. */
+  *mie(): Gen {
+    yield* this.go(clamp(this.x, -40, 40), this.rnd(10, 40), 50); yield* this.face(1.5);
+    this.look = null; this.stance = 'wide'; this.set({ hip: 25, bend: 0.1, lid: 0.3, wind: 0.5, brow: 0.7 });
+    this.ht = [[4, 32, 8], [4, -32, 8]]; yield* this.w8(0.6);
+    // шаг-топот
+    for (let i = 0; i < 2; i++) { this.hit('rol', i ? 1.6 : -1.6); this.hit('hip', 60); yield* this.w8(0.22); this.hit('hip', -90); this.shock(this.fs[i].p, 0.7); this.puffs(this.fs[i].p, 3, 5, 40); this.shake = 2; yield* this.w8(0.25); }
+    this.ht = [[18, 26, 14], [16, -20, -2]]; this.set({ hip: 22, bend: -0.2 });
+    yield* this.w8(1.5, (t) => { const a = -Math.PI / 2 + ease(t) * Math.PI * 2; this.tg.hr = Math.cos(a) * 0.55; this.tg.hp = Math.sin(a) * 0.42; this.tg.hy = -Math.cos(a) * 0.3; this.tg.lid = t < 0.85 ? 0.7 : 0; });
+    this.set({ hr: 0.24, hp: 0.02, hy: 0, lid: 0, cross: 1, brow: 1.25, grin: -1, mouth: 0.04, pup: 0.85, hip: 18, wind: 1.6, tw: -0.12 });
+    this.ht = [[13, 30, 24], [20, -25, -4]]; this.hk = 26; this.hit('sq', 5);
+    this.tsuke(); this.shake = 4; this.shock([this.x, this.y, 0], 1.3, 210); this.stop = 1;
+    for (const m of this.mane) m.o = m.o.map((o, i) => add(o, [this.rnd(-3, 3), 2, -i * 0.9]));
+    yield* this.w8(0.3); this.tsuke(0.4); this.shake = 3; yield* this.w8(1.9);
+    this.set({ cross: 0, lid: 0.2, grin: 0.9, brow: 0.6, mouth: 0 }); this.hk = 13; yield* this.w8(0.6);
+  }
+  /** Мытьё гривы: танец льва, грива описывает круги над полем. */
+  *whirl(): Gen {
+    yield* this.go(clamp(this.x, -50, 50), this.rnd(-30, 5), 50); yield* this.face(1.5);
+    this.stance = 'wide'; this.set({ hip: 23, wind: 0.2 }); this.ht = [[8, 24, -16], [8, -24, -16]]; this.happy = 0; yield* this.w8(0.5);
+    const s = this.sgn(), n = 5; let a = 0;
+    this.set({ lid: 1, grin: -0.2 });
+    yield* this.w8(4.6, (t, d) => {
+      const sp = 2 * Math.PI * (0.5 + 1.15 * Math.sin(Math.PI * Math.min(1, t * 1.1))) * s; a += sp * d;
+      this.tg.bend = -0.55 + Math.sin(a) * 0.35; this.tg.lean = Math.cos(a) * 0.42; this.tg.hp = Math.sin(a) * 0.5 - 0.1; this.tg.hr = Math.cos(a) * 0.5;
+      // центробежная сила гонит пряди по кругу
+      const c = this.b.hc, k = Math.min(1, Math.abs(sp) / 7);
+      for (let j = 0; j < 5; j++) { const m = this.mane[j]; for (let i = 1; i < m.p.length; i++) { const e = -a - i * 0.2 * s + 1.57 + (j - 2) * 0.09 * Math.min(4, i), l = 14 + i * (10.6 - Math.abs(j - 2) * 0.9); m.p[i] = mixV(m.p[i], [c[0] + Math.cos(e) * l, c[1] + Math.sin(e) * l * 0.9, c[2] + 6 + Math.sin(a * 0.5) * 6 - i * 1.2 + (j - 2) * 2], 0.2 * k); } }
+      if (this.r() < k * 0.7) this.clips([c[0] + this.rnd(-60, 60), c[1] + this.rnd(-40, 40), 8], 90);
+      if (Math.abs(sp) > 6 && this.r() < 0.12) this.shock([c[0], c[1], 0], 0.45);
+    });
+    void n;
+    this.set({ bend: 0.25, lean: 0, hp: 0.35, hr: 0, lid: 0, brow: 1.2, mouth: 0.9, grin: 0.7, wind: 1.4 }); this.hit('hip', 60); this.ht = [[2, 34, 14], [2, -34, 14]]; this.shake = 2; this.shock([this.x, this.y, 0], 1); yield* this.w8(1.1);
+    this.set({ mouth: 0, hr: 0.2, brow: -0.2, lid: 0.4 }); yield* this.w8(0.9, (t) => { this.tg.hr = Math.sin(t * 9) * 0.22 * (1 - t); });
+  }
+  /** Роппо: уход со сцены скачками через всё поле. */
+  *roppo(): Gen {
+    const s = this.x > 0 ? -1 : 1, y = this.rnd(-60, 25);
+    yield* this.go(-s * 92, y, 70); yield* this.face(s > 0 ? 0.12 : Math.PI - 0.12);
+    this.stance = 'wide'; this.look = () => VIEW; this.set({ hip: 22, brow: 1.1, grin: 0.6 }); this.ht = [[20, 26, 12], [-6, -28, 4]]; yield* this.w8(0.7); this.tsuke(); yield* this.w8(0.35);
+    this.look = null; this.stance = 'stand';
+    for (let i = 0; i < 4 && this.x * s < 52; i++) {
+      this.set({ hip: 20, bend: -0.25 }); yield* this.w8(0.16);
+      this.set({ hip: 31, bend: 0.15, mouth: 0.7, hr: i & 1 ? 0.25 : -0.25 }); this.ht = i & 1 ? [[24, 22, 22], [-10, -30, 14]] : [[-10, 30, 14], [24, -22, 22]]; this.hk = 18;
+      this.air = true; this.vz = 128 + i * 9; this.v = 62; this.want.v = 62; this.puffs([this.x, this.y, 0], 3, 5, 40);
+      while (this.air) yield;
+      this.shake = 2.4; this.want.v = 0; this.v = 24; this.set({ mouth: 0 }); yield* this.w8(0.14);
+    }
+    this.stance = 'wide'; this.want.yaw = 1.5; this.set({ hr: 0, brow: 1, grin: 0.9 }); this.ht = [[14, 30, 20], [14, -28, -6]]; this.look = () => VIEW; yield* this.w8(1.1);
+  }
+  /** Ката: три удара и оборот — вокруг него ровный скошенный круг. */
+  *kata(): Gen {
+    yield* this.go(this.rnd(-50, 40), this.rnd(-50, 0), 50); yield* this.face(this.rnd(0.9, 2.1));
+    yield* this.kamae(0.8); this.set({ wind: 0.9, lid: 0, tw: 0 });
+    this.hw = [null, null]; this.stance = 'lunge'; yield* this.swing([[0.2, 1, 0], [1, 0.3, 0.15], [0.3, -1, 0.35]], 0.2); this.shock(this.local(40, 0), 0.6); yield* this.w8(0.32);
+    this.grip = true; this.stance = 'high'; this.sw.k = 14; this.sw.tg = norm([-0.35, -0.15, 0.95]); this.ht[1] = [6, -4, 30]; this.set({ hip: 28, bend: 0.12, tw: 0 }); yield* this.w8(0.4);
+    this.stance = 'lunge'; this.set({ hip: 20, bend: -0.35 }); yield* this.swing([[-0.3, -0.1, 1], [0.8, 0, 0.7], [1, 0.05, -0.32]], 0.17, { cut: () => { const a = this.local(20, 0), b = this.local(100, 0); this.mow(a, b, 7); } }); this.shake = 1.5; this.shock(this.local(60, 0), 0.8); yield* this.w8(0.45);
+    this.grip = false; yield* this.swing([[1, 0.3, -0.2], [0.6, -0.8, 0.2], [-0.2, -0.9, 0.5]], 0.17); yield* this.w8(0.3);
+    this.stance = 'stand'; this.set({ hip: 19, bend: -0.2, tw: 0 }); yield* this.w8(0.25);
+    // оборот
+    this.sw.tg = norm([0.55, -1, -0.08]); this.sw.k = 20; this.ht[1] = [14, -30, -6]; this.ht[0] = [2, 32, 4]; yield* this.w8(0.2);
+    this.spinning = 17; let cut = false;
+    yield* this.w8(0.74, (t) => {
+      this.spinning = 17 * (1 - t * t * 0.7);
+      this.sweep();
+      if (t > 0.35 && !cut) { cut = true; this.mow([this.x, this.y, 0], [this.x + 0.1, this.y, 0], 88, 0.3); this.shock([this.x, this.y, 0], 1.1, 230); this.shake = 2.5; for (const q of this.things) if (q.k !== 'daruma' && hyp(q.ps[0].c[0] - this.x, q.ps[0].c[1] - this.y) < 80 && q.ps.length < 2) split(q, add(q.ps[0].c, [0, 0, 2]), norm([0.2, 0.25, 1])); }
+    });
+    this.spinning = 0; this.stance = 'lunge'; this.want.yaw = 1.5; this.set({ hip: 21, wind: 1.2 }); this.look = () => VIEW; yield* this.w8(0.7);
+    yield* this.noto(1);
+    yield* this.finish();
+  }
+  spawn(k: Kind, p: V3): Thing { const t = thing(k, p, this.nid++, this.r() * 6); this.things.push(t); return t; }
+  /** Арбуз: подбросил, рассёк на лету, поймал половину, съел, косточками — по неваляшке. */
+  *melon(): Gen {
+    let t = this.things.find((q) => q.k === 'melon' && q.ps.length === 1 && !q.ps[0].cuts.length);
+    if (!t) { const s = this.x > 0 ? -1 : 1; t = this.spawn('melon', [clamp(this.x + s * this.rnd(40, 70), -90, 90), clamp(this.y + this.rnd(-10, 25), -60, 40), 210]); t.ps[0].v = [0, 0, -60]; t.ps[0].w = [1, 2, 0]; }
+    const M = t.ps[0];
+    this.look = () => M.c; this.set({ lid: 0, brow: -0.7, mouth: 0.25 }); yield* this.w8(1);
+    for (let i = 0; i < 40 && (M.c[2] > 16 || len(M.v) > 14); i++) yield;
+    this.set({ brow: 0.2, mouth: 0, grin: 0.9 }); yield* this.w8(0.35);
+    const s = M.c[0] > this.x ? -1 : 1;
+    yield* this.go(clamp(M.c[0] + s * 30, -112, 112), M.c[1] - 26, 62, 7);
+    yield* this.face(Math.atan2(M.c[1] - this.y, M.c[0] - this.x), 0.7);
+    yield* this.kamae(0.55);
+    // поддел носком ножен
+    M.v = [0, 0, 178]; M.w = [s * 1.5, 2.6, 0.6]; this.hit('hip', 40); this.hit('tw', 3); this.puffs([M.c[0], M.c[1], 0], 2.4, 4, 40); this.look = () => M.c;
+    for (let i = 0; i < 40 && !(M.v[2] < 26); i++) yield;
+    this.ts = 0.3; yield; yield;
+    this.hw = [null, null]; this.stance = 'lunge'; this.ts = 1; M.v = [0, 0, 0];
+    const K: V3[] = [[0.35, 1, -0.25], [1, 0.1, 0.3], [0.35, -0.9, 0.75]];
+    let cut = false;
+    yield* this.swing(K, 0.13, { cut: () => { cut = split(t!, M.c, this.plane(K[0], K[2])); } });
+    this.flash = 0.35; this.stop = 3; this.star(M.c, 14); this.sw.shine = 0;
+    void cut; this.ts = 0.16; yield* this.w8(0.12); this.ts = 1;
+    this.release(t);
+    const A = t.ps[0], B = t.ps[1] ?? A, up = org(A)[2] < A.c[2] ? A : B, H = up === A ? A : B, other = H === A ? B : A;
+    other.v = [-s * 30, 26, 50];
+    // левая ловит половину
+    this.ht[0] = [24, 8, 0]; this.hk = 20; H.hand = 0;
+    const hold = (k: number, tilt: number) => { const c0 = H.cuts[H.cuts.length - 1], hp = add(this.pose.hands[0], [0, 0, 7]); const n = norm(add(add([0, 0, 1], this.b.chest.f, -tilt), [0, 1, 0], 0.35)); const cur = dir(H.m, c0.n), ax = cross(cur, n), an = Math.acos(clamp(dot(cur, n), -1, 1)), l = len(ax) || 1; H.m = rot(H.m, [ax[0] / l, ax[1] / l, ax[2] / l], an * k); H.c = mixV(H.c, hp, k); };
+    yield* this.w8(0.4, () => hold(0.45, 0.2));
+    this.set({ tw: 0 }); this.stance = 'stand'; this.want.yaw = 1.5; this.sw.k = 8; this.carry(); this.look = () => VIEW; this.happy = 1; this.set({ grin: 1, hip: 29 });
+    yield* this.w8(0.7, () => hold(0.6, 0.3));
+    for (let b = 0; b < 3; b++) {
+      this.happy = 0; this.ht[0] = [19, 5, 13]; this.set({ mouth: 1.1, hp: -0.1, lid: 0.2, puff: 0 }); yield* this.w8(0.34, () => hold(0.8, 0.85));
+      this.set({ mouth: 0, puff: 0.9, lid: 0.9 }); H.cuts[H.cuts.length - 1].d -= 3; this.juice(this.b.hc, 7); this.hit('hp', -3); this.happy = 1; this.ht[0] = [22, 12, 0];
+      yield* this.w8(0.75, (q) => { hold(0.8, 0.3); this.tg.mouth = Math.max(0, Math.sin(q * 22)) * 0.22; });
+    }
+    this.happy = 0;
+    const D = this.one('daruma')?.ps[0];
+    H.hand = -1; H.v = [this.rnd(-50, 50), -70, 150]; H.w = [5, 2, 1]; reform('melon', H); this.ht[0] = [...REST0];
+    if (D) {
+      this.set({ mouth: 0, puff: 1.3, lid: 0.3, brow: 0.9 }); this.look = () => add(D.c, [0, 0, 6]); this.want.yaw = Math.atan2(D.c[1] - this.y, D.c[0] - this.x); yield* this.w8(0.7);
+      for (let i = 0; i < 9; i++) {
+        const m = at(this.b.hc, this.b.head, [17, 0, -7]), tm = 0.26, d = add(add(D.c, [this.rnd(-5, 5), 8, this.rnd(2, 14)]), m, -1);
+        this.fx.push({ k: 'seed', p: m, v: [d[0] / tm, d[1] / tm, d[2] / tm + 150 * tm], t: 0, life: tm, s: 2 });
+        this.set({ mouth: 0.35, puff: 1.2 - i * 0.12 }); this.hit('hp', 2); yield; yield; this.set({ mouth: 0.1 }); yield;
+        const n = norm([d[0], d[1], 0]); D.w = add(D.w, [-n[1], n[0], 0], 0.75);
+      }
+      this.set({ puff: 0, mouth: 0 }); this.happy = 1; this.set({ grin: 1 }); yield* this.w8(0.9, (q) => { this.tg.hip = 29 + Math.sin(q * 26) * 1.6; this.tg.mouth = 0.4 + Math.sin(q * 26) * 0.3; }); this.happy = 0;
+    }
+    yield* this.noto(0.7);
+  }
+  /** Глыба с неба: стойка, тишина, рывок насквозь — и только щелчок ножен её разваливает. */
+  *rock(): Gen {
+    const s = this.x > 0 ? 1 : -1; // он уходит на свою сторону, рубит к другой
+    const y = clamp(this.y, -30, 12), R = this.spawn('rock', [-s * 4, y - 14, 260]); R.ps[0].v = [0, 0, -120]; R.ps[0].w = [0.6, 1.1, 0.4]; const q = R.ps[0];
+        this.look = () => q.c; this.set({ lid: 0, brow: -0.6, mouth: 0.2 });
+    yield* this.go(s * 80, y, 95, 8); yield* this.face(s > 0 ? Math.PI - 0.5 : 0.5, 0.8);
+    for (let i = 0; i < 40 && len(q.v) > 6; i++) yield;
+    this.set({ brow: 0.9, mouth: 0 });
+    yield* this.kamae(1.5); this.star(add(this.sheath.p, this.sheath.d, -4), 6); this.set({ lid: 0.65 }); yield* this.w8(0.5);
+    // рывок
+    const a: V3 = [this.x, this.y, 0], ex = -s * 78, b: V3 = [ex, y, 0];
+    this.hw = [null, null]; this.stance = 'lunge'; this.sw.mode = 'out'; this.sw.out = 1; this.sw.dir = this.sw.tg = norm([0.75, -0.75, 0.12]); this.ht[1] = [17, -26, -2]; this.h[1] = [...this.ht[1]]; this.ht[0] = [-2, 26, -8];
+    this.dash = { a, b, t: 0 }; this.x = ex; this.y = y;
+    for (const [i, h] of HOME.lunge.entries()) this.fs[i].p = this.local(h[0], h[1]);
+    this.set({ hip: 17, bend: -0.5, tw: -0.4, lid: 0.7, brow: 1, sh: -0.2 }); this.c.hip = 18;
+    split(R, add(org(q), [s * 3, 4, 4]), norm([s * 0.5, 0.62, 0.6]));
+    this.flash = 0.75; this.star(q.c, 24); this.mow(a, b, 13, 0.25); this.look = null; this.build(); this.teleport(sub(b, a));
+    this.stop = 2; yield* this.w8(0.35);
+    this.set({ wind: 1.5 }); this.shock([0, y, 0], 0.9); yield* this.w8(1.1);
+    this.stance = 'high'; this.set({ hip: 27, bend: 0 });
+    yield* this.noto(1.7);
+    yield* this.w8(0.8); this.want.yaw = 1.5; yield* this.finish();
+  }
+  private teleport(d: V3): void { for (const c of [...this.mane, ...this.rope]) { c.p = c.p.map((p, i) => add(p, d, 1 - i * 0.03)); c.o = c.p.map((p, i) => add(p, d, -0.02 * i)); } for (const v of this.slv) { v.p = add(v.p, d); v.o = add(v.o, d); } }
+  /** Фонарь: рубит на ходу, не глядя. */
+  *lamp(): Gen {
+    const L = this.one('lamp'); if (!L || L.ps.length > 1) return;
+    const c = L.ps[0].c;
+    yield* this.go(c[0] + 78, c[1] + 26, 62); this.set({ lid: 0.45, grin: 0.4 });
+    this.hw[1] = () => add(this.hilt, this.sheath.d, 1); this.want.yaw = Math.PI - 0.1; yield* this.w8(0.5);
+    this.want.v = 0; this.hw[1] = null; this.stance = 'lunge'; const K: V3[] = [[0.3, 1, 0.45], [1, 0.05, 0.2], [0.5, -0.9, -0.05]];
+    yield* this.swing(K, 0.13, { cut: () => { split(L, add(c, [0, 0, 6]), norm([0.42, 0.12, 0.9])); this.flash = 0.3; this.star(add(c, [0, 8, 8]), 14); } }); this.stop = 2;
+    yield* this.w8(0.5); this.stance = 'stand'; this.want.yaw = 1.2; this.look = () => VIEW; this.set({ lid: 0.5 });
+    yield* this.noto(1.2); yield* this.w8(0.5); this.look = () => L.ps[1]?.c ?? null; this.set({ grin: 0.9 }); yield* this.w8(0.8);
+  }
+  /** Дарума: единственная вещь на свете, которую он не может разрубить. */
+  *daruma(): Gen {
+    const t = this.one('daruma'); if (!t) return; const D = t.ps[0], s = D.c[0] > 0 ? 1 : -1;
+    const top = () => add(D.c, [0, 0, 12]) as V3;
+    yield* this.go(D.c[0] - s * 26, D.c[1] - 30, 54, 6); yield* this.face(Math.atan2(D.c[1] - this.y, D.c[0] - this.x), 0.7);
+    this.look = top; this.set({ hip: 22, bend: -0.45, brow: 1, lid: 0.35 }); yield* this.w8(1.3); // нос к носу
+    this.set({ hip: 27, bend: -0.05 });
+    yield* this.kamae(0.8);
+    const n = 1 + Math.floor(this.r() * 3), Ks: V3[][] = [[[0.35, 1, 0], [1, 0.3, -0.1], [0.98, 0.12, -0.1]], [[0.1, -1, 0.5], [0.9, -0.5, 0.1], [1, -0.1, -0.12]], [[-0.3, 0, 1], [0.7, 0, 0.8], [1, 0, -0.08]]];
+    this.hw = [null, null]; this.stance = 'lunge';
+    for (let i = 0; i < n; i++) {
+      this.set({ lid: 0, grin: -0.7, mouth: 0.5 });
+      yield* this.swing(Ks[i], 0.11, { at: 0.9 });
+      this.sparks(top(), 16, 130); this.star(top(), 12); this.stop = 2; this.shake = 2.5; const f: V3 = [Math.cos(this.yaw), Math.sin(this.yaw), 0]; D.w = add(D.w, [-f[1], f[0], 0], 6 + i * 2); D.v = add(D.v, f, 10);
+      // отдача дрожит в руках
+      yield* this.w8(0.5, (q) => { const k = (1 - q) * 0.5; this.sw.tg = norm([0.8, 0.2 + Math.sin(q * 60) * k, 0.45 + Math.cos(q * 47) * k]); this.ht[1] = [15, -14 + Math.sin(q * 60) * 4 * k, 6]; this.tg.hr = Math.sin(q * 50) * 0.14 * (1 - q); });
+    }
+    // посмотрел на лезвие, потом на неё
+    this.set({ hr: 0, mouth: 0.15, brow: -0.9, lid: 0, grin: -0.3, hip: 27, bend: 0 }); this.stance = 'stand'; this.sw.tg = norm([0.35, 0.55, 0.8]); this.sw.k = 7; this.ht[1] = [20, -10, 6]; this.look = () => add(this.hilt, this.bdir, 45); yield* this.w8(1.1);
+    this.look = top; yield* this.w8(0.7); this.set({ brow: 1.1, cross: 0.6, lid: 0.3, mouth: 0 }); yield* this.w8(0.8);
+    this.set({ cross: 0 }); yield* this.noto(0.6);
+    if (this.r() < 0.6) { // пнул — она качнулась и дала сдачи
+      this.stance = 'stand'; this.set({ hip: 26, bend: 0.12, brow: 1 }); this.want.v = 0; const f: V3 = [Math.cos(this.yaw), Math.sin(this.yaw), 0]; this.v = 26; yield* this.w8(0.2);
+      D.w = add(D.w, [-f[1], f[0], 0], 11); D.v = add(D.v, f, 6); this.puffs(D.c, 2.4, 4, 30); this.set({ grin: 0.9 }); this.look = () => VIEW; this.set({ lid: 0.4 }); yield* this.w8(0.75);
+      D.v = add(D.v, f, -60); D.w = add(D.w, [f[1], -f[0], 0], 9); yield* this.w8(0.3); this.star(add(this.local(8, 0), [0, 0, 16]), 10); this.hit('hip', -60); this.hit('bend', -4); this.v = -40; this.shake = 2;
+      this.look = top; this.set({ brow: -1.1, lid: 0, mouth: 0.8, grin: -0.8, pup: 0.6 }); yield* this.w8(0.9);
+      this.stance = 'stand'; yield* this.w8(0.8, (q) => { this.tg.hip = 28 + Math.abs(Math.sin(q * 12)) * 4; }); this.set({ mouth: 0, brow: 0.9, lid: 0.4, hip: 29 }); yield* this.w8(0.6);
+    }
+  }
+  /** Сел у фонаря, клюёт носом. */
+  *rest(): Gen {
+    yield* this.go(this.rnd(-50, 20), this.rnd(-40, 15), 44); yield* this.face(1.45);
+    this.stance = 'sit'; this.set({ hip: 13, knee: 1.6, bend: -0.05, lid: 0.4, brow: 0.2, wind: 0.6, sh: 0.14, shy: 0.75, grin: 0.2 }); this.ht = [[11, 14, -15], [11, -14, -15]]; this.puffs([this.x, this.y, 0], 3, 5, 30); yield* this.w8(1.6);
+    this.look = () => [70, -300, 190]; yield* this.w8(1.4); this.look = null;
+    for (let i = 0; i < 3; i++) { yield* this.w8(1.7, (t) => { this.tg.hp = -0.36 * ease(t); this.tg.hr = (i === 1 ? -0.3 : 0.34) * ease(t); this.tg.lid = clamp(0.5 + t); this.tg.bend = -0.05 - t * 0.16; this.tg.brow = 0.2 - t * 0.5; }); if (i < 2) { this.hit('hp', 7); this.set({ hp: 0.05, lid: 0.25, bend: 0, hr: 0 }); yield* this.w8(0.5); } }
+    yield* this.w8(4.6, (t) => { this.tg.puff = Math.sin(t * 17) * 0.35 + 0.2; this.tg.mouth = 0.12 + Math.sin(t * 17) * 0.1; if (this.r() < 0.045) this.fx.push({ k: 'z', p: add(this.b.hc, [16, 0, 20]), v: [9, 0, 13], t: 0, life: 1.7, s: this.r() < 0.5 ? 1 : 2 }); });
+    // лепесток на нос
+    const nose = () => at(this.b.hc, this.b.head, [19, 0, -1]); const p: Fx = { k: 'petal', p: add(nose(), [-34, 10, 52]), v: [0, 0, 0], t: 0, life: 6, s: 2.8, c: 0 }; this.fx.push(p); const p0 = [...p.p] as V3;
+    yield* this.w8(1.5, (t) => { p.p = add(mixV(p0, nose(), t), [Math.sin(t * 9) * 12 * (1 - t), 0, 0]); p.v = [0, 0, 0]; });
+    yield* this.w8(0.9, (t) => { p.p = nose(); p.v = [0, 0, 0]; this.tg.lid = t > 0.3 ? 0.05 : 0.6; this.tg.cross = t > 0.3 ? 1 : 0; this.tg.hp = -0.1; });
+    yield* this.w8(0.8, (t) => { p.p = nose(); p.v = [0, 0, 0]; this.tg.hp = 0.45 * t; this.tg.mouth = 0.6 * t; this.tg.lid = t; this.tg.cross = 0; this.tg.brow = -0.8; });
+    p.v = [30, 60, 60]; this.set({ hr: 0, hp: -0.4, mouth: 1.2, puff: 0, lid: 1 }); this.hit('hp', -9); this.hit('hip', 40); this.shock([this.x, this.y, 0], 1.2, 220); this.shake = 3; for (let i = 0; i < 14; i++) this.clips([this.x + this.rnd(-20, 20), this.y + 14 + this.r() * 16, 5], 90); yield* this.w8(0.45);
+    this.set({ mouth: 0, hp: 0, lid: 0, brow: -0.5 }); this.look = () => VIEW; yield* this.w8(1); this.set({ brow: 0.8 }); this.stance = 'stand'; this.set({ knee: 0, hip: 29.5, sh: -0.3, shy: 0.35 }); yield* this.w8(0.6); this.tired = 0;
+  }
+  /** Разрубил луну. Не рассчитывал, что она поедет. */
+  *moonCut(): Gen {
+    this.lastMoon = this.T;
+    yield* this.go(-30, -20, 56); yield* this.face(0.35); this.look = () => [120, -420, 210]; yield* this.w8(1);
+    yield* this.kamae(1.1); this.set({ hp: 0.55 }); yield* this.w8(0.4);
+    this.hw = [null, null]; this.stance = 'lunge'; this.set({ wind: 0.9, hip: 26, bend: 0.2 });
+    yield* this.swing([[0.5, 0.9, -0.5], [1, 0.2, 0.45], [0.3, -0.5, 1]], 0.16);
+    this.moon = { on: true, a: this.rnd(0.35, 0.6), s: 0, g: 0, line: 1.4 }; this.flash = 0.5; this.stop = 2; this.shock([this.x, this.y, 0], 1); yield* this.w8(0.9);
+    this.stance = 'stand'; this.want.yaw = 1.5; this.look = () => VIEW; this.set({ lid: 0.45, brow: 0.5, grin: 0.9, hip: 29.5, bend: 0.06 }); const M = this.moon;
+    yield* this.noto(1); 
+    this.ht = [[13, -5, -4], [13, 5, -6]]; // руки скрестил, доволен
+    yield* this.w8(2.4, (t) => { M.s = 15 * ease(t); M.g = 1.2 * t; });
+    this.look = () => [120, -420, 210]; this.set({ lid: 0.2 }); yield* this.w8(0.6);
+    this.set({ lid: 0, brow: -1.2, mouth: 0.9, grin: -0.5, pup: 0.55 }); this.ht = [[8, 30, 14], [8, -30, 14]]; this.hit('hip', 50); this.star(add(this.b.hc, [14, 0, 24]), 8); yield* this.w8(1, () => { M.s += 0.25; });
+    this.want.yaw = -0.35; yield* this.w8(0.5); this.stance = 'wide'; this.set({ mouth: 0.1, brow: 1, hip: 24 }); // толкает на место
+    for (let i = 0; i < 4; i++) {
+      this.ht = [[8, 14, 16], [8, -14, 16]]; this.set({ hip: 22, bend: 0.1 }); yield* this.w8(0.34);
+      this.ht = [[27, 12, 26], [27, -12, 26]]; this.set({ hip: 29, bend: -0.12 }); const a = M.s, b = i === 3 ? 0 : a * 0.62, g = M.g; yield* this.w8(0.36, (t) => { M.s = mix(a, b, eOut(t)); M.g = mix(g, i === 3 ? 0 : g, t); this.tg.hr = Math.sin(t * 40) * 0.05; });
+    }
+    M.line = 0.8; yield; M.on = false; this.shake = 1.5; this.set({ hip: 27, bend: -0.2, brow: -0.5, hr: 0 }); this.ht = [[...REST0], [15, -4, 22]]; yield* this.w8(0.8);
+    this.want.yaw = 1.5; yield* this.w8(0.5); this.look = () => VIEW; this.set({ brow: -0.3, lid: 0.3, grin: 0.2, bend: 0 }); this.stance = 'stand'; yield* this.w8(0.7); this.set({ lid: 0.5, hy: 0.4 }); this.look = null; yield* this.w8(0.9);
+  }
+  /** Главное: разрубает саму картину. В разрезе — он же, каким он бывает на самом деле. */
+  *riftCut(): Gen {
+    this.lastRift = this.T; const R = this.rift;
+    yield* this.go(-4, 8, 56, 6); yield* this.face(1.5); this.look = () => VIEW; this.stance = 'wide'; this.set({ hip: 26, brow: 0.9 }); yield* this.w8(0.8);
+    this.hw[1] = () => add(this.hilt, this.sheath.d, 1); yield* this.w8(0.5); this.hw[1] = null; yield* this.swing([[0.3, 1, 0], [1, 0.4, 0.2], [0.8, -0.3, 0.6]], 0.17);
+    // медленно вверх, всё стихает
+    this.grip = true; this.sw.k = 2.6; this.sw.tg = norm([-0.1, -0.45, 1]); this.ht[1] = [12, -9, 27]; this.hk = 5; this.set({ tw: 0, hip: 28, bend: 0.1, wind: 0, lid: 0.35, hp: -0.12, grin: -0.4 });
+    yield* this.w8(2.2); this.set({ lid: 1 }); yield* this.w8(0.5); this.sw.shine = 0; this.set({ lid: 0, brow: 1.25 }); yield* this.w8(0.55);
+    this.stance = 'high'; this.hk = 13; this.set({ hip: 19, bend: -0.4, mouth: 1 });
+    const an = -0.72;
+    yield* this.swing([[0, -0.5, 1], [1, 0, 0.55], [0.7, 0.75, -0.35]], 0.17, { at: 0.5, cut: () => { Object.assign(R, { on: true, x: 160, y: 122, a: an, d0: 0, d1: 0.01, s: 0, line: 1.6 }); } });
+    this.flash = 0.95; this.stop = 4; this.shake = 5; yield* this.w8(0.12); this.set({ mouth: 0 });
+    this.shock([this.x, this.y, 0], 1.4, 250);
+    yield* this.w8(1.1, (t) => { R.line = mix(1.6, 0.9, t); }); // тишина: только черта
+    this.set({ wind: 0.5 });
+    yield* this.w8(1.7, (t) => { R.s = 7 * ease(t); R.d0 = -19 * ease(t); R.d1 = 19 * ease(t); this.shake = 1.2 * (1 - t); });
+    // разрез едет по нему: видно, кто под гримом
+    this.grip = false; this.stance = 'wide'; this.sw.k = 5; this.sw.tg = norm([0.35, -0.9, 0.35]); this.ht = [[9, 30, 4], [9, -27, 0]]; this.set({ hip: 27, bend: 0, tw: 0, hp: 0, lid: 0.1, brow: 0.8, grin: 0.4 });
+    yield* this.w8(2.6, (t) => { R.y = 122 - Math.sin(t * Math.PI * 2) * 62; this.tg.hr = Math.sin(t * 6.28) * 0.12; });
+    // половина на половину
+    yield* this.w8(1.3, (t) => { const e = ease(t); R.a = mix(an, -1.45, e); R.x = mix(160, 158, e); R.y = mix(122, 130, e); R.d0 = mix(-19, 0, e); R.d1 = mix(19, 420, e * e); R.s = mix(7, 4, e); });
+    this.demon = true; this.set({ mouth: 0.9, grin: 1, brow: 1.1 }); yield* this.w8(2.2, (t) => { this.tg.hip = 27 + Math.sin(t * 34) * 1.1; this.tg.mouth = 0.7 + Math.sin(t * 34) * 0.35; R.x = 158 + Math.sin(t * 5) * 7; });
+    this.set({ mouth: 0.1 }); yield* this.w8(0.6);
+    // тот мир забирает всё
+    yield* this.w8(0.9, (t) => { R.d0 = -420 * t * t; R.s = 4 * (1 - t); }); R.line = 0; R.d0 = -900; R.d1 = 900;
+    this.set({ wind: 1.6, hip: 21, bend: -0.45, hp: 0.2, mouth: 0 }); this.ht = [[12, 30, -10], [12, -30, -10]]; yield* this.w8(0.6);
+    this.set({ hip: 31, bend: 0.4, hp: 0.35, mouth: 1.3, sq: -0.6 }); this.ht = [[-4, 40, 16], [-4, -40, 16]]; this.hk = 20; this.shock([this.x, this.y, 0], 1.7, 260); this.tsuke(0.2); // рёв
+    for (let i = 0; i < 34; i++) { const a = this.r() * 6.28; this.fx.push({ k: 'ember', p: [this.x + Math.cos(a) * 20, this.y + Math.sin(a) * 20, 6], v: [Math.cos(a) * 90, Math.sin(a) * 70, this.rnd(20, 90)], t: 0, life: this.rnd(0.8, 2), s: 2 }); }
+    yield* this.w8(1.6, (t) => { this.shake = 3 * (1 - t); this.tg.hr = Math.sin(t * 50) * 0.08; }); this.set({ hr: 0 });
+    // идёт прямо на нас
+    this.set({ mouth: 0.15, bend: -0.3, hip: 27, hp: 0.15, sq: 0 }); this.ht = [[16, 30, -8], [14, -28, -4]]; this.hk = 13; this.sw.tg = norm([0.5, -0.85, -0.1]);
+    yield* this.go(2, 60, 34, 5); this.want.yaw = 1.57; this.stance = 'wide'; this.set({ hip: 24, bend: -0.42, hp: 0.32, mouth: 0.8, hy: 0 }); yield* this.w8(1.5, (t) => { this.tg.hr = Math.sin(t * 7) * 0.2; });
+    // круговой взмах — трава в искры
+    this.set({ bend: -0.1, hip: 21, mouth: 0.2 }); this.stance = 'stand'; this.sw.tg = norm([0.5, -1, 0]); this.sw.k = 14; yield* this.w8(0.4);
+    this.spinning = -15; yield* this.w8(0.84, (t) => { this.spinning = -15 * (1 - t * 0.6); this.sweep(); if (this.r() < 0.9) for (let i = 0; i < 3; i++) { const a = this.r() * 6.28; this.fx.push({ k: 'ember', p: [this.x + Math.cos(a) * 60, this.y + Math.sin(a) * 60, 6], v: [Math.cos(a) * 40, Math.sin(a) * 40, this.rnd(40, 110)], t: 0, life: 1.6, s: 2 }); } });
+    this.spinning = 0; this.want.yaw = 1.5; this.mow([this.x, this.y, 0], [this.x + 1, this.y, 0], 90, 0.3); this.shock([this.x, this.y, 0], 1.4, 240); this.stance = 'wide'; yield* this.w8(0.8);
+    // рука сама тянется к ножнам: актёр возвращается
+    this.set({ mouth: 0, hp: -0.3, hr: 0.15 }); this.look = () => this.pose.hands[1]; yield* this.w8(1, (t) => { this.tg.hr = Math.sin(t * 30) * 0.12; this.ht[1] = [16 - t * 4 + Math.sin(t * 40) * 1.5, -24 + t * 8, -4]; });
+    this.look = () => VIEW; this.stance = 'stand'; R.a = -0.72; R.x = 160; R.y = 118; R.line = 1;
+    yield* this.noto(3.1, (l) => { const e = l < 0.05 ? 0 : l; R.d0 = -190 * e * e; R.d1 = 190 * e * e; R.s = 5 * e; R.line = 0.9; });
+    R.on = false; R.d0 = R.d1 = 0; this.demon = false; this.flash = 0.8; this.shake = 4; this.tsuke(0.3); this.shock([this.x, this.y, 0], 1.3, 240);
+    // мир сомкнулся — разрубленное снова целое
+    const L = this.one('lamp'); if (L && L.ps.length > 1) { this.things = this.things.filter((t) => t !== L); this.things.push(thing('lamp', [-104, -92, 27.5], this.nid++, 0.35)); this.star([-104, -86, 40], 16); }
+    const D = this.one('daruma'); if (D) { this.things = this.things.filter((t) => t !== D); this.things.push(thing('daruma', [...HOMED], this.nid++, 1.85)); }
+    this.set({ lid: 0, brow: -0.8, mouth: 0.3, grin: 0, wind: 0.8 }); yield* this.w8(0.7);
+    this.hw[1] = () => at(this.b.hc, this.b.head, [7, -17, 19]); this.set({ hr: 0.12, gx: -1 }); yield* this.w8(1.1); // рог на месте? обломан. Фух
+    this.hw[1] = null; this.set({ hr: 0, gx: 0, mouth: 0, brow: 0.4, lid: 0.3, grin: 0.9 }); yield* this.w8(0.9);
+  }
+
+  poke(p: V3): void { if (this.things.filter((t) => t.k === 'melon').length > 4) return; const t = this.spawn('melon', [clamp(p[0], -120, 120), clamp(p[1], -120, 55), 200]); t.ps[0].v = [0, 0, -40]; t.ps[0].w = [this.rnd(-2, 2), this.rnd(-2, 2), 0]; this.tap = p; }
+  // ——— выбор ———
+  private pick(): void {
+    this.reset();
+    const since = (k: string) => { const i = this.last.lastIndexOf(k); return i < 0 ? 9 : this.last.length - 1 - i; };
+    const T = this.T, whole = this.things.some((t) => t.k === 'melon' && t.ps.length === 1 && !t.ps[0].cuts.length), L = this.one('lamp');
+    const o: [string, number, () => Gen][] = [
+      ['гуляет', 1.1, () => this.stroll()], ['миэ', 1.1, () => this.mie()], ['грива', 1, () => this.whirl()], ['скачки', 1, () => this.roppo()], ['ката', 1.1, () => this.kata()],
+      ['арбуз', whole ? 9 : 1.2, () => this.melon()], ['глыба', this.things.some((t) => t.k === 'rock') ? 0 : 1.4, () => this.rock()], ['фонарь', L && L.ps.length === 1 ? 0.8 : 0, () => this.lamp()],
+      ['дарума', 1.2, () => this.daruma()], ['дремлет', this.tired > 60 ? 1.6 : 0, () => this.rest()], ['луна', T - this.lastMoon > 90 ? 1.6 : 0, () => this.moonCut()], ['разрез', T - this.lastRift > 95 ? 14 : T > 45 && this.lastRift < 0 ? 14 : 0, () => this.riftCut()],
+    ];
+    const ws = o.map(([k, w]) => { const s = since(k); return s < (k === 'арбуз' && whole ? 1 : 3) ? 0 : w * Math.min(2, s / 4); });
+    let q = this.r() * ws.reduce((a, b) => a + b, 0), i = 0;
+    for (; i < ws.length - 1; i++) { q -= ws[i]; if (q < 0) break; }
+    this.start(o[i][0], o[i][2]());
+  }
+  start(name: string, g: Gen): void { this.act = { name, g }; this.last.push(name); if (this.last.length > 40) this.last.shift(); this.log.push(`${this.T.toFixed(1)} ${name}`); }
+}
+/** Повернуть оси вокруг оси a на угол t. */
+function rot(m: M3, a: V3, t: number): M3 { const c = Math.cos(t), s = Math.sin(t), f = (v: V3): V3 => { const k = dot(a, v) * (1 - c), x = cross(a, v); return [v[0] * c + x[0] * s + a[0] * k, v[1] * c + x[1] * s + a[1] * k, v[2] * c + x[2] * s + a[2] * k]; }; return { f: f(m.f), s: f(m.s), u: f(m.u) }; }
+export type { Piece }; export { DK };
