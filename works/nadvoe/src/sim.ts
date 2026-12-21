@@ -17,7 +17,7 @@ const CH = {
 type Ch = keyof typeof CH;
 const BASE: Record<Ch, number> = { hip: 29.5, pit: 0, rol: 0, tw: 0, bend: 0, lean: 0, hy: 0, hp: 0, hr: 0, sq: 0, lid: 0.12, brow: 0.6, gx: 0, gy: 0, cross: 0, pup: 1, mouth: 0, grin: 0.35, puff: 0, wind: 0.8, sh: -0.3, shy: 0.35, knee: 0 };
 type Stance = 'stand' | 'wide' | 'iai' | 'lunge' | 'sit' | 'high';
-const HOME: Record<Stance, [number, number][]> = { stand: [[2, 12], [-3, -12]], wide: [[3, 22], [-3, -22]], iai: [[-17, 13], [19, -9]], lunge: [[-27, 11], [25, -9]], sit: [[13, 5], [15, -7]], high: [[-12, 12], [12, -12]] };
+const HOME: Record<Stance, [number, number][]> = { stand: [[2, 14], [-3, -14]], wide: [[3, 22], [-3, -22]], iai: [[-17, 13], [19, -9]], lunge: [[-27, 11], [25, -9]], sit: [[13, 5], [15, -7]], high: [[-12, 12], [12, -12]] };
 const VIEW: V3 = [0, CAM[1], CAM[2] - 26];
 const HOMED: V3 = [112, -46, 15], LAMP: V3 = [-104, -92, 27.5], LOOKD = 1.75;
 /** Место, куда он возвращается, когда поле прибрано. */
@@ -26,17 +26,21 @@ const REST0: V3 = [5, 21, -13], REST1: V3 = [5, -24, -13];
 
 export class Sim implements Scene {
   T = 0; r: () => number;
+  /** Весь экран занят той стороной: человеческого тела не видно. */
+  get other(): boolean { return this.demon && this.rift.d0 < -400 && this.rift.d1 > 400; }
   /** Часы фона: идут ровно, даже когда удар останавливает время. */
   q = 0; breeze = 1; calm = 1; home = false; private busy = 0; private nap = true; private hop = 0;
   get t(): number { return (this.q % (ROUND * 24)) / 24; }
   x = 6; y = -250; z = 0; vz = 0; v = 0; yaw = 1.5; w = 0; air = false;
   tg = { ...BASE }; c = { ...BASE }; cv = Object.fromEntries(Object.keys(BASE).map((k) => [k, 0])) as Record<Ch, number>;
   want = { v: 0, yaw: null as number | null, turn: 5 };
-  stance: Stance = 'stand'; gait = 0; bob = 0;
-  feet: V3[] = []; fs: { p: V3; from: V3; sw: boolean; u0: number; yaw: number }[] = [];
+  stance: Stance = 'stand'; gait = 0; bob = 0; sway = 0; bow = 0; fold = 0; private went = false;
+  feet: V3[] = []; fs: { p: V3; from: V3; sw: boolean; u0: number; yaw: number; st: number }[] = [];
   h: [V3, V3] = [[...REST0], [...REST1]]; hv: [V3, V3] = [[0, 0, 0], [0, 0, 0]]; ht: [V3, V3] = [[...REST0], [...REST1]]; hk = 13;
   hw: [(() => V3) | null, (() => V3) | null] = [null, null]; grip = false;
-  sw = { mode: 'sheath' as 'sheath' | 'out' | 'noto', dir: [0.4, -0.5, 0.75] as V3, tg: [0.4, -0.5, 0.75] as V3, out: 0, k: 9, shine: -1 };
+  sw = { mode: 'sheath' as 'sheath' | 'out' | 'noto', dir: [0.4, -0.5, 0.75] as V3, tg: [0.4, -0.5, 0.75] as V3, out: 0, k: 9, shine: -1, aim: 0, back: 0 };
+  /** Откуда клинок начал искать устье: рукоять в осях груди, направление, сколько ещё снаружи. */
+  private nt = { h: [0, 0, 0] as V3, d: [0, 0, 1] as V3, out: 1 };
   happy = 0; look: (() => V3 | null) | null = null; blink = 2;
   mane: { p: V3[]; o: V3[] }[] = []; rope: { p: V3[]; o: V3[] }[] = []; slv: { p: V3; o: V3 }[] = [];
   ts = 1; stop = 0;
@@ -53,8 +57,9 @@ export class Sim implements Scene {
   constructor(seed: number) {
     this.r = rng(seed);
     this.grass = new Grass();
-    for (const h of HOME.stand) { const p = this.local(h[0], h[1]); this.fs.push({ p, from: p, sw: false, u0: 0, yaw: this.yaw }); }
+    for (const h of HOME.stand) { const p = this.local(h[0], h[1]); this.fs.push({ p, from: p, sw: false, u0: 0, yaw: this.yaw, st: -1 }); }
     this.things.push(thing('lamp', [...LAMP], this.nid++, 0.35), thing('daruma', [...HOMED], this.nid++, LOOKD));
+    this.sw.mode = 'out'; this.sw.out = 1; this.sw.dir = norm([-0.6, -0.1, 0.74]); this.carry(); this.h[1] = [...this.ht[1]]; // входит с мечом на плече
     this.build(true);
     this.act = { name: 'идёт', g: this.enter() };
     this.log.push('0.0 идёт');
@@ -205,25 +210,36 @@ export class Sim implements Scene {
     const vx = Math.cos(this.yaw) * this.v, vy = Math.sin(this.yaw) * this.v;
     const moving = ve > 5 && this.stance === 'stand' && !this.air;
     const fr = ve / (26 + ve * 0.42), duty = v > 90 ? 0.42 : 0.6;
-    if (moving) this.gait += fr * dt;
+    if (moving && !this.went) { // первый шаг делает та нога, что стоит дальше сзади; другая уже держит вес
+      const bk = (i: number) => (this.fs[i].p[0] - this.x) * Math.cos(this.yaw) + (this.fs[i].p[1] - this.y) * Math.sin(this.yaw);
+      this.gait = Math.floor(this.gait) + (bk(1) <= bk(0) ? duty * 0.45 : duty * 0.45 + 0.5);
+    }
+    this.went = moving; if (moving) { // стоящая нога отстала дальше своей длины — шаг учащается, а не нога тянется
+      const far = Math.max(...this.fs.map((f) => (f.sw ? 0 : hyp(f.p[0] - this.x, f.p[1] - this.y)))); this.gait += fr * dt * (1 + clamp((far - 19) / 5) * 1.4);
+    }
     const top = (150 + v * 3) * dt;
     this.fs.forEach((f, i) => {
-      const was = f.p, hm = this.local(home[i][0], home[i][1]);
+      const was = f.p, hm = this.local(moving ? 4 : home[i][0], home[i][1]);
       if (this.air) { const t = at([this.x, this.y, this.z], basis(this.yaw), [i ? 13 : -15, i ? -8 : 9, i ? 9 : 5]); const k = clamp(dt * 14); f.p = mixV(f.p, t, k); f.p[2] = Math.max(0, f.p[2]); f.sw = false; }
       else if (!moving) {
-        const d = hyp(hm[0] - f.p[0], hm[1] - f.p[1]), oth = this.fs[1 - i].p[2] > 0.6;
-        if (f.sw || (d > 2 && !oth)) {
-          f.sw = d > 0.7; const k = clamp(dt * 11); f.p = [mix(f.p[0], hm[0], k), mix(f.p[1], hm[1], k), Math.min(5, d * 0.45)];
-          if (!f.sw) { f.p[2] = 0; if (this.stance !== 'stand') this.puffs(f.p, 1.6, 2, 20); }
+        // переступает: поднял, перенёс, поставил — по одной ноге
+        const d = hyp(hm[0] - f.p[0], hm[1] - f.p[1]), oth = this.fs[1 - i].st >= 0;
+        if (f.st < 0 && (f.sw || (d > 2 && !oth))) { f.st = 0; f.sw = true; f.from = [...f.p]; f.u0 = clamp(0.13 + d * 0.007, 0.15, 0.34); }
+        if (f.st >= 0) {
+          f.st = Math.min(1, f.st + dt / f.u0); const e = ease(f.st), l = hyp(hm[0] - f.from[0], hm[1] - f.from[1]);
+          f.p = [mix(f.from[0], hm[0], e), mix(f.from[1], hm[1], e), f.from[2] * (1 - e) + Math.sin(Math.PI * f.st) * Math.min(6, l * 0.4)];
+          if (f.st >= 1) { f.st = -1; f.sw = false; f.p[2] = 0; if (l > 6) { this.hit('hip', -8); if (this.stance !== 'stand') this.puffs(f.p, 1.6, 2, 20); } }
         } else f.p[2] = Math.max(0, f.p[2] - dt * 60);
       } else {
-        const ph = (((this.gait + i * 0.5) % 1) + 1) % 1;
+        f.st = -1; const ph = (((this.gait + i * 0.5) % 1) + 1) % 1;
         if (ph < duty) { if (f.sw && v > 60) this.puffs(f.p, 2.2, 1, 24); if (f.sw) this.hit('hip', -14); f.sw = false; f.p[2] = Math.max(0, f.p[2] - dt * 90); }
         else {
           const u = (ph - duty) / (1 - duty);
           if (!f.sw) { f.sw = true; f.from = [...f.p]; f.u0 = u; }
           const t = clamp((u - f.u0) / Math.max(0.05, 1 - f.u0)), ah = (duty * 0.5 + (1 - u) * (1 - duty)) / fr, e = ease(t);
-          f.p = [mix(f.from[0], hm[0] + vx * ah, e), mix(f.from[1], hm[1] + vy * ah, e), Math.sin(Math.PI * t) * (v > 90 ? 11 : 6)];
+          // нога идёт дугой наружу, мимо другой, и высоко: шаг актёра на помосте
+          const arc = Math.sin(Math.PI * t) * (i ? -3.5 : 3.5), cs = Math.cos(this.yaw), sn = Math.sin(this.yaw);
+          f.p = [mix(f.from[0], hm[0] + vx * ah, e) - sn * arc, mix(f.from[1], hm[1] + vy * ah, e) + cs * arc, Math.sin(Math.PI * t) * (v > 90 ? 11 : 8.5)];
         }
       }
       const d = hyp(f.p[0] - was[0], f.p[1] - was[1], f.p[2] - was[2]);
@@ -233,15 +249,18 @@ export class Sim implements Scene {
     this.feet = this.fs.map((f) => f.p);
     const a = this.gait * 2 * Math.PI, m = moving ? clamp(ve / 30) : 0;
     this.bob += (Math.cos(a * 2) * (v > 90 ? 2.6 : 1.3) * m - this.bob) * clamp(dt * 20);
+    this.sway += (Math.sin(a - 0.6) * 3.2 * m * (v > 90 ? 0.4 : 1) - this.sway) * clamp(dt * 14); // вес переходит на опорную ногу
+    this.fold += ((this.sw.mode === 'noto' || this.hw[0] ? 1 : 0) - this.fold) * clamp(dt * 7);
+    this.bow += (0.2 * m - this.bow) * clamp(dt * 8); // колени врозь: штанины не слипаются
     this.tg.rol = moving ? Math.sin(a) * 0.05 * m : this.tg.rol * 0.9;
   }
   // ——— сборка позы ———
   build(first = false): void {
     const c = this.c, br = Math.sin(this.t * Q1);
-    const o: V3 = [this.x, this.y, c.hip + this.z + this.bob + br * 0.35];
+    const o: V3 = [this.x - Math.sin(this.yaw) * this.sway, this.y + Math.cos(this.yaw) * this.sway, c.hip + this.z + this.bob + br * 0.35];
     const P = {
       o, yaw: this.yaw, pit: c.pit, rol: c.rol, tw: c.tw, bend: c.bend + br * 0.012, lean: c.lean, hy: c.hy, hp: c.hp, hr: c.hr, sq: c.sq,
-      lid: clamp(c.lid), brow: clamp(c.brow, -1.2, 1.3), gx: clamp(c.gx, -1, 1), gy: clamp(c.gy, -1, 1), cross: c.cross, pup: c.pup, mouth: clamp(c.mouth, 0, 1.3), grin: c.grin, happy: this.happy, puff: c.puff, knee: c.knee,
+      lid: clamp(c.lid), brow: clamp(c.brow, -1.2, 1.3), gx: clamp(c.gx, -1, 1), gy: clamp(c.gy, -1, 1), cross: c.cross, pup: c.pup, mouth: clamp(c.mouth, 0, 1.3), grin: c.grin, happy: this.happy, puff: c.puff, knee: c.knee + this.bow, fold: this.fold,
       feet: this.fs.map((f) => f.p), fy: this.fs.map((f) => f.yaw), out: 1, shine: this.sw.shine,
     } as unknown as Pose;
     const b = bones(P); this.b = b;
@@ -253,7 +272,8 @@ export class Sim implements Scene {
     this.sheath = { p: sp, d: putRod(sp, this.rs ? toW(this.rs) : sd0, sd0, 10, BL + 1, 2.6, 7, [...body, ...N], 0).d };
     if (this.rs) { const w = toW(this.rs), a = Math.acos(clamp(dot(w, this.sheath.d), -1, 1)); if (a > 0.3) this.sheath.d = norm(mixV(w, this.sheath.d, 0.3 / a)); }
     this.rs = inv(toL, this.sheath.d);
-    for (let i = 0; i < 3; i++) for (const u of [8, 14, 20, 25]) for (const q of [...S.legs, ...S.body, ...S.head]) { const g = press(q, add(this.sheath.p, this.sheath.d, -u), 3.2); if (g) this.sheath.p = add(this.sheath.p, g.n, g.d); }
+    for (let i = 0; i < 6; i++) for (const u of [8, 14, 20, 25]) for (const q of [...S.legs, ...S.body, ...S.head]) { const g = press(q, add(this.sheath.p, this.sheath.d, -u), 3.2); if (g) this.sheath.p = add(this.sheath.p, g.n, g.d); }
+    if (this.sw.back) this.sheath.p = add(this.sheath.p, this.sheath.d, this.sw.back);
     const shp = add(this.sheath.p, this.sheath.d, BL + 1), rod = cone(this.sheath.p, [shp[0], shp[1], shp[2] - 5], 2.6, 2.6, []);
     // правая кисть и меч
     const hd = (i: number, obs: Prim[]): V3 => { const f = this.hw[i]; const p = f ? f() : putHand(at(b.cc, b.chest, this.h[i]), b.sh[i], 33.6, 5.4, obs); p[2] = Math.max(4, p[2]); return p; };
@@ -270,13 +290,27 @@ export class Sim implements Scene {
     } else {
       const e = this.sw.mode === 'sheath' ? 0 : this.sw.out;
       this.bdir = this.sheath.d; this.hilt = add(this.sheath.p, this.sheath.d, -(8 + e * BL)); P.out = e; this.rb = null;
-      if (this.sw.mode === 'noto') { H[1] = [...this.hilt]; H[0] = add(this.sheath.p, this.sheath.d, 4); }
+      if (this.sw.mode === 'noto') {
+        // дальше вытянутой руки не отвести: сколько клинка снаружи, решает рука
+        const m = this.sheath.p, q = sub(m, b.sh[1]), dq = dot(q, this.sheath.d), far = dq + Math.sqrt(Math.max(0, dq * dq - dot(q, q) + 35 * 35)), D = Math.min(8 + e * BL, far);
+        this.hilt = add(m, this.sheath.d, -D);
+        const w = this.sw.aim; // 1 — ещё в воздухе, 0 — остриё в устье и клинок на оси ножен
+        if (w > 0) {
+          const s = ease(1 - clamp((w - 0.35) / 0.65)), t = ease(1 - clamp(w / 0.35)); // сперва остриё ищет устье, потом рукоять выводит клинок на ось
+          const h0 = at(b.cc, b.chest, this.nt.h), mid = at(b.cc, b.chest, [30, -3, -9]), h1 = mixV(mixV(h0, mid, s), this.hilt, t);
+          const to = norm(sub(m, h1)), via = this.wd(norm([0.45, 1, 0.55])), fr = this.wd(this.nt.d);
+          this.bdir = s < 0.5 ? norm(mixV(fr, via, ease(s * 2))) : norm(mixV(via, to, ease(s * 2 - 1)));
+          this.hilt = putHand(h1, b.sh[1], 36, 5, S.body); const L = clamp((len(sub(m, this.hilt)) - 8) / BL, 0, 1);
+          P.out = mix(this.nt.out, L, ease(clamp(s * 1.25 - 0.25))); if (s >= 1) this.bdir = norm(sub(m, this.hilt));
+        } else P.out = (D - 8) / BL;
+        H[1] = [...this.hilt]; H[0] = add(add(m, this.sheath.d, 4), toL.s, 3.5);
+      }
       else if (this.rh && !this.dash) { const q = at(b.cc, b.chest, this.rh), d = sub(H[1], q), l = len(d); if (l > 13) H[1] = add(q, d, 13 / l); }
     }
     this.rh = inv(b.chest, sub(H[1], b.cc));
     const tip = add(this.hilt, this.bdir, BL + 9), bl = this.sw.mode === 'out' ? [cone(add(this.hilt, this.bdir, 9), [tip[0], tip[1], tip[2] - 5], 1.5, 1.5, [])] : [];
     // плечо подаётся к кисти, чтобы рука не была вытянута в струну
-    const pull = (i: number) => { const d = sub(H[i], b.sh[i]), l = len(d) || 1, k = clamp(l - 30.5, 0, 9) / l; P.shx![i] = [d[0] * k, d[1] * k, d[2] * k]; b.sh[i] = add(b.sh[i], P.shx![i]); };
+    const pull = (i: number) => { const d = sub(H[i], b.sh[i]), l = len(d) || 1, k = clamp(l - 30.5, 0, 9) / l; P.shx![i] = [d[0] * k, d[1] * k, d[2] * k - (this.sw.mode === 'noto' && i ? 1.6 : 0)]; b.sh[i] = add(b.sh[i], P.shx![i]); };
     P.shx = [[0, 0, 0], [0, 0, 0]]; pull(1);
     // локти: сперва правый, левый обходит и его
     const el = (i: number, kq: number, slot: number, ob: Prim[]): V3 => { const B = kq > 1 ? bones(P, kq) : b, q = putElbow(B.sh[i], H[i], 17 * kq, kq > 1 ? 6 : 8.8, armPole(B.chest, i ? -1 : 1), this.ea[slot], ob); this.ea[slot] = q.a; return q.e; };
@@ -285,7 +319,7 @@ export class Sim implements Scene {
     if (!hold && !(this.grip && this.sw.mode === 'out')) H[0] = hd(0, [...body, ...S.head, ...S.low, ...bl, rod, ...arm1.slice(1), ...N]);
     { const c0 = b.cc, q = this.lh ? at(c0, b.chest, this.lh) : H[0], d = sub(H[0], q), l = len(d); if (l > 13 && !this.dash) H[0] = add(q, d, 13 / l); this.lh = inv(b.chest, sub(H[0], c0)); }
     pull(0);
-    const e0 = el(0, 1, 0, [...base, ...bl, rod, ...(hold ? [] : this.grip ? arm1 : arm1.slice(1))]);
+    const e0 = el(0, 1, 0, [...base, ...bl, ...(hold ? [cone(add(this.sheath.p, this.sheath.d, 13), [shp[0], shp[1], shp[2] - 5], 2.6, 2.6, [])] : [rod]), ...(hold ? [] : this.grip ? arm1 : arm1.slice(1))]);
     P.elb = [e0, e1]; P.elbD = this.big > 0.5 ? [el(0, DK, 2, [...base, ...bl, rod]), el(1, DK, 3, [...base, rod])] : undefined;
     this.rods = [rod, ...bl, ...arm1, cone(b.sh[0], e0, 8.4, 8.6, []), cone(e0, H[0], 8.6, 6, [])];
     P.hands = H; P.hilt = this.hilt; P.blade = this.bdir; P.sheath = this.sheath;
@@ -396,7 +430,7 @@ export class Sim implements Scene {
   plane(a: V3, b: V3): V3 { const n = norm(cross(this.wd(norm(a)), this.wd(norm(b)))); return n[2] < 0 ? [-n[0], -n[1], -n[2]] : n; }
   /** Стойка: рука на рукояти, ветер стихает. */
   *kamae(s: number): Gen {
-    this.stance = 'iai'; this.hw = [() => add(this.sheath.p, this.sheath.d, 3), () => add(this.hilt, this.sheath.d, 1)];
+    this.stance = 'iai'; this.hw = [() => this.mouth(), () => add(this.hilt, this.sheath.d, 1)];
     this.set({ hip: 21, bend: -0.42, tw: 0.35, hp: 0.3, brow: 1, lid: 0.42, grin: -0.4, wind: 0.04, sh: -0.02, shy: 0.42 });
     yield* this.w8(s);
   }
@@ -404,19 +438,23 @@ export class Sim implements Scene {
   *noto(slow: number, on?: (left: number) => void, shy = 0.42): Gen {
     this.hw = [null, null]; this.grip = false; this.sw.k = 12;
     this.set({ tw: -0.2 }); this.sw.tg = norm([0.35, -0.9, -0.25]); this.ht[1] = [10, -31, -4]; yield* this.w8(0.42);
-    // клинок поднят перед собой, левая рука отходит, пропуская его
-    this.ht[0] = [17, 27, 9]; this.sw.k = 9; this.sw.tg = norm([0.35, 0.1, 0.95]); this.ht[1] = [25, -5, 1]; this.set({ tw: 0.25, sh: -0.12, shy, hp: 0 }); yield* this.w8(0.36);
-    // ложится плашмя слева, снаружи от бедра, и съезжает в устье
-    this.sw.k = 13; this.sw.tg = norm([0.25, 1, 0.12]); this.ht[1] = [27, 5, -5]; yield* this.w8(0.26);
-    const d = inv(basis(this.yaw + this.c.tw * 0.6), this.sheath.d); this.sw.tg = norm(d); this.sw.k = 14; this.ht[1] = [27, 9, -8]; yield* this.w8(0.26);
-    this.sw.mode = 'noto'; const a = 0.32;
-    yield* this.w8(slow, (t) => { this.sw.out = mix(a, 0.07, t); on?.(mix(1, 0.12, t)); });
+    // клинок поднят перед собой, левая рука ложится на устье ножен
+    this.hw[0] = () => this.mouth(); this.sw.k = 9; this.sw.tg = norm([0.35, 0.1, 0.95]); this.ht[1] = [25, -5, 1]; this.set({ tw: 0.3, sh: -0.12, shy, hp: 0 }); yield* this.w8(0.36);
+    // остриё находит устье, ножны подаются назад навстречу
+    this.nt = { h: inv(this.b.chest, sub(this.hilt, this.b.cc)), d: norm(inv(basis(this.yaw + this.c.tw * 0.6), this.bdir)), out: 1 };
+    this.sw.mode = 'noto'; this.sw.aim = 1; this.sw.out = 1; this.set({ tw: 0.4, hp: -0.1, hy: 0.2, bend: 0.08, sq: -0.4 });
+    yield* this.w8(0.75, (t) => { this.sw.aim = 1 - t; this.sw.back = 12 * ease(t); });
+    this.sw.aim = 0; yield* this.w8(0.12);
+    const a = this.pose.out; this.set({ tw: 0.2, hy: 0, sq: 0 });
+    yield* this.w8(slow, (t) => { this.sw.out = mix(a, 0.07, t); this.sw.back = 12 * (1 - ease(t)); on?.(mix(1, 0.12, t)); });
     yield* this.w8(0.35);
-    this.sw.out = 0; this.sw.mode = 'sheath'; this.click(); on?.(0);
-    this.hw = [() => add(this.sheath.p, this.sheath.d, 3), () => add(this.hilt, this.sheath.d, 1)];
+    this.sw.out = 0; this.sw.back = 0; this.sw.mode = 'sheath'; this.click(); on?.(0);
+    this.hw = [() => this.mouth(), () => add(this.hilt, this.sheath.d, 1)];
     yield* this.w8(0.4);
     this.hw = [null, null];
   }
+  /** Левая рука держит ножны у самого устья, снаружи. */
+  private mouth(): V3 { return add(add(this.sheath.p, this.sheath.d, 4), basis(this.yaw + this.c.tw * 0.25).s, 3.5); }
   click(): void {
     this.star(add(this.sheath.p, this.sheath.d, -2), 9); this.hit('hip', -16); this.shake = 1.2;
     for (const t of this.things) this.release(t);
@@ -736,7 +774,7 @@ export class Sim implements Scene {
     this.set({ wind: 0.5 });
     yield* this.w8(1.7, (t) => { R.s = 7 * ease(t); R.d0 = -19 * ease(t); R.d1 = 19 * ease(t); this.shake = 1.2 * (1 - t); });
     // разрез едет по нему: видно, кто под гримом
-    this.grip = false; this.stance = 'wide'; this.sw.k = 5; this.sw.tg = norm([0.35, -0.9, 0.35]); this.ht = [[9, 30, 4], [9, -27, 0]]; this.set({ hip: 27, bend: 0, tw: 0, hp: 0, lid: 0.1, brow: 0.8, grin: 0.4 });
+    this.grip = false; this.stance = 'wide'; this.sw.k = 5; this.sw.tg = norm([0.62, -0.78, 0.35]); this.ht = [[9, 30, 4], [13, -29, 4]]; this.set({ hip: 27, bend: 0, tw: 0, hp: 0, lid: 0.1, brow: 0.8, grin: 0.4 });
     yield* this.w8(2.6, (t) => { R.y = 122 - Math.sin(t * Math.PI * 2) * 62; this.tg.hr = Math.sin(t * 6.28) * 0.12; });
     // половина на половину
     yield* this.w8(1.3, (t) => { const e = ease(t); R.a = mix(an, -1.45, e); R.x = mix(160, 158, e); R.y = mix(122, 130, e); R.d0 = mix(-19, 0, e); R.d1 = mix(19, 420, e * e); R.s = mix(7, 4, e); });
