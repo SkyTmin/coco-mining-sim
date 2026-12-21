@@ -1,5 +1,5 @@
 name = "creature_builder"
-description = "Рендерит картины, сверяет экспорт и собирает отчёт и архив Release."
+description = "АРХИВ, только готовые картины из paintings/ (новые — tools/studio). Рендерит картины, сверяет экспорт и собирает отчёт и архив Release."
 model_reasoning_effort = "low"
 developer_instructions = """
 Запускай команды из tools/creatures. Для принятой версии выполни gate, npm test и snap all --check.

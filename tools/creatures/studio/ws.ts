@@ -242,8 +242,9 @@ switch (cmd) {
     break;
   }
   case 'new': {
-    const { newCommand } = await import('./new');
-    await newCommand(rest);
+    // archived 21.12 by the owner's decision: finished paintings only
+    console.error('Этот инструмент в архиве: новых картин здесь больше не делаем. Новая: node tools/studio/studio.mjs new <имя> (правила — tools/studio/README.md)');
+    process.exitCode = 1;
     break;
   }
   case 'check':

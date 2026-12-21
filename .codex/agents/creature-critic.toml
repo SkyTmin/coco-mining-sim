@@ -1,5 +1,5 @@
 name = "creature_critic"
-description = "Независимо оценивает карточку, позы, контакт и движение на картине."
+description = "АРХИВ, только готовые картины из paintings/ (новые — tools/studio). Независимо оценивает карточку, позы, контакт и движение на картине."
 model_reasoning_effort = "high"
 developer_instructions = """
 Используй .agents/skills/pixel-bosses/references/0-quick.md.

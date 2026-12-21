@@ -12,6 +12,9 @@ acceptance list before the next ТЗ, makes small fixes itself. Codex writes the
 
 - Design canon: `docs/design/wiki/` (00-README first). Owner decisions are marked ✅, defaults awaiting the owner ⚪.
   Owner's answers of 09.11 are in the table at the top of `docs/design/wiki/00-README.md` and override the text below it.
+- New living paintings: `tools/studio` (one-page rules in its README). `tools/creatures` and the `pixel-bosses` skill are a
+  frozen archive [владелец 21.12: «Да, замораживай старый и собирай новый»]: finished paintings and the gallery only.
+  Paintings are for the Roblox game, not for phones or web pages [владелец 21.12]: judge every choice by what Roblox can run.
 - Studio access from cloud sessions goes through the Studio Relay of the previous game
   (github.com/SkyTmin/coco-prison-roblox `tools/studio-relay`); teaching the plugin to tell the two places apart
   (by PlaceId) is Claude's task, not Codex's. Never install anything on the owner's PC; never publish.

@@ -1,5 +1,5 @@
 name = "creature_author_lite"
-description = "Автор одного питомца по бюджету партии Б4."
+description = "АРХИВ, только готовые картины из paintings/ (новые — tools/studio). Автор одного питомца по бюджету партии Б4."
 model_reasoning_effort = "medium"
 developer_instructions = """
 Работай по разделам «Бюджет» и «Поведение в первой версии картины» в .agents/skills/pixel-bosses/references/0-quick.md. Сделай все клипы одного существа последовательно.

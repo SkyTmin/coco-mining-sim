@@ -1,6 +1,6 @@
 ---
 name: painting-concept
-description: Придумать идею новой живой картины (тема, сюжет петли, фишка, имя) до того, как рисовать. Use FIRST before `ws new`, before any new painting, pet, creature, scene or object for the gallery or the museum game, and whenever the owner says an idea is boring, «как дед с бабкой», generic, or asks for something creative. Runs the owner's ban list, the wall test and the masters' references, then hands off to pixel-bosses for drawing.
+description: Придумать идею новой живой картины (тема, сюжет петли, фишка, имя) до того, как рисовать. Use FIRST, before any new painting, pet, creature, scene or object for the gallery or the museum game, and whenever the owner says an idea is boring, «как дед с бабкой», generic, or asks for something creative. Runs the owner's ban list, the wall test and the masters' references, then hands off to tools/studio for drawing.
 ---
 
 # Идея картины, пока не начал рисовать
@@ -9,7 +9,7 @@ description: Придумать идею новой живой картины (�
 Как самые крутые дизайнеры, как авторы Arcane, как авторы всех шедевров». Повод: бельчонок с жёлудем
 (`Дерьмо/acorn_squirrel`, причины в `Дерьмо/README.md`).
 
-Этот навык стоит **до** `pixel-bosses`. `pixel-bosses` отвечает, *как* нарисовать. Этот отвечает, *что* рисовать и
+Этот навык стоит **до** рисования. [`tools/studio`](../../../tools/studio/README.md) отвечает, *как* сделать картину. Этот отвечает, *что* рисовать и
 зачем на это смотреть. Рисовать без пройденных шагов 1–6 нельзя.
 
 ## 0. Почему у нас выходит скучно (знать в лицо)
@@ -98,7 +98,7 @@ description: Придумать идею новой живой картины (�
 - **Фирменный ход** одной фразой.
 - **Чем не похоже** на каталог и на прошлую картину.
 
-Владелец выбирает, потом `pixel-bosses` и `ws new`. Одна строка текста дешевле картины, которую выкинут.
+Владелец выбирает, потом `node tools/studio/studio.mjs new <имя>` и один кадр на показ. Одна строка текста дешевле картины, которую выкинут.
 Если владелец сказал «делай сам», выбери сам по проверке «на стену» и назови, почему.
 
 ## 7. После готовой картины
