@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Собрать всё, что показывает страница: рамы, гостей, ролики, живые картины. Ролики пишутся минут пять, остальное быстро.
+# build.sh frames | people | video | live | all
+set -euo pipefail
+cd "$(dirname "$0")"; R=$(cd ../.. && pwd); W=$R/works; mkdir -p a live out; ES="$R/tools/studio/node_modules/esbuild"
+bundle() { node -e "require('$ES').build({entryPoints:['$1'],bundle:true,platform:'node',format:'esm',target:'node22',outfile:'$2',logLevel:'error',alias:{'@art':'${3:-$W}'}})"; }
+frames() {
+  bundle "$W/ramy/src/render.ts" "$W/ramy/dist/render.mjs"
+  for i in astral nadvoe rognit; do rm -rf "out/$i"; for k in 0 1 2 3; do echo "$i 32 out/$i $k 4"; done; done | xargs -P 3 -L 1 node "$W/ramy/dist/render.mjs"
+  python3 pack.py out a
+}
+people() { bundle "$W/ramy/src/people.ts" "$W/ramy/dist/people.mjs"; node "$W/ramy/dist/people.mjs" a; }
+video() { # семя, с какой секунды, сколько секунд — от исходной позы до исходной позы
+  bundle "$PWD/record.ts" out/rec_astral.mjs "$W/astral"; bundle "$PWD/record.ts" out/rec_nadvoe.mjs "$W/nadvoe"
+  node out/rec_astral.mjs 2 7 90 a/astral.mp4 29 & node out/rec_nadvoe.mjs 4 40 60 a/nadvoe.mp4 32 & 
+  (cd "$W/rognit" && node tools/build.mjs && node dist/render.mjs life 60 1 "$W/istina/out/rognit.mp4" 2 4) && ffmpeg -y -loglevel error -i out/rognit.mp4 -c:v libx264 -preset slow -tune animation -crf 30 -pix_fmt yuv420p -movflags +faststart a/rognit.mp4 & wait
+  for i in astral nadvoe rognit; do ffmpeg -y -loglevel error -i "a/$i.mp4" -frames:v 1 -vf scale=iw/2:ih/2:flags=neighbor "a/$i.png"; done
+}
+live() { for i in astral nadvoe; do node "$R/tools/studio/studio.mjs" build $i; done; for i in astral nadvoe rognit; do cp "$W/$i/dist/index.html" "live/$i.html"; done; }
+if [ "${1:-all}" = all ]; then frames; people; video; live; else "$1"; fi
