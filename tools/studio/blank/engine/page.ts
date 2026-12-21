@@ -1,7 +1,7 @@
 // Картина в браузере. ?seed=7 — другая жизнь. Рисуют до трёх помощников: каждый живёт той же жизнью и рисует свои полосы.
 import { groundAt, H, W } from './camera';
 import { BAND, Px } from './draw';
-import { compose as usual, type Life, type Painting } from './frame';
+import { compose as usual, lens, type Life, type Painting } from './frame';
 import type { V3 } from './math';
 import painting from '../src/painting';
 
@@ -43,7 +43,7 @@ if (typeof document === 'undefined') {
         if (e.data.ready) { ready++; return; }
         const b = e.data.b!, p = parts[k];
         p.data = new Uint8ClampedArray(b[0]); p.z = new Float32Array(b[1]); p.obj = new Uint8Array(b[2]); p.ol = new Uint8Array(b[3]); bufs[k] = b;
-        if (++got === team.length) { compose(S, px, 'merge', parts); show(); busy = false; }
+        if (++got === team.length) { compose(S, px, 'merge', parts); lens(px, S); show(); busy = false; }
       };
       w.postMessage({ init: { seed, n, k }, ticks: 0, pokes: [] } satisfies Job);
       team.push(w); parts.push(new Px()); bufs.push(undefined);
@@ -61,7 +61,7 @@ if (typeof document === 'undefined') {
     const ps = pokes; pokes = [];
     for (const p of ps) S.poke?.(p);
     for (let i = 0; i < ticks; i++) S.tick();
-    if (!team.length) { compose(S, px); show(); return; }
+    if (!team.length) { compose(S, px); lens(px, S); show(); return; }
     busy = true; got = 0; sent = now;
     team.forEach((w, k) => { const b = bufs[k]; bufs[k] = undefined; w.postMessage({ ticks, pokes: ps, buf: b } satisfies Job, b ?? []); });
   };

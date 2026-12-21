@@ -41,11 +41,19 @@ try {
   // запись для Roblox и проигрыватель в настоящем Luau
   await cli('new', 'rbx'); const rf = join(works, 'rbx/src/painting.ts'), raw = join(works, 'rbx.raw'); let rs = readFileSync(rf, 'utf8');
   const swap = (a, b) => { if (!rs.includes(a)) throw new Error(`rbx: нет «${a}»`); rs = rs.replace(a, () => b); };
-  swap('  tick(): void { this.T += 1 / 24; }', `  t = 0; n = 0; up = false; home = true;
-  tick(): void { this.T += 1 / 24; this.t += 1 / 24; this.home = false; if (this.t >= 4 + (this.n % 3)) { this.t = 0; this.n++; this.home = true; this.up = false; } }
-  poke(): void { this.up = true; }`);
-  swap('ell([0, 0, 24]', 'ell([this.up ? 0 : Math.sin((this.t / (4 + (this.n % 3))) * 6.2832) * (40 + this.n * 7), 0, this.up ? 24 + Math.sin((this.t / (4 + (this.n % 3))) * 3.1416) * 50 : 24]');
-  writeFileSync(rf, rs); env.STUDIO_DUMP = raw; const rec = await cli('roblox', 'rbx', '0.4', '12'); say(rec.code === 0 && rec.t.includes('касание') && !rec.t.includes('скачок'), 'запись для Roblox', rec.t);
+  // герой на полосатом фоне, который ползёт по кругу; тряска и вспышка в каждом куске
+  swap('  tick(): void { this.T += 1 / 24; }', `  t = 0; n = 0; q = 0; up = false; home = true; shift: [number, number] = [0, 0]; flash = 0;
+  tick(): void {
+    this.T += 1 / 24; this.q++; this.t += 1 / 24; this.home = false; const len = 4 + 2 * (this.n % 3), k = Math.round(this.t * 24);
+    this.shift = k > 30 && k < 40 ? [k % 5 - 2, 3 - k % 7] : [0, 0]; this.flash = k > 50 && k < 58 ? (58 - k) / 9 : 0;
+    if (k >= len * 24) { this.t = 0; this.n++; this.home = true; this.up = false; }
+  }
+  poke(): void { this.up = true; }
+  static bg(px: Px, t: number): void { for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) px.set(x, y, (x + y + Math.round(t * 24)) % 48 < 24 ? [200, 180, 160] : [90, 120, 150]); }`);
+  swap('ell([0, 0, 24]', 'ell([this.up ? 0 : Math.sin((this.t / (4 + 2 * (this.n % 3))) * 6.2832) * (40 + this.n * 7), 0, this.up ? 24 + Math.sin((this.t / (4 + 2 * (this.n % 3))) * 3.1416) * 50 : 24]');
+  rs = rs.replace(/  back\(px: Px\): void \{\n.*\n  \}/, '  back(px: Px): void { Empty.bg(px, (this.q % 48) / 24); }');
+  swap('joined: []', 'joined: [], loop: { sec: 2, n: 1, paint: (px: Px, t: number) => Empty.bg(px, t) }');
+  writeFileSync(rf, rs); env.STUDIO_DUMP = raw; const rec = await cli('roblox', 'rbx', '0.4', '12'); say(rec.code === 0 && rec.t.includes('касание') && !rec.t.includes('⚠') && +/закрыто (\d+)%/.exec(rec.t)?.[1] > 85, 'запись для Roblox: ' + (rec.t.split('\n')[1] ?? ''), rec.t);
   const lune = spawnSync(process.env.LUNE ?? 'lune', ['run', join(here, 'player.test.luau'), join(works, 'rbx/out/rbx.rbxmx'), raw, '300'], { encoding: 'utf8' });
   if (lune.error) say(false, 'проигрыватель Luau НЕ проверен: нет lune (версия в rokit.toml), путь можно дать через LUNE=…'); else say(lune.status === 0, 'проигрыватель Luau: ' + lune.stdout.trim(), lune.stderr);
   const rules = readFileSync(join(here, 'README.md'), 'utf8'); say(rules.length < 6000, `правила — одна страница (${rules.length} из 6000 знаков)`);

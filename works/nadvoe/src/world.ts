@@ -1,5 +1,5 @@
 // Два мира на одном поле: наша лунная ночь и то, что за разрезом. Трава, луна, вещи, которые режутся по-настоящему.
-import { add, at, basis, CAM, clamp, dir, dot, ell, GND, groundAt, H, hex, hyp, inv, len, mix, norm, project, Px, shape, sub, W, type M3, type Prim, type Ramp, type RGB, type V3 } from './sdf';
+import { add, at, basis, CAM, clamp, dir, dot, ell, GND, groundAt, H, hex, hyp, inv, len, mix, norm, project, Px, shape, sub, W, type M3, type Prim, type Ramp, type RGB, type V3 } from '../engine/all';
 import { INK } from './hero';
 
 export function rng(seed: number): () => number {
@@ -8,6 +8,9 @@ export function rng(seed: number): () => number {
 }
 const C = (...h: string[]): RGB[] => h.map(hex);
 export const HZ = 104; // край поля на экране
+/** Круг фона: трава, облака, лепестки и лучи чёрного солнца возвращаются в начало за 4 секунды.
+ *  t — секунда круга, w — длина волны в полный круг. Всё, что шевелит фон, считается только от t. */
+export const ROUND = 4, Q1 = (2 * Math.PI) / ROUND;
 
 // ——— Небо, луна, холмы ———
 export const MOON = { x: 232, y: 58, r: 43 };
@@ -45,7 +48,7 @@ export class Back {
       }
     return px.data;
   }
-  paint(px: Px, T: number, mask: Uint8Array | null, all: number, mc: MoonCut): void {
+  paint(px: Px, t0: number, breeze: number, mask: Uint8Array | null, all: number, mc: MoonCut): void {
     if (!mask) px.data.set(all ? this.b : this.a);
     else for (let i = 0; i < W * H; i++) { const s = mask[i] ? this.b : this.a, j = i * 4; px.data[j] = s[j]; px.data[j + 1] = s[j + 1]; px.data[j + 2] = s[j + 2]; px.data[j + 3] = 255; }
     // луна из двух половин (или чёрное солнце за разрезом)
@@ -59,7 +62,7 @@ export class Back {
         const dx = x - mx, dy = y - my;
         if (side) {
           const h = hyp(dx, dy), a = Math.atan2(dy, dx);
-          const e = r + 3 + Math.abs(((a * 11 + T * 0.8 + 50) % 1) - 0.5) * 9 + Math.sin(a * 5 - T * 2) * 2;
+          const e = r + 3 + Math.abs(((a * 11 + t0 * 0.75 + 50) % 1) - 0.5) * 9 + Math.sin(a * 5 - t0 * Q1) * 2;
           if (h < r - 3) px.set(x, y, h < r - 7 ? SUN[0] : SUN[1]); else if (h < e) px.set(x, y, h < r ? SUN[2] : SUN[3]);
           continue;
         }
@@ -76,9 +79,9 @@ export class Back {
         } else if (mc.on && mc.line > 0 && Math.abs(d) < 1 && hyp(dx, dy) < r + 26 * mc.line) px.set(x, y, MO[4]);
         else if (h < r + 5 && ((x + y) & 1) && !mc.on) px.blend(x, y, MO[1], 0.35);
       }
-    // плоские облака-ленты, как на старых ширмах
-    for (const [y, l, sp, o] of [[24, 92, 2.4, 10], [44, 74, 3.6, 190], [70, 120, 1.7, 90]]) {
-      const cx = ((o + T * sp + 200) % (W + 260)) - 130;
+    // плоские облака-ленты, как на старых ширмах: висят на невидимых нитях и покачиваются
+    for (const [y, l, o, f] of [[24, 92, 84, 0], [44, 74, 268, 2.1], [70, 120, 150, 4.2]]) {
+      const cx = o + Math.sin(t0 * Q1 + f) * 3 * breeze;
       for (let k = 0; k < 3; k++) {
         const yy = y + k * 5 - 5, ll = l * [0.55, 1, 0.42][k], sx = cx + [-14, 0, 26][k];
         for (let x = Math.max(0, Math.floor(sx - ll / 2)); x < Math.min(W, sx + ll / 2); x++)
@@ -107,7 +110,8 @@ const GB = [C('#0e020c', '#22061a', '#4a0c1e', '#a32018', '#ffb02c'), C('#0c020a
 export interface Shock { p: V3; r: number; v: number; k: number }
 export class Grass {
   bl: Blade[] = [];
-  constructor(r: () => number) {
+  constructor() {
+    const r = rng(78); // поле одно на все жизни: оно и есть фон
     let guard = 0;
     while (this.bl.length < 2900 && guard++ < 9000) {
       const sy = HZ + 2 + Math.pow(r(), 1.15) * (H + 22 - HZ), g = groundAt(r() * (W + 16) - 8, sy);
@@ -117,17 +121,18 @@ export class Grass {
     }
     this.bl.sort((a, b) => a.y - b.y);
   }
-  step(dt: number): void { for (const b of this.bl) if (b.cut < 1) b.cut = Math.min(1, b.cut + dt * 0.035); }
+  step(dt: number): void { for (const b of this.bl) if (b.cut < 1) b.cut = Math.min(1, b.cut + dt * 0.075); }
+  get whole(): boolean { return this.bl.every((b) => b.cut === 1); }
   /** Ветер: порывы катятся по полю волной. */
   static wind(x: number, y: number, T: number, w: number): number {
-    const g = Math.sin(x * 0.02 - T * 1.7 + Math.sin(y * 0.017) * 1.4);
-    return w * (0.35 + 0.65 * g * g * g + 0.18 * Math.sin(T * 5.1 + x * 0.21 + y * 0.13));
+    const g = Math.sin(x * 0.02 - T * Q1 + Math.sin(y * 0.017) * 1.4);
+    return w * (0.35 + 0.65 * g * g * g + 0.18 * Math.sin(T * Q1 * 3 + x * 0.21 + y * 0.13));
   }
   paint(px: Px, T: number, w: number, feet: V3[], sh: Shock[], dark: Uint8Array, mask: Uint8Array | null, all: number): void {
     for (const b of this.bl) {
       const h0 = b.h * b.cut;
       if (h0 < 1) continue;
-      let bx = Grass.wind(b.x, b.y, T, w) + b.lean * 0.6, by = 0.12 * Math.sin(T * 1.3 + b.f), fl = 1;
+      let bx = Grass.wind(b.x, b.y, T, w) + b.lean * 0.6, by = 0.15 * w * Math.sin(T * Q1 + b.f), fl = 1;
       for (const f of feet) {
         const dx = b.x - f[0], dy = b.y - f[1], d2 = dx * dx + dy * dy;
         if (d2 < 260 && f[2] < 12) { const d = Math.sqrt(d2) || 1, k = (1 - d / 16.2) * 1.5; bx += (dx / d) * k; by += (dy / d) * k; fl = Math.min(fl, 0.35 + d / 24); }
@@ -220,7 +225,7 @@ const G = 330;
 /** Шаг твёрдого тела: тяжесть, удар о землю в точке касания, трение, качение. Возвращает силу удара. */
 export function stepPiece(t: Thing, q: Piece, dt: number): number {
   if (q.held || q.hand >= 0) return 0;
-  if (q.sink) { q.c[2] -= dt * 7; return 0; }
+  if (q.sink) { q.c[2] -= dt * 10; return 0; }
   if (q.fixed) return 0;
   q.v[2] -= G * dt;
   q.c = add(q.c, q.v, dt); q.m = spin(q.m, q.w, dt);
@@ -348,7 +353,20 @@ export function split(t: Thing, c: V3, n: V3): boolean {
 export { dir, GND };
 
 // ——— Летучее ———
-export interface Fx { k: 'clip' | 'spark' | 'dust' | 'petal' | 'seed' | 'juice' | 'ghost' | 'z' | 'ember' | 'star' | 'tsuke'; p: V3; v: V3; t: number; life: number; s: number; c?: number }
+export interface Fx { k: 'clip' | 'spark' | 'dust' | 'petal' | 'seed' | 'juice' | 'ghost' | 'z' | 'ember' | 'star' | 'tsuke'; p: V3; v: V3; t: number; life: number; s: number; c?: number; a?: number }
+/** Лепестки ветра: четыре пути, на каждом два лепестка друг за другом, поэтому круг замыкается сам. */
+const WAY = [[-150, 66, 9], [-60, 118, 12], [-10, 84, 8], [36, 140, 15]];
+export function petals(t: number, breeze: number): Fx[] {
+  const out: Fx[] = [];
+  WAY.forEach(([y, z, fall], i) => {
+    if ((i + 0.5) / WAY.length > breeze) return;
+    for (let j = 0; j < 2; j++) {
+      const u = ((t + i * 1.13) % ROUND) + j * ROUND;
+      out.push({ k: 'petal', p: [-205 + 62 * u, y + Math.sin(u * 1.4 + i) * 10, Math.max(1, z - fall * u + Math.sin(u * 2.3 + i) * 5)], v: [0, 0, 0], t: 0, life: 9, s: 2.7 - i * 0.2, c: i * 0.7, a: u * (4 + i * 0.7) });
+    }
+  });
+  return out;
+}
 export function line(px: Px, x0: number, y0: number, x1: number, y1: number, c: RGB): void {
   const n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0))));
   for (let i = 0; i <= n; i++) px.set(Math.round(mix(x0, x1, i / n)), Math.round(mix(y0, y1, i / n)), c);
@@ -361,7 +379,7 @@ export function paintFx(px: Px, fx: Fx[], T: number): void {
     const vis = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H && px.z[y * W + x] > z;
     if (f.k === 'spark') { const b = project(add(f.p, f.v, -0.04)); line(px, q[0], q[1], b[0], b[1], SP[Math.min(3, Math.floor(u * 4))]); }
     else if (f.k === 'clip' || f.k === 'petal') {
-      const a = T * (4 + (f.c ?? 0)) + f.p[0] * 0.3, c = f.k === 'clip' ? CLP : PE, l = f.s * q[3];
+      const a = (f.a ?? T * (4 + (f.c ?? 0))) + f.p[0] * 0.3, c = f.k === 'clip' ? CLP : PE, l = f.s * q[3];
       const dx = Math.cos(a) * l, dy = Math.sin(a * 0.7) * l * 0.6;
       for (let i = -2; i <= 2; i++) { const x = Math.round(X + dx * i / 2), y = Math.round(Y + dy * i / 2); if (vis(x, y)) { px.set(x, y, c[i < 0 ? 0 : 1]); if (f.k === 'petal' && Math.abs(i) < 2 && vis(x, y + 1)) px.set(x, y + 1, c[Math.sin(a) > 0 ? 0 : 2]); } }
     } else if (f.k === 'dust') {

@@ -31,6 +31,10 @@ export interface Life {
   lines?(): Record<string, V3[]>;
   /** Сейчас он нарочно перелетает мгновенно — рывок не ошибка. */
   leap?: boolean;
+  /** Тряска картины в точках и вспышка 0…1. Не рисуй их в кадре сам: в записи для Roblox это одно число на кадр,
+   *  а нарисованные они весят как целый экран. */
+  shift?: [number, number];
+  flash?: number;
   /** Цвет тени на земле — множитель. */
   shade: RGB;
   /** Небо и земля. */
@@ -43,6 +47,11 @@ export interface Painting {
   create(seed: number): Life;
   /** Части, которым положено входить друг в друга: плечо в туловище, шея в голову. Остальные пары — ошибка. */
   joined: [string, string][];
+  /** Фон, который шевелится по кругу: трава, волны, облака. В запись для Roblox он идёт один раз, а не каждую минуту.
+   *  paint рисует сцену без героя в секунду t от 0 до sec; n — сколько таких фонов (день и ночь, два мира).
+   *  Условия: в кадре с героем фон обязан быть тем же до точки, один tick() — всегда 1/24 с фона, а home бывает
+   *  только когда круг замкнулся. */
+  loop?: { sec: number; n: number; paint(px: Px, t: number, k: number): void };
   /** Свой сборщик кадра, если обычного мало. */
   compose?: typeof compose;
 }
@@ -61,6 +70,16 @@ export function compose(S: Life, px: Px, mode: Mode = 'full', parts: Px[] = []):
   if (mode === 'merge') merge(px, parts);
   outlines(px);
   S.front?.(px, dark);
+}
+const tmp = new Uint32Array(W * H);
+/** Тряска и вспышка поверх готового кадра — перед самым показом. */
+export function lens(px: Px, S: Life): void {
+  const [dx, dy] = S.shift ?? [0, 0], f = S.flash ?? 0;
+  if (dx || dy) {
+    const b = new Uint32Array(px.data.buffer, px.data.byteOffset, W * H); tmp.set(b);
+    for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) b[i] = tmp[Math.min(H - 1, Math.max(0, y + dy)) * W + Math.min(W - 1, Math.max(0, x + dx))];
+  }
+  if (f > 0.02) for (let i = 0; i < W * H * 4; i++) px.data[i] += (255 - px.data[i]) * f;
 }
 /** Собрать тела из полос, нарисованных помощниками. */
 export function merge(px: Px, parts: Px[]): void {

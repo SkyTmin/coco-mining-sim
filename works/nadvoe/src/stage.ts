@@ -1,11 +1,22 @@
 // Сборка кадра. Разрез мира: каждая точка экрана знает, по какую она сторону, и рисуется своим миром.
 import { bones, DK, heroPrims, INK, INK2, paintBlade, type Pose } from './hero';
-import { add, CAM, draw, H, hex, hyp, len, mix, outlines, project, Px, ShadowMap, shadows, sub, W, type RGB, type V3 } from './sdf';
-import { Back, Grass, paintFx, thingPrims, type Fx, type MoonCut, type Shock, type Thing } from './world';
+import { add, CAM, draw, H, hex, hyp, len, mix, outlines, project, Px, ShadowMap, shadows, sub, W, type RGB, type V3 } from '../engine/all';
+import { Back, Grass, paintFx, petals, thingPrims, type Fx, type MoonCut, type Shock, type Thing } from './world';
 
 /** Разрез: линия через (x,y) под углом a; полоса d0…d1 — тот мир; s — сдвиг половин картины вдоль линии. */
 export interface Rift { on: boolean; x: number; y: number; a: number; d0: number; d1: number; s: number; line: number }
-export interface Scene { T: number; pose: Pose; grass: Grass; wind: number; feet: V3[]; shocks: Shock[]; things: Thing[]; fx: Fx[]; moon: MoonCut; rift: Rift; glow: number; trail: { a: V3; b: V3; t: number }[]; dash: { a: V3; b: V3; t: number } | null; flash: number; shake: number }
+/** t — секунда круга фона, breeze — ветер в траве: 1 дует, 0 замерло всё поле. */
+export interface Scene { T: number; t: number; breeze: number; pose: Pose; grass: Grass; wind: number; feet: V3[]; shocks: Shock[]; things: Thing[]; fx: Fx[]; moon: MoonCut; rift: Rift; glow: number; trail: { a: V3; b: V3; t: number }[]; dash: { a: V3; b: V3; t: number } | null; flash: number; shake: number }
+const WIND = 0.8, STILL: MoonCut = { on: false, a: 0, s: 0, g: 0, line: 0 };
+let field: Grass | null = null;
+/** Поле без героя: 0 — наша ночь, 1 — тот мир, 2 — наша ночь, где всё замерло. */
+export function scenery(px: Px, t: number, k: number): void {
+  back ??= new Back(); field ??= new Grass(); dark.fill(0);
+  const b = k === 2 ? 0 : 1, all = k === 1 ? 1 : 0;
+  back.paint(px, t, b, null, all, STILL);
+  field.paint(px, t, WIND * b, [], [], dark, null, all);
+  paintFx(px, petals(t, b), 0);
+}
 let back: Back | null = null;
 const smA = new ShadowMap(), smB = new ShadowMap();
 const mask = new Uint8Array(W * H), dark = new Uint8Array(W * H), tmp = new Uint8ClampedArray(W * H * 4);
@@ -22,7 +33,7 @@ export function compose(S: Scene, px: Px, mode: 'full' | 'draw' | 'merge' = 'ful
     if (c === W * H) all = 1; else if (c) m = mask;
   }
   const A = !all, B = !!m || !!all;
-  if (mode !== 'draw') back.paint(px, S.T, m, all, S.moon);
+  if (mode !== 'draw') back.paint(px, S.t, S.breeze, m, all, S.moon);
   px.z.fill(1e9); px.obj.fill(0); dark.fill(0);
   const th = S.things.map(thingPrims);
   const flatT = th.flat();
@@ -30,15 +41,15 @@ export function compose(S: Scene, px: Px, mode: 'full' | 'draw' | 'merge' = 'ful
     const hp = heroPrims(S.pose, bones(S.pose), false, S.T);
     smA.build([...hp, ...flatT]);
     if (mode !== 'draw') shadows(px, smA, [0.55, 0.5, 0.68], dark, m, 0);
-    if (mode !== 'merge') draw(px, hp, 1, INK, smA, undefined, m, 0);
-    if (mode !== 'merge') th.forEach((p, i) => p.length && draw(px, p, 20 + (i % 200), INK, smA, undefined, m, 0));
+    if (mode !== 'merge') draw(px, hp, 1, INK, smA, m, 0);
+    if (mode !== 'merge') th.forEach((p, i) => p.length && draw(px, p, 20 + (i % 200), INK, smA, m, 0));
   }
   if (B) {
     const hp = heroPrims(S.pose, bones(S.pose, DK), true, S.T);
     smB.build([...hp, ...flatT]);
     if (mode !== 'draw') shadows(px, smB, [0.3, 0.25, 0.4], dark, m, 1);
-    if (mode !== 'merge') draw(px, hp, 1, INK2, smB, undefined, m, 1);
-    if (mode !== 'merge') th.forEach((p, i) => p.length && draw(px, p, 20 + (i % 200), INK2, smB, undefined, m, 1));
+    if (mode !== 'merge') draw(px, hp, 1, INK2, smB, m, 1);
+    if (mode !== 'merge') th.forEach((p, i) => p.length && draw(px, p, 20 + (i % 200), INK2, smB, m, 1));
   }
   if (mode === 'draw') return;
   if (mode === 'merge') {
@@ -54,7 +65,8 @@ export function compose(S: Scene, px: Px, mode: 'full' | 'draw' | 'merge' = 'ful
   outlines(px);
   if (A) paintBlade(px, S.pose, false, m, 0, S.glow);
   if (B) paintBlade(px, S.pose, true, m, 1, S.glow);
-  S.grass.paint(px, S.T, S.wind, S.feet, S.shocks, dark, m, all);
+  S.grass.paint(px, S.t, WIND * S.breeze, S.feet, S.shocks, dark, m, all);
+  paintFx(px, petals(S.t, S.breeze), 0);
   if (S.dash) paintDash(px, S.dash, !!all);
   paintTrail(px, S.trail, m, all);
   paintFx(px, S.fx, S.T);
@@ -82,13 +94,6 @@ export function compose(S: Scene, px: Px, mode: 'full' | 'draw' | 'merge' = 'ful
         if (e < w) px.set(x, y, EDGE[0]); else if (e < w + 1) px.set(x, y, EDGE[1]); else if (e < w + 2 && ((x + y) & 1)) px.set(x, y, EDGE[2]);
       }
   }
-  if (S.shake > 0.5) {
-    const q = Math.round(Math.sin(S.T * 71) * S.shake), o = Math.round(Math.cos(S.T * 57) * S.shake);
-    tmp.set(px.data);
-    const a = new Uint32Array(tmp.buffer), b = new Uint32Array(px.data.buffer);
-    for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) b[i] = a[Math.min(H - 1, Math.max(0, y + o)) * W + Math.min(W - 1, Math.max(0, x + q))];
-  }
-  if (S.flash > 0.02) for (let i = 0; i < W * H * 4; i += 4) { px.data[i] += (255 - px.data[i]) * S.flash; px.data[i + 1] += (255 - px.data[i + 1]) * S.flash; px.data[i + 2] += (255 - px.data[i + 2]) * S.flash; }
 }
 
 const TA: RGB[] = ['#ffffff', '#d8f0ff', '#8fb8ff', '#6d6be0'].map(hex), TB: RGB[] = ['#ffffff', '#c8fff0', '#39e6c6', '#0a7f96'].map(hex);

@@ -79,7 +79,14 @@ local env = {
 	os = { clock = function() return clock end },
 	require = load,
 }
-local Player = luau.load(model:FindFirstChild("Player").Source, { environment = env, codegenEnabled = true })()
+-- подмены приходят местными переменными: чужое окружение (environment) отключает ускорение, и время кадра врёт в разы
+local names, values = {}, {}
+for k, v in env do
+	table.insert(names, k)
+	table.insert(values, v)
+end
+local head = "--!native\nlocal " .. table.concat(names, ", ") .. " = ...\n"
+local Player = luau.load(head .. model:FindFirstChild("Player").Source, { codegenEnabled = true })(table.unpack(values))
 local info = load(model:FindFirstChild("Info"))
 local art = Player.mount({}, model)
 local size = info.w * info.h * 4

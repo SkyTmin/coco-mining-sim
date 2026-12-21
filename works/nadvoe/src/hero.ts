@@ -1,6 +1,6 @@
 // Герой «Надвое»: демон-актёр. В нашем мире — раскрашенное лицо, алая грива и обломанный рог;
 // по ту сторону разреза у той же позы другое тело: четыре руки, целые рога, грива-пламя.
-import { shape, add, at, basis, clamp, cone, dir, ell, hex, hyp, len, mix, norm, project, sub, W, H, CAM, type Dec, type M3, type Prim, type Px, type Ramp, type RGB, type V3 } from './sdf';
+import { shape, add, at, basis, clamp, cone, dir, ell, hex, hyp, len, mix, norm, project, sub, W, H, CAM, type Dec, type M3, type Prim, type Px, type Ramp, type RGB, type V3 } from '../engine/all';
 
 const R = (...h: string[]): Ramp => h.map(hex);
 const MANE = R('#6b0f3a', '#b3123f', '#ee2b3b', '#ff6b4a');
@@ -92,7 +92,9 @@ export function solids(p: Pose, b: Bones, k: number, T: number): { body: Prim[];
 export function legOf(p: Pose, hip: M3, i: number): [V3, V3, V3] {
   const sd = i ? -1 : 1, h = at(p.o, hip, [0, sd * 7, 0]), f = p.feet[i], an: V3 = [f[0], f[1], f[2] + 5];
   const kn = joint(h, an, 16, 16, add(add(hip.f, hip.s, sd * (0.45 + p.knee)), [0, 0, 0.2]));
-  return [h, kn, add(an, sub(kn, an), 0.12)];
+  const lo = add(an, sub(kn, an), 0.12), up = f[2] + 9.6; // край штанов метёт по земле, а не под ней
+  kn[2] = Math.max(kn[2], up + 0.4); lo[2] = Math.max(lo[2], up);
+  return [h, kn, lo];
 }
 
 const HR: V3 = [14.5, 15.5, 16];
@@ -261,9 +263,9 @@ export function heroPrims(p: Pose, b: Bones, dem: boolean, T: number): Prim[] {
     } else {
       out.push(cone(s0, el, 8.6, 8.8, cloth, 3));
       // раструб рукава и свисающий мешок
-      const w = add(h, sub(el, h), 0.3);
-      const edge: Dec = (_q, _n, pt) => (len(sub(pt, h)) < 7.6 ? trim : null);
-      out.push(cone(el, w, 8.6, 8.2, cloth, 3, edge));
+      const w = add(h, sub(el, h), 0.46); // манжета кончается раньше кисти: в ней не тонут ножны и рукоять
+      const edge: Dec = (_q, _n, pt) => (len(sub(pt, h)) < 8.8 ? trim : null);
+      out.push(cone(el, w, 8.6, 7.2, cloth, 3, edge));
       const mid = add(el, sub(h, el), 0.42);
       const uu = norm(sub(mid, sl));
       let al = sub(h, el);

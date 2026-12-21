@@ -2,10 +2,10 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { H, W } from '@art/engine/camera';
 import { Px } from '@art/engine/draw';
-import { compose as usual, type Painting } from '@art/engine/frame';
+import { compose as usual, lens, type Life, type Painting } from '@art/engine/frame';
 import painting from '@art/src/painting';
 
-const art: Painting = painting, compose = art.compose ?? usual, [cmd, ...a] = process.argv.slice(2), px = new Px(), s = art.create(+a[1]);
+const art: Painting = painting, make = art.compose ?? usual, compose = (l: Life, p: Px) => { make(l, p); lens(p, l); }, [cmd, ...a] = process.argv.slice(2), px = new Px(), s = art.create(+a[1]);
 const raw = (w: number, h: number) => ['-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${w}x${h}`];
 const until = (t: number) => { while (s.T < t) s.tick(); };
 const png = (w: number, h: number, k: number, out: string, input: Buffer) => { const r = spawnSync('ffmpeg', [...raw(w, h), '-i', '-', '-vf', `scale=${w * k}:${h * k}:flags=neighbor`, out], { input }); if (r.status) throw new Error('ffmpeg: ' + r.stderr); };

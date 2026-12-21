@@ -1,7 +1,17 @@
 // Твёрдое не проходит сквозь твёрдое. Кисть выталкивается из тела, локоть ищет свободное место,
-// меч и ножны огибают преграды, начиная с прошлого положения, — поэтому скользят, а не проскакивают.
-import { joint } from './hero';
-import { add, dot, len, mixV, norm, sd, sub, type Prim, type V3 } from './sdf';
+// длинные вещи огибают преграды, начиная с прошлого положения, — поэтому скользят, а не проскакивают.
+import { add, dot, len, mixV, norm, sub, type V3 } from './math';
+import { sd, type Prim } from './shapes';
+
+/** Сгиб руки или ноги: две кости, сустав смотрит в сторону pole. */
+export function joint(a: V3, b: V3, l1: number, l2: number, pole: V3): V3 {
+  const d = sub(b, a), L = Math.min(len(d), l1 + l2 - 0.01) || 1, n = norm(d);
+  const x = (l1 * l1 - l2 * l2 + L * L) / (2 * L);
+  const h = Math.sqrt(Math.max(0, l1 * l1 - x * x));
+  const pk = pole[0] * n[0] + pole[1] * n[1] + pole[2] * n[2];
+  const q = norm(add(pole, n, -pk));
+  return add(add(a, n, x), q, h);
+}
 
 /** Насколько шар радиуса r в точке v вошёл в форму и куда его выталкивать. */
 export function press(o: Prim, v: V3, r: number): { d: number; n: V3 } | null {
@@ -42,7 +52,7 @@ export function putElbow(sh: V3, h: V3, l: number, r: number, pole: V3, was: num
   return { a, e: el(a) };
 }
 export interface Rod { o: V3; d: V3 }
-/** Стержень (меч, ножны): from → to малыми поворотами, каждый раз выталкивая из преград. slide — сколько можно сдвинуть рукоять. */
+/** Стержень (палка, меч, хвост с костью): from → to малыми поворотами, каждый раз выталкивая из преград. slide — сколько можно сдвинуть рукоять. */
 export function putRod(o: V3, from: V3, to: V3, s0: number, s1: number, r: number, sag: number, obs: Prim[], slide: number): Rod {
   const near = obs.filter((p) => len(sub(p.c, o)) < p.br + s1 + r + 6);
   let d = norm(from), h: V3 = [...o];
