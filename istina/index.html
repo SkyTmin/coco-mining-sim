@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Истина</title>
+<meta name="claude:search" content="Пиксельный музей живых картин. Три зала с картинами в собственных рамах: лунный кот Астрал, разрубленные ворота «Надвое», магнитный бычок Рогнит. Можно поторговаться с соперниками на аукционе, распознать подделку, выиграть картину и повесить её в своём музее, где гости платят за просмотр. Галерея и игра про коллекционера.">
+<link rel="stylesheet" href="font/font.css">
+<style>
+:root{color-scheme:dark;--night:#170b22;--plum:#2c1438;--paper:#fff3dc;--gold:#ffc637;--red:#e8433f;--sea:#17a89c;--k:1}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--night);color:var(--paper);font:16px/1.45 Onest,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column}
+h1,h2,button,.num,.plate b{font-family:Handjet,Onest,sans-serif}
+h1{margin:0;font-size:40px;line-height:1;font-weight:700}
+h2{margin:0;font-size:32px;line-height:1.1;font-weight:700}
+p{margin:0}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:8px max(16px,env(safe-area-inset-left));background:var(--night);flex:none}
+nav{display:flex;gap:4px;margin-left:auto}header>*,nav button{flex:none;white-space:nowrap}
+button{font-size:23px;font-weight:700;line-height:1.1;color:var(--paper);background:var(--plum);border:0;min-height:44px;padding:8px 14px;cursor:pointer;box-shadow:inset 0 -4px #0005,inset 0 3px #fff2;border-radius:3px}
+button:hover{filter:brightness(1.12)}button:active{transform:translateY(2px)}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button[aria-pressed=true],.go{background:var(--gold);color:#3a1604}
+.no{background:var(--red);color:#fff}
+button:disabled{opacity:.4;cursor:default;filter:none}
+main{flex:1;min-height:0;position:relative}
+section{position:absolute;inset:0;display:none}section.on{display:flex}
+/* залы */
+.hall{outline:none;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;align-items:flex-end;scrollbar-width:none}
+.row{position:relative;display:flex;margin:0 auto;flex:none}
+.bay{position:relative;flex:none;width:calc(480px*var(--k));height:calc(800px*var(--k));scroll-snap-align:center;overflow:hidden}
+.bay>canvas,.art,.art>*{position:absolute;image-rendering:pixelated}
+.bay>canvas{inset:0;width:100%;height:100%}
+.art{left:0;top:calc(34px*var(--k));width:calc(480px*var(--k));height:calc(520px*var(--k));cursor:pointer;background:none;border:0;padding:0;box-shadow:none;border-radius:0}
+.art:hover{filter:none}.art:active{transform:none}
+.art .hole{inset:0;-webkit-mask-size:100% 100%;mask-size:100% 100%}
+.art .hole>*{position:absolute;width:100%;height:100%;image-rendering:pixelated;object-fit:fill}
+.art .fr{inset:0;width:100%;height:100%;pointer-events:none}
+.fake .pic{transform:scaleX(-1)}
+.plate{position:absolute;left:50%;top:calc(566px*var(--k));transform:translateX(-50%);background:var(--gold);color:#3a1604;padding:5px 14px 7px;text-align:center;white-space:nowrap;box-shadow:inset 0 -3px #b86f10,inset 0 2px #fff2b0;font-size:14px;line-height:1.2;border-radius:2px}
+.plate b{display:block;font-size:27px;line-height:1}
+.bar{height:3px;background:#b86f10;width:0;margin:2px auto 0}
+.guest{position:absolute;left:0;bottom:0;width:calc(112px*var(--k));height:calc(176px*var(--k));background-size:1200% 100%;image-rendering:pixelated;pointer-events:none;will-change:transform}
+.coin{position:absolute;font:700 28px Handjet;color:#fff2a0;text-shadow:2px 2px #3a1604,-1px -1px #3a1604;pointer-events:none;animation:up 1.4s forwards}
+@keyframes up{to{transform:translateY(-70px);opacity:0}}
+.empty{position:absolute;inset:0;display:grid;place-items:center;padding:16px;text-align:center}
+.empty div{background:#170b22d9;padding:18px;max-width:300px;display:grid;gap:12px;justify-items:center;border-radius:3px}
+.pick{position:absolute;left:0;right:0;bottom:calc(26px*var(--k));display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:0 10px;z-index:9}
+.sw{width:44px;padding:0;box-shadow:inset 0 0 0 4px #0006}.sw[aria-pressed=true]{box-shadow:inset 0 0 0 4px #fff}
+/* торги */
+#torgi{background:var(--night);justify-content:center;align-items:stretch;overflow:auto}
+.sale{display:flex;flex-direction:column;width:100%;background:linear-gradient(#3f0628 calc(500px*var(--k)),#ffc637 0 calc(505px*var(--k)),#7a3a1c 0 calc(610px*var(--k)),transparent 0);align-items:center;min-height:100%}
+.scene{position:relative;width:calc(480px*var(--k));height:calc(610px*var(--k));overflow:hidden;flex:none}
+.scene>canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.scene .art{top:calc(-8px*var(--k));transform:scale(.86);transform-origin:50% 40%}
+.bot{position:absolute;bottom:calc(-34px*var(--k));width:calc(112px*var(--k));height:calc(176px*var(--k));background-size:1200% 100%;image-rendering:pixelated;transition:transform .15s}
+.bot.lead{transform:translateY(-8px)}.bot.out{filter:brightness(.45)}
+.say{position:absolute;left:50%;bottom:calc(148px*var(--k));transform:translateX(-50%);background:var(--paper);color:#2c1438;font-size:13px;line-height:1.15;padding:5px 8px;border-radius:3px;width:max-content;max-width:112px;text-align:center;z-index:4}
+.say:empty{display:none}
+.bot:first-of-type .say{left:0;transform:none}
+.cat{position:absolute;right:8px;top:8px;width:92px;background:var(--paper);color:#2c1438;padding:5px;font-size:13px;line-height:1.1;text-align:center;border-radius:2px;z-index:3;border:0;box-shadow:3px 3px #0006;font-family:Onest,sans-serif;font-weight:600}
+.cat img{width:100%;display:block;image-rendering:pixelated;margin-bottom:4px}
+.cat.low{top:auto;bottom:calc(122px*var(--k))}.cat.big{width:min(300px,70%)}
+.desk{flex:1;width:100%;max-width:592px;background:var(--night);padding:12px 16px max(14px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;justify-content:center}
+.desk .r{display:flex;gap:8px;flex-wrap:wrap}.desk .r button{flex:1 1 30%}
+.price{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.price .num{white-space:nowrap;font-size:34px;line-height:1;color:var(--gold);font-weight:700}
+.beat{display:flex;gap:6px}.beat i{flex:1;height:8px;background:var(--plum)}.beat i.on{background:var(--red)}
+#coins{font-size:24px;color:var(--gold);white-space:nowrap}
+#live{position:fixed;inset:0;background:#0b0514;z-index:20;display:none;flex-direction:column}#live.on{display:flex}
+#live iframe{flex:1;border:0;width:100%}#live div{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 16px}
+@media(max-width:640px){h1{font-size:28px}header{padding-inline:10px;gap:8px}nav button{font-size:20px;padding:8px 8px;white-space:nowrap}#coins{font-size:17px}}
+@media(prefers-reduced-motion:reduce){.coin{animation-duration:.01s}}
+.num{font-weight:600}
+</style>
+</head>
+<body>
+<header><h1>Истина</h1><span class="num" id="coins" title="Твои монеты"></span>
+<nav><button id="b-zal" data-go="zal">Галерея</button><button id="b-torgi" data-go="torgi">Торги</button><button id="b-moy" data-go="moy">Мой музей</button></nav></header>
+<main>
+<section id="zal" class="hall" tabindex="0" aria-label="Галерея Истина"><div class="row"></div></section>
+<section id="torgi"><div class="sale"><div class="scene"></div><div class="desk" aria-live="polite"></div></div></section>
+<section id="moy" class="hall" tabindex="0" aria-label="Мой музей"><div class="row"></div></section>
+</main>
+<div id="live"><div><h2></h2><button id="shut">Закрыть</button></div></div>
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s),el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e},rnd=(a,b)=>a+Math.random()*(b-a),any=a=>a[Math.random()*a.length|0],mny=n=>Math.round(n).toLocaleString('ru-RU');
+// ——— картины. Цифры пробные: ими проверяется логика, а не баланс игры ———
+const ART={
+ astral:{name:'Астрал',sub:'лунный провидец',art:[112,100,256,320],wall:'coral',est:4200,tip:180,tell:'У настоящего хвост слева.'},
+ nadvoe:{name:'Надвое',sub:'воин двух миров',art:[80,140,320,240],wall:'sand',est:2200,tip:110,tell:'У настоящей фонарь слева, а луна справа.'},
+ rognit:{name:'Рогнит',sub:'магнитный бычок',art:[80,140,320,240],wall:'teal',est:900,tip:45,tell:'У настоящего кран справа.'}};
+// ——— стены: у каждой свой цвет и узор ———
+const WALL={
+ coral:{n:'Коралловая',c:['#7e1f33','#c23b3e','#d64d47','#ee7a5c'],p:'sun'},
+ sand:{n:'Песочная',c:['#a86a2c','#e2a94e','#eebd66','#ffdf98'],p:'wave'},
+ teal:{n:'Морская',c:['#06394a','#0d6470','#12767f','#2fa59c'],p:'plate'},
+ plum:{n:'Сливовая',c:['#2c0f48','#55247c','#632c8c','#8c4cb4'],p:'leaf'}};
+const BEST={astral:'coral',nadvoe:'sand',rognit:'teal'};
+const PLACE=[{n:'У входа',k:1.3},{n:'Середина',k:1},{n:'Дальний зал',k:.8}];
+const img=Object.fromEntries(Object.keys(ART).map(i=>{const m=new Image;m.src=`a/${i}-frame.png`;return[i,m]}));
+/** Зал рисуется точками: стена с узором, карниз, панель, паркет, свет, тень рамы. */
+function bay(cv,wall,id,lamp=1){
+ cv.width=480;cv.height=800;const g=cv.getContext('2d'),W=WALL[wall],c=W.c,F=(x,y,w,h,f)=>{g.fillStyle=f;g.fillRect(x,y,w,h)};
+ F(0,0,480,800,c[1]);
+ g.fillStyle=c[2];
+ if(W.p==='sun')for(let y=64;y<620;y+=40)for(let x=(y/40&1)*20;x<500;x+=40){for(let a=0;a<8;a++){const q=a*Math.PI/4;for(let r=4;r<13;r++)if(r<12||a%2===0)g.fillRect(Math.round(x+Math.cos(q)*r),Math.round(y+Math.sin(q)*r),2,2)}}
+ if(W.p==='wave')for(let y=50;y<640;y+=16)for(let x=(y/16&1)*16-16;x<500;x+=32)for(const r of[15,10,5])for(let a=0;a<=20;a++)g.fillRect(Math.round(x+Math.cos(Math.PI*a/20)*r),Math.round(y+16-Math.sin(Math.PI*a/20)*r),2,2);
+ if(W.p==='plate')for(let y=48;y<620;y+=62)for(let x=(y/62&1)*48-48;x<500;x+=96){g.fillRect(x,y,96,2);g.fillRect(x,y,2,62);for(const[u,v]of[[7,7],[87,7],[7,53],[87,53]])g.fillRect(x+u,y+v,4,4)}
+ if(W.p==='leaf')for(let y=60;y<620;y+=44)for(let x=(y/44&1)*24;x<500;x+=48)for(let r=0;r<16;r++){const w=Math.round(Math.sin(r/16*Math.PI)*7);g.fillRect(x-w,y+r,w*2,1);}
+ // пятно света от лампы, край в шахматку
+ for(let y=44;y<616;y++)for(let x=16;x<464;x+=1){const d=Math.hypot((x-240)/215,(y-300)/285);if(lamp&&d<1&&(d<.86||(x+y&1))){}else{if((x+y&1)||d>1.12){g.fillStyle=c[0]+'66';g.fillRect(x,y,1,1)}}}
+ // карниз, рейка, панель
+ F(0,0,480,30,'#2a1230');F(0,30,480,6,'#ffc637');F(0,36,480,3,'#a85f12');F(0,39,480,7,c[0]);
+ F(0,612,480,52,c[0]);F(0,608,480,5,'#ffc637');F(0,613,480,3,'#a85f12');for(let x=18;x<470;x+=112){F(x,624,100,30,c[1]);F(x,624,100,2,'#0004');F(x+2,652,98,2,c[3])}
+ F(0,660,480,8,'#2a1230');
+ // паркет в перспективе
+ for(let y=668;y<800;y++){const k=(y-660)/140,r=Math.floor(7/(k+.12));for(let x=0;x<480;x++){const u=Math.floor((x-240)/(26+k*46)+100),a=(u+r&1);g.fillStyle=a?'#6a2c28':'#8c4230';g.fillRect(x,y,1,1)}}
+ for(let y=670;y<760;y++){const a=(760-y)/90*.32;g.fillStyle=c[3]+Math.round(a*255).toString(16).padStart(2,'0');g.fillRect(90,y,300,1)}
+ // колонны-пилястры
+ for(const x of[0,462]){F(x,46,18,616,'#e9d9f2');F(x,46,5,616,'#ffffff');F(x+12,46,6,616,'#a893c8');F(x-4,40,26,12,'#ffc637');F(x-4,642,26,20,'#a893c8');F(x-4,642,26,4,'#ffffff')}
+ // лампа
+ F(232,40,16,14,'#a85f12');F(196,54,88,9,'#ffc637');F(196,54,88,3,'#fff2b0');F(200,63,80,4,'#fffbe0');
+ // тень рамы на стене
+ const put=()=>{const s=document.createElement('canvas');s.width=480;s.height=520;const h=s.getContext('2d');h.drawImage(img[id],0,0);h.globalCompositeOperation='source-in';h.fillStyle=c[0];h.fillRect(0,0,480,520);g.globalAlpha=.62;g.drawImage(s,9,46);g.globalAlpha=1};
+ if(id)img[id].complete?put():img[id].addEventListener('load',put,{once:true});
+}
+// ——— ролики: грузятся кусками, пока не готово — стоит первый кадр ———
+const clip={};
+const load=(i,tick)=>clip[i]??=(async()=>{const r=await fetch(`a/${i}.mp4`);if(!r.ok)throw 0;const all=+r.headers.get('content-length')||{astral:7.3e6,nadvoe:8.9e6,rognit:6.7e6}[i],rd=r.body.getReader(),q=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;q.push(value);n+=value.length;clip[i]?.on?.forEach(f=>f(Math.min(1,n/all)))}return URL.createObjectURL(new Blob(q,{type:'video/mp4'}))})();
+const eye=new IntersectionObserver(es=>es.forEach(e=>{const v=e.target;if(e.isIntersecting){v.dataset.see=1;wake(v)}else{v.dataset.see='';v.pause()}}),{threshold:.15});
+function wake(v){const i=v.dataset.id;if(v.src){v.play().catch(()=>{});return}if(v.dataset.wait)return;v.dataset.wait=1;const p=load(i);(p.on??=[]).push(k=>{const b=v.closest('.bay')?.querySelector('.bar');if(b)b.style.width=k<1?k*100+'%':0});p.then(u=>{v.onerror=()=>{v.onerror=null;v.src=`a/${i}.mp4`;if(v.dataset.see)v.play().catch(()=>{})};v.src=u;if(v.dataset.see)v.play().catch(()=>{})}).catch(()=>{delete clip[i]})}
+function picture(id,fake){
+ const a=ART[id],b=el('button','art'+(fake?' fake':''));b.setAttribute('aria-label',a.name+': открыть вживую');const[x,y,w,h]=a.art,m=`url(a/${id}-mask.png)`;
+ b.innerHTML=`<span class="hole" style="-webkit-mask-image:${m};mask-image:${m}"><span class="pic" style="left:${x/4.8}%;top:${y/5.2}%;width:${w/4.8}%;height:${h/5.2}%"><video muted loop playsinline poster="a/${id}.png" data-id="${id}" style="width:100%;height:100%;display:block;object-fit:fill;image-rendering:pixelated"></video></span></span><img class="fr" src="a/${id}-frame.webp" alt="">`;
+ const v=$('video',b);v.muted=true;eye.observe(v);return b}
+function hang(id,wall){const b=el('div','bay'),c=el('canvas');b.append(c);bay(c,wall,id);if(id){const p=picture(id);p.onclick=()=>live(id);b.append(p,el('div','plate',`<b>${ART[id].name}</b>${ART[id].sub}<div class="bar"></div>`))}return b}
+function live(id){const f=el('iframe');f.src=`live/${id}.html`;f.title=ART[id].name;$('#live h2').textContent=ART[id].name;$('#live').append(f);$('#live').classList.add('on');document.querySelectorAll('video').forEach(v=>v.pause());$('#shut').focus()}
+$('#shut').onclick=()=>{$('#live iframe')?.remove();$('#live').classList.remove('on');document.querySelectorAll('video').forEach(v=>v.dataset.see&&wake(v))};
+// ——— сохранение ———
+const KEY='istina.v1',NEW=()=>({money:2600,have:{rognit:{place:1,wall:'teal'}},store:[],lot:0});let G;
+try{G=JSON.parse(localStorage.getItem(KEY))||NEW()}catch{G=NEW()}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(G))}catch{}},pay=n=>{G.money+=n;$('#coins').textContent=mny(G.money)+' ◉';save()};
+const worth=(id)=>{const h=G.have[id];return Math.round(ART[id].tip*PLACE[h.place].k*(h.wall===BEST[id]?1.25:1))};
+// ——— гости ———
+const WHO=['baroness','captain','professor','heir'],crowd=[];
+class Guest{constructor(row,mine){this.row=row;this.mine=mine;this.e=el('div','guest');this.w=any(WHO);this.e.style.backgroundImage=`url(a/${this.w}.png)`;this.n=row.querySelectorAll('.bay').length;this.dir=Math.random()<.5?1:-1;this.x=this.dir>0?-60:this.n*480+60;this.y=rnd(0,1);this.v={baroness:34,captain:38,professor:30,heir:46}[this.w];this.t=0;this.seen=[];this.gap=0;this.e.style.zIndex=2+Math.round((1-this.y)*3);row.append(this.e)}
+ step(dt){this.t+=dt;let f;if(this.gap>0){this.gap-=dt;f=8;if(this.gap<=0&&this.mine){const id=this.at,p=worth(id);pay(p);const c=el('div','coin','+'+p);c.style.left=`calc(${this.x}px*var(--k))`;c.style.bottom=`calc(${190+this.y*20}px*var(--k))`;this.row.append(c);setTimeout(()=>c.remove(),1400)}}
+  else{this.x+=this.v*dt*this.dir;f=Math.floor(this.t*this.v/43*8)%8;const b=Math.floor(this.x/480),off=this.x-b*480;if(b>=0&&b<this.n&&!this.seen.includes(b)&&Math.abs(off-this.spot(b))<4){this.seen.push(b);const id=this.row.children[b]?.dataset.id;if(id){this.at=id;this.gap=rnd(3,6)}}}
+  this.e.style.backgroundPositionX=f/11*100+'%';this.e.style.transform=`translate(calc((${this.x.toFixed(1)}px - 56px)*var(--k)),calc(${(-12-this.y*46).toFixed(0)}px*var(--k))) scaleX(${this.dir<0&&this.gap<=0?-1:1})`;
+  if(this.x<-90||this.x>this.n*480+90){this.e.remove();return false}return true}
+ spot(b){return this.s??=rnd(110,370)}}
+const seat=(k,n)=>{for(let i=0;i<n;i++){const g=new Guest($('#'+k+' .row'),k==='moy');g.k=k;g.x=480*g.n*(i+rnd(.2,.8))/n;crowd.push(g)}};
+let wait={zal:0,moy:0},last=performance.now(),acc=0;
+function loop(now){requestAnimationFrame(loop);const dt=Math.min(.1,(now-last)/1000);last=now;acc+=dt;if(acc<1/24)return;const d=acc;acc=0;
+ for(const k of['zal','moy']){if(k==='zal'&&view!=='zal')continue;wait[k]-=d;const my=crowd.filter(g=>g.k===k);if(wait[k]<=0&&my.length<(k==='zal'?5:6)){const g=new Guest($('#'+k+' .row'),k==='moy');g.k=k;crowd.push(g);wait[k]=rnd(2.4,5.5)}}
+ for(let i=crowd.length;i--;){if(crowd[i].k==='zal'&&view!=='zal')continue;if(!crowd[i].step(d))crowd.splice(i,1)}}
+// ——— галерея и мой музей ———
+{const r=$('#zal .row');for(const id of['astral','nadvoe','rognit']){const b=hang(id,ART[id].wall);b.dataset.id=id;r.append(b)}}
+let edit=null;
+function mine(){const r=$('#moy .row');r.querySelectorAll('.bay').forEach(b=>{b.querySelectorAll('video').forEach(v=>eye.unobserve(v));b.remove()});const old=r.firstChild;
+ PLACE.forEach((p,i)=>{const id=Object.keys(G.have).find(k=>G.have[k].place===i),b=hang(id,id?G.have[id].wall:'plum');if(id)b.dataset.id=id;
+  if(id){$('.plate',b).lastChild.previousSibling.textContent=`${p.n}: ${worth(id)} ◉ с гостя`;const k=el('div','pick');
+   if(edit===id){for(const w in WALL){const s=el('button','sw');s.style.background=WALL[w].c[2];s.setAttribute('aria-label',WALL[w].n+' стена');s.setAttribute('aria-pressed',G.have[id].wall===w);s.onclick=()=>{G.have[id].wall=w;save();mine()};k.append(s)}
+    PLACE.forEach((q,j)=>{if(j===i)return;const s=el('button','',q.n);s.onclick=()=>{const o=Object.keys(G.have).find(x=>G.have[x].place===j);if(o)G.have[o].place=i;G.have[id].place=j;save();mine();$('#moy .row').children[j].scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'})};k.append(s)});
+    const s=el('button','go','Готово');s.onclick=()=>{edit=null;mine()};k.append(s)}
+   else{const s=el('button','','Перевесить');s.onclick=()=>{edit=id;mine()};k.append(s)}b.append(k)}
+  else{const e=el('div','empty'),d=el('div'),n=G.store[0];d.append(el('h2','',p.n));if(n){d.append(el('p','',`«${ART[n].name}» ждёт в запаснике.`));const s=el('button','go','Повесить сюда');s.onclick=()=>{G.store.shift();G.have[n]={place:i,wall:'plum'};edit=n;save();mine()};d.append(s)}else{d.append(el('p','','Место свободно. Картину можно выиграть на торгах.'));const s=el('button','go','На торги');s.onclick=()=>go('torgi');d.append(s)}e.append(d);b.append(e)}
+  r.insertBefore(b,old&&old.isConnected?r.children[i]||null:null)})}
+// ——— торги ———
+const BOT=[
+ {id:'baroness',n:'Баронесса',love:'astral',rich:[.72,1.12],jump:.35,go:['Моё!','Прелесть!','Ещё!'],hot:'Ох, дорого…'},
+ {id:'captain',n:'Капитан',love:'rognit',rich:[.62,1],jump:.05,go:['Держу курс!','Поднимаю!','Есть!'],hot:'Трюм пустеет…'},
+ {id:'professor',n:'Профессор',love:'nadvoe',rich:[.7,1.08],jump:.1,go:['Подлинник!','Беру.','Хм, да.'],hot:'Последние…',wise:1},
+ {id:'heir',n:'Наследник',love:'',rich:[.66,1.18],jump:.25,go:['Хочу!','Дай!','Мне!'],hot:'Папа заругает…'}];
+let L=null,tm=[];const later=(f,s)=>{const t=setTimeout(f,s*1000);tm.push(t);return t},still=()=>{tm.forEach(clearTimeout);tm=[]};
+const desk=$('.desk'),scene=$('.scene');
+function stage(id,fake){scene.innerHTML='';const c=el('canvas');c.width=480;c.height=610;const g=c.getContext('2d');
+ for(let x=0;x<480;x++){const k=Math.sin(x*.16)+Math.sin(x*.05+1)*.6;g.fillStyle=k>.8?'#d8345a':k>-.2?'#b01e4a':k>-1?'#86123e':'#5c0a32';g.fillRect(x,0,1,500)}
+ for(let y=0;y<500;y++)for(let x=0;x<480;x++){const d=Math.hypot((x-240)/250,(y-230)/270);if(d>1&&(d>1.12||(x+y&1))){g.fillStyle='#2a042399';g.fillRect(x,y,1,1)}}
+ for(let x=0;x<480;x+=48){g.fillStyle='#ffc637';g.beginPath();g.ellipse(x+24,0,27,30,0,0,7);g.fill();g.fillStyle='#e8433f';g.beginPath();g.ellipse(x+24,-3,24,27,0,0,7);g.fill()}
+ g.fillStyle='#7a3a1c';g.fillRect(0,500,480,110);g.fillStyle='#a85a2a';for(let y=500;y<610;y+=22)g.fillRect(0,y,480,3);g.fillStyle='#ffc637';g.fillRect(0,497,480,5);scene.append(c);
+ if(!id)return;const p=picture(id,fake);p.onclick=()=>{};p.setAttribute('aria-label','Лот: '+ART[id].name);scene.append(p);
+ const k=el('button','cat'+(ART[id].art[2]>300?' low':''),`<img src="a/${id}.png" alt="${ART[id].name} в каталоге">Каталог`);k.onclick=()=>k.classList.toggle('big');scene.append(k);
+ L.bots.forEach((b,i)=>{b.e=el('div','bot','<span class="say"></span>');b.e.style.left=`calc(${6+i*119}px*var(--k))`;b.e.style.backgroundImage=`url(a/${b.id}.png)`;scene.append(b.e);face(b,9)})}
+const face=(b,f)=>b.e.style.backgroundPositionX=f/11*100+'%',say=(b,t,s=1.6)=>{const q=$('.say',b.e);q.textContent=t;clearTimeout(b.q);b.q=setTimeout(()=>q.textContent='',s*1000)};
+const step=()=>Math.max(50,Math.round(L.price*.06/50)*50);
+function lot(){still();const left=Object.keys(ART).filter(i=>!G.have[i]&&!G.store.includes(i));
+ if(!left.length){L=null;stage();desk.innerHTML='<h2>Вся коллекция твоя</h2><p>Новых картин пока нет. Можно начать сначала и сыграть иначе.</p>';const b=el('button','go','Начать сначала');b.onclick=()=>{G=NEW();pay(0);lot()};desk.append(b);return}
+ const n=G.lot,id=n===0&&left.includes('nadvoe')?'nadvoe':n===1&&left.includes('astral')?'astral':any(left),fake=n===1?true:n===0?false:Math.random()<.35,a=ART[id];
+ L={id,fake,est:a.est,price:Math.round(a.est*.4/50)*50,lead:null,hit:0,ok:true,bots:BOT.map(b=>({...b,max:a.est*rnd(...b.rich)*(b.love===id?1.12:1)*(b.wise&&fake?0:1),out:false}))};
+ stage(id,fake);
+ desk.innerHTML=`<div class="price"><h2>Лот «${a.name}»</h2><span class="num">≈ ${mny(a.est)}</span></div><p>Осмотри картину и сравни с каталогом справа. Бывают подделки: найдёшь отличие, получишь награду. Ошибёшься, заплатишь штраф.</p>`;
+ const r=el('div','r'),x=el('button','go','Торговаться'),y=el('button','no','Это подделка!'),z=el('button','','Другой лот');r.append(x,y,z);desk.append(r);
+ x.onclick=open;z.onclick=()=>{G.lot++;save();lot()};
+ y.onclick=()=>{if(L.fake){const w=Math.round(L.est*.05/10)*10;pay(w);G.lot++;save();end('Верно, подделка!',`${a.tell} Аукцион снял лот и платит тебе ${mny(w)} за зоркий глаз.`)}else{L.ok=false;const w=Math.min(G.money,Math.round(L.est*.05/10)*10);pay(-w);desk.querySelector('p').textContent=`Картина настоящая. Штраф за ложную тревогу ${mny(w)}, и этот лот тебе уже не продадут.`;x.textContent='Смотреть торги';y.remove()}}}
+function open(){desk.innerHTML=`<div class="price"><span><span id="who">Стартовая цена</span></span><span class="num" id="pr"></span></div><div class="beat"><i></i><i></i><i></i></div><p id="call"></p><div class="r"><button class="go" id="up1"></button><button id="up2"></button><button class="no" id="up3"></button></div>`;
+ $('#up1').onclick=()=>me(L.price+step());$('#up2').onclick=()=>me(L.price+step()*3);$('#up3').onclick=()=>me(Math.round(L.price*1.3/50)*50,true);show('Кто начнёт?');round()}
+function show(t){$('#pr').textContent=mny(L.price)+' ◉';if(t!=null)$('#call').textContent=t;$('#who').textContent=L.lead===null?'Стартовая цена':L.lead==='me'?'Ведёшь ты':'Ведёт '+L.lead.n;
+ const s=step(),v=[L.price+s,L.price+s*3,Math.round(L.price*1.3/50)*50];[1,2,3].forEach(i=>{const b=$('#up'+i);b.textContent=(i===3?'Смело ':'')+mny(v[i-1]);b.disabled=!L.ok||L.lead==='me'||v[i-1]>G.money});
+ desk.querySelectorAll('.beat i').forEach((e,i)=>e.classList.toggle('on',i<L.hit));L.bots.forEach(b=>{b.e.classList.toggle('lead',L.lead===b);b.e.classList.toggle('out',b.out);face(b,b.out?11:L.lead===b?10:9)})}
+function me(v,bold){if(v>G.money||L.lead==='me')return;L.price=v;L.lead='me';L.hit=0;if(bold)L.bots.forEach(b=>{if(!b.out&&Math.random()<.45){b.max*=.86;say(b,'Ого!')}});show('Твоя ставка!');round()}
+// Раз, два, продано. Перед каждым ударом соперник решает, перебить ли цену.
+function round(){still();const beat=()=>{const can=L.bots.filter(b=>b!==L.lead&&!b.out);
+  can.forEach(b=>{if(b.max<L.price+step()){b.out=true;if(b.wise&&L.fake)say(b,'Я пас. Странная она…',3);else say(b,b.hot)}});
+  const live=can.filter(b=>!b.out).filter(()=>Math.random()>.1); // удача: один из десяти зазевался
+  const want=live.length&&Math.random()<[.75,.6,.45][L.hit]?any(live):null;
+  if(want){const s=step(),v=L.price+(Math.random()<want.jump&&want.max>L.price+s*3?s*3:s);L.price=v;L.lead=want;L.hit=0;say(want,v>want.max*.88?want.hot:any(want.go));show(want.n+' перебивает.');later(beat,1.5);return}
+  L.hit++;if(L.hit>=3){show('Продано!');later(sold,.9);return}show(L.hit===1?'Раз…':'Два…');later(beat,L.hit===1?1.6:2)};later(beat,1.4)}
+function sold(){const a=ART[L.id],w=L.lead;G.lot++;
+ if(w==='me'){pay(-L.price);if(L.fake){const back=Math.round(L.price/2/50)*50;pay(back);end('Куплена подделка',`${a.tell} Профессор не поднял табличку ни разу, это была подсказка. Аукцион вернул половину: ${mny(back)}.`)}else{G.store.push(L.id);save();end(`«${a.name}» твоя!`,`Цена ${mny(L.price)}. Осталось выбрать для неё место и стену.`,true)}}
+ else{save();end(w?`Забирает ${w.n}`:'Никто не поднял цену',w?(L.fake?`${a.tell} Картина была поддельной: хорошо, что не ты.`:`Ушла за ${mny(L.price)}. Она ещё вернётся на торги.`):'Лот снят.')}}
+function end(h,t,won){still();desk.innerHTML=`<h2>${h}</h2><p>${t}</p>`;const r=el('div','r');if(won){const b=el('button','go','Повесить в музее');b.onclick=()=>go('moy');r.append(b)}const n=el('button',won?'':'go','Следующий лот');n.onclick=lot;r.append(n);desk.append(r)}
+// ——— экраны ———
+let view='zal';
+function fit(){const m=$('main'),h=m.clientHeight,w=m.clientWidth,s=view==='torgi'?Math.min(w/480,(h-215)/610,1.15):Math.max(Math.min(h/800,w/480),h/800);document.documentElement.style.setProperty('--k',Math.max(.5,s).toFixed(4))}
+function go(v){if(!$('#'+v)||!['zal','torgi','moy'].includes(v))v='zal';view=v;if(location.hash.slice(1)!==v)history.replaceState(null,'','#'+v);document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===v));document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.go===v));fit();if(v==='torgi'){if(!L)lot()}if(v==='moy'){mine();const i=[...$('#moy .row').children].findIndex(b=>b.classList.contains('bay')&&(G.store.length?!b.dataset.id:b.dataset.id));$('#moy .row').children[Math.max(0,i)].scrollIntoView({inline:'center',block:'nearest'})}}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.go));
+addEventListener('hashchange',()=>go(location.hash.slice(1)));new ResizeObserver(fit).observe($('main'));
+document.querySelectorAll('.hall').forEach(h=>h.addEventListener('keydown',e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d){e.preventDefault();h.scrollBy({left:d*480*parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--k')),behavior:'smooth'})}}));
+pay(0);mine();seat('zal',5);seat('moy',4);go(location.hash.slice(1)||'zal');requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
