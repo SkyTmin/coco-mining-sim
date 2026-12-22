@@ -6,7 +6,9 @@ code and paintings [владелец 22.12]. Codex joins only when the owner bri
 
 ## Read first, in this order
 
-1. `docs/PROGRESS.md` — current stage, what is done, what is next.
+1. The game is becoming a museum collector [владелец 29.11, 21–22.12]: `docs/design/wiki/21-muzej-i-aukcion.md` and
+   `22-apgreid-shans-donat.md` win over all older files. `docs/PROGRESS.md` is the log of game stages and the old workshop
+   up to 28.11; for newer paintings read `works/<имя>/README.md` where it exists.
 2. The ТЗ of the current stage: `docs/tz/TZ-NN-*.md`. **Do only what that ТЗ asks.** Anything outside it → write it
    in the stage report as a proposal, do not build it.
 3. Design canon (Russian): `docs/design/wiki/00-README.md` (glossary + index). Open only the wiki files the ТЗ names.
@@ -38,7 +40,7 @@ code and paintings [владелец 22.12]. Codex joins only when the owner bri
 2. **Profile mutations only via `ProfileService.Mutate`.** A failed load sets `loadFailed` and is never saved.
 3. `--!strict` in every Luau file. Pure logic in `src/shared/Mine` and `src/shared/Play` must not touch `game` or any
    Instance — it runs in Lune (tests, simulator) as well as in Roblox.
-4. Before every commit: `stylua --check src tests`, `rojo build -o build/game.rbxl`, `lune run tests`. All green.
+4. Before every commit that touches `src/`, `tests/`, `scripts/` or the Rojo project: `stylua --check src tests`, `rojo build -o build/game.rbxl`, `lune run tests`. All green.
    `selene src` too when it runs in your environment (it needs a Roblox API dump; if it cannot run, say so in the report).
 5. **Generated configs are never hand-edited.** Edit `scripts/design-decisions.json`, run `node scripts/build-configs.mjs`.
    The build must fail loudly on invalid data (rules in the ТЗ).
@@ -63,7 +65,7 @@ code and paintings [владелец 22.12]. Codex joins only when the owner bri
 
 - Code, identifiers and code comments: English. Docs, commit messages, stage reports: Russian.
 - Commit messages short, Russian, typed: `feat(mine): …`, `fix(net): …`, `test(mine): …`, `docs: …`.
-- One stage = one branch `stage-NN` (from `main`), commits as you go, PR to `main` at the end of the stage.
+- Codex stages: one stage = one branch `stage-NN` (from `main`), commits as you go, PR to `main` at the end of the stage.
   Do not merge — Claude reviews and merges after acceptance [владелец 10.11].
 - At the end of a stage append to `docs/PROGRESS.md`: what was done, how it was checked (commands + output summary),
   what is not done or deviates from the ТЗ, measured numbers (timings, sizes). Honest: a failing check is reported as

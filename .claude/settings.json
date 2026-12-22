@@ -1,0 +1,15 @@
+{
+  "skillOverrides": {
+    "creative-director": "name-only",
+    "idea-flip": "name-only",
+    "design-direction": "name-only",
+    "critique": "name-only",
+    "character-design": "name-only",
+    "concept-art": "name-only",
+    "pixel-art": "name-only",
+    "animator-traditional": "name-only",
+    "naturalistic-motion": "name-only",
+    "exaggerated-clarity": "name-only",
+    "timing-mastery": "name-only"
+  }
+}
