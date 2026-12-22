@@ -134,7 +134,8 @@ let LOW=false;
 const ART={
  astral:{name:'Астрал',sub:'лунный провидец',art:[112,100,256,320],wall:'coral',est:11000,tip:190},
  nadvoe:{name:'Надвое',sub:'воин двух миров',art:[80,140,320,240],wall:'sand',est:7600,tip:130},
- rognit:{name:'Рогнит',sub:'магнитный бычок',art:[80,140,320,240],wall:'teal',est:5200,tip:90}};
+ rognit:{name:'Рогнит',sub:'магнитный бычок',art:[80,140,320,240],wall:'teal',est:5200,tip:90},
+ mona:{name:'Мона Шализа',sub:'шалит, пока не смотришь',art:[112,100,256,320],wall:'plum',tip:500}};
 // обычные экспонаты: t — редкость. Живые картины — самая высокая, четвёртая
 const TIER=[{n:'Обычная',m:'обычных',c:'#cdb9dc'},{n:'Редкая',m:'редких',c:'#4fb8ff'},{n:'Легендарная',m:'легендарных',c:'#ffc637'},{n:'Живая картина',m:'живых',c:'#ff6aa6'},{n:'Секретная',m:'секретных',c:'#8dff5a'}];
 const HERE=(o,t)=>Object.entries(o).forEach(([i,[name,tip,flat]])=>ART[i]={name,tip,t,flat,thing:1});
@@ -145,8 +146,8 @@ for(const i of['astral','nadvoe','rognit'])ART[i].t=3;
 // вид экспоната: по нему фильтрует галерея
 const KIND={pic:'Картины',bone:'Кости',bust:'Статуи',find:'Находки'};
 for(const[k,l]of Object.entries({pic:'astral nadvoe rognit mona ogurets shtorm',bone:'kost ammonit zub rex',bust:'byust koshka',find:'gorshok shlem meteorit'}))for(const i of l.split(' '))if(ART[i])ART[i].kind=k;
-// секретная: редчайший исход Апгрейда. Пока её нет в списке, шанса на неё нет и на экране о ней ни слова
-const secret='mona';if(ART[secret])ART[secret].t=4;
+// секретные: редчайший исход Апгрейда
+for(const i of['mona'])ART[i].t=4;
 // за сколько уходит на торгах примерно: от этого считаются кошельки соперников
 for(const i in ART)ART[i].est??=ART[i].tip*[14,24,48][ART[i].t];
 const pool=t=>Object.keys(ART).filter(i=>ART[i].t===t),src=i=>ART[i].thing?`a/x-${i}.png`:`a/${i}.png`;
@@ -156,7 +157,7 @@ const WALL={
  sand:{n:'Песочная',c:['#a86a2c','#e2a94e','#eebd66','#ffdf98'],p:'wave'},
  teal:{n:'Морская',c:['#06394a','#0d6470','#12767f','#2fa59c'],p:'plate'},
  plum:{n:'Сливовая',c:['#2c0f48','#55247c','#632c8c','#8c4cb4'],p:'leaf'}};
-const BEST={astral:'coral',nadvoe:'sand',rognit:'teal'};
+const BEST={astral:'coral',nadvoe:'sand',rognit:'teal',mona:'plum'};
 const PLACE=[{n:'У входа',k:1.3},{n:'Под люстрой',k:1.15},{n:'Середина',k:1},{n:'Угловой зал',k:.9},{n:'Дальний зал',k:.8}];
 const img=Object.fromEntries(Object.keys(ART).map(i=>{const m=new Image;m.src=ART[i].thing?src(i):`a/${i}-frame.png`;return[i,m]}));
 /** Зал рисуется точками: стена с узором, карниз, панель, паркет, свет, тень рамы. */
@@ -204,7 +205,7 @@ $('#shut').onclick=()=>{$('#live iframe')?.remove();$('#live').classList.remove(
 // ——— сохранение ———
 const KEY='istina.v4',NEW=()=>({money:2600,have:{rognit:{place:0,wall:'teal'},gorshok:{place:1,wall:'plum'}},bag:{kost:2,ammonit:1,ogurets:1,gorshok:1},shop:['kost','ogurets','ammonit']});let G;
 try{G=JSON.parse(localStorage.getItem(KEY)||localStorage.getItem('istina.v3'))||NEW()}catch{G=NEW()}
-// ?mona — показать секретную сразу, без удачи
+// ?mona — повесить секретную сразу, без удачи
 if(location.search==='?mona'&&ART.mona){for(const i in G.have)if(G.have[i].place===0)G.have[i].place=[1,2,3,4,0].find(p=>!Object.values(G.have).some(h=>h.place===p))??0;G.have.mona={place:0,wall:'plum'}}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(G))}catch{}},pay=n=>{G.money+=n;$('#coins').innerHTML=mny(G.money)+COIN;save()};
 const put=(id,n=1)=>{G.bag[id]=(G.bag[id]||0)+n;if(G.bag[id]<=0)delete G.bag[id]};
@@ -244,7 +245,7 @@ function mine(){const r=$('#moy .row');r.querySelectorAll('.bay').forEach(b=>{b.
 const flt={t:'',kind:'',own:'',ord:'down'},SET=['Секретные','Живые картины','Легендарные','Редкие','Обычные'].reverse();
 const FROM=['Три штуки за 150 монет на вкладке «Апгрейд»','Торги или Апгрейд из обычных вещей','Торги или Апгрейд из редких вещей','Торги или Апгрейд из легендарных вещей','Только Апгрейд из легендарных вещей, шанс от 0,5 до 2 %'];
 const stock=i=>(G.have[i]?1:0)+(G.bag[i]||0),mini=id=>{const[x,y,w,h]=ART[id].art,m=`url(a/${id}-mask.png)`;return`<span class="mini"><span style="-webkit-mask-image:${m};mask-image:${m}"><i style="left:${x/4.8}%;top:${y/5.2}%;width:${w/4.8}%;height:${h/5.2}%;background:url(a/${id}.png) 0 0/100% 100%"></i></span><img src="a/${id}-frame.png" alt=""></span>`};
-function gallery(){const r=$('#gal'),all=Object.keys(ART),hid=!ART[secret],ok=(i,no)=>(no==='t'||flt.t===''||ART[i].t===+flt.t)&&(!flt.kind||ART[i].kind===flt.kind)&&(!flt.own||(flt.own==='yes')===stock(i)>0);
+function gallery(){const r=$('#gal'),all=Object.keys(ART),hid=!pool(4).length,ok=(i,no)=>(no==='t'||flt.t===''||ART[i].t===+flt.t)&&(!flt.kind||ART[i].kind===flt.kind)&&(!flt.own||(flt.own==='yes')===stock(i)>0);
  const q=hid&&(!flt.kind||flt.kind==='pic')&&flt.own!=='yes';
  if(!$('.sieve',r)){r.innerHTML='<div class="sieve"><div class="tags" role="group" aria-label="Редкость"></div><div class="sel"></div></div><div class="list"></div>';
   const pick=(k,name,o)=>{const s=el('select','',Object.entries(o).map(([v,t])=>`<option value="${v}">${t}</option>`).join(''));s.setAttribute('aria-label',name);s.dataset.k=k;s.onchange=()=>{flt[k]=s.value;gallery();r.scrollTop=0};$('.sel',r).append(s)};
@@ -310,7 +311,7 @@ function end(h,t,won){still();desk.innerHTML=`<h2>${h}</h2><p>${t}</p>`;const r=
 // ——— Апгрейд: отдаёшь 2–5 вещей одной редкости, взамен всегда одна ———
 // Каждая вещь сверх первой даёт одну и ту же прибавку, поэтому смелость меняет остроту, а не цену. Ста процентов нет.
 const STEP=[15,10,8],SECRET=.5,has=i=>!ART[i]||G.have[i]||G.bag[i];
-let sel=[],busy=false,run=0,shown=null;const udesk=$('#upgrade .desk'),usc=$('#upgrade .scene'),pct=(n,t)=>n<2?0:(n-1)*STEP[t],sec=(n,t)=>t===2&&n>1&&!has('mona')?(n-1)*SECRET:0,num=x=>String(x).replace('.',',');
+let sel=[],busy=false,run=0,shown=null;const udesk=$('#upgrade .desk'),usc=$('#upgrade .scene'),pct=(n,t)=>n<2?0:(n-1)*STEP[t],left4=()=>pool(4).filter(i=>!has(i)),sec=(n,t)=>t===2&&n>1&&left4().length?(n-1)*SECRET:0,num=x=>String(x).replace('.',',');
 const next=t=>pool(t+1).filter(i=>t<2||!has(i)),mug=f=>{const e=$('.face',usc);if(e)e.style.backgroundPositionX=f/11*100+'%'};
 function shrine(){usc.innerHTML='';const c=el('canvas');c.width=480;c.height=540;const g=c.getContext('2d'),F=(x,y,w,h,f)=>{g.fillStyle=f;g.fillRect(x,y,w,h)};
  F(0,0,480,540,'#e8762e');for(let y=0;y<430;y+=36)for(let x=(y/36&1)*40-40;x<480;x+=80){F(x,y,78,34,(x*7+y*3)%5<2?'#f08a3c':'#ea7e34');F(x,y+31,78,3,'#c9531f')}
@@ -324,14 +325,14 @@ function feed(){if(!$('.face',usc))shrine();shown=null;const at=udesk.querySelec
  udesk.append(el('h2','','Отдай лишнее, получи покруче'));
  const r=el('div','bagrow');own.forEach(id=>{const u=sel.filter(x=>x===id).length,b=chip(id,G.bag[id]-u);b.setAttribute('aria-pressed',u>0);b.disabled=t!==null&&ART[id].t!==t||u>=G.bag[id]||sel.length>=5;b.onclick=()=>{sel.push(id);feed()};r.append(b)});
  const s=el('button','shop',G.shop.map(i=>`<img src="${src(i)}" alt="${ART[i].name}">`).join('')+`Купить&nbsp;150${COIN}`);s.setAttribute('aria-label','Купить эти три вещи за 150 монет');s.title='Купить эти три вещи';s.disabled=G.money<150;s.onclick=()=>{G.shop.forEach(i=>put(i));G.shop=[0,0,0].map(()=>any(pool(0)));pay(-150);feed()};r.append(s);udesk.append(r);r.scrollLeft=at;
- const T=t??0,up=next(T),p=up.length?pct(sel.length,T):0,q=sec(sel.length,T),none=!up.length&&(T<2||has('mona'));
- if(none)udesk.append(el('p','','Живые картины и секретная уже у тебя.'));else{
+ const T=t??0,up=next(T),p=up.length?pct(sel.length,T):0,q=sec(sel.length,T),none=!up.length&&(T<2||!left4().length);
+ if(none)udesk.append(el('p','','Все живые и секретные картины уже у тебя.'));else{
   if(sel.length<2){const l=el('div','lad',[2,3,4,5].map(n=>`<i data-p="${pct(n,T)} %"><u style="height:${n*8-8}px"></u>${n} ${n<5?'вещи':'вещей'}</i>`).join(''));l.style.setProperty('--c',TIER[T+1].c);udesk.append(l)}
-  else udesk.append(...(q?[line(q,4,['mona'],'секретная')]:[]),...(p?[line(p,T+1,up,TIER[T+1].n.toLowerCase())]:[]),line(100-p-q,T,pool(T),'снова '+TIER[T].n.toLowerCase()));
-  udesk.append(el('p','',sel.length<2?'Нажми на вещи одного цвета. Чем больше отдашь, тем выше шанс на вещь покруче. Вещи на выставке не трогаем.'+(T===2&&!has('mona')?' Тут же выпадает и секретная, но очень редко.':''):`Отданное исчезнет навсегда. ${sel.length<5?p?'Ещё одна вещь, и шанс станет '+(p+STEP[T])+' %.':'Чем больше вещей, тем лучше.':'Больше пяти не влезет.'}`))}
+  else udesk.append(...(q?[line(q,4,left4(),'секретная')]:[]),...(p?[line(p,T+1,up,TIER[T+1].n.toLowerCase())]:[]),line(100-p-q,T,pool(T),'снова '+TIER[T].n.toLowerCase()));
+  udesk.append(el('p','',sel.length<2?'Нажми на вещи одного цвета. Чем больше отдашь, тем выше шанс на вещь покруче. Вещи на выставке не трогаем.'+(T===2&&left4().length?' Тут же выпадает и секретная, но очень редко.':''):`Отданное исчезнет навсегда. ${sel.length<5?p?'Ещё одна вещь, и шанс станет '+(p+STEP[T])+' %.':'Чем больше вещей, тем лучше.':'Больше пяти не влезет.'}`))}
  const b=el('button','go',sel.length<2?'Скормить':`Скормить ${sel.length} ${sel.length<5?'вещи':'вещей'}`);b.dataset.f='go';b.disabled=sel.length<2||none;b.onclick=eat;udesk.append(b)}
 // Исход решён до показа; пока Уста жуют, удача и неудача выглядят одинаково.
-function eat(){if(busy||sel.length<2)return;const T=ART[sel[0]].t,n=sel.length,up=next(T);if(!up.length&&(T<2||has('mona')))return;busy=true;const my=++run,roll=Math.random()*100,q=sec(n,T),win=roll<(up.length?pct(n,T):0)+q,prize=roll<q?'mona':any(win?up:pool(T)),old=sel;old.forEach(i=>put(i,-1));put(prize);sel=[];save();
+function eat(){if(busy||sel.length<2)return;const T=ART[sel[0]].t,n=sel.length,up=next(T);if(!up.length&&(T<2||!left4().length))return;busy=true;const my=++run,roll=Math.random()*100,q=sec(n,T),win=roll<(up.length?pct(n,T):0)+q,prize=roll<q?any(left4()):any(win?up:pool(T)),old=sel;old.forEach(i=>put(i,-1));put(prize);sel=[];save();
  udesk.querySelectorAll('button').forEach(b=>b.disabled=true);$('[data-f=go]',udesk).textContent='Жуют…';
  const items=[...usc.querySelectorAll('.on5')],cv=$('.fx',usc),g=cv.getContext('2d'),bits=[],t0=performance.now(),each=.42,ate=.5+n*each,chew=ate+1.5,puff=chew+.5;let popped=false;const col=['#ffffff',TIER[ART[prize].t].c,'#ffc637'];
  const e=el('img','fly');e.src=src(prize);if(!ART[prize].thing){const c=el('canvas');c.width=480;c.height=520;const h=c.getContext('2d'),m=new Image,f=new Image;m.src=`a/${prize}-mask.png`;f.src=`a/${prize}-frame.png`;const pic=new Image;pic.src=src(prize);Promise.all([m,f,pic].map(i=>i.decode())).then(()=>{h.drawImage(m,0,0,480,520);h.globalCompositeOperation='source-in';h.imageSmoothingEnabled=false;h.drawImage(pic,...ART[prize].art);h.globalCompositeOperation='source-over';h.drawImage(f,0,0);e.src=c.toDataURL()}).catch(()=>{})}e.style.display='none';usc.append(e);
