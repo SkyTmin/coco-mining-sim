@@ -88,9 +88,28 @@ html:not(.wide) #upgrade .desk{gap:8px;padding-block:8px}html:not(.wide) #upgrad
 .purse{position:absolute;z-index:5;bottom:calc(6px*var(--k));width:calc(112px*var(--k));display:flex;gap:2px;padding:0 calc(16px*var(--k))}.purse i{flex:1;height:calc(12px*var(--k));background:#170b22;box-shadow:inset 0 0 0 1px #0008}.purse i.on{background:var(--gold)}
 .rays{position:absolute;inset:0 0 calc(110px*var(--k));background:repeating-conic-gradient(from 0deg at 50% 45%,var(--c) 0 9deg,#0000 0 18deg);opacity:.55;animation:rays .5s steps(4)}@keyframes rays{0%{opacity:0;transform:scale(.4)}}
 .wow{bottom:calc(136px*var(--k));white-space:nowrap;max-width:none!important}
+/* галерея: всё, что есть в игре */
+#gal{flex-direction:column;overflow-y:auto;overflow-x:hidden;padding:0 max(14px,env(safe-area-inset-right)) 28px max(14px,env(safe-area-inset-left))}
+.sieve{position:sticky;top:0;z-index:5;background:var(--night);margin:0 -14px;padding:8px 14px 10px;display:grid;gap:8px;flex:none;box-shadow:0 4px #0004}
+.tags{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -14px;padding:0 14px}.tags button{flex:none;font-size:21px;padding:6px 12px;border-bottom:4px solid var(--c)}.tags button span{font:600 14px Onest,sans-serif;opacity:.75;margin-left:6px}.tags button[aria-pressed=true]{background:var(--c);color:#24092f}
+.sel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.3fr);gap:6px}.sel select{font:600 15px Onest,sans-serif;color:var(--paper);background:var(--plum);border:0;border-radius:3px;min-height:44px;padding:0 4px 0 8px;width:100%;box-shadow:inset 0 -4px #0005;cursor:pointer}.sel select:focus-visible{outline:4px solid #fff}
+#gal h2{color:var(--c);margin:20px 0 10px;display:flex;justify-content:space-between;align-items:baseline;gap:10px}#gal h2 small{font:600 15px Onest,sans-serif;color:var(--paper);opacity:.75;white-space:nowrap}
+.shelf{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(158px,1fr))}.shelf.big{grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr))}
+.tile{display:grid;grid-template-rows:1fr auto;gap:8px;padding:10px 8px;font-size:22px;text-align:center;justify-items:center;border-bottom:5px solid var(--c);position:relative}.tile>img{height:134px;width:100%;object-fit:contain;object-position:50% 100%;image-rendering:pixelated}.tile small{display:block;font:500 14px/1.3 Onest,sans-serif;opacity:.8}
+.tile em{position:absolute;right:6px;top:6px;z-index:2;background:var(--gold);color:#3a1604;font:600 13px/1 Onest,sans-serif;padding:5px 7px;border-radius:3px}
+.mini{margin:-3% 0 -11%;position:relative;width:100%;aspect-ratio:480/520}.mini>*,.mini i{position:absolute;inset:0;width:100%;height:100%;-webkit-mask-size:100% 100%;mask-size:100% 100%}.mini i{inset:auto}
+.quest{display:grid;place-items:center;width:100%;aspect-ratio:480/520;font:700 120px/1 Handjet;color:var(--c);background:repeating-linear-gradient(45deg,#0003 0 8px,#0000 0 16px)}
+.wide:not(.low) .shelf{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}.wide:not(.low) .shelf.big{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}.wide:not(.low) .tile{font-size:27px}.wide:not(.low) .tile>img{height:180px}.wide .sieve{grid-template-columns:minmax(0,1fr) minmax(0,480px);align-items:center}.wide .tags{margin-right:0}.low .sieve{grid-template-columns:minmax(0,1fr) 372px}.low .tags button{font-size:19px;padding:6px 9px}.low .tags button span{font-size:13px;margin-left:4px}.low .sel select{font-size:14px}
+.tile.hint{grid-column:1/-1;grid-template:auto/112px 1fr;align-items:center;justify-items:start;text-align:left;gap:16px;padding:8px}.hint .quest{aspect-ratio:auto;height:92px;font-size:84px}
+#gal .none{padding:36px 0;text-align:center;display:grid;gap:14px;justify-items:center}
+dialog{border:0;padding:0;background:var(--night);color:var(--paper);max-width:min(94vw,860px);max-height:94dvh;overflow:auto;border-radius:3px;border-top:6px solid var(--c)}dialog::backdrop{background:#0b0514d9}dialog>div{display:grid;gap:14px;padding:16px;justify-items:center}
+dialog .show{position:relative;--k:min(.68,calc((94dvh - 330px)/520px));width:min(326px,78vw);display:grid;place-items:center;background:var(--w,#43215a);padding:0}dialog .show>img{height:min(300px,38dvh);max-width:86%;object-fit:contain;image-rendering:pixelated;padding:20px 0}
+dialog .show .art{position:relative;top:0;left:0;width:100%;height:auto;aspect-ratio:480/520}
+dialog dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;font-size:16px}dialog dt{opacity:.7}dialog dd{margin:0;font-weight:600}dialog .txt{display:grid;gap:12px;width:100%;align-content:center}dialog .txt h2{color:var(--c);font-size:38px}dialog .r{display:flex;gap:8px;flex-wrap:wrap}dialog .r button{flex:1}
+.wide dialog>div{grid-template-columns:auto minmax(260px,1fr);gap:24px;padding:20px}.wide dialog .show{width:min(420px,42vw,calc((94dvh - 60px)*.923))}
 #live{position:fixed;inset:0;background:#0b0514;z-index:20;display:none;flex-direction:column}#live.on{display:flex}
 #live iframe{flex:1;border:0;width:100%}#live div{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 16px}
-@media(max-width:420px){h1{font-size:32px}header .num{font-size:19px}nav button{font-size:20px}}
+@media(max-width:420px){.sel select{font-size:13.5px;padding:0 0 0 7px}h1{font-size:32px}header .num{font-size:19px}nav button{font-size:20px}}
 @media(prefers-reduced-motion:reduce){.coin{animation-duration:.01s}}
 .num{font-family:Onest,sans-serif;font-weight:600}
 </style>
@@ -100,9 +119,11 @@ html:not(.wide) #upgrade .desk{gap:8px;padding-block:8px}html:not(.wide) #upgrad
 <main>
 <section id="upgrade" class="two"><div class="sale"><div class="scene"></div><div class="desk" aria-live="polite"></div></div></section>
 <section id="torgi" class="two"><div class="sale"><div class="scene"></div><div class="desk" aria-live="polite"></div></div></section>
+<section id="gal" tabindex="0" aria-label="Галерея"></section>
 <section id="moy" class="hall" tabindex="0" aria-label="Мой музей"><div class="row"></div></section>
 </main>
-<nav><button data-go="moy">Музей</button><button data-go="upgrade">Апгрейд</button><button data-go="torgi">Торги</button></nav>
+<nav><button data-go="moy">Музей</button><button data-go="gal">Галерея</button><button data-go="upgrade">Апгрейд</button><button data-go="torgi">Торги</button></nav>
+<dialog id="info"></dialog>
 <div id="live"><div><h2></h2><button id="shut">Закрыть</button></div></div>
 <script>
 {
@@ -121,6 +142,9 @@ HERE({kost:['Обгрызенная кость',5],gorshok:['Грустный г
 HERE({zub:['Череп саблезуба',15],byust:['Мудрец с усами',17],shtorm:['Буря в чашке',18,1]},1);
 HERE({shlem:['Шлем модника',38],rex:['Череп тираннозавра',42],koshka:['Кошка фараона',44],meteorit:['Звёздный камень',46]},2);
 for(const i of['astral','nadvoe','rognit'])ART[i].t=3;
+// вид экспоната: по нему фильтрует галерея
+const KIND={pic:'Картины',bone:'Кости',bust:'Статуи',find:'Находки'};
+for(const[k,l]of Object.entries({pic:'astral nadvoe rognit mona ogurets shtorm',bone:'kost ammonit zub rex',bust:'byust koshka',find:'gorshok shlem meteorit'}))for(const i of l.split(' '))if(ART[i])ART[i].kind=k;
 // секретная: редчайший исход Апгрейда. Пока её нет в списке, шанса на неё нет и на экране о ней ни слова
 const secret='mona';if(ART[secret])ART[secret].t=4;
 // за сколько уходит на торгах примерно: от этого считаются кошельки соперников
@@ -216,6 +240,28 @@ function mine(){const r=$('#moy .row');r.querySelectorAll('.bay').forEach(b=>{b.
    if(n.length){d.append(el('p','','Что поставить?'));const w=el('div','r');w.style.cssText='display:flex;flex-wrap:wrap;gap:6px;justify-content:center';n.slice(0,6).forEach(x=>{const s=chip(x);s.onclick=()=>{put(x,-1);G.have[x]={place:i,wall:'plum'};save();mine();rush(5,x)};w.append(s)});d.append(w)}
    else{d.append(el('p','','Место свободно.'));const s=el('button','go','На торги');s.onclick=()=>go('torgi');d.append(s)}e.append(d);b.append(e)}
   r.insertBefore(b,old&&old.isConnected?r.children[i]||null:null)})}
+// ——— галерея: всё, что есть в игре, от самого редкого ———
+const flt={t:'',kind:'',own:'',ord:'down'},SET=['Секретные','Живые картины','Легендарные','Редкие','Обычные'].reverse();
+const FROM=['Три штуки за 150 монет на вкладке «Апгрейд»','Торги или Апгрейд из обычных вещей','Торги или Апгрейд из редких вещей','Торги или Апгрейд из легендарных вещей','Только Апгрейд из легендарных вещей, шанс от 0,5 до 2 %'];
+const stock=i=>(G.have[i]?1:0)+(G.bag[i]||0),mini=id=>{const[x,y,w,h]=ART[id].art,m=`url(a/${id}-mask.png)`;return`<span class="mini"><span style="-webkit-mask-image:${m};mask-image:${m}"><i style="left:${x/4.8}%;top:${y/5.2}%;width:${w/4.8}%;height:${h/5.2}%;background:url(a/${id}.png) 0 0/100% 100%"></i></span><img src="a/${id}-frame.png" alt=""></span>`};
+function gallery(){const r=$('#gal'),all=Object.keys(ART),hid=!ART[secret],ok=(i,no)=>(no==='t'||flt.t===''||ART[i].t===+flt.t)&&(!flt.kind||ART[i].kind===flt.kind)&&(!flt.own||(flt.own==='yes')===stock(i)>0);
+ const q=hid&&(!flt.kind||flt.kind==='pic')&&flt.own!=='yes';
+ if(!$('.sieve',r)){r.innerHTML='<div class="sieve"><div class="tags" role="group" aria-label="Редкость"></div><div class="sel"></div></div><div class="list"></div>';
+  const pick=(k,name,o)=>{const s=el('select','',Object.entries(o).map(([v,t])=>`<option value="${v}">${t}</option>`).join(''));s.setAttribute('aria-label',name);s.dataset.k=k;s.onchange=()=>{flt[k]=s.value;gallery();r.scrollTop=0};$('.sel',r).append(s)};
+  pick('kind','Вид',{'':'Любой вид',...KIND});pick('own','Наличие',{'':'Есть и нет','yes':'Мои','no':'Ещё нет'});pick('ord','Порядок',{down:'Редкие вперёд',up:'Обычные вперёд',tip:'По доходу'})}
+ r.querySelectorAll('select').forEach(s=>s.value=flt[s.dataset.k]);
+ const g=$('.tags',r),x=g.scrollLeft;g.innerHTML='';[['','Все','#fff3dc'],...[4,3,2,1,0].map(t=>[String(t),SET[t],TIER[t].c])].forEach(([v,n,c])=>{const m=all.filter(i=>ok(i,'t')&&(v===''||ART[i].t===+v)).length+(q&&(v===''||v==='4')?1:0),b=el('button','',`${n}<span>${m}</span>`);b.style.setProperty('--c',c);b.setAttribute('aria-pressed',flt.t===v);b.onclick=()=>{flt.t=v;gallery();r.scrollTop=0};g.append(b)});g.scrollLeft=x;
+ const list=$('.list',r);list.innerHTML='';const tile=i=>{const a=ART[i],n=stock(i),b=el('button','tile',`${a.thing?`<img src="${src(i)}" alt="">`:mini(i)}<span>${a.name}<small>${a.tip} с гостя</small></span>${n?`<em>${n>1?'×'+n:'есть'}</em>`:''}`);b.style.setProperty('--c',TIER[a.t].c);b.dataset.id=i;b.onclick=()=>info(i);return b};
+ const mystery=()=>{const b=el('button','tile hint','<span class="quest">?</span><span>Секретная картина<small>ещё не открыта</small></span>');b.style.setProperty('--c',TIER[4].c);b.onclick=()=>info(null);return b};
+ const see=all.filter(i=>ok(i)),up=flt.ord==='up',by=(m,n)=>(ART[n].tip-ART[m].tip)*(up?-1:1),Q=q&&(flt.t===''||flt.t==='4');
+ if(flt.ord==='tip'){const s=el('div','shelf');s.style.marginTop='16px';see.sort(by).forEach(i=>s.append(tile(i)));if(Q)s.prepend(mystery());if(see.length||Q)list.append(s)}
+ else(up?[0,1,2,3,4]:[4,3,2,1,0]).forEach(t=>{const m=see.filter(i=>ART[i].t===t).sort(by),k=t===4&&Q;if(!m.length&&!k)return;const p=pool(t),h=el('h2','',`${SET[t]}<small>${k?'0 из 1':`${p.filter(stock).length} из ${p.length}`} у тебя</small>`),s=el('div','shelf'+(t>2?' big':''));h.style.setProperty('--c',TIER[t].c);m.forEach(i=>s.append(tile(i)));if(k)s.append(mystery());list.append(h,s)});
+ if(!list.children.length){const d=el('div','none','<p>Под такие фильтры ничего не подходит.</p>'),b=el('button','go','Сбросить фильтры');b.onclick=()=>{Object.assign(flt,{t:'',kind:'',own:'',ord:'down'});gallery()};d.append(b);list.append(d)}}
+const box=$('#info');box.onclick=e=>{if(e.target===box)box.close()};box.onclose=()=>{box.querySelectorAll('video').forEach(v=>eye.unobserve(v));box.innerHTML=''};
+function info(id){const a=ART[id]||{name:'Секретная картина',t:4,kind:'pic'},n=id?stock(id):0,w=el('div'),s=el('div','show'),t=el('div','txt');box.style.setProperty('--c',TIER[a.t].c);
+ if(!id)s.innerHTML='<span class="quest">?</span>';else if(a.thing)s.innerHTML=`<img src="${src(id)}" alt="">`;else{s.style.setProperty('--w',WALL[a.wall].c[1]);const p=picture(id);p.onclick=()=>{box.close();live(id)};s.append(p)}
+ t.innerHTML=`<h2>${a.name}</h2>${a.sub?`<p>${a.sub}</p>`:''}<dl><dt>Редкость</dt><dd style="color:${TIER[a.t].c}">${TIER[a.t].n}</dd><dt>Вид</dt><dd>${KIND[a.kind]}</dd>${id?`<dt>Доход</dt><dd>${a.tip} монет с гостя</dd>`:''}<dt>Где взять</dt><dd>${FROM[a.t]}</dd><dt>У тебя</dt><dd>${!id?'ещё не открыта':G.have[id]?'на выставке'+(G.bag[id]?` и ${G.bag[id]} в запасе`:''):n?`${n} в запасе`:'нет'}</dd></dl>`;
+ const r=el('div','r');if(id&&!a.thing){const b=el('button','go','Открыть вживую');b.onclick=()=>{box.close();live(id)};r.append(b)}const c=el('button','','Закрыть');c.onclick=()=>box.close();r.append(c);t.append(r);w.append(s,t);box.innerHTML='';box.append(w);box.showModal()}
 // ——— торги ———
 // Выбрал лот → перебиваешь цену → три удара молотка без ответа, и вещь твоя. Полоски под соперниками показывают, сколько у них осталось.
 const LINE={baroness:['Моё!','Прелесть!'],captain:['Полный вперёд!','Держу курс!'],professor:['Любопытно!','Беру.'],heir:['Хочу!','Дай!'],astro:['Поехали!','Выше!'],tourist:['На память!','Ух ты!'],granny:['Внучку возьму','Ещё пенсия есть'],punk:['Рок-н-ролл!','Гони!'],chef:['Аппетитно!','Под соусом!'],painter:['Шедевр!','О-ля-ля!'],diver:['Глубже!','Буль!'],sleuth:['Так-так…','Улика!']};
@@ -305,8 +351,8 @@ const see=id=>{const i=G.have[id]?.place;if(i!=null)$('#moy .row').children[i].s
 let view='moy';
 function fit(){const R=document.documentElement,wide=innerWidth>innerHeight,low=wide&&innerHeight<600;R.classList.toggle('wide',wide);R.classList.toggle('low',low);if(low!==LOW){LOW=low;document.querySelectorAll('.bay').forEach(b=>b.draw())}
  const m=$('main'),h=m.clientHeight,w=m.clientWidth,two={torgi:610,upgrade:540}[view];let k;if(two)k=wide?Math.min(h/two,w*.56/480):Math.min(w/480,(h-(view==='upgrade'?368:345))/two);else k=Math.max(h/(low?540:800),Math.min(w/1440,h/(low?540:800)*1.12));R.style.setProperty('--k',Math.max(.4,Math.min(k,2.4)).toFixed(4))}
-const TABS=['moy','upgrade','torgi'];
-function go(v){if(!$('#'+v)||!TABS.includes(v))v='moy';view=v;if(location.hash.slice(1)!==v)history.replaceState(null,'','#'+v);document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===v));document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.go===v));fit();if(v==='torgi'){if(!L||!$('#up1'))lot()}if(v==='upgrade'&&!busy){$('.fly',usc)?.remove();feed()}if(v==='moy'){mine();const i=[...$('#moy .row').children].findIndex(b=>ART[b.dataset.id]?.t>2);$('#moy .row').children[Math.max(0,i)].scrollIntoView({inline:'center',block:'nearest'})}}
+const TABS=['moy','gal','upgrade','torgi'];
+function go(v){if(!$('#'+v)||!TABS.includes(v))v='moy';view=v;if(location.hash.slice(1)!==v)history.replaceState(null,'','#'+v);document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===v));document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.go===v));fit();if(v==='torgi'){if(!L||!$('#up1'))lot()}if(v==='upgrade'&&!busy){$('.fly',usc)?.remove();feed()}if(v==='gal')gallery();if(v==='moy'){mine();const i=[...$('#moy .row').children].findIndex(b=>ART[b.dataset.id]?.t>2);$('#moy .row').children[Math.max(0,i)].scrollIntoView({inline:'center',block:'nearest'})}}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.go));
 addEventListener('hashchange',()=>go(location.hash.slice(1)));new ResizeObserver(fit).observe($('main'));
 pay(0);mine();seat(9);go(location.hash.slice(1)||'moy');requestAnimationFrame(loop);
