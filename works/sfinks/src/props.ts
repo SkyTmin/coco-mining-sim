@@ -1,24 +1,27 @@
-// Гость с фотоаппаратом, зеркальце, амфора «Грустный горшок» из нашего музея.
-import { add, at, basis, cone, dir, ell, hex, hyp, joint, part, shape, type Dec, type M3, type Prim, type RGB, type V3 } from '../engine/all';
-import { BLACK, CLAY, CREAM, GOLD, INK, NAVY, PINK, R, RED, TEAL } from './paint';
-const SKIN = R('#a04a48', '#e08a6a', '#ffbd90', '#ffe2bc', '#ffffff'), HAIR = R('#4a1a10', '#8a3a1c', '#c4642c', '#f0a860', '#ffe0a0'), COAT = R('#0a3a6a', '#1868a8', '#3aa4e0', '#a8e4ff', '#ffffff'), LEAF = R('#7a0e2c', '#cc2436', '#ff4f48', '#ffa28c', '#ffe0d0'), STRAW = R('#8a5a1c', '#d8a040', '#ffe08a', '#fffbd0', '#ffffff');
-/** o — где стоят ноги, yaw — куда смотрит. shock — испуг, hands — куда тянет кисти. */
-export function guest(o: V3, yaw: number, shock: number, nose: boolean, hands: [V3, V3]): Prim[] {
-  const B = basis(yaw), p = (f: number, s: number, u: number): V3 => at(o, B, [f, s, u]), out: Prim[] = [], hc = p(2 - shock * 4, 0, 88), hm = basis(0, 0.14 * shock, 0, B), h = (f: number, s: number, u: number): V3 => at(hc, hm, [f, s, u]);
-  for (const e of [1, -1]) out.push(...part('гость', [cone(p(0, e * 8, 34), p(1, e * 9, 6), 7, 6, SKIN), ell(p(5, e * 9, 5), B, [11, 6, 5], BLACK), cone(p(0, e * 7, 36), p(0, e * 9, 24), 9.5, 9.5, CREAM, 2)]));
-  const dec: Dec = (q) => (Math.sin(q[0] * 0.42 + 1) * Math.sin(q[2] * 0.4) > 0.55 ? STRAW : null);
-  out.push(...part('гость', [cone(p(0, 0, 40), p(-shock * 2, 0, 58), 16, 16, COAT, 3, dec)]));
-  hands.forEach((t, i) => { const e = i ? -1 : 1, sh = p(0, e * 16, 62), el = joint(sh, t, 18, 19, dir(B, [-0.4, e * 0.8, -0.5])); out.push(...part('рукаГ' + i, [cone(sh, el, 6, 5.2, COAT, 2), cone(el, t, 5, 4.4, SKIN), ell(t, B, [5.4, 5.4, 5.8], SKIN), ...[-1, 0, 1].map((k) => cone(add(t, B.s, k * 3), add(add(t, B.s, k * 5.2), [0, 0, 1], 8), 2, 1.7, SKIN, 1))])); });
-  const face: Dec = (q) => { const [f, s, u] = q; if (f < 4) return null; const y = Math.abs(s) - 7.4, z = u - 3, r = 4.4 + shock * 2; if (hyp(y, z) < r) return hyp(y + 0, z) < 1.8 ? INK : hyp(y, z) > r - 1 ? INK : CREAM[2]; if (Math.abs(u - 11.5 - shock * 3) < 1.2 && Math.abs(y) < 4) return HAIR[1]; if (!nose && hyp(s / 3.4, (u + 4.5) / 3) < 1) return Math.abs(s) > 0.8 && hyp(Math.abs(s) - 1.7, u + 4.5) < 0.9 ? SKIN[0] : SKIN[1]; if (hyp(s / (4 + shock * 1.5), (u + 12.5) / (1 + shock * 4.5)) < 1) return u > -10 ? CREAM[2] : INK; return null; };
-  out.push(...part('гость', [ell(hc, hm, [18, 18, 19], SKIN, 0, face), ell(h(-4, 0, 4), hm, [17.5, 19, 18], HAIR, 0), ...[1, -1].map((e) => ell(h(0, e * 18.5, 0), hm, [3, 3, 5], SKIN, 1)), ...(nose ? [ell(h(19, 0, -4), hm, [5, 4.4, 4.2], PINK, 1)] : [])]));
-  const m = basis(0, 0.1 + shock * 0.12, 0.05, hm), c = at(hc, m, [-2, 0, 12 + shock * 12]); out.push(...part('гость', [shape(c, m, 36, (f, s, u) => Math.max(hyp(f, s) - 29, Math.abs(u + hyp(f, s) * 0.12 - 2) - 1.8) * 0.85, STRAW), ell(at(c, m, [0, 0, 5]), m, [17, 18, 12], STRAW, 2, (q) => (q[2] < 1 && q[2] > -4 ? LEAF : null))]));
-  out.push(...part('гость', [shape(p(18, 0, 46), B, 14, (f, s, u) => Math.max(Math.abs(f) - 4, Math.abs(s) - 9, Math.abs(u) - 6) * 0.9, BLACK), cone(p(21, 0, 46), p(27, 0, 46), 4.8, 4.4, TEAL)])); return out;
+// Зеркальце и «Грустный горшок» из нашего музея: целый и в осколках.
+import { add, at, basis, cone, ell, hyp, mix, part, shape, type Dec, type M3, type Prim, type Ramp, type V3 } from '../engine/all';
+import { CLAY, CREAM, GOLD, INK, NAVY, RED } from './paint';
+export function mirror(c: V3, m: M3, face: Dec): Prim[] { return part('зеркало', [shape(c, m, 36, (f, s, u) => Math.max(hyp(s, u / 1.15) - 24, Math.abs(f) - 2.4) * 0.85, GOLD, (q, n, p) => (Math.abs(q[0]) > 1 && hyp(q[1], q[2] / 1.15) < 20 ? face([q[0], q[1] / 1.3, q[2] / 1.3], n, p) : null)), cone(at(c, m, [0, 0, -26]), at(c, m, [0, 0, -56]), 3, 3.6, GOLD), ell(at(c, m, [0, 0, -58]), m, [4.6, 4.6, 4.6], RED)]); }
+export const PK = 0.42; // размер горшка
+const prof = (u: number) => (u > 52 ? 19 + (u - 52) * 0.75 : u > 26 ? 19 + Math.pow((52 - u) / 26, 1.6) * 26 : 45 * Math.sqrt(Math.max(0, 1 - Math.pow((26 - u) / 108, 2))));
+export interface Mood { x: number; y: number; fear: number; mad: number } // куда смотрит, испуг, злость
+const body = (f: number, s: number, u: number) => Math.max(hyp(f, s) - prof(Math.max(-78, Math.min(74, u / PK))) * PK, Math.abs(u + 2 * PK) - 76 * PK, u > 62 * PK ? 11 * PK - hyp(f, s) : -1) * 0.75;
+const deco = (d: Mood): Dec => (q0) => {
+  const u = q0[2] / PK, a = Math.atan2(q0[1], q0[0]); if (Math.abs(u - 34) < 3 || Math.abs(u + 26) < 3 || u > 66) return NAVY;
+  if (u > -23 && u < 31) { const x = a * 40, z = u - 6, s = x > 0 ? 1 : -1, e = Math.abs(x) - 15, R = 8.5 + d.fear * 2.5, g = hyp(e, z - 5); if (g < R) return hyp(x - s * 15 - d.x * 4, z - 5 - d.y * 4) < 3.8 - d.fear ? INK : CREAM[2]; if (g < R + 1.8) return INK; if (hyp(x / (6 + d.mad * 5), (z + 15 + (d.mad * x * x) / 30) / (5 - d.mad * 2.6 + d.fear * 2)) < 1) return INK; if (Math.abs(z - 20 + (Math.abs(x) - 15) * (0.35 - d.mad * 1.1)) < 2.2 && Math.abs(e) < 9) return NAVY; }
+  if (u < -30 && u > -54) return (Math.floor((a * 45 + 200) / 11) + Math.floor(u / 10)) & 1 ? NAVY : null; return null;
+};
+/** Целый горшок: c — середина, дно на 34 ниже, край на 31 выше. */
+export function pot(c: V3, m: M3, d: Mood, y = 1): Prim[] {
+  const n: M3 = { f: m.f, s: m.s, u: m.u }, o: Prim[] = [{ ...shape(c, n, 38, (f, s, u) => body(f * Math.sqrt(y), s * Math.sqrt(y), u / y) * Math.min(1, y), CLAY, (q, a, b) => deco(d)([q[0], q[1], q[2] / y], a, b)) }], h = (s: number, u: number) => at(c, m, [0, s * PK, u * PK * y]); let a = h(20, 58);
+  for (let i = 1; i <= 8; i++) { const t = i / 8, b = h(20 + Math.sin(t * Math.PI * 0.93) * 34 + t * 21, 58 - t * 42); o.push(cone(a, b, 6 * PK, 6 * PK, CLAY, 1)); a = b; } return part('горшок', o);
 }
-export const loose = (c: V3, m: M3): Prim[] => part('нос', [ell(c, m, [9, 8.4, 7.6], PINK, 0, (q) => (q[2] < -3 && hyp(Math.abs(q[1]) - 3.6, q[0] - 1) < 1.9 ? PINK[0] : null)), ell(at(c, m, [-3.5, 0, 7]), m, [5, 4.8, 7.6], PINK, 4)]);
-export function mirror(c: V3, m: M3, face: Dec): Prim[] { return part('зеркало', [shape(c, m, 36, (f, s, u) => Math.max(hyp(s / 1, u / 1.15) - 24, Math.abs(f) - 2.4) * 0.85, GOLD, (q, n, p) => (Math.abs(q[0]) > 1 && hyp(q[1], q[2] / 1.15) < 20 ? face([q[0], q[1] / 1.3, q[2] / 1.3], n, p) : null)), cone(at(c, m, [0, 0, -26]), at(c, m, [0, 0, -56]), 3, 3.6, GOLD), ell(at(c, m, [0, 0, -58]), m, [4.6, 4.6, 4.6], RED)]); }
-export function pot(c: V3, m: M3, k: number): Prim[] {
-  const prof = (u: number) => (u > 52 ? 19 + (u - 52) * 0.75 : u > 26 ? 19 + Math.pow((52 - u) / 26, 1.6) * 26 : 45 * Math.sqrt(Math.max(0, 1 - Math.pow((26 - u) / 108, 2)))), col = (x: RGB) => x;
-  const deco: Dec = (q0) => { const q: V3 = [q0[0] / k, q0[1] / k, q0[2] / k], u = q[2], a = Math.atan2(q[1], q[0]); if (Math.abs(u - 30) < 2.6 || Math.abs(u + 22) < 2.6 || u > 66) return NAVY; if (u > -18 && u < 26) { const x = a * 40, z = u - 4, e = Math.abs(x) - 15; if (hyp(e, z - 4) < 7) return hyp(e, z - 3) < 3.4 ? INK : CREAM[2]; if (hyp(x / 6, (z + 12) / 5) < 1) return col(INK); if (Math.abs(z - 16 + Math.abs(e) * 0.2) < 1.8 && Math.abs(e) < 8) return NAVY; } if (u < -28 && u > -52) return (Math.floor((a * 45 + 200) / 11) + Math.floor(u / 10)) & 1 ? NAVY : null; return null; };
-  const o: Prim[] = [shape(c, m, 84 * k, (f, s, u) => Math.max(hyp(f, s) - prof(Math.max(-78, Math.min(74, u / k))) * k, Math.abs(u + 2 * k) - 76 * k, u > 62 * k ? 11 * k - hyp(f, s) : -1) * 0.75, CLAY, deco)]; let a = at(c, m, [0, 20 * k, 58 * k]); for (let i = 1; i <= 8; i++) { const t = i / 8, b = at(c, m, [0, (20 + Math.sin(t * Math.PI * 0.93) * 34 + t * 21) * k, (58 - t * 42) * k]); o.push(cone(a, b, 6 * k, 6 * k, CLAY, 2)); a = b; } return part('горшок', o);
+const MUD: Ramp = [CLAY[0], CLAY[0], CLAY[1], CLAY[1], CLAY[1]];
+/** Восемь черепков: четыре дольки вокруг, верх и низ. */
+export const SHARD = Array.from({ length: 8 }, (_, i) => { const a = (i % 4) * (Math.PI / 2) + 0.5 + (i > 3 ? 0.6 : 0), z = i > 3 ? 1 : 0; return { a, b: a + Math.PI / 2, z, mid: [Math.cos(a + Math.PI / 4) * 9, Math.sin(a + Math.PI / 4) * 9, z ? 15 : -14] as V3 }; });
+/** Черепок i серединой в точке p; горшок целый, когда p = c + середина. */
+export function shard(i: number, p: V3, m: M3, d: Mood): Prim[] {
+  const S = SHARD[i], c = at(p, m, [-S.mid[0], -S.mid[1], -S.mid[2]]), D = deco(d);
+  return part('черепок', [{ ...shape(c, m, 38, (f, s, u) => Math.max(body(f, s, u), prof(Math.max(-78, Math.min(74, u / PK))) * PK * 0.66 - 1 - hyp(f, s)), CLAY, (q, n, w) => (hyp(q[0], q[1]) < prof(Math.max(-78, Math.min(74, q[2] / PK))) * PK - 1.6 ? MUD : D(q, n, w))), cuts: [{ n: [Math.sin(S.a), -Math.cos(S.a), 0], d: 0 }, { n: [-Math.sin(S.b), Math.cos(S.b), 0], d: 0 }, { n: [0, 0, S.z ? -1 : 1], d: S.z ? -3 : 3 }] }]);
 }
-void hex;
+void add; void basis; void mix;
