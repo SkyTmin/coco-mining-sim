@@ -16,11 +16,11 @@ video() { # семя, с какой секунды, сколько секунд 
   node out/rec_astral.mjs 2 7 90 a/astral.mp4 29 & node out/rec_nadvoe.mjs 4 40 60 a/nadvoe.mp4 32 & node out/rec_mona.mjs 6 7 150 a/mona.mp4 30 & node out/rec_kvadrat.mjs 2 0 115 a/kvadrat.mp4 28 & # квадрат: круг и стук
   wait; trio & # три секретные из старой мастерской
   (cd "$W/rognit" && node tools/build.mjs && node dist/render.mjs life 60 1 "$W/istina/out/rognit.mp4" 2 4) && ffmpeg -y -loglevel error -i out/rognit.mp4 -c:v libx264 -preset slow -tune animation -crf 30 -pix_fmt yuv420p -movflags +faststart a/rognit.mp4 & wait
-  story; for i in astral nadvoe rognit mona kvadrat dotyanulsya murlen shmyg raskat; do at=0; [ $i = dotyanulsya ] && at=106 # на обложке рекс, а не первая клетка
+  story; for i in astral nadvoe rognit mona kvadrat dotyanulsya murlen shmyg raskat; do case $i in dotyanulsya) at=106;; murlen) at=60;; shmyg) at=10;; raskat) at=90;; *) at=0;; esac # обложка: лучшая поза, а не первый кадр
     ffmpeg -y -loglevel error -ss $at -i "a/$i.mp4" -frames:v 1 -vf scale=iw/2:ih/2:flags=neighbor "a/$i.png"; done
 }
 trio() { for i in murlen shmyg raskat; do bundle "$PWD/record.ts" out/rec_$i.mjs "$W/$i"; done
-  node out/rec_murlen.mjs 3 7 150 a/murlen.mp4 31 & node out/rec_shmyg.mjs 2 7 120 a/shmyg.mp4 30 & node out/rec_raskat.mjs 2 7 130 a/raskat.mp4 31 & wait; }
+  node out/rec_murlen.mjs 3 7 140 a/murlen.mp4 31 & node out/rec_shmyg.mjs 2 7 140 a/shmyg.mp4 30 & node out/rec_raskat.mjs 2 7 150 a/raskat.mp4 31 & wait; }
 story() { # «Дотянулся» длинный, четыре минуты: круг режем на 12 долей, считаем по четыре, потом склеиваем
   bundle "$PWD/round.ts" out/round.mjs "$W/dotyanulsya"; seq 0 11 | xargs -P 4 -I{} node out/round.mjs 1 {} 12 out/d{}.mp4 32
   for k in $(seq 0 11); do echo "file d$k.mp4"; done > out/d.txt; ffmpeg -y -loglevel error -f concat -i out/d.txt -c copy -movflags +faststart a/dotyanulsya.mp4
