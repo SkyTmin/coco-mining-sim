@@ -92,8 +92,21 @@ const use = seen.map(() => 0); for (const l of loops) for (const f of l) for (le
 for (const t of takes) for (const q of t.f) for (let k = 0; k < N; k++) use[q.c[q.f[k]]]++;
 
 // ——— 255 цветов, ноль — «здесь виден фон» ———
-const order = seen.map((_, i) => i).sort((a, b) => use[b] - use[a]), pal = order.slice(0, 255), to = new Uint8Array(seen.length); let far = 0, tot = 0;
 const gap = (a: number, b: number) => ((a >> 16) - (b >> 16)) ** 2 + (((a >> 8) & 255) - ((b >> 8) & 255)) ** 2 + ((a & 255) - (b & 255)) ** 2;
+const order = seen.map((_, i) => i).sort((a, b) => use[b] - use[a]), to = new Uint8Array(seen.length); let far = 0, tot = 0;
+// Цветов больше, чем влезает: не самые частые, а те, без которых картинка портится сильнее. Иначе короткая сцена теряет свои краски,
+// а места занимают соседние оттенки неба. Берём по одному тот цвет, который сильнее всех уменьшает общую ошибку.
+const pick = () => {
+  const M = seen.length, off = new Float64Array(M).fill(1e6), D = new Float32Array(M * M), out: number[] = [];
+  for (let i = 0; i < M; i++) for (let j = 0; j < M; j++) D[i * M + j] = gap(seen[i], seen[j]);
+  while (out.length < 255) {
+    let b = 0, best = -1;
+    for (let c = 0; c < M; c++) { let win = 0; for (let i = 0, k = c * M; i < M; i++, k++) if (D[k] < off[i]) win += (off[i] - D[k]) * use[i]; if (win > best) { best = win; b = c; } }
+    out.push(b); for (let i = 0; i < M; i++) off[i] = Math.min(off[i], D[b * M + i]);
+  }
+  return out;
+};
+const pal = seen.length > 255 ? pick() : order;
 pal.forEach((c, i) => (to[c] = i + 1));
 for (const c of order) { tot += use[c]; if (to[c]) continue; let b = 0, bd = 1e9; pal.forEach((t, i) => { const d = gap(seen[c], seen[t]); if (d < bd) { bd = d; b = i; } }); to[c] = b + 1; if (bd > 300) far += use[c]; }
 if (far > tot * 0.002) warn.push(`цветов ${seen.length}, влезает 255: заметно изменилось ${((100 * far) / tot).toFixed(1)}% точек`);
