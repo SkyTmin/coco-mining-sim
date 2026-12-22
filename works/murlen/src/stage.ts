@@ -1,35 +1,26 @@
-// Сборка кадра: шатёр → ночь из плаща → тела → ткань, карты, крылья → контур → усы, нити, искры.
-import { CAM, clamp, draw, H, hex, hyp, len, mix, outlines, project, Px, shadows, ShadowMap, sub, W, type Prim, type RGB, type V3 } from '../engine/all';
-import type { Body, Mode } from '../engine/frame';
-import { drawMesh, type Mesh } from './mesh';
-import { bay, Place, ROUND, SHADE } from './world';
+// Сборка кадра: шатёр → ночь и свет прожектора → тени → вещи фокуса и Мурлен (общая глубина) → искры.
+import { GND, H, paintRig, Px, Shade, W, type RGB, type Rig, type V3 } from '../engine/all';
+import type { Mode } from '../engine/frame';
+import { Pen } from '../engine/pen';
+import { look } from './skin';
+import { Place, ROUND, SHADE } from './world';
 
-export interface Thread { p: V3[]; c: RGB; slack?: number }
-export interface View {
-  T: number; bodies(): Body[]; meshes(): Mesh[]; proxies(): Prim[]; threads(): Thread[]; sky(px: Px): void; noMoon: boolean; noShade: boolean; over(px: Px): void;
-}
-let place: Place | null = null;
-const lay = new Px(), sm = new ShadowMap(), sm2 = new ShadowMap(), dark = new Uint8Array(W * H);
+export interface View { T: number; scene(): Scene; effects(pens: { backdrop: Pen; under: Pen; above: Pen }): void }
+export interface Scene { rig: Rig | null; still: Rig; form: number }
+const INK_OUT: RGB = [16, 6, 28]; let place: Place | null = null; const lay = new Px(), sh = new Shade();
 export function scenery(px: Px, t: number): void { place ??= new Place(); px.z.fill(1e9); place.paint(px, t); }
 export function compose(S: View, px: Px, mode: Mode = 'full', parts: Px[] = []): void {
-  const bs = S.bodies(), prims = bs.flatMap((b) => b.prims); sm.build([...prims, ...S.proxies()]);
-  const bodies = (to: Px) => { to.z.fill(1e9); to.obj.fill(0); bs.forEach((b, i) => b.prims.length && draw(to, b.prims, 1 + i, b.ink, sm)); };
-  if (mode === 'draw') { bodies(px); return; }
-  if (mode === 'full') { bodies(lay); parts = [lay]; }
-  place ??= new Place(); px.obj.fill(0); place.paint(px, S.T % ROUND, S.noMoon); S.sky(px); dark.fill(0);
-  { // тень только на досках
-    if (!S.noShade) shadows(px, sm, SHADE, dark, place.floor, 1);
-  }
-  const n = parts.length, to = new Uint32Array(px.data.buffer, px.data.byteOffset, W * H);
-  for (let y = 0; y < H; y++) { const p = parts[n > 1 ? (y >> 2) % n : 0], from = new Uint32Array(p.data.buffer, p.data.byteOffset, W * H); for (let i = y * W, e = i + W; i < e; i++) if (p.obj[i] && p.z[i] < px.z[i]) { to[i] = from[i]; px.z[i] = p.z[i]; px.obj[i] = p.obj[i]; px.ol[i * 3] = p.ol[i * 3]; px.ol[i * 3 + 1] = p.ol[i * 3 + 1]; px.ol[i * 3 + 2] = p.ol[i * 3 + 2]; } }
-  const ms = S.meshes(); if (ms.length) sm2.build(prims); for (const m of ms) drawMesh(px, m, sm2);
-  outlines(px);
-  for (const t of S.threads()) for (let k = 0; k + 1 < t.p.length; k++) thread(px, t.p[k], t.p[k + 1], t.c, t.slack);
-  S.over(px);
+  const Q = S.scene(), rigs = [Q.still, Q.rig].filter((r): r is Rig => !!r); look(Q.form, S.T); sh.build(rigs);
+  const bodies = (to: Px) => { to.obj.fill(0); to.z.fill(1e9); for (const r of rigs) paintRig(to, r, 1, { out: INK_OUT, inner: 1.7 }, sh); };
+  if (mode === 'draw') { bodies(px); return; } if (mode === 'full') { bodies(lay); parts = [lay]; }
+  place ??= new Place(); px.z.fill(1e9); px.obj.fill(0); place.paint(px, S.T % ROUND); const fl = place.floor, d = px.data;
+  const mk = () => { const p = new Pen(px); p.floor = (i) => fl[i] === 1; return p; }, backdrop = mk(), under = mk(), above = mk();
+  above.mute = true; S.effects({ backdrop, under, above }); above.mute = false; backdrop.mute = under.mute = true;
+  for (let i = 0; i < W * H; i++) if (fl[i] && sh.hit(GND[i * 2], GND[i * 2 + 1], 0.2, 1.2)) { const o = i * 4; d[o] *= SHADE[0]; d[o + 1] *= SHADE[1]; d[o + 2] *= SHADE[2]; }
+  const n = parts.length, part = (y: number) => parts[n > 1 ? (y >> 2) % n : 0], to = new Uint32Array(d.buffer, d.byteOffset, W * H);
+  for (let y = 0; y < H; y++) { const p = part(y), from = new Uint32Array(p.data.buffer, p.data.byteOffset, W * H); for (let i = y * W, e = i + W; i < e; i++) if (p.obj[i]) { to[i] = from[i]; px.obj[i] = p.obj[i]; } }
+  // звезда на палочке, глаза и лунный мех чуть подсвечивают соседние точки
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x; if (px.obj[i]) continue; for (const [u, v] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { const k = (y + v) * W + x + u, p = part(y + v); if (p.obj[k] && p.ol[k * 3] > 150) { const o = i * 4, g = p.ol[k * 3] / 700; for (let c = 0; c < 3; c++) d[o + c] += (p.data[k * 4 + c] - d[o + c]) * g; break; } } }
+  S.effects({ backdrop, under, above });
 }
-/** Тонкая линия с честной глубиной. */
-export function thread(px: Px, a: V3, b: V3, c: RGB, slack = 3): void {
-  const A = project(a), B = project(b), za = len(sub(a, CAM)), zb = len(sub(b, CAM)), n = Math.ceil(Math.max(Math.abs(A[0] - B[0]), Math.abs(A[1] - B[1]), 1));
-  for (let i = 0; i <= n; i++) { const k = i / n, x = Math.floor(mix(A[0], B[0], k)), y = Math.floor(mix(A[1], B[1], k)); if (x < 0 || y < 0 || x >= W || y >= H || px.z[y * W + x] < mix(za, zb, k) - slack) continue; px.set(x, y, c); }
-}
-void clamp; void hex; void hyp; void bay;
+export type { V3 };

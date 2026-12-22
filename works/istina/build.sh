@@ -20,7 +20,9 @@ video() { # семя, с какой секунды, сколько секунд 
     ffmpeg -y -loglevel error -ss $at -i "a/$i.mp4" -frames:v 1 -vf scale=iw/2:ih/2:flags=neighbor "a/$i.png"; done
 }
 trio() { for i in murlen shmyg raskat; do bundle "$PWD/record.ts" out/rec_$i.mjs "$W/$i"; done
-  node out/rec_murlen.mjs 3 7 140 a/murlen.mp4 31 & node out/rec_shmyg.mjs 2 7 140 a/shmyg.mp4 30 & node out/rec_raskat.mjs 2 7 150 a/raskat.mp4 31 & wait; }
+  # каждый ролик от исходной позы до исходной и со всеми номерами; Раскат длинный, пишем половинами
+  node out/rec_murlen.mjs 1 23 58 a/murlen.mp4 25 & node out/rec_shmyg.mjs 2 11 110 a/shmyg.mp4 25 & node out/rec_raskat.mjs 2 15 60 out/r0.mp4 26 & node out/rec_raskat.mjs 2 79 60 out/r1.mp4 26 & wait
+  printf 'file r0.mp4\nfile r1.mp4\n' > out/r.txt; ffmpeg -y -loglevel error -f concat -i out/r.txt -c copy -movflags +faststart a/raskat.mp4; }
 story() { # «Дотянулся» длинный, четыре минуты: круг режем на 12 долей, считаем по четыре, потом склеиваем
   bundle "$PWD/round.ts" out/round.mjs "$W/dotyanulsya"; seq 0 11 | xargs -P 4 -I{} node out/round.mjs 1 {} 12 out/d{}.mp4 32
   for k in $(seq 0 11); do echo "file d$k.mp4"; done > out/d.txt; ffmpeg -y -loglevel error -f concat -i out/d.txt -c copy -movflags +faststart a/dotyanulsya.mp4

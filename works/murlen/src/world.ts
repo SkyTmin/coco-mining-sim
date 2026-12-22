@@ -18,7 +18,7 @@ export const star = (u: number, w: number, r: number): boolean => { const a = Ma
 export const EYE = { x: 160, y: 78, rx: 66, ry: 58 }; // окно купола
 export const LUNA = { x: 165, y: 82, r: 45 };
 const WALL = -150, FRONT = 60; // задник и край сцены
-export const TABLE: V3 = [-60, 6, 0];
+export const TABLE: V3 = [-94, -44, 0];
 
 /** Луна: бледный диск с морями. dx, dy, r — чтобы она могла сойти вниз. */
 export function moon(px: Px, X: number, Y: number, r: number, set: (x: number, y: number, c: RGB) => void): void {
@@ -81,7 +81,7 @@ export function furniture(): { ink: RGB; prims: Prim[] }[] {
   // мачты по краям и жонглёрские шары, обруч
   for (const s of [-1, 1]) { const X = s * 122; out.push({ ink, prims: [shape([X, -118, 110], m, 135, (x, y, z) => Math.max(hyp(x, y) - 6 - (z < -96 ? 4 : z > -98 && z < -93 ? 2 : 0), Math.abs(z) - 110) * 0.8, CREAM as Ramp, (q) => (((q[2] * 0.075 + Math.atan2(q[1], q[0]) / TAU) % 1 + 1) % 1 < 0.42 ? RED as Ramp : q[2] < -92 ? GOLD as Ramp : null))] }); }
   const ball = (c: V3, r: number, a: Ramp, k: Ramp): Prim => ell(c, basis(c[0], 0.5, 0.3), [r, r, r], a, 0, (q) => (Math.floor((Math.atan2(q[1], q[0]) / TAU + 0.5) * 8) & 1 ? k : null));
-  out.push({ ink, prims: [ball([-92, -58, 13], 13, RED as Ramp, CREAM as Ramp)] }, { ink, prims: [ball([-76, -84, 8], 8, TEAL, GOLD as Ramp)] }, { ink, prims: [ball([118, -20, 9], 9, GOLD as Ramp, RED as Ramp)] });
+  out.push({ ink, prims: [ball([-122, -6, 13], 13, RED as Ramp, CREAM as Ramp)] }, { ink, prims: [ball([-104, -92, 8], 8, TEAL, GOLD as Ramp)] }, { ink, prims: [ball([118, -20, 9], 9, GOLD as Ramp, RED as Ramp)] });
   return out;
 }
 const FLAG: RGB[][] = [RED, CREAM, R('#04323a', '#0a6058', '#149a78', '#5fdc9c', '#c8ffd8')];
