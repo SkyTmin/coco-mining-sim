@@ -104,7 +104,12 @@ const esc = (t: string) => t.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt
 let ref = 0; const items: string[] = [], PART = 190000;
 const mod = (name: string, src: string) => `<Item class="ModuleScript" referent="R${ref++}"><Properties><string name="Name">${name}</string><ProtectedString name="Source">${esc(src)}</ProtectedString></Properties></Item>`;
 const squeeze = promisify(zstdCompress);
-const press = (b: Buffer): Promise<Buffer> => squeeze(b, { params: { [constants.ZSTD_c_compressionLevel]: 19, [constants.ZSTD_c_windowLog]: 23 } });
+// сжатие сразу берёт сотню мегабайт на кусок, поэтому жмём по нескольку, а не все разом: шесть минут иначе не влезают в память
+let busy = 0; const line: (() => void)[] = [];
+const press = async (b: Buffer): Promise<Buffer> => {
+  if (busy >= 4) await new Promise<void>((go) => line.push(go)); else busy++;
+  try { return await squeeze(b, { params: { [constants.ZSTD_c_compressionLevel]: 19, [constants.ZSTD_c_windowLog]: 23 } }); } finally { const next = line.shift(); if (next) next(); else busy--; }
+};
 const store = (z: Buffer): [string, number] => {
   const text = z.toString('base64'), names: string[] = [];
   for (let o = 0; o < text.length; o += PART) { const d = `D${items.length + 1}`; items.push(mod(d, `return "${text.slice(o, o + PART)}"`)); names.push(`"${d}"`); }

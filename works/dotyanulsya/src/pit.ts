@@ -25,7 +25,7 @@ export function dig(px: Px, LX: number, LY: number, hole: boolean, glow: boolean
   for (let x = 0; x < W; x += 2) if (!hole || pit(x, 78) > 2 || x < 108) { const y = top(x, 0), l = 2 + h2(x, 1, 270) * 4; for (let j = 0; j < l; j++) P(px, x + Math.sin(x) * j * 0.3, y - j, hex(j > 2 ? '#4c9468' : '#24686c')); }
   // находки по дороге вниз: чем глубже, тем старше
   pot(px, 34, 112); coin(px, 66, 106); tusk(px, 78, 131); trike(px, 226, 302); void shells; void seg;
-  if (hole) ladder(px, 252, 82, 227); tent(px, 34, 77);
+  if (hole) ladder(px, 243, 82, 227); tent(px, 34, 77);
 }
 /** Музей на холме: купол, колонны, светлые окна. */
 function city(px: Px): void {

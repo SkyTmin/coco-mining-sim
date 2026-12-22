@@ -9,7 +9,7 @@ export function girl(P: GirlPose): { prims: Prim[]; hc: V3; hands: V3[] } {
   // дождевик колоколом, карман с кистью
   const coat: Dec = (_q, _n, p) => { const q = inv(C, sub(p, hip)); if (q[0] > 4 && Math.abs(q[1] + 0.5) < 0.6) return COAT[0]; if (q[0] > 5 && Math.abs(q[1] - 2.4) < 1.3 && Math.abs((((q[2] + 1) % 7) + 7) % 7 - 3.5) < 1.2) return BOOT; if (q[2] < -3.4 && q[2] > -4.8) return COAT[1]; if (Math.abs(q[2] - 5) < 0.6 && q[1] > 5.5) return COAT[0]; return null; };
   o.push(...part('тело', [cone(c(0, 0, -3), c(0.5, 0, 17), 12.4, 8.2, COAT, 2, coat), ell(c(0, 0, -4), C, [13.4, 13.4, 4.4], COAT, 3, coat)]));
-  o.push(...part('кисть', [cone(c(6, 9.5, 5), c(8, 11, 12), 0.9, 0.9, BOOT), cone(c(8, 11, 12), c(8.6, 11.4, 15), 1.9, 1.6, FACE)]));
+  o.push(...part('кисть', [cone(c(9.5, -5, 5), c(11, -6, 12), 0.9, 0.9, BOOT), cone(c(11, -6, 12), c(11.6, -6.2, 15), 1.9, 1.6, FACE)]));
   // рюкзак со спальником
   o.push(...part('рюкзак', [ell(c(-12, 0, 9), C, [6.5, 9, 10], HATC, 0, (q) => (Math.abs(q[2] - 1) < 0.7 || (Math.abs(q[1]) < 2.4 && q[2] < 1 && q[2] > -4) ? HATC[0] : null)), cone(c(-12, -9, 20), c(-12, 9, 20), 4.2, 4.2, BOOT, 0, (_q, _n, p) => { const y = inv(C, sub(p, hip))[1]; return Math.abs(Math.abs(y) - 5) < 0.9 ? COAT : null; })]));
   // голова крупная, взгляд снизу вверх
