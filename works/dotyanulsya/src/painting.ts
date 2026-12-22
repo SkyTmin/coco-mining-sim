@@ -57,6 +57,8 @@ const RX: V3 = [-14, -10, 0], EGG: V3 = [-6, 34, 0], SMALL = 0.42, MX: V3 = [-64
 /** Рывок вверх: быстро дотянулся, повисел, медленно осел. */
 const lunge = (t: number) => { const u = (t / 1.9) % 1; return 0.4 + 0.6 * (u < 0.24 ? E(u / 0.24) : u < 0.55 ? 1 : 1 - E((u - 0.55) / 0.45)); };
 /** Рекс: eff — тянется изо всех сил, awe — звезда совсем рядом. */
+/** Путь за сценку: m0 и m1 — скорость на входе и выходе, 0 стоим, 1 идём. */
+const pace = (u: number, m0: number, m1: number): number => ((m0 + m1 - 2) * u + 3 - 2 * m0 - m1) * u * u + m0 * u;
 function king(eff: number, awe: number, look: number, t: number, lid: number, jaw: number): RexPose {
   const P = reach(), br = Math.sin(t * 1.5), q = Math.sin(t * 2.1) * eff, m = (a: number, b: number, c: number) => mix(mix(a, b, eff), c, awe);
   P.up = mix(0.72, 1, Math.max(eff, awe)); P.lean = m(0, 0.8 + q * 0.12, 1.4); P.hp = m(0.02, 0.26, 0.36) - look * 0.62 + br * 0.015; P.hy += Math.sin(t * 0.6) * 0.06 + look * 0.1; P.hr += Math.sin(t * 0.45) * 0.05; P.jaw = m(0.12, 0.36, 0.42) + jaw; P.lid = Math.max(lid, m(0.24, 0.08, 0)); P.crest = m(0.1, 0.6, 1.4); P.toe = [m(0, 0.25, 1), m(0.1, 0.75, 1.2)]; P.breath = br; P.brow = m(0.5, 1, 1.2);
@@ -109,10 +111,10 @@ class Tale implements Life {
   private set(k: number, K: Kin, act: Act | null = null, u = 0): void { const s = FAMILY[k]; this.K = K; this.k = k; this.way = k === 12 ? { ...ways[12], rest: null } : ways[k]; this.glow = glowOf(k); this.age = 4; this.act = act; this.au = u; this.torch = s.who === 'erect' ? 1 : 0; this.where = { k: 'land', s: s.era!, n: null, f: 0, den: 0 }; }
   private stride = (k: number): number => { const w = FAMILY[k].who; return w === 'mouse' ? 64 : GAIT[w]?.S ?? BI.S; };
   /** Идёт или бежит из a в b. */
-  private walk(k: number, n: string, d: number, a: number, b: number, act: Act | null = null, ease = 0): Beat { return { n: `${FAMILY[k].name}: ${n}`, d, f: (u) => { this.ride(mix(a, b, mix(u, E(u), ease)), this.stride(k)); this.set(k, this.walker(k), act, u); } }; }
+  private walk(k: number, n: string, d: number, a: number, b: number, act: Act | null = null, m0 = 1, m1 = 0): Beat { return { n: `${FAMILY[k].name}: ${n}`, d, f: (u) => { this.ride(mix(a, b, pace(u, m0, m1)), this.stride(k)); this.set(k, this.walker(k), act, u); } }; }
   /** Меняется на ходу: шаг продолжается, а тело уже другое. */
   private turn(k: number, d: number, a: number, b: number, from?: (u: number) => Kin): Beat {
-    const x = FAMILY[k], c = FAMILY[k + 1]; return { n: `${x.name} → ${c.name}`, d, f: (u) => { const f = E(clamp(u)); this.ride(mix(a, b, u), mix(this.stride(k), this.stride(k + 1), f)); this.set(f < 0.5 ? k : k + 1, folk.between(from ? from(u) : this.walker(k), this.walker(k + 1), f)); this.glow = mixG(glowOf(k), glowOf(k + 1), f); this.where = { k: 'land', s: x.era!, n: c.era, f: u, den: 0 }; this.torch = c.who === 'erect' ? ss(0.5, 0.8, f) : x.who === 'erect' ? 1 - ss(0.2, 0.5, f) : 0; } };
+    const x = FAMILY[k], c = FAMILY[k + 1]; return { n: `${x.name} → ${c.name}`, d, f: (u) => { const f = E(clamp(u)); this.ride(mix(a, b, pace(u, 0, 1)), mix(this.stride(k), this.stride(k + 1), f)); this.set(f < 0.5 ? k : k + 1, folk.between(from ? from(u) : this.walker(k), this.walker(k + 1), f)); this.glow = mixG(glowOf(k), glowOf(k + 1), f); this.where = { k: 'land', s: x.era!, n: c.era, f: u, den: 0 }; this.torch = c.who === 'erect' ? ss(0.5, 0.8, f) : x.who === 'erect' ? 1 - ss(0.2, 0.5, f) : 0; } };
   }
   private ocean(): Beat[] {
     return SEA.slice(1).map(([n, a, b, d], j): Beat => { const i = j + 1; return { n, d, f: (u) => {
@@ -129,7 +131,7 @@ class Tale implements Life {
   private shore(): Beat[] {
     const L = 5, on = folk.put(raw[L], [2, 0, 13]);
     return [
-      { ...this.walk(4, 'ползёт', 1.8, 0, 150, null, 0.4), f: (u) => { this.ride(mix(0, 150, E(u)), 62); this.set(4, this.walker(4)); this.bug = 1; } },
+      { ...this.walk(4, 'ползёт', 1.8, 0, 150), f: (u) => { this.ride(mix(0, 150, E(u)), 62); this.set(4, this.walker(4)); this.bug = 1; } },
       { n: 'первый с лапами: ткнул носом многоножку', d: 2.6, f: (u) => { this.ride(150, 62); this.set(4, this.walker(4), ACT.poke, u); this.bug = u < 0.3 ? 1 : 1 + ss(0.3, 0.42, u); } },
       { ...this.turn(4, 2.2, 150, 380), f: (u) => { this.turn(4, 2.2, 150, 380).f(u, 0); this.bug = 2; } },
       this.walk(5, 'бежит за стрекозой', 1.4, 380, 600, ACT.hunt),
@@ -139,7 +141,7 @@ class Tale implements Life {
         K = folk.tilt(K, 0.35 * bump(u, 0.12, 0.34) + 0.95 * hang + sw); K = folk.put(K, [0, 0, z]); K = pose(K, on, land); this.set(5, K, u < 0.72 ? ACT.bite : ACT.land, lerp(0.72, 1, u));
         const m = project(mouthOf(K).p), v = lerp(0.68, 1, u), fr = lerp(0, 0.24, u); this.flyAt = u < 0.24 ? [mix(222, m[0] + 21, E(fr)), mix(118, m[1] - 33, E(fr)) + Math.sin(t * 5) * 4 * (1 - fr), 1.35, 1] : u < 0.68 ? [m[0] + 21, m[1] - 33, 1.35, 1] : [m[0] * 0 + mix(this.last2[0], 330, E(v)), mix(this.last2[1], -40, E(v)), 1.35, 1]; if (u < 0.68) this.last2 = [this.flyAt[0], this.flyAt[1]]; } },
       this.turn(5, 2.2, 720, 940, (u) => pose(on, folk.put(this.walker(5), [0, 0, hop(lerp(0, 0.4, u), 16) + 13 * (1 - lerp(0, 0.4, u))]), E(lerp(0, 0.35, u)))),
-      this.walk(6, 'бежит', 1.0, 940, 1060, null, 0),
+      this.walk(6, 'бежит', 1.0, 940, 1060),
       { n: 'почти зверь: роет нору', d: 3.2, f: (u, t) => { this.ride(1060, 74); const g = E(lerp(0, 0.16, u)) * (1 - E(lerp(0.9, 1, u))), w = t * TAU * 2.5, K0 = this.walker(6), d = FAMILY[6].d; this.pit = lerp(0.12, 0.92, u); this.dirt = u > 0.14 && u < 0.92 ? 2 : 0;
         const K: Kin = { ...K0, s: K0.s.map((q, i): V3 => { const v = i / 12; return add(q, [9 * v, 0, (v > 0.5 ? -26 * (v - 0.5) * 2 : 5 * Math.sin(v * 6)) + Math.sin(w * 2) * 1.2], g); }), limbs: K0.limbs.map((l, i) => { if (i > 1) return l; const q = w + i * Math.PI, e: V3 = add(d, [55 + Math.cos(q) * 10, i ? 17 : -11, 6 + Math.sin(q) * 9]); return { ...l, end: mixV(l.end, e, g), dir: norm([0.8, 0, -0.7 - 0.5 * Math.cos(q)]), curl: 0.6 * g }; }), head: { ...K0.head, pitch: mix(K0.head.pitch, -0.42, g), yaw: mix(K0.head.yaw, 0.42, g) } }; this.set(6, K, ACT.dig, u); } },
       { n: 'почти зверь: отряхивается', d: 1.5, f: (u) => { this.ride(1060, 74); this.set(6, this.walker(6), ACT.shake, u); this.pit = 1; this.dirt = u > 0.12 && u < 0.8 ? 3 : 0; } },
@@ -152,25 +154,25 @@ class Tale implements Life {
     const ball = (p: V3, r: number, c = F_RED, g = 'еда'): Prim[] => part(g, [ell(p, basis(0.4), [r, r, r * 0.94], c, 0)]);
     const munch = (k: number, u: number, x: number, r: number, c: typeof F_RED, down: V3, act: Act, sat = 0) => { const K0 = seat(k, x), f = lerp(0.1, 0.32, u), q = hold(K0, f, r, add(FAMILY[k].d, down)), z = r * (1 - 0.75 * lerp(0.36, 0.86, u)), out = E(lerp(0.88, 1, u)), up = sat || E(lerp(0, 0.1, u)); this.set(k, pose(pose(this.walker(k), q.K, up), this.walker(k), out), act, lerp(0.32, 0.88, u)); if (u < 0.87 && (u > 0.1 || k === 7)) this.food = ball(q.food, z, c); };
     return [
-      { ...this.walk(7, 'побежал', 1.7, 0, 250), f: (u) => { this.walk(7, '', 1.7, 0, 250).f(u, 0); const p = add(FAMILY[7].d, [44 + 250 - this.D, 2, 8]); if (p[0] < 170) this.food = ball(p, 6.5, F_SEED); } },
+      { ...this.walk(7, 'побежал', 1.7, 0, 250, null, 0), f: (u) => { this.walk(7, '', 1.7, 0, 250, null, 0).f(u, 0); const p = add(FAMILY[7].d, [44 + 250 - this.D, 2, 8]); if (p[0] < 170) this.food = ball(p, 6.5, F_SEED); } },
       { n: 'зверёк: нашёл семечко и грызёт', d: 3.3, f: (u) => { this.ride(250, 64); munch(7, u, 0, 6.5, F_SEED, [44, 2, 8], ACT.nibble); } },
       this.turn(7, 2.0, 250, 500),
       { n: 'лазун: прыгает с ветки на ветку', d: 3.9, f: (u) => { const t = u * 3.9, D = t < 0.5 ? mix(500, 576, t / 0.5) : t < 1.5 ? mix(576, 760, t - 0.5) : mix(760, J, 1 - (1 - (t - 1.5) / 2.4) ** 1.5), j = lerp(0.42, 1.56, t); this.ride(D, 96); let K = this.walker(8); const air = bump(j, 0.02, 0.98); if (j > 0 && j < 1) { const d = FAMILY[8].d, F: Kin = { ...K, limbs: K.limbs.map((l, i) => ({ ...l, end: add(d, i < 2 ? [58, i ? 12 : -10, 44 - 26 * j] : [-58 + 60 * j * j, i === 2 ? 10 : -9, 18 - 10 * j]), dir: norm(i < 2 ? [1, 0, 0.3 - j] : [-0.6 + j * 1.6, 0, -0.5]) as V3 })) }; K = folk.put(folk.tilt(pose(K, F, air), 0.34 * Math.cos(j * Math.PI) * air), [0, 0, hop(j, 40)]); } const b = j > 0 && j < 1 ? mix(178.5 - bough(420 - 0), 178.5 - bough(190), j) : 178.5 - bough(D - J + 144); K = folk.put(K, [0, 0, b - 3 - 2.5]); this.set(8, K, ACT.leap, j); } },
       { n: 'лазун: бабочка на носу', d: 4.2, f: (u) => { this.ride(J, 96); const b = folk.put(this.walker(8), [0, 0, 178.5 - bough(144) - 5.5]), i = E(lerp(0, 0.12, u)) * (1 - E(lerp(0.88, 1, u))); this.set(8, pose(b, seat(8), i), ACT.butterfly, u); } },
       this.turn(8, 2.4, J, 1340, (u) => folk.put(this.walker(8), [0, 0, (178.5 - bough(144) - 5.5) * (1 - E(lerp(0, 0.3, u)))])),
-      { ...this.walk(9, 'идёт на четырёх', 2.4, 1340, 1580, null, 0.3), f: (u) => { this.walk(9, '', 2.4, 1340, 1580, null, 0.3).f(u, 0); this.fruit = ([[250, 118], [214, 112], [262, 120], [226, 110]] as [number, number][]).map(([x, y]) => [x + 1580 - this.D, y]); } },
+      { ...this.walk(9, 'идёт на четырёх', 2.4, 1340, 1580), f: (u) => { this.walk(9, '', 2.4, 1340, 1580).f(u, 0); this.fruit = ([[250, 118], [214, 112], [262, 120], [226, 110]] as [number, number][]).map(([x, y]) => [x + 1580 - this.D, y]); } },
       { n: 'обезьяна: трясёт дерево', d: 3.6, f: (u, t) => { this.ride(1580, 84); const g = E(lerp(0, 0.16, u)), q = Math.sin(t * TAU * 1.5) * bump(u, 0.16, 0.6), S0 = seat(9, 32), trunk: V3 = [95 + q * 3.4, -5, G0 + 42]; const S1: Kin = { ...S0, s: S0.s.map((v, i) => add(v, [1, 0, 0.1], q * 5 * (i / 12))), limbs: S0.limbs.map((l, i) => (i > 1 ? l : { ...l, end: add(trunk, [0, i ? 7 : 0, i ? -17 : 0]), dir: norm([0.45, i ? -0.35 : 0.35, 0.85]), aim: 0.95, curl: 0.75, spread: 0.3, pole: [0, i ? 0.6 : -0.6, -1] as V3 })) }; this.sway = q * 7; this.set(9, pose(this.walker(9), pose(S1, S0, E(lerp(0.66, 0.84, u))), g), ACT.pull, u);
         const h = project(at(mouthOf(S0).p, basis(0), [-14, 0, 42])), v = lerp(0.42, 0.58, u), w = lerp(0.58, 0.72, u); this.fruit = [[250, 118, 0.3], [214, 112, 0.48], [262, 120, 0.4]].map(([x, y, a]): [number, number] => { const k = lerp(a, a + 0.12, u); return [x + 6 * k, Math.min(191, y + (191 - y) * k * k)]; }); this.fruit.push(v < 1 ? [mix(226, h[0], v), mix(110, h[1], v * v)] : [mix(h[0], LAY(0)[3][0], w), h[1] + (191 - h[1]) * w * w - 24 * w * (1 - w) * 2]); this.eat = v >= 1 ? w : -1; } },
       { n: 'обезьяна: ест плод', d: 3.0, f: (u) => { this.ride(1580, 84); munch(9, u, 32, 7, F_RED, [72, 4, 8], ACT.nibble, 1); this.fruit = LAY(0).slice(0, u < 0.1 ? 4 : 3); } },
       { ...this.turn(9, 2.6, 1580, 1830), f: (u) => { this.turn(9, 2.6, 1580, 1830).f(u, 0); this.fruit = LAY(this.D - 1580).slice(0, 3); } },
-      this.walk(10, 'идёт на двух ногах', 2.7, 1830, 2060, ACT.proud, 0.3),
+      this.walk(10, 'идёт на двух ногах', 2.7, 1830, 2060, ACT.proud),
       { n: 'встал на ноги: бьёт камнем о камень', d: 4.4, f: (u) => { this.ride(2060, BI.S); const low = E(lerp(0, 0.14, u)) * (1 - E(lerp(0.9, 1, u))), K0 = this.walker(10, low), d = FAMILY[10].d, tt = lerp(0.16, 0.72, u) * 4, n = Math.floor(tt), c = tt - n, on = tt > 0 && tt < 4, lift = on ? (c < 0.62 ? E(c / 0.62) : 1 - ((c - 0.62) / 0.38) ** 2) : 0, A: V3 = add(d, [53, 8, 30]), B: V3 = add(A, [1 + lift * 3, -4, 13.5 + lift * 19]), g = low; this.spark = on && n >= 1 && c < 0.3 ? 1 - c / 0.3 : 0; this.smoke = ss(0.72, 0.84, u);
         const K: Kin = { ...K0, limbs: K0.limbs.map((l, i) => (i === 0 ? { ...l, end: mixV(l.end, add(B, [-10, -4, 3]), g), dir: norm([0.95, 0.2, -0.2]), aim: 1, curl: 0.45, pole: [-0.4, -1, -0.5] as V3 } : i === 1 ? { ...l, end: mixV(l.end, add(A, [-9, 5, -5]), g), dir: norm([0.85, -0.3, 0.25]), aim: 1, curl: 0.45 } : l)) as Kin['limbs'] }; this.set(10, K, ACT.knap, u); if (g > 0.5) this.food = [...ball(A, 7.5, F_STONE, 'камень1'), ...ball(B, 6.5, F_STONE, 'камень0')]; } },
       { ...this.turn(10, 2.6, 2060, 2290), f: (u) => { this.turn(10, 2.6, 2060, 2290).f(u, 0); this.smoke = 1; } },
-      this.walk(11, 'несёт огонь сквозь ночь', 1.5, 2290, 2420, null, 0),
+      this.walk(11, 'несёт огонь сквозь ночь', 1.5, 2290, 2420),
       { n: 'человек с огнём: зажёг костёр', d: 4.2, f: (u, t) => { this.ride(2420, BI.S); const low = E(lerp(0.02, 0.22, u)) * (1 - E(lerp(0.5, 0.66, u))); this.lit = ss(0.3, 0.52, u); this.set(11, this.walker(11, low * 0.8), ACT.warm, u); this.poke3 = low; void t; } },
       { ...this.turn(11, 3.0, 2420, 2690), f: (u) => { this.turn(11, 3.0, 2420, 2690).f(u, 0); this.lit = 1; } },
-      this.walk(12, 'входим в пещеру', 2.3, 2690, 2880, null, 0.5),
+      this.walk(12, 'входим в пещеру', 2.3, 2690, 2880),
     ];
   }
   private poke3 = 0; private bite = -1; private biteK = 0;

@@ -15,7 +15,7 @@ video() { # семя, с какой секунды, сколько секунд 
   bundle "$PWD/record.ts" out/rec_astral.mjs "$W/astral"; bundle "$PWD/record.ts" out/rec_nadvoe.mjs "$W/nadvoe"; bundle "$PWD/record.ts" out/rec_mona.mjs "$W/mona"; bundle "$PWD/record.ts" out/rec_kvadrat.mjs "$W/kvadrat"
   node out/rec_astral.mjs 2 7 90 a/astral.mp4 29 & node out/rec_nadvoe.mjs 4 40 60 a/nadvoe.mp4 32 & node out/rec_mona.mjs 6 7 150 a/mona.mp4 30 & node out/rec_kvadrat.mjs 2 0 115 a/kvadrat.mp4 28 & # квадрат: круг и стук
   (cd "$W/rognit" && node tools/build.mjs && node dist/render.mjs life 60 1 "$W/istina/out/rognit.mp4" 2 4) && ffmpeg -y -loglevel error -i out/rognit.mp4 -c:v libx264 -preset slow -tune animation -crf 30 -pix_fmt yuv420p -movflags +faststart a/rognit.mp4 & wait
-  story; for i in astral nadvoe rognit mona kvadrat dotyanulsya; do at=0; [ $i = dotyanulsya ] && at=111 # на обложке рекс, а не первая клетка
+  story; for i in astral nadvoe rognit mona kvadrat dotyanulsya; do at=0; [ $i = dotyanulsya ] && at=106 # на обложке рекс, а не первая клетка
     ffmpeg -y -loglevel error -ss $at -i "a/$i.mp4" -frames:v 1 -vf scale=iw/2:ih/2:flags=neighbor "a/$i.png"; done
 }
 story() { # «Дотянулся» длинный, четыре минуты: круг режем на 12 долей, считаем по четыре, потом склеиваем
