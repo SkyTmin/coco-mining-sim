@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
 <title>Истина</title>
-<meta name="claude:search" content="Пиксельный музей живых картин. Три зала с картинами в собственных рамах: лунный кот Астрал, разрубленные ворота «Надвое», магнитный бычок Рогнит. Свой музей с костями, статуями и картинами, где гости платят за просмотр. Лишние вещи можно скормить каменным Устам Истины и получить вещь покруче, а картину выиграть у соперников на торгах. Галерея и игра про коллекционера.">
+<meta name="claude:search" content="Пиксельный музей живых картин. Три зала с картинами в собственных рамах: лунный кот Астрал, разрубленные ворота «Надвое», магнитный бычок Рогнит. Свой музей с костями, статуями и картинами, где гости платят за просмотр. Лишние вещи можно скормить каменному лицу и получить вещь покруче, а картину выиграть у соперников на торгах. Галерея и игра про коллекционера.">
 <link rel="stylesheet" href="font/font.css">
 <style>
 :root{color-scheme:dark;--night:#170b22;--plum:#2c1438;--paper:#fff3dc;--gold:#ffc637;--red:#e8433f;--sea:#17a89c;--k:1}
@@ -42,7 +42,6 @@ section{outline:none;position:absolute;inset:0;display:none}section.on{display:f
 .art .hole{inset:0;-webkit-mask-size:100% 100%;mask-size:100% 100%}
 .art .hole>*{position:absolute;width:100%;height:100%;image-rendering:pixelated;object-fit:fill}
 .art .fr{inset:0;width:100%;height:100%;pointer-events:none}
-.fake .pic{transform:scaleX(-1)}
 .plate{position:absolute;left:50%;top:calc(var(--P,566)*1px*var(--k));transform:translateX(-50%);background:var(--gold);color:#3a1604;padding:5px 14px 7px;text-align:center;white-space:nowrap;box-shadow:inset 0 -3px #b86f10,inset 0 2px #fff2b0;font-size:14px;line-height:1.2;border-radius:2px}
 .plate b{display:block;font-size:27px;line-height:1}
 .bar{height:3px;background:#b86f10;width:0;margin:2px auto 0}
@@ -58,15 +57,15 @@ section{outline:none;position:absolute;inset:0;display:none}section.on{display:f
 /* Уста Истины */
 .two{background:var(--night);justify-content:center;overflow:auto}
 .wide .two .sale{flex-direction:row;background:none;align-items:stretch;justify-content:center;max-width:1500px}
-.wide .two .desk{padding-right:max(16px,env(safe-area-inset-right));max-width:none;flex:1 1 0}.wide #torgi{background:linear-gradient(90deg,#3f0628 50%,var(--night) 0)}.wide #usta{background:linear-gradient(90deg,#c9531f 50%,var(--night) 0)}.wide .two .scene{margin-left:env(safe-area-inset-left)}
+.wide .two .desk{padding-right:max(16px,env(safe-area-inset-right));max-width:none;flex:1 1 0}.wide #torgi{background:linear-gradient(90deg,#3f0628 50%,var(--night) 0)}.wide #upgrade{background:linear-gradient(90deg,#c9531f 50%,var(--night) 0)}.wide .two .scene{margin-left:env(safe-area-inset-left)}
 .wide:not(.low) .desk{gap:18px;padding-inline:32px;font-size:20px}.wide:not(.low) .desk h2{font-size:44px}.wide:not(.low) .desk button:not(.th){font-size:29px;min-height:60px}.wide:not(.low) .desk .num{font-size:52px}.wide:not(.low) .th{width:84px;height:84px}
-#usta .sale{background:none}.low .desk{gap:7px;padding-block:6px}.low .desk h2{font-size:25px}.low .desk p{font-size:14px;line-height:1.3}.low #usta .th{width:52px;height:52px}
-#usta .scene{height:calc(540px*var(--k))}.face{position:absolute;left:calc(32px*var(--k));top:calc(6px*var(--k));width:calc(416px*var(--k));height:calc(416px*var(--k));background-size:1200% 100%;image-rendering:pixelated}
+#upgrade .sale{background:none}.low .desk{gap:7px;padding-block:6px}.low .desk h2{font-size:25px}.low .desk p{font-size:14px;line-height:1.3}.low #upgrade .th{width:52px;height:52px}
+#upgrade .scene{height:calc(540px*var(--k))}.face{position:absolute;left:calc(32px*var(--k));top:calc(6px*var(--k));width:calc(416px*var(--k));height:calc(416px*var(--k));background-size:1200% 100%;image-rendering:pixelated}
 .on5{position:absolute;padding:0;min-height:0;background:none;box-shadow:none;width:calc(84px*var(--k));height:calc(84px*var(--k));bottom:calc(20px*var(--k));z-index:3;display:grid;place-items:end center}.on5 img,.fly{max-width:100%;max-height:100%;image-rendering:pixelated}
-.fly{position:absolute;z-index:4;pointer-events:none}#usta .fx{position:absolute;inset:0;width:100%;height:100%;z-index:5;pointer-events:none;image-rendering:pixelated}
+.fly{position:absolute;z-index:4;pointer-events:none}#upgrade .fx{position:absolute;inset:0;width:100%;height:100%;z-index:5;pointer-events:none;image-rendering:pixelated}
 .bagrow{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:none}.shop{display:flex;align-items:center;gap:2px;flex:none;font-size:20px!important;padding:4px 10px}.shop img{width:30px;height:38px;object-fit:contain;image-rendering:pixelated}
 .out{display:flex;align-items:center;gap:8px;min-height:44px}.out b{font:600 28px/1 Onest,sans-serif;width:86px;flex:none;color:var(--c)}.out span{font-weight:600;line-height:1.2;flex:1}.out img{width:38px;height:38px;object-fit:contain;image-rendering:pixelated;flex:none}.out.nil{opacity:.4}
-html:not(.wide) #usta .desk{gap:8px;padding-block:8px}html:not(.wide) #usta h2{font-size:28px;white-space:nowrap}html:not(.wide) #usta p{font-size:15px;line-height:1.35}html:not(.wide) .out img{width:30px}html:not(.wide) .out b{width:78px;font-size:25px}
+html:not(.wide) #upgrade .desk{gap:8px;padding-block:8px}html:not(.wide) #upgrade h2{font-size:28px;white-space:nowrap}html:not(.wide) #upgrade p{font-size:15px;line-height:1.35}html:not(.wide) .out img{width:30px}html:not(.wide) .out b{width:78px;font-size:25px}
 .lad{display:flex;gap:4px;align-items:flex-end;height:88px;padding-top:4px}.lad i{flex:1;font:600 14px/1.15 Onest,sans-serif;text-align:center;display:flex;flex-direction:column;justify-content:flex-end;height:100%;gap:3px}.lad i::before{content:attr(data-p);font-size:20px;color:var(--c)}.lad i::after{content:'';order:-1;display:none}.lad u{display:block;background:var(--c);box-shadow:inset 0 -4px #0004,inset 0 3px #fff6}
 /* торги */
 #torgi{background:var(--night);justify-content:center;align-items:stretch;overflow:auto}
@@ -74,18 +73,21 @@ html:not(.wide) #usta .desk{gap:8px;padding-block:8px}html:not(.wide) #usta h2{f
 .scene{position:relative;width:calc(480px*var(--k));height:calc(610px*var(--k));overflow:hidden;flex:none}
 .scene>canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
 .scene .art{top:calc(-8px*var(--k));transform:scale(.86);transform-origin:50% 40%}
-.bot{position:absolute;bottom:calc(-34px*var(--k));width:calc(112px*var(--k));height:calc(176px*var(--k));background-size:1200% 100%;image-rendering:pixelated;transition:transform .15s}
+.bot{position:absolute;bottom:calc(-16px*var(--k));width:calc(112px*var(--k));height:calc(176px*var(--k));background-size:1200% 100%;image-rendering:pixelated;transition:transform .15s}
 .bot.lead{transform:translateY(-8px)}.bot.out{filter:brightness(.45)}
 .say{position:absolute;left:50%;bottom:calc(148px*var(--k));transform:translateX(-50%);background:var(--paper);color:#2c1438;font-size:13px;line-height:1.15;padding:5px 8px;border-radius:3px;width:max-content;max-width:112px;text-align:center;z-index:4}
 .say:empty{display:none}
-.bot:first-of-type .say{left:0;transform:none}
-.cat{position:absolute;right:8px;top:8px;width:92px;background:var(--paper);color:#2c1438;padding:5px;font-size:13px;line-height:1.1;text-align:center;border-radius:2px;z-index:3;border:0;box-shadow:3px 3px #0006;font-family:Onest,sans-serif;font-weight:600}
-.cat img{width:100%;display:block;image-rendering:pixelated;margin-bottom:4px}
-.cat.low{top:auto;bottom:calc(122px*var(--k))}.cat.big{width:min(300px,70%)}
+.say.l{left:0;transform:none}.say.r{left:auto;right:0;transform:none}
 .desk{flex:1;width:100%;max-width:592px;background:var(--night);padding:12px 16px max(14px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;justify-content:center}
 .desk .r{display:flex;gap:8px;flex-wrap:wrap}.desk .r button{flex:1 1 30%}
 .price{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.price .num{white-space:nowrap;font-size:34px;line-height:1;color:var(--gold);font-weight:700}
-.beat{display:flex;gap:6px}.beat i{flex:1;height:8px;background:var(--plum)}.beat i.on{background:var(--red)}
+.beat{display:flex;gap:6px}.beat i{flex:1;font:600 15px Onest,sans-serif;display:flex;align-items:center;justify-content:center;gap:6px;height:38px;background:var(--plum);color:#8f78a4;border-radius:3px}.beat svg{width:20px;height:20px}.beat i.on{background:var(--red);color:#fff}.beat i.bang svg{animation:bang .35s}@keyframes bang{0%{transform:rotate(-70deg) translateY(-8px)}60%{transform:rotate(14deg)}}
+#who b{color:var(--gold)}#who .me{color:#8dff5a}#up2 small{display:block;font:600 13px Onest,sans-serif;opacity:.85}
+.cards{display:flex;gap:8px}.card{flex:1;display:grid;justify-items:center;gap:2px;padding:8px 4px;box-shadow:inset 0 0 0 3px #0000;align-content:start;font-size:19px}.card[aria-pressed=true]{background:#43215a;color:var(--paper);box-shadow:inset 0 0 0 3px var(--c)}.card img{width:100%;height:64px;object-fit:contain;image-rendering:pixelated}.card b{color:var(--c);font-size:20px;line-height:1;min-height:40px;display:grid;place-items:center}.card small{font:500 13px Onest,sans-serif}.card span{font:600 15px Onest,sans-serif;display:flex;align-items:center;gap:3px;color:var(--gold)}.card svg{width:12px;height:15px}.low .card{padding:5px 3px}.low .card img{height:46px}.low .card b{min-height:20px;font-size:18px}
+.wide:not(.low) .desk button.card{font-size:22px}.wide:not(.low) .card img{height:96px}.wide:not(.low) .card b{font-size:26px}.wide:not(.low) .card small,.wide:not(.low) .card span{font-size:17px}.wide:not(.low) .beat i{height:52px;font-size:20px}
+.purse{position:absolute;z-index:5;bottom:calc(6px*var(--k));width:calc(112px*var(--k));display:flex;gap:2px;padding:0 calc(16px*var(--k))}.purse i{flex:1;height:calc(12px*var(--k));background:#170b22;box-shadow:inset 0 0 0 1px #0008}.purse i.on{background:var(--gold)}
+.rays{position:absolute;inset:0 0 calc(110px*var(--k));background:repeating-conic-gradient(from 0deg at 50% 45%,var(--c) 0 9deg,#0000 0 18deg);opacity:.55;animation:rays .5s steps(4)}@keyframes rays{0%{opacity:0;transform:scale(.4)}}
+.wow{bottom:calc(136px*var(--k));white-space:nowrap;max-width:none!important}
 #live{position:fixed;inset:0;background:#0b0514;z-index:20;display:none;flex-direction:column}#live.on{display:flex}
 #live iframe{flex:1;border:0;width:100%}#live div{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 16px}
 @media(max-width:420px){h1{font-size:32px}header .num{font-size:19px}nav button{font-size:20px}}
@@ -96,12 +98,11 @@ html:not(.wide) #usta .desk{gap:8px;padding-block:8px}html:not(.wide) #usta h2{f
 <body>
 <header><h1>Истина</h1><span class="num" id="coins" title="Твои монеты"></span></header>
 <main>
-<section id="zal" class="hall" tabindex="0" aria-label="Галерея Истина"><div class="row"></div></section>
-<section id="usta" class="two"><div class="sale"><div class="scene"></div><div class="desk" aria-live="polite"></div></div></section>
+<section id="upgrade" class="two"><div class="sale"><div class="scene"></div><div class="desk" aria-live="polite"></div></div></section>
 <section id="torgi" class="two"><div class="sale"><div class="scene"></div><div class="desk" aria-live="polite"></div></div></section>
 <section id="moy" class="hall" tabindex="0" aria-label="Мой музей"><div class="row"></div></section>
 </main>
-<nav><button data-go="moy">Мой музей</button><button data-go="usta">Уста Истины</button><button data-go="torgi">Торги</button><button data-go="zal">Галерея</button></nav>
+<nav><button data-go="moy">Музей</button><button data-go="upgrade">Апгрейд</button><button data-go="torgi">Торги</button></nav>
 <div id="live"><div><h2></h2><button id="shut">Закрыть</button></div></div>
 <script>
 {
@@ -110,16 +111,20 @@ const $=(s,r=document)=>r.querySelector(s),el=(t,c,h)=>{const e=document.createE
 let LOW=false;
 // ——— картины. Цифры пробные: ими проверяется логика, а не баланс игры ———
 const ART={
- astral:{name:'Астрал',sub:'лунный провидец',art:[112,100,256,320],wall:'coral',est:4200,tip:190,tell:'У настоящего хвост слева.'},
- nadvoe:{name:'Надвое',sub:'воин двух миров',art:[80,140,320,240],wall:'sand',est:2200,tip:130,tell:'У настоящей фонарь слева, а луна справа.'},
- rognit:{name:'Рогнит',sub:'магнитный бычок',art:[80,140,320,240],wall:'teal',est:900,tip:90,tell:'У настоящего кран справа.'}};
+ astral:{name:'Астрал',sub:'лунный провидец',art:[112,100,256,320],wall:'coral',est:11000,tip:190},
+ nadvoe:{name:'Надвое',sub:'воин двух миров',art:[80,140,320,240],wall:'sand',est:7600,tip:130},
+ rognit:{name:'Рогнит',sub:'магнитный бычок',art:[80,140,320,240],wall:'teal',est:5200,tip:90}};
 // обычные экспонаты: t — редкость. Живые картины — самая высокая, четвёртая
-const TIER=[{n:'Обычная',m:'обычных',c:'#cdb9dc'},{n:'Редкая',m:'редких',c:'#4fb8ff'},{n:'Легендарная',m:'легендарных',c:'#ffc637'},{n:'Живая картина',m:'живых',c:'#ff6aa6'}];
+const TIER=[{n:'Обычная',m:'обычных',c:'#cdb9dc'},{n:'Редкая',m:'редких',c:'#4fb8ff'},{n:'Легендарная',m:'легендарных',c:'#ffc637'},{n:'Живая картина',m:'живых',c:'#ff6aa6'},{n:'Секретная',m:'секретных',c:'#8dff5a'}];
 const HERE=(o,t)=>Object.entries(o).forEach(([i,[name,tip,flat]])=>ART[i]={name,tip,t,flat,thing:1});
 HERE({kost:['Обгрызенная кость',5],gorshok:['Грустный горшок',6],ammonit:['Ракушка-завитушка',7],ogurets:['Портрет огурца',8,1]},0);
 HERE({zub:['Череп саблезуба',15],byust:['Мудрец с усами',17],shtorm:['Буря в чашке',18,1]},1);
 HERE({shlem:['Шлем модника',38],rex:['Череп тираннозавра',42],koshka:['Кошка фараона',44],meteorit:['Звёздный камень',46]},2);
 for(const i of['astral','nadvoe','rognit'])ART[i].t=3;
+// секретная: редчайший исход Апгрейда. Пока её нет в списке, шанса на неё нет и на экране о ней ни слова
+const secret='mona';if(ART[secret])ART[secret].t=4;
+// за сколько уходит на торгах примерно: от этого считаются кошельки соперников
+for(const i in ART)ART[i].est??=ART[i].tip*[14,24,48][ART[i].t];
 const pool=t=>Object.keys(ART).filter(i=>ART[i].t===t),src=i=>ART[i].thing?`a/x-${i}.png`:`a/${i}.png`;
 // ——— стены: у каждой свой цвет и узор ———
 const WALL={
@@ -160,11 +165,11 @@ function bay(cv,wall,id){
 }
 // ——— ролики: грузятся кусками, пока не готово — стоит первый кадр ———
 const clip={};
-const load=(i,tick)=>clip[i]??=(async()=>{const r=await fetch(`a/${i}.mp4`);if(!r.ok)throw 0;const all=+r.headers.get('content-length')||{astral:7.3e6,nadvoe:8.9e6,rognit:6.7e6}[i],rd=r.body.getReader(),q=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;q.push(value);n+=value.length;clip[i]?.on?.forEach(f=>f(Math.min(1,n/all)))}return URL.createObjectURL(new Blob(q,{type:'video/mp4'}))})();
+const load=(i,tick)=>clip[i]??=(async()=>{const r=await fetch(`a/${i}.mp4`);if(!r.ok)throw 0;const all=+r.headers.get('content-length')||{astral:7.3e6,nadvoe:8.9e6,mona:7e6,rognit:6.7e6}[i],rd=r.body.getReader(),q=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;q.push(value);n+=value.length;clip[i]?.on?.forEach(f=>f(Math.min(1,n/all)))}return URL.createObjectURL(new Blob(q,{type:'video/mp4'}))})();
 const eye=new IntersectionObserver(es=>es.forEach(e=>{const v=e.target;if(e.isIntersecting){v.dataset.see=1;wake(v)}else{v.dataset.see='';v.pause()}}),{threshold:.15});
 function wake(v){const i=v.dataset.id;if(v.src){v.play().catch(()=>{});return}if(v.dataset.wait)return;v.dataset.wait=1;const p=load(i);(p.on??=[]).push(k=>{const b=v.closest('.bay')?.querySelector('.bar');if(b)b.style.width=k<1?k*100+'%':0});p.then(u=>{v.onerror=()=>{v.onerror=null;v.src=`a/${i}.mp4`;if(v.dataset.see)v.play().catch(()=>{})};v.src=u;if(v.dataset.see)v.play().catch(()=>{})}).catch(()=>{delete clip[i]})}
-function picture(id,fake){
- const a=ART[id],b=el('button','art'+(fake?' fake':''));b.setAttribute('aria-label',a.name+': открыть вживую');const[x,y,w,h]=a.art,m=`url(a/${id}-mask.png)`;
+function picture(id){
+ const a=ART[id],b=el('button','art');b.setAttribute('aria-label',a.name+': открыть вживую');const[x,y,w,h]=a.art,m=`url(a/${id}-mask.png)`;
  b.innerHTML=`<span class="hole" style="-webkit-mask-image:${m};mask-image:${m}"><span class="pic" style="left:${x/4.8}%;top:${y/5.2}%;width:${w/4.8}%;height:${h/5.2}%;background:url(a/${id}.png) 0 0/100% 100%"><video muted loop playsinline poster="a/${id}.png" data-id="${id}" style="width:100%;height:100%;display:block;object-fit:fill;image-rendering:pixelated"></video></span></span><img class="fr" src="a/${id}-frame.webp" alt="">`;
  const v=$('video',b);v.muted=true;eye.observe(v);return b}
 /** Картинка экспоната точка в точку: y — где низ (на тумбе) или середина (на стене). */
@@ -173,27 +178,32 @@ function hang(id,wall){const b=el('div','bay'),c=el('canvas');b.append(c);const 
 function live(id){const f=el('iframe');f.src=`live/${id}.html`;f.title=ART[id].name;$('#live h2').textContent=ART[id].name;$('#live').append(f);$('#live').classList.add('on');document.querySelectorAll('video').forEach(v=>v.pause());$('#shut').focus()}
 $('#shut').onclick=()=>{$('#live iframe')?.remove();$('#live').classList.remove('on');document.querySelectorAll('video').forEach(v=>v.dataset.see&&wake(v))};
 // ——— сохранение ———
-const KEY='istina.v3',NEW=()=>({money:2600,have:{gorshok:{place:1,wall:'plum'},rognit:{place:2,wall:'teal'}},bag:{kost:2,ammonit:1,ogurets:1,gorshok:1},shop:['kost','ogurets','ammonit'],lot:0});let G;
-try{G=JSON.parse(localStorage.getItem(KEY))||NEW()}catch{G=NEW()}
+const KEY='istina.v4',NEW=()=>({money:2600,have:{rognit:{place:0,wall:'teal'},gorshok:{place:1,wall:'plum'}},bag:{kost:2,ammonit:1,ogurets:1,gorshok:1},shop:['kost','ogurets','ammonit']});let G;
+try{G=JSON.parse(localStorage.getItem(KEY)||localStorage.getItem('istina.v3'))||NEW()}catch{G=NEW()}
+// ?mona — показать секретную сразу, без удачи
+if(location.search==='?mona'&&ART.mona){for(const i in G.have)if(G.have[i].place===0)G.have[i].place=[1,2,3,4,0].find(p=>!Object.values(G.have).some(h=>h.place===p))??0;G.have.mona={place:0,wall:'plum'}}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(G))}catch{}},pay=n=>{G.money+=n;$('#coins').innerHTML=mny(G.money)+COIN;save()};
 const put=(id,n=1)=>{G.bag[id]=(G.bag[id]||0)+n;if(G.bag[id]<=0)delete G.bag[id]};
 const worth=(id)=>{const h=G.have[id];return Math.round(ART[id].tip*PLACE[h.place].k*(h.wall===BEST[id]?1.25:1))};
 // ——— гости ———
-const WHO=['baroness','captain','professor','heir'],crowd=[];
-class Guest{constructor(row,mine){this.row=row;this.mine=mine;this.e=el('div','guest');this.w=any(WHO);this.e.style.backgroundImage=`url(a/${this.w}.png)`;this.n=row.querySelectorAll('.bay').length;this.dir=Math.random()<.5?1:-1;this.x=this.dir>0?-60:this.n*480+60;this.y=rnd(0,1);this.v={baroness:34,captain:38,professor:30,heir:46}[this.w];this.t=0;this.seen=[];this.gap=0;this.e.style.zIndex=2+Math.round((1-this.y)*3);row.append(this.e)}
- step(dt){this.t+=dt;let f;if(this.gap>0){this.gap-=dt;f=8;if(this.gap<=0&&this.mine){const id=this.at,p=worth(id);pay(p);const c=el('div','coin','+'+p);c.style.left=`calc(${this.x}px*var(--k))`;c.style.bottom=`calc(${LOW?150:190+this.y*20}px*var(--k))`;this.row.append(c);setTimeout(()=>c.remove(),1400)}}
+const crowd=[],WHO={baroness:['Баронесса',34],captain:['Капитан',38],professor:['Профессор',30],heir:['Наследник',46],astro:['Космонавт',26],tourist:['Турист',40],granny:['Бабуля',28],punk:['Панк',44],chef:['Повар',34],painter:['Художник',36],diver:['Водолаз',24],sleuth:['Сыщик',38]};
+const WOW={kost:['Кто погрыз?','Моему псу бы'],gorshok:['Не грусти!','Он вздохнул?'],ammonit:['Голова кругом'],ogurets:['Гениально','Есть хочу'],zub:['Ну и зубы!'],byust:['Усы свежие!'],shtorm:['А чай тёплый?'],shlem:['Какое перо!'],rex:['Он смотрит!'],koshka:['Кис-кис…'],meteorit:['Светится!'],rognit:['Му-у!','Липнет!'],nadvoe:['Раз, и пополам!'],astral:['Он всё знает…'],mona:['Она подмигнула?','Мне не показалось?']};
+// двух одинаковых гостей в музее не бывает: приходит тот, кого сейчас нет
+const fresh=()=>{const here=crowd.map(g=>g.w),free=Object.keys(WHO).filter(w=>!here.includes(w)&&!gone.includes(w));return free.length?any(free):null},gone=[];
+class Guest{constructor(w){const row=$('#moy .row');this.w=w;this.row=row;this.e=el('div','guest');this.e.style.backgroundImage=`url(a/${this.w}.png)`;this.n=row.querySelectorAll('.bay').length;this.dir=Math.random()<.5?1:-1;this.x=this.dir>0?-60:this.n*480+60;this.y=rnd(0,1);this.v=WHO[w][1];this.t=0;this.seen=[];this.gap=0;this.e.style.zIndex=2+Math.round((1-this.y)*3);row.append(this.e)}
+ step(dt){this.t+=dt;let f;if(this.gap>0){this.gap-=dt;f=8;if(this.gap<=0){const id=this.at,p=worth(id);pay(p);const c=el('div','coin','+'+p);c.style.left=`calc(${this.x}px*var(--k))`;c.style.bottom=`calc(${LOW?150:190+this.y*20}px*var(--k))`;this.row.append(c);setTimeout(()=>c.remove(),1400);if(Math.random()<.4){const q=el('div','say wow',any(WOW[id]));this.e.append(q);if(this.dir<0)q.style.transform='translateX(-50%) scaleX(-1)';setTimeout(()=>q.remove(),2200)}}}
   else{this.x+=this.v*dt*this.dir;f=Math.floor(this.t*this.v/43*8)%8;const b=Math.floor(this.x/480),off=this.x-b*480;if(b>=0&&b<this.n&&!this.seen.includes(b)&&Math.abs(off-this.spot(b))<4){this.seen.push(b);const id=this.row.children[b]?.dataset.id;if(id){this.at=id;this.gap=rnd(3,6)}}}
   this.e.style.backgroundPositionX=f/11*100+'%';this.e.style.transform=`translate(calc((${this.x.toFixed(1)}px - 56px)*var(--k)),calc(${(LOW?-2-this.y*12:-12-this.y*46).toFixed(0)}px*var(--k)))${LOW?' scale(.8)':''} scaleX(${this.dir<0&&this.gap<=0?-1:1})`;
-  if(this.x<-90||this.x>this.n*480+90){this.e.remove();return false}return true}
+  if(this.x<-90||this.x>this.n*480+90){this.e.remove();gone.push(this.w);if(gone.length>4)gone.shift();return false}return true}
  spot(b){return this.s??=rnd(110,370)}}
-const seat=(k,n)=>{for(let i=0;i<n;i++){const g=new Guest($('#'+k+' .row'),k==='moy');g.k=k;g.x=480*g.n*(i+rnd(.2,.8))/n;crowd.push(g)}};
-function rush(n,id){const at=G.have[id].place*480+240;for(let i=0;i<n;i++)setTimeout(()=>{const g=new Guest($('#moy .row'),true);g.k='moy';g.v*=1.7;g.s=rnd(130,350);if(i<4){g.x=at+g.dir*-rnd(170,300)}crowd.push(g)},i*420)}
-let wait={zal:0,moy:0},last=performance.now(),acc=0;
+const seat=n=>{for(let i=0;i<n;i++){const g=new Guest(fresh());g.x=480*g.n*(i+rnd(.2,.8))/n;crowd.push(g)}};
+// вешаешь новое, и все, кого сейчас нет, прибегают посмотреть
+function rush(n,id){const at=G.have[id].place*480+240;for(let i=0;i<n;i++)setTimeout(()=>{gone.length=0;const w=fresh();if(!w)return;const g=new Guest(w);g.v*=1.7;g.s=rnd(130,350);g.x=at+g.dir*-rnd(170,300);crowd.push(g)},i*420)}
+let wait=0,last=performance.now(),acc=0;
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(.1,(now-last)/1000);last=now;acc+=dt;if(acc<1/24)return;const d=acc;acc=0;
- for(const k of['zal','moy']){if(k==='zal'&&view!=='zal')continue;wait[k]-=d;const my=crowd.filter(g=>g.k===k);if(wait[k]<=0&&my.length<(k==='zal'?5:7)){const g=new Guest($('#'+k+' .row'),k==='moy');g.k=k;crowd.push(g);wait[k]=rnd(2.4,5.5)}}
- for(let i=crowd.length;i--;){if(crowd[i].k==='zal'&&view!=='zal')continue;if(!crowd[i].step(d))crowd.splice(i,1)}}
+ wait-=d;if(wait<=0){const w=crowd.length<12&&fresh();if(w)crowd.push(new Guest(w));wait=rnd(.8,2)}
+ for(let i=crowd.length;i--;)if(!crowd[i].step(d))crowd.splice(i,1)}
 // ——— галерея и мой музей ———
-{const r=$('#zal .row');for(const id of['astral','nadvoe','rognit']){const b=hang(id,ART[id].wall);b.dataset.id=id;r.append(b)}}
 let edit=null;const chip=(id,n)=>{const b=el('button','th',`<img src="${src(id)}" alt="">${n?`<b>${n}</b>`:''}`);b.style.setProperty('--c',TIER[ART[id].t].c);b.setAttribute('aria-label',`${ART[id].name}, ${TIER[ART[id].t].n.toLowerCase()}`);b.title=ART[id].name;return b};
 function mine(){const r=$('#moy .row');r.querySelectorAll('.bay').forEach(b=>{b.querySelectorAll('video').forEach(v=>eye.unobserve(v));b.remove()});const old=r.firstChild;
  PLACE.forEach((p,i)=>{const id=Object.keys(G.have).find(k=>G.have[k].place===i),b=hang(id,id?G.have[id].wall:'plum');if(id)b.dataset.id=id;
@@ -207,73 +217,75 @@ function mine(){const r=$('#moy .row');r.querySelectorAll('.bay').forEach(b=>{b.
    else{d.append(el('p','','Место свободно.'));const s=el('button','go','На торги');s.onclick=()=>go('torgi');d.append(s)}e.append(d);b.append(e)}
   r.insertBefore(b,old&&old.isConnected?r.children[i]||null:null)})}
 // ——— торги ———
-const BOT=[
- {id:'baroness',n:'Баронесса',love:'astral',rich:[.72,1.12],jump:.35,go:['Моё!','Прелесть!','Ещё!'],hot:'Ох, дорого…'},
- {id:'captain',n:'Капитан',love:'rognit',rich:[.62,1],jump:.05,go:['Держу курс!','Поднимаю!','Есть!'],hot:'Трюм пустеет…'},
- {id:'professor',n:'Профессор',love:'nadvoe',rich:[.7,1.08],jump:.1,go:['Подлинник!','Беру.','Хм, да.'],hot:'Последние…',wise:1},
- {id:'heir',n:'Наследник',love:'',rich:[.66,1.18],jump:.25,go:['Хочу!','Дай!','Мне!'],hot:'Папа заругает…'}];
+// Выбрал лот → перебиваешь цену → три удара молотка без ответа, и вещь твоя. Полоски под соперниками показывают, сколько у них осталось.
+const LINE={baroness:['Моё!','Прелесть!'],captain:['Полный вперёд!','Держу курс!'],professor:['Любопытно!','Беру.'],heir:['Хочу!','Дай!'],astro:['Поехали!','Выше!'],tourist:['На память!','Ух ты!'],granny:['Внучку возьму','Ещё пенсия есть'],punk:['Рок-н-ролл!','Гони!'],chef:['Аппетитно!','Под соусом!'],painter:['Шедевр!','О-ля-ля!'],diver:['Глубже!','Буль!'],sleuth:['Так-так…','Улика!']};
+const GAVEL='<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M5 1h7v1h1v5h-1v1H9v7H7V8H5V7H4V2h1z"/><path fill="#0004" d="M5 6h7v2H5z"/></svg>';
 let L=null,tm=[];const later=(f,s)=>{const t=setTimeout(f,s*1000);tm.push(t);return t},still=()=>{tm.forEach(clearTimeout);tm=[]};
-const desk=$('#torgi .desk'),scene=$('#torgi .scene');
-function stage(id,fake){scene.innerHTML='';const c=el('canvas');c.width=480;c.height=610;const g=c.getContext('2d');
+const desk=$('#torgi .desk'),scene=$('#torgi .scene'),round50=v=>Math.max(10,v>600?Math.round(v/50)*50:Math.round(v/10)*10);
+function stage(id){scene.innerHTML='';const c=el('canvas');c.width=480;c.height=610;const g=c.getContext('2d');
  for(let x=0;x<480;x++){const k=Math.sin(x*.16)+Math.sin(x*.05+1)*.6;g.fillStyle=k>.8?'#d8345a':k>-.2?'#b01e4a':k>-1?'#86123e':'#5c0a32';g.fillRect(x,0,1,500)}
  for(let y=0;y<500;y++)for(let x=0;x<480;x++){const d=Math.hypot((x-240)/250,(y-230)/270);if(d>1&&(d>1.12||(x+y&1))){g.fillStyle='#2a042399';g.fillRect(x,y,1,1)}}
  for(let x=0;x<480;x+=48){g.fillStyle='#ffc637';g.beginPath();g.ellipse(x+24,0,27,30,0,0,7);g.fill();g.fillStyle='#e8433f';g.beginPath();g.ellipse(x+24,-3,24,27,0,0,7);g.fill()}
  g.fillStyle='#7a3a1c';g.fillRect(0,500,480,110);g.fillStyle='#a85a2a';for(let y=500;y<610;y+=22)g.fillRect(0,y,480,3);g.fillStyle='#ffc637';g.fillRect(0,497,480,5);scene.append(c);
- if(!id)return;const p=picture(id,fake);p.onclick=()=>{};p.setAttribute('aria-label','Лот: '+ART[id].name);scene.append(p);
- const k=el('button','cat'+(ART[id].art[2]>300?' low':''),`<img src="a/${id}.png" alt="${ART[id].name} в каталоге">Каталог`);k.onclick=()=>k.classList.toggle('big');scene.append(k);
- L.bots.forEach((b,i)=>{b.e=el('div','bot','<span class="say"></span>');b.e.style.left=`calc(${6+i*119}px*var(--k))`;b.e.style.backgroundImage=`url(a/${b.id}.png)`;scene.append(b.e);face(b,9)})}
+ if(!id)return;const a=ART[id];if(!a.thing){const p=picture(id);p.onclick=()=>live(id);scene.append(p)}
+ else{const F=(x,y,w,h,f)=>{g.fillStyle=f;g.fillRect(x,y,w,h)};if(!a.flat){F(160,330,160,150,'#e9d9f2');F(160,330,24,150,'#fff');F(284,330,36,150,'#a893c8');F(146,322,188,16,'#fff');F(146,334,188,5,'#a893c8');F(208,370,64,10,TIER[a.t].c)}
+  const e=el('img','thing');e.alt=a.name;e.src=src(id);const put=()=>{const k=a.flat?1.6:1.25,w=e.naturalWidth*k,h=e.naturalHeight*k;e.style.width=`calc(${w}px*var(--k))`;e.style.top=`calc(${a.flat?220-h/2:326-h}px*var(--k))`};e.decode?.().then(put,put);scene.append(e)}
+ L?.bots?.forEach((b,i)=>{b.e=el('div','bot',`<span class="say ${['l','','','r'][i]}"></span>`);b.e.style.left=`calc(${6+i*119}px*var(--k))`;b.e.style.backgroundImage=`url(a/${b.id}.png)`;const q=el('div','purse','<i></i><i></i><i></i><i></i><i></i>');q.style.left=b.e.style.left;b.q5=q;scene.append(b.e,q);face(b,9)})}
 const face=(b,f)=>b.e.style.backgroundPositionX=f/11*100+'%',say=(b,t,s=1.6)=>{const q=$('.say',b.e);q.textContent=t;clearTimeout(b.q);b.q=setTimeout(()=>q.textContent='',s*1000)};
-const step=()=>Math.max(50,Math.round(L.price*.06/50)*50);
-function lot(){still();const left=pool(3).filter(i=>!G.have[i]&&!G.bag[i]);
- if(!left.length){L=null;stage();desk.innerHTML='<h2>Все живые картины твои</h2><p>Новых пока нет. Можно начать сначала и сыграть иначе.</p>';const b=el('button','go','Начать сначала');b.onclick=()=>{G=NEW();pay(0);lot()};desk.append(b);return}
- const n=G.lot,id=n===0&&left.includes('nadvoe')?'nadvoe':n===1&&left.includes('astral')?'astral':any(left),fake=n===1?true:n===0?false:Math.random()<.35,a=ART[id];
- L={id,fake,est:a.est,price:Math.round(a.est*.4/50)*50,lead:null,hit:0,ok:true,bots:BOT.map(b=>({...b,max:a.est*rnd(...b.rich)*(b.love===id?1.12:1)*(b.wise&&fake?0:1),out:false}))};
- stage(id,fake);
- desk.innerHTML=`<div class="price"><h2>Лот «${a.name}»</h2><span class="num">≈ ${mny(a.est)}</span></div><p>Осмотри картину и сравни с каталогом справа. Бывают подделки: найдёшь отличие, получишь награду. Ошибёшься, заплатишь штраф.</p>`;
- const r=el('div','r'),x=el('button','go','Торговаться'),y=el('button','no','Это подделка!'),z=el('button','','Другой лот');r.append(x,y,z);desk.append(r);
- x.onclick=open;z.onclick=()=>{G.lot++;save();lot()};
- y.onclick=()=>{if(L.fake){const w=Math.round(L.est*.05/10)*10;pay(w);G.lot++;save();end('Верно, подделка!',`${a.tell} Аукцион снял лот и платит тебе ${mny(w)} за зоркий глаз.`)}else{L.ok=false;const w=Math.min(G.money,Math.round(L.est*.05/10)*10);pay(-w);desk.querySelector('p').textContent=`Картина настоящая. Штраф за ложную тревогу ${mny(w)}, и этот лот тебе уже не продадут.`;x.textContent='Смотреть торги';y.remove()}}}
-function open(){desk.innerHTML=`<div class="price"><span><span id="who">Стартовая цена</span></span><span class="num" id="pr"></span></div><div class="beat"><i></i><i></i><i></i></div><p id="call"></p><div class="r"><button class="go" id="up1"></button><button id="up2"></button><button class="no" id="up3"></button></div>`;
- $('#up1').onclick=()=>me(L.price+step());$('#up2').onclick=()=>me(L.price+step()*3);$('#up3').onclick=()=>me(Math.round(L.price*1.3/50)*50,true);show('Кто начнёт?');round()}
-function show(t){$('#pr').textContent=mny(L.price);if(t!=null)$('#call').textContent=t;$('#who').textContent=L.lead===null?'Стартовая цена':L.lead==='me'?'Ведёшь ты':'Ведёт '+L.lead.n;
- const s=step(),v=[L.price+s,L.price+s*3,Math.round(L.price*1.3/50)*50];[1,2,3].forEach(i=>{const b=$('#up'+i);b.textContent=(i===3?'Смело ':'')+mny(v[i-1]);b.disabled=!L.ok||L.lead==='me'||v[i-1]>G.money});
- desk.querySelectorAll('.beat i').forEach((e,i)=>e.classList.toggle('on',i<L.hit));L.bots.forEach(b=>{b.e.classList.toggle('lead',L.lead===b);b.e.classList.toggle('out',b.out);face(b,b.out?11:L.lead===b?10:9)})}
-function me(v,bold){if(v>G.money||L.lead==='me')return;L.price=v;L.lead='me';L.hit=0;if(bold)L.bots.forEach(b=>{if(!b.out&&Math.random()<.45){b.max*=.86;say(b,'Ого!')}});show('Твоя ставка!');round()}
-// Раз, два, продано. Перед каждым ударом соперник решает, перебить ли цену.
-function round(){still();const beat=()=>{const can=L.bots.filter(b=>b!==L.lead&&!b.out);
-  can.forEach(b=>{if(b.max<L.price+step()){b.out=true;if(b.wise&&L.fake)say(b,'Я пас. Странная она…',3);else say(b,b.hot)}});
-  const live=can.filter(b=>!b.out).filter(()=>Math.random()>.1); // удача: один из десяти зазевался
-  const want=live.length&&Math.random()<[.75,.6,.45][L.hit]?any(live):null;
-  if(want){const s=step(),v=L.price+(Math.random()<want.jump&&want.max>L.price+s*3?s*3:s);L.price=v;L.lead=want;L.hit=0;say(want,v>want.max*.88?want.hot:any(want.go));show(want.n+' перебивает.');later(beat,1.5);return}
-  L.hit++;if(L.hit>=3){show('Продано!');later(sold,.9);return}show(L.hit===1?'Раз…':'Два…');later(beat,L.hit===1?1.6:2)};later(beat,1.4)}
-function sold(){const a=ART[L.id],w=L.lead;G.lot++;
- if(w==='me'){pay(-L.price);if(L.fake){const back=Math.round(L.price/2/50)*50;pay(back);end('Куплена подделка',`${a.tell} Профессор не поднял табличку ни разу, это была подсказка. Аукцион вернул половину: ${mny(back)}.`)}else{put(L.id);save();end(`«${a.name}» твоя!`,`Цена ${mny(L.price)}. Повесь её в музее, и гости прибегут смотреть.`,true)}}
- else{save();end(w?`Забирает ${w.n}`:'Никто не поднял цену',w?(L.fake?`${a.tell} Картина была поддельной: хорошо, что не ты.`:`Ушла за ${mny(L.price)}. Она ещё вернётся на торги.`):'Лот снят.')}}
-function end(h,t,won){still();desk.innerHTML=`<h2>${h}</h2><p>${t}</p>`;const r=el('div','r');if(won){const b=el('button','go','Повесить в музее');b.onclick=()=>go('moy');r.append(b)}const n=el('button',won?'':'go','Следующий лот');n.onclick=lot;r.append(n);desk.append(r)}
-// ——— Уста Истины: отдаёшь 2–5 вещей одной редкости, взамен всегда одна ———
-// Каждая вещь сверх первой даёт +25 %. В среднем подъём стоит пять вещей, сколько ни клади: смелость меняет остроту, а не цену.
-let sel=[],busy=false,run=0,shown=null;const udesk=$('#usta .desk'),usc=$('#usta .scene'),pct=n=>n<2?0:Math.min(100,(n-1)*25);
-const next=t=>pool(t+1).filter(i=>t<2||!G.have[i]&&!G.bag[i]),mug=f=>{const e=$('.face',usc);if(e)e.style.backgroundPositionX=f/11*100+'%'};
+const step=()=>round50(Math.max(L.est*.05,L.price*.07)),bold=()=>round50(L.price*1.3),begin=id=>round50(ART[id].est*.35);
+// три лота на выбор: живая картина, легендарная и редкая вещь
+const offer=()=>{const a=[pool(3).filter(i=>!has(i)),pool(2),pool(1)].filter(p=>p.length).map(any);while(a.length<3)a.push(any(pool(2).filter(i=>!a.includes(i))));return a};
+// сразу выбран самый ценный лот, на который хватает
+let pickd=null;const cost=i=>begin(i)+round50(ART[i].est*.05);
+function lot(){still();L=null;G.sale=G.sale?.filter(i=>ART[i].t<3||!has(i));if(!G.sale||G.sale.length<3){G.sale=offer();save()}if(pickd===null||pickd>2){pickd=G.sale.findIndex(i=>G.money>=cost(i));if(pickd<0)pickd=2}const id=G.sale[pickd],a=ART[id];stage(id);
+ desk.innerHTML=`<h2>За что торгуемся?</h2>`;const r=el('div','cards');G.sale.forEach((i,n)=>{const b=el('button','card',`<img src="${src(i)}" alt=""><b>${ART[i].name}</b><small>${ART[i].tip} с гостя</small><span>от ${mny(begin(i))}${COIN}</span>`);b.style.setProperty('--c',TIER[ART[i].t].c);b.setAttribute('aria-pressed',n===pickd);b.onclick=()=>{pickd=n;lot()};r.append(b)});desk.append(r);
+ desk.append(el('p','','Перебивай соперников. Три удара молотка без ответа, и вещь твоя.'));
+ const can=G.money>=cost(id),b=el('button','go',can?'Начать торги':'Не хватает монет');b.dataset.f='start';b.disabled=!can;b.onclick=()=>open(id);desk.append(b)}
+function open(id){const a=ART[id],w=Object.keys(WHO).sort(()=>Math.random()-.5).slice(0,4);
+ L={id,est:a.est,price:begin(id),from:begin(id),lead:null,hit:0,bluff:true,bots:w.map((id,i)=>({id,n:WHO[id][0],max:a.est*[rnd(.5,.7),rnd(.6,.85),rnd(.7,1),rnd(.8,1.15)][i],out:false}))};
+ L.bots.sort(()=>Math.random()-.5);stage(id);
+ desk.innerHTML=`<div class="price"><span id="who"></span><span class="num" id="pr"></span></div><div class="beat">${['Раз','Два','Продано!'].map(t=>`<i>${GAVEL}${t}</i>`).join('')}</div><p id="call"></p><div class="r"><button class="go" id="up1"></button><button class="no" id="up2"></button></div>`;
+ $('#up1').onclick=()=>me(L.price+step());$('#up2').onclick=()=>me(bold(),true);show('Полоска под соперником: сколько у него осталось. Останься последним.');round()}
+function show(t){$('#pr').textContent=mny(L.price);if(t!=null)$('#call').textContent=t;const w=L.lead;$('#who').innerHTML=w===null?'Стартовая цена':w==='me'?'<b class="me">Цена твоя</b>':`Впереди <b>${w.n}</b>`;
+ const v=[L.price+step(),bold()],mine=w==='me';[1,2].forEach(i=>{const b=$('#up'+i),no=v[i-1]>G.money;b.innerHTML=mine?(i===1?'Ждём молоток…':'Блеф'):i===1?(no?'Не хватает монет':`Дать ${mny(v[0])}`):L.bluff?`Блеф: ${mny(v[1])}<small>напугать всех</small>`:'Блеф был';b.disabled=mine||no||i===2&&!L.bluff});
+ desk.querySelectorAll('.beat i').forEach((e,i)=>e.classList.toggle('on',i<L.hit));
+ L.bots.forEach(b=>{b.e.classList.toggle('lead',w===b);b.e.classList.toggle('out',b.out);face(b,b.out?11:w===b?10:9);const k=b.out?0:Math.max(1,Math.ceil((b.max-L.price)/(L.est*1.1-L.from)*5));[...b.q5.children].forEach((e,i)=>e.className=i<k?'on':'')})}
+function me(v,bluff){if(v>G.money||L.lead==='me')return;L.price=v;L.lead='me';L.hit=0;let t='Твоя цена. Перебьют?';if(bluff){L.bluff=false;let n=0;L.bots.forEach(b=>{if(b.out)return;b.max*=rnd(.78,.92);if(b.max<v+step()||Math.random()<.3){b.out=true;n++;say(b,'Ого! Пас.')}});t=n?`Блеф сработал: испугались ${n}.`:'Никто не испугался, но кошельки похудели.'}show(t);round()}
+// Перед каждым ударом соперник решает, перебить ли цену.
+function round(){still();const beat=()=>{const rest=L.bots.filter(b=>b!==L.lead&&!b.out);
+  rest.forEach(b=>{if(b.max<L.price+step()){b.out=true;say(b,any(['Я пас.','Дорого!','Эх…']))}});
+  const can=rest.filter(b=>!b.out),want=can.length&&Math.random()<[.85,.6,.35][L.hit]?any(can):null;
+  if(want){const s=step(),v=L.price+(Math.random()<.15&&want.max>L.price+s*3?s*2:s);L.price=v;L.lead=want;L.hit=0;say(want,any(LINE[want.id]));show(G.money<v+step()?'Дальше монет не хватит.':'Перебивай, пока молоток не ударил трижды!');later(beat,1.7);return}
+  L.hit++;show(L.lead===null&&L.hit<3?'Кто даст больше?':null);const h=desk.querySelectorAll('.beat i')[L.hit-1];h?.classList.add('bang');if(L.hit>=3)later(sold,.9);else later(beat,1.5)};later(beat,L.lead===null?2.4:1.5)}
+function sold(){const id=L.id,a=ART[id],w=L.lead;G.sale=G.sale.filter(i=>i!==id);while(G.sale.length<3){const o=offer().find(i=>!G.sale.includes(i));if(!o)break;G.sale.unshift(o);if(ART[o].t<3)G.sale.push(G.sale.shift())}
+ if(w==='me'){pay(-L.price);put(id);save();L.bots.forEach(b=>face(b,11));const g=el('div','rays');g.style.setProperty('--c',TIER[a.t].c);scene.children[0].after(g);end(`${a.name}: твоё!`,`Цена ${mny(L.price)}. ${a.t>2||!G.have[id]?'Поставь в музей, и прибегут гости.':'Такое уже есть на выставке, лишнее пригодится для апгрейда.'}`,true)}
+ else{save();end(w?`Досталось не тебе`:'Никто не решился',w?`${w.n} платит ${mny(L.price)}. Приходи с полным кошельком или пугай блефом раньше.`:'Лот снят.')}}
+function end(h,t,won){still();desk.innerHTML=`<h2>${h}</h2><p>${t}</p>`;const r=el('div','r');if(won){const b=el('button','go','В музей');b.onclick=()=>go('moy');r.append(b)}const n=el('button',won?'':'go','Другие лоты');n.onclick=()=>{pickd=null;lot()};r.append(n);desk.append(r)}
+// ——— Апгрейд: отдаёшь 2–5 вещей одной редкости, взамен всегда одна ———
+// Каждая вещь сверх первой даёт одну и ту же прибавку, поэтому смелость меняет остроту, а не цену. Ста процентов нет.
+const STEP=[15,10,8],SECRET=.5,has=i=>!ART[i]||G.have[i]||G.bag[i];
+let sel=[],busy=false,run=0,shown=null;const udesk=$('#upgrade .desk'),usc=$('#upgrade .scene'),pct=(n,t)=>n<2?0:(n-1)*STEP[t],sec=(n,t)=>t===2&&n>1&&!has('mona')?(n-1)*SECRET:0,num=x=>String(x).replace('.',',');
+const next=t=>pool(t+1).filter(i=>t<2||!has(i)),mug=f=>{const e=$('.face',usc);if(e)e.style.backgroundPositionX=f/11*100+'%'};
 function shrine(){usc.innerHTML='';const c=el('canvas');c.width=480;c.height=540;const g=c.getContext('2d'),F=(x,y,w,h,f)=>{g.fillStyle=f;g.fillRect(x,y,w,h)};
  F(0,0,480,540,'#e8762e');for(let y=0;y<430;y+=36)for(let x=(y/36&1)*40-40;x<480;x+=80){F(x,y,78,34,(x*7+y*3)%5<2?'#f08a3c':'#ea7e34');F(x,y+31,78,3,'#c9531f')}
  for(let y=0;y<430;y++)for(let x=0;x<480;x++){const d=Math.hypot(x-240,y-214);if(d>270||(d>244&&(x+y&1))){g.fillStyle='#a83a2a88';g.fillRect(x,y,1,1)}else if(d<222&&(d<214||(x+y&1))){g.fillStyle='#8a2f2a';g.fillRect(x,y,1,1)}}
  F(0,424,480,116,'#5a1f4a');F(0,424,480,8,'#ffc637');F(0,432,480,4,'#a85f12');for(let i=0;i<5;i++){F(14+i*92,506,84,14,'#7a3462');F(14+i*92,506,84,3,'#c26a98')}usc.append(c);
  const f=el('div','face');f.style.backgroundImage='url(a/mouth.png)';const x=el('canvas','fx');x.width=480;x.height=540;usc.append(f,x);mug(0)}
 function plates(){usc.querySelectorAll('.on5').forEach(e=>e.remove());sel.forEach((id,i)=>{const b=el('button','on5',`<img src="${src(id)}" alt="">`);b.style.left=`calc(${14+i*92}px*var(--k))`;b.setAttribute('aria-label','Забрать обратно: '+ART[id].name);b.onclick=()=>{if(busy)return;sel.splice(i,1);feed()};usc.append(b)})}
-const line=(p,t,ids,txt)=>{const e=el('div','out'+(p?'':' nil'),`<b>${p} %</b><span>${txt}</span>${ids.slice(0,4).map(i=>`<img src="${src(i)}" alt="${ART[i].name}" title="${ART[i].name}">`).join('')}`);e.style.setProperty('--c',TIER[t].c);return e};
+const line=(p,t,ids,txt)=>{const e=el('div','out'+(p?'':' nil'),`<b>${num(p)} %</b><span>${txt}</span>${ids.slice(0,4).map(i=>`<img src="${src(i)}" alt="${ART[i].name}" title="${ART[i].name}">`).join('')}`);e.style.setProperty('--c',TIER[t].c);if(t>2)e.querySelectorAll('img').forEach((m,i)=>{m.style.cursor='pointer';m.onclick=()=>live(ids[i])});return e};
 function feed(){if(!$('.face',usc))shrine();shown=null;const at=udesk.querySelector('.bagrow')?.scrollLeft||0;sel=sel.filter((id,i)=>sel.slice(0,i+1).filter(x=>x===id).length<=(G.bag[id]||0));plates();if(!busy)mug(sel.length?2:0);udesk.innerHTML='';
  const own=Object.keys(G.bag).filter(i=>ART[i].t<3).sort((a,b)=>ART[a].t-ART[b].t||ART[a].tip-ART[b].tip),t=sel.length?ART[sel[0]].t:null;
  udesk.append(el('h2','','Отдай лишнее, получи покруче'));
  const r=el('div','bagrow');own.forEach(id=>{const u=sel.filter(x=>x===id).length,b=chip(id,G.bag[id]-u);b.setAttribute('aria-pressed',u>0);b.disabled=t!==null&&ART[id].t!==t||u>=G.bag[id]||sel.length>=5;b.onclick=()=>{sel.push(id);feed()};r.append(b)});
  const s=el('button','shop',G.shop.map(i=>`<img src="${src(i)}" alt="${ART[i].name}">`).join('')+`Купить&nbsp;150${COIN}`);s.setAttribute('aria-label','Купить эти три вещи за 150 монет');s.title='Купить эти три вещи';s.disabled=G.money<150;s.onclick=()=>{G.shop.forEach(i=>put(i));G.shop=[0,0,0].map(()=>any(pool(0)));pay(-150);feed()};r.append(s);udesk.append(r);r.scrollLeft=at;
- const T=t??0,p=pct(sel.length),up=next(T);
- if(T===2&&!up.length)udesk.append(el('p','','Все живые картины уже у тебя.'));else{
-  if(sel.length<2){const l=el('div','lad',[2,3,4,5].map(n=>`<i data-p="${pct(n)} %"><u style="height:${n*8-8}px"></u>${n} ${n<5?'вещи':'вещей'}</i>`).join(''));l.style.setProperty('--c',TIER[T+1].c);udesk.append(l)}
-  else udesk.append(line(p,T+1,up,TIER[T+1].n.toLowerCase()),line(100-p,T,pool(T),'снова '+TIER[T].n.toLowerCase()));
-  udesk.append(el('p','',sel.length<2?'Нажми на вещи одного цвета. Чем больше отдашь, тем выше шанс на вещь покруче. Вещи на выставке не трогаем.':`Отданное исчезнет навсегда. ${sel.length<5?'Ещё одна вещь, и шанс станет '+(p+25)+' %.':'Пять вещей: получится точно.'}`))}
- const b=el('button','go',sel.length<2?'Скормить':`Скормить ${sel.length} ${sel.length<5?'вещи':'вещей'}`);b.dataset.f='go';b.disabled=sel.length<2||!up.length;b.onclick=eat;udesk.append(b)}
+ const T=t??0,up=next(T),p=up.length?pct(sel.length,T):0,q=sec(sel.length,T),none=!up.length&&(T<2||has('mona'));
+ if(none)udesk.append(el('p','','Живые картины и секретная уже у тебя.'));else{
+  if(sel.length<2){const l=el('div','lad',[2,3,4,5].map(n=>`<i data-p="${pct(n,T)} %"><u style="height:${n*8-8}px"></u>${n} ${n<5?'вещи':'вещей'}</i>`).join(''));l.style.setProperty('--c',TIER[T+1].c);udesk.append(l)}
+  else udesk.append(...(q?[line(q,4,['mona'],'секретная')]:[]),...(p?[line(p,T+1,up,TIER[T+1].n.toLowerCase())]:[]),line(100-p-q,T,pool(T),'снова '+TIER[T].n.toLowerCase()));
+  udesk.append(el('p','',sel.length<2?'Нажми на вещи одного цвета. Чем больше отдашь, тем выше шанс на вещь покруче. Вещи на выставке не трогаем.'+(T===2&&!has('mona')?' Тут же выпадает и секретная, но очень редко.':''):`Отданное исчезнет навсегда. ${sel.length<5?p?'Ещё одна вещь, и шанс станет '+(p+STEP[T])+' %.':'Чем больше вещей, тем лучше.':'Больше пяти не влезет.'}`))}
+ const b=el('button','go',sel.length<2?'Скормить':`Скормить ${sel.length} ${sel.length<5?'вещи':'вещей'}`);b.dataset.f='go';b.disabled=sel.length<2||none;b.onclick=eat;udesk.append(b)}
 // Исход решён до показа; пока Уста жуют, удача и неудача выглядят одинаково.
-function eat(){if(busy||sel.length<2)return;const T=ART[sel[0]].t,n=sel.length,up=next(T);if(!up.length)return;busy=true;const my=++run,win=Math.random()*100<pct(n),prize=any(win?up:pool(T)),old=sel;old.forEach(i=>put(i,-1));put(prize);sel=[];save();
+function eat(){if(busy||sel.length<2)return;const T=ART[sel[0]].t,n=sel.length,up=next(T);if(!up.length&&(T<2||has('mona')))return;busy=true;const my=++run,roll=Math.random()*100,q=sec(n,T),win=roll<(up.length?pct(n,T):0)+q,prize=roll<q?'mona':any(win?up:pool(T)),old=sel;old.forEach(i=>put(i,-1));put(prize);sel=[];save();
  udesk.querySelectorAll('button').forEach(b=>b.disabled=true);$('[data-f=go]',udesk).textContent='Жуют…';
  const items=[...usc.querySelectorAll('.on5')],cv=$('.fx',usc),g=cv.getContext('2d'),bits=[],t0=performance.now(),each=.42,ate=.5+n*each,chew=ate+1.5,puff=chew+.5;let popped=false;const col=['#ffffff',TIER[ART[prize].t].c,'#ffc637'];
  const e=el('img','fly');e.src=src(prize);if(!ART[prize].thing){const c=el('canvas');c.width=480;c.height=520;const h=c.getContext('2d'),m=new Image,f=new Image;m.src=`a/${prize}-mask.png`;f.src=`a/${prize}-frame.png`;const pic=new Image;pic.src=src(prize);Promise.all([m,f,pic].map(i=>i.decode())).then(()=>{h.drawImage(m,0,0,480,520);h.globalCompositeOperation='source-in';h.imageSmoothingEnabled=false;h.drawImage(pic,...ART[prize].art);h.globalCompositeOperation='source-over';h.drawImage(f,0,0);e.src=c.toDataURL()}).catch(()=>{})}e.style.display='none';usc.append(e);
@@ -287,17 +299,17 @@ function eat(){if(busy||sel.length<2)return;const T=ART[sel[0]].t,n=sel.length,u
   for(const b of bits){const d=s-b.t;if(d<1){g.fillStyle=b.c;const z=d<.5?b.z||5:3;g.fillRect(Math.round(b.x+b.vx*d),Math.round(b.y+b.vy*d+260*d*d),z,z)}}
   if(s>puff+.6&&busy){busy=false;result(prize,win,n,T)}
   if(s<puff+1.6)requestAnimationFrame(tick)};requestAnimationFrame(tick)}
-function result(id,win,n,T){const a=ART[id];shown=id;udesk.innerHTML='';const h=el('h2','',a.name);h.style.color=TIER[a.t].c;udesk.append(h,el('p','',`${win?TIER[a.t].n+(T>1?'':' вещь')+' вместо '+TIER[T].m+'!':'Снова '+TIER[T].n.toLowerCase()+' вещь.'} Отдано вещей: ${n}. Каждый гость будет платить за неё ${a.tip}.`));const r=el('div','r'),x=el('button','go','В музей'),y=el('button','','Кормить ещё');x.onclick=()=>go('moy');y.onclick=()=>{$('.fly',usc)?.remove();feed()};r.append(x,y);udesk.append(r)}
+function result(id,win,n,T){const a=ART[id];shown=id;udesk.innerHTML='';const h=el('h2','',a.name);h.style.color=TIER[a.t].c;udesk.append(h,el('p','',`${a.t===4?'Секретная картина!':win?TIER[a.t].n+(T>1?'':' вещь')+' вместо '+TIER[T].m+'!':'Не повезло: снова '+TIER[T].n.toLowerCase()+' вещь.'} Отдано вещей: ${n}. Каждый гость будет платить за неё ${a.tip}.`));const r=el('div','r'),x=el('button','go','В музей'),y=el('button','','Кормить ещё');x.onclick=()=>go('moy');y.onclick=()=>{$('.fly',usc)?.remove();feed()};r.append(x,y);udesk.append(r)}
 const see=id=>{const i=G.have[id]?.place;if(i!=null)$('#moy .row').children[i].scrollIntoView({inline:'center',block:'nearest'})};
 // ——— экраны ———
-let view='zal';
+let view='moy';
 function fit(){const R=document.documentElement,wide=innerWidth>innerHeight,low=wide&&innerHeight<600;R.classList.toggle('wide',wide);R.classList.toggle('low',low);if(low!==LOW){LOW=low;document.querySelectorAll('.bay').forEach(b=>b.draw())}
- const m=$('main'),h=m.clientHeight,w=m.clientWidth,two={torgi:610,usta:540}[view];let k;if(two)k=wide?Math.min(h/two,w*.56/480):Math.min(w/480,(h-(view==='usta'?368:225))/two);else k=Math.max(h/(low?540:800),Math.min(w/1440,h/(low?540:800)*1.12));R.style.setProperty('--k',Math.max(.4,Math.min(k,2.4)).toFixed(4))}
-const TABS=['moy','usta','torgi','zal'];
-function go(v){if(!$('#'+v)||!TABS.includes(v))v='moy';view=v;if(location.hash.slice(1)!==v)history.replaceState(null,'','#'+v);document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===v));document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.go===v));fit();if(v==='torgi'){if(!L)lot()}if(v==='usta'&&!busy){$('.fly',usc)?.remove();feed()}if(v==='moy'){mine();const i=[...$('#moy .row').children].findIndex(b=>b.classList.contains('bay')&&(Object.keys(G.bag).some(x=>!G.have[x])?!b.dataset.id:b.dataset.id));$('#moy .row').children[Math.max(0,i)].scrollIntoView({inline:'center',block:'nearest'})}}
+ const m=$('main'),h=m.clientHeight,w=m.clientWidth,two={torgi:610,upgrade:540}[view];let k;if(two)k=wide?Math.min(h/two,w*.56/480):Math.min(w/480,(h-(view==='upgrade'?368:345))/two);else k=Math.max(h/(low?540:800),Math.min(w/1440,h/(low?540:800)*1.12));R.style.setProperty('--k',Math.max(.4,Math.min(k,2.4)).toFixed(4))}
+const TABS=['moy','upgrade','torgi'];
+function go(v){if(!$('#'+v)||!TABS.includes(v))v='moy';view=v;if(location.hash.slice(1)!==v)history.replaceState(null,'','#'+v);document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===v));document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.go===v));fit();if(v==='torgi'){if(!L||!$('#up1'))lot()}if(v==='upgrade'&&!busy){$('.fly',usc)?.remove();feed()}if(v==='moy'){mine();const i=[...$('#moy .row').children].findIndex(b=>ART[b.dataset.id]?.t>2);$('#moy .row').children[Math.max(0,i)].scrollIntoView({inline:'center',block:'nearest'})}}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.go));
 addEventListener('hashchange',()=>go(location.hash.slice(1)));new ResizeObserver(fit).observe($('main'));
-pay(0);mine();seat('zal',5);seat('moy',4);go(location.hash.slice(1)||'moy');requestAnimationFrame(loop);
+pay(0);mine();seat(9);go(location.hash.slice(1)||'moy');requestAnimationFrame(loop);
 }
 </script>
 </body>
