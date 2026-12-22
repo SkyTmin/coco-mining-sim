@@ -4,7 +4,7 @@ from glob import glob
 from PIL import Image, ImageOps
 src, dst, *only = sys.argv[1:]
 sizes = {}
-for i in only or ('astral', 'nadvoe', 'rognit', 'mona', 'kvadrat', 'dotyanulsya'):
+for i in only or ('astral', 'nadvoe', 'rognit', 'mona', 'kvadrat', 'dotyanulsya', 'murlen', 'shmyg', 'raskat'):
     # страница считает, что рама лежит на листе 480×520; рама повыше получает поля по бокам и ложится в тот же лист целиком
     fit = lambda im: im if im.height <= 520 else ImageOps.expand(im, (round(im.height * 480 / 520 - im.width) // 2, 0), (0, 0, 0, 0))
     fs = [fit(Image.open(f).convert('RGBA')) for f in sorted(glob(f'{src}/{i}/0*.png'))]

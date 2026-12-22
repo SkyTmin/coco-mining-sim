@@ -83,7 +83,7 @@ export class Shmyg implements Life, View {
   /** Зонт: в лапе (не сквозь голову и уши) или сам по себе. */
   private umb(): Umb {
     const q = this.s.now, i = this.uh, h = add(this.P.hands[i], this.hd[i], 2.6); let d = norm(mixV(this.ud, norm(this.uTo), 1 - Math.exp(-this.uq / 24)));
-    for (let n = 0; n < 5 && this.bigTo === 1 && !(this.uFree && this.uFree.k >= 1); n++) { let best = 0, dv: V3 = [0, 0, 0], a0 = 1; for (let s = 6; s < 50 - q.grip; s += 4) for (const p of this.hard) { const z = press(p, add(h, d, s), 1.8 + (q.open < 0.4 ? 1.4 : 0)); if (z && z.d > best) { best = z.d; a0 = Math.max(9, s); dv = z.n; } } if (best < 0.3) break; d = norm(add(d, dv, best / a0 * 1.1)); }
+    for (let n = 0; n < 8 && this.bigTo === 1 && !(this.uFree && this.uFree.k >= 1); n++) { let best = 0, dv: V3 = [0, 0, 0], a0 = 1; for (let s = 6; s < 50 - q.grip; s += 4) for (const p of this.hard) { const z = press(p, add(h, d, s), 2.8 + (q.open < 0.4 ? 1.4 : 0)); if (z && z.d > best) { best = z.d; a0 = Math.max(9, s); dv = z.n; } } if (best < 0.3) break; d = norm(add(d, dv, best / a0 * 1.1)); }
     this.ud = d; const F = this.uFree, held: Umb = { o: h, d, open: clamp(q.open, 0, 1.6), spin: this.spin, grip: this.air > 0.2 || this.uFree ? q.grip : Math.min(q.grip, Math.max(3.5, this.P.o[2] - this.g[2] - 10)) }; held.k = this.big; held.l = Math.max(0, (this.big - 1) / 0.3) * 15; if (!F) return held; return { o: mixV(h, F.o, F.k), d: norm(mixV(d, F.d, F.k)), open: held.open, spin: this.spin, grip: mix(q.grip, F.grip, F.k), k: mix(this.big, F.size ?? 1, F.k), cut: (F.cut ?? 0) * F.k };
   }
   private cloth(dt: number): void {

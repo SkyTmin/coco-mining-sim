@@ -81,7 +81,7 @@ while (s.T < sec && performance.now() - t0 < cap * 1000) {
   for (const [g, pts] of Object.entries(s.lines?.() ?? {})) { if (!pts.length) continue; seen.add(g); const c = mixV(pts[0], pts[pts.length - 1], 0.5); L.push([g, { ps: [], pts, c, r: Math.max(...pts.map((v) => len(sub(v, c)))) }]); }
   let any = false;
   for (let i = 0; i < L.length; i++) {
-    const [a, A] = L[i], z = -Math.min(...(A.ps.length ? A.ps.map(low) : A.pts.map((v) => v[2]))) * Math.max(0, project(A.c)[3]); if (z > DEEP && !ok.has(a + '|земля')) { any = true; hit(clip, a + ' → земля', z); }
+    const [a, A] = L[i], z = (((s as { low?: number }).low ?? 0) - Math.min(...(A.ps.length ? A.ps.map(low) : A.pts.map((v) => v[2])))) * Math.max(0, project(A.c)[3]); if (z > DEEP && !ok.has(a + '|земля')) { any = true; hit(clip, a + ' → земля', z); }
     for (let j = i + 1; j < L.length; j++) { const [b, B] = L[j]; if (ok.has(a + '|' + b)) continue; const d = Math.max(depth(A, B), depth(B, A)); if (d > DEEP) { any = true; hit(clip, `${a} ↔ ${b}`, d); } }
   }
   if (any) dirty++;

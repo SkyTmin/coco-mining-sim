@@ -367,6 +367,7 @@ export class Murlen implements Life, View {
     if (this.chain) { const m = add(this.hat.c, this.hat.m.u, 2); for (const k of [...this.pins.keys()]) this.pins.set(k, this.held === 1 ? this.P.hands[1] : this.P.hands[0]); if (this.held === 2) { const k = [...this.pins.keys()][0]; if (k !== undefined) this.pins.set(k, mixV(this.P.hands[0], this.P.hands[1], 0.0)); } this.chain.step(dt, this.bunK > 0.5 && this.bun.paws ? this.bun.paws[0] : m, this.pins, 110, (p) => { let v: V3 = p[2] < 1.4 ? [p[0], p[1], 1.4] : p; const d: V3 = [v[0] - TX, v[1] - TY, 0], l = hyp(d[0], d[1]); if (v[2] < TOP + 1 && l < 24) v = v[2] > TOP - 4 ? [v[0], v[1], TOP + 1.4] : [TX + d[0] * 24 / (l || 1), TY + d[1] * 24 / (l || 1), v[2]]; for (const [a, b, r] of [[this.B.hs[0], this.P.feet[0], 8], [this.B.hs[1], this.P.feet[1], 8], [this.P.o, this.B.cc, 15]] as [V3, V3, number][]) { const s = sub(b, a), t = clamp(dot(sub(v, a), s) / (dot(s, s) || 1)), n = sub(v, add(a, s, t)), L = len(n); if (L < r) v = add(v, n, (r - L) / (L || 1)); } return v; }); }
     for (const r of this.roses) if (r.st === 0) { r.v[2] -= 170 * dt; r.p = add(r.p, r.v, dt); r.d = norm([Math.sin(this.T * 7 + r.p[0]), 0.2, Math.cos(this.T * 7 + r.p[0])]); if (r.p[2] < 3) { r.p[2] = 3; r.st = 1; r.d = norm([1, 0.3, 0.05]); } }
     for (const b of this.bits) { b.t += dt; b.v = [b.v[0] * 0.95, b.v[1] * 0.95, b.v[2] * 0.96 - b.g * dt]; b.p = add(b.p, b.v, dt); if (b.p[2] < 1) b.p[2] = 1; } this.bits = this.bits.filter((b) => b.t < b.life);
+    this.twos();
   }
   private bunny(dt: number): void {
     const b = this.bun; if (!this.bunOn) return; b.m = lerpM(b.m, basis(Math.PI / 2 - this.bunYaw * -1, 0.05), 0.3); if (this.bunK >= 0) b.c = add(add(this.hat.c, this.hat.m.u, 12 - this.bunK * 22), [0, 0, 0]); b.body = this.bunK > 1.1 ? 1 : 0; void dt;
@@ -401,7 +402,19 @@ export class Murlen implements Life, View {
   }
 
   // ——— что показать ———
-  bodies(): Body[] {
+  /** Медленное меняется через кадр, как в рисованном кино, быстрое — каждый кадр: запись для Roblox легче, глазу ровно. */
+  private twos(): void {
+    const B = this.shape(), M = this.cloths(), T = this.lines0(), o = this.shown, odd = this.n % 2 === 1 && !!o && !this.leap0(); const slow = (a: Body, b?: Body) => !!b && a.prims.length === b.prims.length && a.prims.every((p, i) => { const q = b.prims[i].c; return Math.abs(p.c[0] - q[0]) + Math.abs(p.c[1] - q[1]) + Math.abs(p.c[2] - q[2]) < 1.5; });
+    const calm = (a: Mesh, b?: Mesh) => !!b && a.id === b.id && a.quads.length === b.quads.length && a.quads.every((q, i) => { const v = q.p[0], w = b.quads[i].p[0]; return Math.abs(v[0] - w[0]) + Math.abs(v[1] - w[1]) + Math.abs(v[2] - w[2]) < 1.5; }); const copy = (m: Mesh): Mesh => ({ ...m, quads: m.quads.map((q) => ({ ...q, p: q.p.map((v) => [...v] as V3) })) });
+    const hero = odd && slow(B[0], o!.b[0]) && slow(B[1], o!.b[1]); this.shown = { b: B.map((b, i) => (odd && (i > 1 ? slow(b, o!.b[i]) : hero) && B.length === o!.b.length ? o!.b[i] : b)), m: M.map((m, i) => (odd && hero && calm(m, o!.m[i]) ? o!.m[i] : copy(m))), t: hero && T.length === o!.t.length ? o!.t : T, p: hero ? o!.p : this.proxy0() };
+  }
+  private leap0(): boolean { return this.tiny !== null && this.tiny !== undefined; }
+  private shown: { b: Body[]; m: Mesh[]; t: Thread[]; p: Prim[] } | null = null;
+  bodies(): Body[] { return this.shown?.b ?? this.shape(); }
+  proxies(): Prim[] { return this.shown?.p ?? this.proxy0(); }
+  meshes(): Mesh[] { return this.shown?.m ?? this.cloths(); }
+  threads(): Thread[] { return this.shown?.t ?? this.lines0(); }
+  private shape(): Body[] {
     const P = this.P, out: Body[] = []; let hero: Prim[] = [];
     if (!this.gone) { hero = heroPrims(P, this.B); if (this.tiny) { hero = carry(hero, HOME, this.tiny.k, this.tiny.off).filter((p) => p.c[2] > this.tiny!.cut); } }
     out.push({ ink: INK, prims: hero }); const hideHat = this.gone && this.act === 'карта'; out.push({ ink: INK, prims: hideHat ? [] : hatPrims(this.hat, this.T, this.open) });
@@ -416,8 +429,8 @@ export class Murlen implements Life, View {
     this.mice.forEach((m, i) => out.push({ ink: MOUSE_INK, prims: mousePrims(m, i) }));
     return out;
   }
-  proxies(): Prim[] { if (this.nr > 105) return []; const c = this.cape.p, out: Prim[] = []; for (const i of [1, 4, 8, 12, 15]) for (let j = 1; j + 3 < NV; j += 3) out.push(cone(c[j * NU + i], c[(j + 3) * NU + i], 3.4, 3.4, NAVY)); return out; }
-  meshes(): Mesh[] {
+  private proxy0(): Prim[] { if (this.nr > 105) return []; const c = this.cape.p, out: Prim[] = []; for (const i of [1, 4, 8, 12, 15]) for (let j = 1; j + 3 < NV; j += 3) out.push(cone(c[j * NU + i], c[(j + 3) * NU + i], 3.4, 3.4, NAVY)); return out; }
+  private cloths(): Mesh[] {
     const { B } = this, cp: V3[] = [], out: Mesh[] = [], big = this.cards[0]?.big && this.gone;
     if (!big && this.nr < 105) out.push({ quads: sheet(this.cape.p, NU, NV), skin: capeSkin(this.T), ink: hex('#070720'), id: 60 });
     if (this.pinK > 0.9 && !this.gone) { for (const k of [0, 1, 2]) for (let i = 0; i < NU; i++) { const c = collar(i), e = Math.sin(i / (NU - 1) * Math.PI), w = 1 + k * 0.2; cp.push(at(B.cc, B.chest, [c[0] * w - k * 1.2 * e, c[1] * w, 9 + k * (6.5 - e * 1.5)])); } out.push({ quads: sheet(cp, NU, 3), skin: collarSkin, ink: hex('#070720'), id: 61 }); }
@@ -431,7 +444,7 @@ export class Murlen implements Life, View {
     const q = project([HX, 4, 34]), px = this.faces[Math.max(0, f - 1)]; const c = px.at(q[0] + (u - 0.5) * 88 * 1.8, q[1] - (0.5 - v) * 124 * 1.8); if (Y < 0.7) return GOLD[1]; if (c) return c;
     const a = Math.atan2(0.62 - v, u - 0.5), w = Math.floor((a / TAU + 0.5) * 28) & 1; return w ? [255, 220, 156] : [255, 243, 207];
   };
-  threads(): Thread[] {
+  private lines0(): Thread[] {
     const { P, B } = this, out: Thread[] = [], tn = this.tiny; if (!this.gone) for (const p of whiskers(P, B)) { const q = tn ? p.map((v) => add(add(HOME, sub(v, HOME), tn.k), tn.off)) : p; out.push({ p: q, c: hex('#fff6ea'), slack: 6 }); if (!tn) out.push({ p: q.map((v) => add(v, [0, 0, 0.62])), c: hex('#fff6ea'), slack: 6 }); }
     if (this.string) out.push({ p: this.string, c: hex('#ffffff') });
     if (!this.gone && !tn) { const m = add(B.hc, sub(at(B.hc, B.head, [16.6, -19, -1]), B.hc), 1.12), k = at(B.cc, B.chest, [10, -9, 2]); const L: V3[] = []; for (let i = 0; i <= 8; i++) L.push(add(mixV(m, k, i / 8), [Math.sin(i / 8 * 3.14) * 5, 2, -Math.sin(i / 8 * 3.14) * 4])); out.push({ p: L, c: GOLD[2], slack: 8 }); }
