@@ -135,7 +135,8 @@ const ART={
  astral:{name:'Астрал',sub:'лунный провидец',art:[112,100,256,320],wall:'coral',est:11000,tip:190},
  nadvoe:{name:'Надвое',sub:'воин двух миров',art:[80,140,320,240],wall:'sand',est:7600,tip:130},
  rognit:{name:'Рогнит',sub:'магнитный бычок',art:[80,140,320,240],wall:'teal',est:5200,tip:90},
- mona:{name:'Мона Шализа',sub:'шалит, пока не смотришь',art:[112,100,256,320],wall:'plum',tip:500,tall:1}};
+ mona:{name:'Мона Шализа',sub:'шалит, пока не смотришь',art:[112,100,256,320],wall:'plum',tip:500,tall:1},
+ kvadrat:{name:'Чёрный квадрат',sub:'помнит, что под краской',art:[80,100,320,320],wall:'teal',tip:500,tall:1}};
 // обычные экспонаты: t — редкость. Живые картины — самая высокая, четвёртая
 const TIER=[{n:'Обычная',m:'обычных',c:'#cdb9dc'},{n:'Редкая',m:'редких',c:'#4fb8ff'},{n:'Легендарная',m:'легендарных',c:'#ffc637'},{n:'Живая картина',m:'живых',c:'#ff6aa6'},{n:'Секретная',m:'секретных',c:'#8dff5a'}];
 const HERE=(o,t)=>Object.entries(o).forEach(([i,[name,tip,flat]])=>ART[i]={name,tip,t,flat,thing:1});
@@ -145,9 +146,9 @@ HERE({shlem:['Шлем модника',38],rex:['Череп тираннозав
 for(const i of['astral','nadvoe','rognit'])ART[i].t=3;
 // вид экспоната: по нему фильтрует галерея
 const KIND={pic:'Картины',bone:'Кости',bust:'Статуи',find:'Находки'};
-for(const[k,l]of Object.entries({pic:'astral nadvoe rognit mona ogurets shtorm',bone:'kost ammonit zub rex',bust:'byust koshka',find:'gorshok shlem meteorit'}))for(const i of l.split(' '))if(ART[i])ART[i].kind=k;
+for(const[k,l]of Object.entries({pic:'astral nadvoe rognit mona kvadrat ogurets shtorm',bone:'kost ammonit zub rex',bust:'byust koshka',find:'gorshok shlem meteorit'}))for(const i of l.split(' '))if(ART[i])ART[i].kind=k;
 // секретные: редчайший исход Апгрейда
-for(const i of['mona'])ART[i].t=4;
+for(const i of['mona','kvadrat'])ART[i].t=4;
 // за сколько уходит на торгах примерно: от этого считаются кошельки соперников
 for(const i in ART)ART[i].est??=ART[i].tip*[14,24,48][ART[i].t];
 const pool=t=>Object.keys(ART).filter(i=>ART[i].t===t),src=i=>ART[i].thing?`a/x-${i}.png`:`a/${i}.png`;
@@ -157,7 +158,7 @@ const WALL={
  sand:{n:'Песочная',c:['#a86a2c','#e2a94e','#eebd66','#ffdf98'],p:'wave'},
  teal:{n:'Морская',c:['#06394a','#0d6470','#12767f','#2fa59c'],p:'plate'},
  plum:{n:'Сливовая',c:['#2c0f48','#55247c','#632c8c','#8c4cb4'],p:'leaf'}};
-const BEST={astral:'coral',nadvoe:'sand',rognit:'teal',mona:'plum'};
+const BEST={astral:'coral',nadvoe:'sand',rognit:'teal',mona:'plum',kvadrat:'teal'};
 const PLACE=[{n:'У входа',k:1.3},{n:'Под люстрой',k:1.15},{n:'Середина',k:1},{n:'Угловой зал',k:.9},{n:'Дальний зал',k:.8}];
 const img=Object.fromEntries(Object.keys(ART).map(i=>{const m=new Image;m.src=ART[i].thing?src(i):`a/${i}-frame.png`;return[i,m]}));
 /** Зал рисуется точками: стена с узором, карниз, панель, паркет, свет, тень рамы. */
@@ -190,7 +191,7 @@ function bay(cv,wall,id){
 }
 // ——— ролики: грузятся кусками, пока не готово — стоит первый кадр ———
 const clip={};
-const load=(i,tick)=>clip[i]??=(async()=>{const r=await fetch(`a/${i}.mp4`);if(!r.ok)throw 0;const all=+r.headers.get('content-length')||{astral:7.3e6,nadvoe:8.9e6,mona:7e6,rognit:6.7e6}[i],rd=r.body.getReader(),q=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;q.push(value);n+=value.length;clip[i]?.on?.forEach(f=>f(Math.min(1,n/all)))}return URL.createObjectURL(new Blob(q,{type:'video/mp4'}))})();
+const load=(i,tick)=>clip[i]??=(async()=>{const r=await fetch(`a/${i}.mp4`);if(!r.ok)throw 0;const all=+r.headers.get('content-length')||{astral:7.3e6,nadvoe:8.9e6,mona:7e6,kvadrat:4.2e6,rognit:6.7e6}[i],rd=r.body.getReader(),q=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;q.push(value);n+=value.length;clip[i]?.on?.forEach(f=>f(Math.min(1,n/all)))}return URL.createObjectURL(new Blob(q,{type:'video/mp4'}))})();
 const eye=new IntersectionObserver(es=>es.forEach(e=>{const v=e.target;if(e.isIntersecting){v.dataset.see=1;wake(v)}else{v.dataset.see='';v.pause()}}),{threshold:.15});
 function wake(v){const i=v.dataset.id;if(v.src){v.play().catch(()=>{});return}if(v.dataset.wait)return;v.dataset.wait=1;const p=load(i);(p.on??=[]).push(k=>{const b=v.closest('.bay')?.querySelector('.bar');if(b)b.style.width=k<1?k*100+'%':0});p.then(u=>{v.onerror=()=>{v.onerror=null;v.src=`a/${i}.mp4`;if(v.dataset.see)v.play().catch(()=>{})};v.src=u;if(v.dataset.see)v.play().catch(()=>{})}).catch(()=>{delete clip[i]})}
 function picture(id){
@@ -205,14 +206,14 @@ $('#shut').onclick=()=>{$('#live iframe')?.remove();$('#live').classList.remove(
 // ——— сохранение ———
 const KEY='istina.v4',NEW=()=>({money:2600,have:{rognit:{place:0,wall:'teal'},gorshok:{place:1,wall:'plum'}},bag:{kost:2,ammonit:1,ogurets:1,gorshok:1},shop:['kost','ogurets','ammonit']});let G;
 try{G=JSON.parse(localStorage.getItem(KEY)||localStorage.getItem('istina.v3'))||NEW()}catch{G=NEW()}
-// ?mona — повесить секретную сразу, без удачи
-if(location.search==='?mona'&&ART.mona){for(const i in G.have)if(G.have[i].place===0)G.have[i].place=[1,2,3,4,0].find(p=>!Object.values(G.have).some(h=>h.place===p))??0;G.have.mona={place:0,wall:'plum'}}
+// ?mona, ?kvadrat — повесить секретную сразу, без удачи
+const gift=location.search.slice(1);if(ART[gift]?.t===4){for(const i in G.have)if(G.have[i].place===0)G.have[i].place=[1,2,3,4,0].find(p=>!Object.values(G.have).some(h=>h.place===p))??0;G.have[gift]={place:0,wall:BEST[gift]}}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(G))}catch{}},pay=n=>{G.money+=n;$('#coins').innerHTML=mny(G.money)+COIN;save()};
 const put=(id,n=1)=>{G.bag[id]=(G.bag[id]||0)+n;if(G.bag[id]<=0)delete G.bag[id]};
 const worth=(id)=>{const h=G.have[id];return Math.round(ART[id].tip*PLACE[h.place].k*(h.wall===BEST[id]?1.25:1))};
 // ——— гости ———
 const crowd=[],WHO={baroness:['Баронесса',34],captain:['Капитан',38],professor:['Профессор',30],heir:['Наследник',46],astro:['Космонавт',26],tourist:['Турист',40],granny:['Бабуля',28],punk:['Панк',44],chef:['Повар',34],painter:['Художник',36],diver:['Водолаз',24],sleuth:['Сыщик',38]};
-const WOW={kost:['Кто погрыз?','Моему псу бы'],gorshok:['Не грусти!','Он вздохнул?'],ammonit:['Голова кругом'],ogurets:['Гениально','Есть хочу'],zub:['Ну и зубы!'],byust:['Усы свежие!'],shtorm:['А чай тёплый?'],shlem:['Какое перо!'],rex:['Он смотрит!'],koshka:['Кис-кис…'],meteorit:['Светится!'],rognit:['Му-у!','Липнет!'],nadvoe:['Раз, и пополам!'],astral:['Он всё знает…'],mona:['Она подмигнула?','Мне не показалось?']};
+const WOW={kost:['Кто погрыз?','Моему псу бы'],gorshok:['Не грусти!','Он вздохнул?'],ammonit:['Голова кругом'],ogurets:['Гениально','Есть хочу'],zub:['Ну и зубы!'],byust:['Усы свежие!'],shtorm:['А чай тёплый?'],shlem:['Какое перо!'],rex:['Он смотрит!'],koshka:['Кис-кис…'],meteorit:['Светится!'],rognit:['Му-у!','Липнет!'],nadvoe:['Раз, и пополам!'],astral:['Он всё знает…'],mona:['Она подмигнула?','Мне не показалось?'],kvadrat:['Там кто-то есть!','Он моргнул?','Я тоже так могу!']};
 // двух одинаковых гостей в музее не бывает: приходит тот, кого сейчас нет
 const fresh=()=>{const here=crowd.map(g=>g.w),free=Object.keys(WHO).filter(w=>!here.includes(w)&&!gone.includes(w));return free.length?any(free):null},gone=[];
 class Guest{constructor(w){const row=$('#moy .row');this.w=w;this.row=row;this.e=el('div','guest');this.e.style.backgroundImage=`url(a/${this.w}.png)`;this.n=row.querySelectorAll('.bay').length;this.dir=Math.random()<.5?1:-1;this.x=this.dir>0?-60:this.n*480+60;this.y=rnd(0,1);this.v=WHO[w][1];this.t=0;this.seen=[];this.gap=0;this.e.style.zIndex=2+Math.round((1-this.y)*3);row.append(this.e)}
