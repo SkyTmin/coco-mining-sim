@@ -38,7 +38,7 @@ section{outline:none;position:absolute;inset:0;display:none}section.on{display:f
 .bay>canvas,.art,.art>*{position:absolute;image-rendering:pixelated}
 .bay>canvas{inset:0;width:100%;height:100%}
 .art{left:0;top:calc(var(--T,34)*1px*var(--k));width:calc(480px*var(--k));height:calc(520px*var(--k));cursor:pointer;background:none;border:0;padding:0;box-shadow:none;border-radius:0}
-.art:hover{filter:none}.art:active{transform:none}
+.bay .art.tall{transform:scale(.9);transform-origin:50% 88%}.art:hover{filter:none}.art:active{transform:none}
 .art .hole{inset:0;-webkit-mask-size:100% 100%;mask-size:100% 100%}
 .art .hole>*{position:absolute;width:100%;height:100%;image-rendering:pixelated;object-fit:fill}
 .art .fr{inset:0;width:100%;height:100%;pointer-events:none}
@@ -135,7 +135,7 @@ const ART={
  astral:{name:'Астрал',sub:'лунный провидец',art:[112,100,256,320],wall:'coral',est:11000,tip:190},
  nadvoe:{name:'Надвое',sub:'воин двух миров',art:[80,140,320,240],wall:'sand',est:7600,tip:130},
  rognit:{name:'Рогнит',sub:'магнитный бычок',art:[80,140,320,240],wall:'teal',est:5200,tip:90},
- mona:{name:'Мона Шализа',sub:'шалит, пока не смотришь',art:[112,100,256,320],wall:'plum',tip:500}};
+ mona:{name:'Мона Шализа',sub:'шалит, пока не смотришь',art:[112,100,256,320],wall:'plum',tip:500,tall:1}};
 // обычные экспонаты: t — редкость. Живые картины — самая высокая, четвёртая
 const TIER=[{n:'Обычная',m:'обычных',c:'#cdb9dc'},{n:'Редкая',m:'редких',c:'#4fb8ff'},{n:'Легендарная',m:'легендарных',c:'#ffc637'},{n:'Живая картина',m:'живых',c:'#ff6aa6'},{n:'Секретная',m:'секретных',c:'#8dff5a'}];
 const HERE=(o,t)=>Object.entries(o).forEach(([i,[name,tip,flat]])=>ART[i]={name,tip,t,flat,thing:1});
@@ -185,7 +185,7 @@ function bay(cv,wall,id){
  // тумба для экспоната
  if(id&&ART[id].thing&&!ART[id].flat){const y=low?352:474,b=low?492:704,l=b-y;for(let k=0;k<26;k++){g.fillStyle='#1a082699';for(let x=130+k;x<370;x+=2)g.fillRect(x+(k&1),b-12+k,1,1)}F(150,y+16,180,l-30,'#e9d9f2');F(150,y+16,26,l-30,'#ffffff');F(290,y+16,40,l-30,'#a893c8');F(176,y+34,100,l-66,'#cbb8e4');F(180,y+38,96,l-70,'#dccbee');F(136,y,208,18,'#ffffff');F(136,y+12,208,6,'#a893c8');F(136,b-16,208,18,'#e9d9f2');F(136,b-4,208,6,'#8a72b0');F(204,y+48,72,12,TIER[ART[id].t].c)}
  // тень рамы на стене
- const put=()=>{if(ART[id].thing){if(ART[id].flat){const m=img[id],s=document.createElement('canvas');s.width=m.width;s.height=m.height;const h=s.getContext('2d');h.drawImage(m,0,0);h.globalCompositeOperation='source-in';h.fillStyle=c[0];h.fillRect(0,0,999,999);g.globalAlpha=.62;g.drawImage(s,240-(m.width>>1)+8,(low?240:300)-(m.height>>1)+10);g.globalAlpha=1}return}const s=document.createElement('canvas');s.width=480;s.height=520;const h=s.getContext('2d');h.drawImage(img[id],0,0);h.globalCompositeOperation='source-in';h.fillStyle=c[0];h.fillRect(0,0,480,520);g.globalAlpha=.62;g.drawImage(s,9,low?4:46);g.globalAlpha=1};
+ const put=()=>{if(ART[id].thing){if(ART[id].flat){const m=img[id],s=document.createElement('canvas');s.width=m.width;s.height=m.height;const h=s.getContext('2d');h.drawImage(m,0,0);h.globalCompositeOperation='source-in';h.fillStyle=c[0];h.fillRect(0,0,999,999);g.globalAlpha=.62;g.drawImage(s,240-(m.width>>1)+8,(low?240:300)-(m.height>>1)+10);g.globalAlpha=1}return}const s=document.createElement('canvas');s.width=480;s.height=520;const h=s.getContext('2d');h.drawImage(img[id],0,0);h.globalCompositeOperation='source-in';h.fillStyle=c[0];h.fillRect(0,0,480,520);g.globalAlpha=.62;const z=ART[id].tall?.9:1;g.drawImage(s,9+240*(1-z),(low?4:46)+458*(1-z),480*z,520*z);g.globalAlpha=1};
  if(id)img[id].complete?put():img[id].addEventListener('load',put,{once:true});
 }
 // ——— ролики: грузятся кусками, пока не готово — стоит первый кадр ———
@@ -194,7 +194,7 @@ const load=(i,tick)=>clip[i]??=(async()=>{const r=await fetch(`a/${i}.mp4`);if(!
 const eye=new IntersectionObserver(es=>es.forEach(e=>{const v=e.target;if(e.isIntersecting){v.dataset.see=1;wake(v)}else{v.dataset.see='';v.pause()}}),{threshold:.15});
 function wake(v){const i=v.dataset.id;if(v.src){v.play().catch(()=>{});return}if(v.dataset.wait)return;v.dataset.wait=1;const p=load(i);(p.on??=[]).push(k=>{const b=v.closest('.bay')?.querySelector('.bar');if(b)b.style.width=k<1?k*100+'%':0});p.then(u=>{v.onerror=()=>{v.onerror=null;v.src=`a/${i}.mp4`;if(v.dataset.see)v.play().catch(()=>{})};v.src=u;if(v.dataset.see)v.play().catch(()=>{})}).catch(()=>{delete clip[i]})}
 function picture(id){
- const a=ART[id],b=el('button','art');b.setAttribute('aria-label',a.name+': открыть вживую');const[x,y,w,h]=a.art,m=`url(a/${id}-mask.png)`;
+ const a=ART[id],b=el('button','art'+(a.tall?' tall':''));b.setAttribute('aria-label',a.name+': открыть вживую');const[x,y,w,h]=a.art,m=`url(a/${id}-mask.png)`;
  b.innerHTML=`<span class="hole" style="-webkit-mask-image:${m};mask-image:${m}"><span class="pic" style="left:${x/4.8}%;top:${y/5.2}%;width:${w/4.8}%;height:${h/5.2}%;background:url(a/${id}.png) 0 0/100% 100%"><video muted loop playsinline poster="a/${id}.png" data-id="${id}" style="width:100%;height:100%;display:block;object-fit:fill;image-rendering:pixelated"></video></span></span><img class="fr" src="a/${id}-frame.webp" alt="">`;
  const v=$('video',b);v.muted=true;eye.observe(v);return b}
 /** Картинка экспоната точка в точку: y — где низ (на тумбе) или середина (на стене). */
