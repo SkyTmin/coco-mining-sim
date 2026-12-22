@@ -134,8 +134,8 @@ const $=(s,r=document)=>r.querySelector(s),el=(t,c,h)=>{const e=document.createE
 let LOW=false;
 // ——— картины. Цифры пробные: ими проверяется логика, а не баланс игры ———
 const ART={
- astral:{name:'Астрал',sub:'лунный провидец',art:[112,100,256,320],wall:'coral',est:11000,tip:190},
- nadvoe:{name:'Надвое',sub:'воин двух миров',art:[80,140,320,240],wall:'sand',est:7600,tip:130},
+ astral:{name:'Астрал',sub:'лунный провидец',art:[112,100,256,320],wall:'coral',tip:500},
+ nadvoe:{name:'Надвое',sub:'воин двух миров',art:[80,140,320,240],wall:'sand',tip:500},
  rognit:{name:'Рогнит',sub:'магнитный бычок',art:[80,140,320,240],wall:'teal',est:5200,tip:90},
  mona:{name:'Мона Шализа',sub:'шалит, пока не смотришь',art:[112,100,256,320],wall:'plum',tip:500,tall:1},
  kvadrat:{name:'Чёрный квадрат',sub:'помнит, что под краской',art:[80,100,320,320],wall:'teal',tip:500,tall:1},
@@ -146,12 +146,12 @@ const HERE=(o,t)=>Object.entries(o).forEach(([i,[name,tip,flat]])=>ART[i]={name,
 HERE({kost:['Обгрызенная кость',5],gorshok:['Грустный горшок',6],ammonit:['Ракушка-завитушка',7],ogurets:['Портрет огурца',8,1]},0);
 HERE({zub:['Череп саблезуба',15],byust:['Мудрец с усами',17],shtorm:['Буря в чашке',18,1]},1);
 HERE({shlem:['Шлем модника',38],rex:['Череп тираннозавра',42],koshka:['Кошка фараона',44],meteorit:['Звёздный камень',46]},2);
-for(const i of['astral','nadvoe','rognit'])ART[i].t=3;
+for(const i of['rognit'])ART[i].t=3;
 // вид экспоната: по нему фильтрует галерея
 const KIND={pic:'Картины',bone:'Кости',bust:'Статуи',find:'Находки'};
 for(const[k,l]of Object.entries({pic:'astral nadvoe rognit mona kvadrat ogurets shtorm',bone:'kost ammonit zub rex',bust:'sfinks byust koshka',find:'gorshok shlem meteorit'}))for(const i of l.split(' '))if(ART[i])ART[i].kind=k;
 // секретные: редчайший исход Апгрейда
-for(const i of['mona','kvadrat','sfinks'])ART[i].t=4;
+for(const i of['mona','kvadrat','sfinks','astral','nadvoe'])ART[i].t=4;
 // за сколько уходит на торгах примерно: от этого считаются кошельки соперников
 for(const i in ART)ART[i].est??=ART[i].tip*[14,24,48][ART[i].t];
 const pool=t=>Object.keys(ART).filter(i=>ART[i].t===t),src=i=>ART[i].thing?`a/x-${i}.png`:`a/${i}.png`;
@@ -239,7 +239,7 @@ $('#shut').onclick=()=>{$('#live iframe')?.remove();$('#live').classList.remove(
 // ——— сохранение ———
 const KEY='istina.v4',NEW=()=>({money:2600,have:{rognit:{place:0,wall:'teal'},gorshok:{place:1,wall:'plum'}},bag:{kost:2,ammonit:1,ogurets:1,gorshok:1},shop:['kost','ogurets','ammonit']});let G;
 try{G=JSON.parse(localStorage.getItem(KEY)||localStorage.getItem('istina.v3'))||NEW()}catch{G=NEW()}
-// ?mona, ?kvadrat, ?sfinks — повесить секретную сразу, без удачи
+// ?mona, ?kvadrat, ?sfinks, ?astral, ?nadvoe — повесить секретную сразу, без удачи
 const gift=location.search.slice(1);if(ART[gift]?.t===4){for(const i in G.have)if(G.have[i].place===0)G.have[i].place=[1,2,3,4,0].find(p=>!Object.values(G.have).some(h=>h.place===p))??0;G.have[gift]={place:0,wall:BEST[gift]}}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(G))}catch{}},pay=n=>{G.money+=n;$('#coins').innerHTML=mny(G.money)+COIN;save()};
 const put=(id,n=1)=>{G.bag[id]=(G.bag[id]||0)+n;if(G.bag[id]<=0)delete G.bag[id]};
@@ -330,7 +330,7 @@ const step=()=>round50(Math.max(L.est*.05,L.price*.07)),bold=()=>round50(L.price
 const offer=()=>{const a=[pool(3).filter(i=>!has(i)),pool(2),pool(1)].filter(p=>p.length).map(any);while(a.length<3)a.push(any(pool(2).filter(i=>!a.includes(i))));return a};
 // сразу выбран самый ценный лот, на который хватает
 let pickd=null;const cost=i=>begin(i)+round50(ART[i].est*.05);
-function lot(){still();L=null;G.sale=G.sale?.filter(i=>ART[i].t<3||!has(i));if(!G.sale||G.sale.length<3){G.sale=offer();save()}if(pickd===null||pickd>2){pickd=G.sale.findIndex(i=>G.money>=cost(i));if(pickd<0)pickd=2}const id=G.sale[pickd],a=ART[id];stage(id);
+function lot(){still();L=null;G.sale=G.sale?.filter(i=>ART[i].t<3||ART[i].t===3&&!has(i));if(!G.sale||G.sale.length<3){G.sale=offer();save()}if(pickd===null||pickd>2){pickd=G.sale.findIndex(i=>G.money>=cost(i));if(pickd<0)pickd=2}const id=G.sale[pickd],a=ART[id];stage(id);
  desk.innerHTML=`<h2>За что торгуемся?</h2>`;const r=el('div','cards');G.sale.forEach((i,n)=>{const b=el('button','card',`<img src="${src(i)}" alt=""><b>${ART[i].name}</b><small>${ART[i].tip} с гостя</small><span>от ${mny(begin(i))}${COIN}</span>`);b.style.setProperty('--c',TIER[ART[i].t].c);b.setAttribute('aria-pressed',n===pickd);b.onclick=()=>{pickd=n;lot()};r.append(b)});desk.append(r);
  desk.append(el('p','','Перебивай соперников. Три удара молотка без ответа, и вещь твоя.'));
  const can=G.money>=cost(id),b=el('button','go',can?'Начать торги':'Не хватает монет');b.dataset.f='start';b.disabled=!can;b.onclick=()=>open(id);desk.append(b)}
