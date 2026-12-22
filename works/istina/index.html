@@ -76,7 +76,7 @@ html:not(.wide) #upgrade .desk{gap:8px;padding-block:8px}html:not(.wide) #upgrad
 .scene .art{top:calc(-8px*var(--k));transform:scale(.86);transform-origin:50% 40%}
 .bot{position:absolute;bottom:calc(-16px*var(--k));width:calc(112px*var(--k));height:calc(176px*var(--k));background-size:1200% 100%;image-rendering:pixelated;transition:transform .15s}
 .bot.lead{transform:translateY(-8px)}.bot.out{filter:brightness(.45)}
-.say{position:absolute;left:50%;bottom:calc(148px*var(--k));transform:translateX(-50%);background:var(--paper);color:#2c1438;font-size:13px;line-height:1.15;padding:5px 8px;border-radius:3px;width:max-content;max-width:112px;text-align:center;z-index:4}
+.say{position:absolute;left:50%;bottom:calc(148px*var(--k));transform:translateX(-50%) scaleX(var(--f,1));background:var(--paper);color:#2c1438;font-size:13px;line-height:1.15;padding:5px 8px;border-radius:3px;width:max-content;max-width:112px;text-align:center;z-index:4}
 .say:empty{display:none}
 .say.l{left:0;transform:none}.say.r{left:auto;right:0;transform:none}
 .desk{flex:1;width:100%;max-width:592px;background:var(--night);padding:12px 16px max(14px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;justify-content:center}
@@ -210,30 +210,31 @@ function picture(id){
 function thing(id){const e=el('img','thing');e.alt=ART[id].name;e.src=src(id);const put=()=>{const y=ART[id].flat?(LOW?240:300)-(e.naturalHeight>>1):(LOW?356:480)-e.naturalHeight;e.style.width=`calc(${e.naturalWidth}px*var(--k))`;e.style.top=`calc(${y}px*var(--k))`};e.decode?.().then(put,put);return e}
 function hang(id,wall){const b=el('div','bay'),c=el('canvas');b.append(c);const a=ART[id];b.draw=()=>{bay(c,wall,id);if(a?.stat){if(!b.st){b.classList.add('stat');b.st=new Statue(b,c)}b.st.size()}else if(a?.thing){$('.thing',b)?.remove();c.after(thing(id))}};b.draw();if(id){if(!a.thing){const p=picture(id,false);p.onclick=()=>live(id);b.append(p)}b.append(el('div','plate',`<b>${a.name}</b><span>${a.sub||''}</span><div class="bar"></div>`))}return b}
 // ——— статуя: вырезана по контуру, стоит прямо в зале. Сценка — файл разниц между кадрами, см. statue.ts ———
-const SKIN=[['a04b49','e08b6b','ffbe91','ffe3bd','fff1df'],['5a2434','94483c','c87850','eeaa78','ffd0a4']],bin={},SW=480,SH=328,NOSE=[360,217];let VIC=null;
+const SKIN=[['a83c58','ee7480','ff9c98','ffc8bc','ffeee6'],['5a1c34','9c4044','d0705c','f0a080','ffd0b4']],bin={},SW=544,SH=388,NOSE=[407,266];let VIC=null;
 const reel=i=>bin[i]??=(async()=>{const q=await fetch(`a/s-${i}.bin`);if(!q.ok)throw 0;const d=new Uint8Array(await new Response(q.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()),n=d[0],p=1+n*3,f=d[p]|d[p+1]<<8;
  const pal=k=>{const o=new Uint32Array(n);for(let c=1;c<n;c++){let h=(d[1+c*3]<<16|d[2+c*3]<<8|d[3+c*3]).toString(16).padStart(6,'0');const j=k?SKIN[0].indexOf(h):-1;if(j>=0)h=SKIN[1][j];const v=parseInt(h,16);o[c]=(255<<24|(v&255)<<16|(v&65280)|v>>16)>>>0}return o};
  return{d,f,who:p+2,at:p+2+f,pal:[pal(0),pal(1)]}})().catch(e=>{delete bin[i];throw e});
 const seen=new IntersectionObserver(es=>es.forEach(e=>e.target.st.see=e.isIntersecting),{threshold:.3});
 class Statue{
  constructor(b,c){this.b=b;this.low=el('canvas','cut');this.top=el('canvas','cut');for(const q of[this.low,this.top]){q.width=SW;q.height=SH}c.after(this.low,this.top);
-  const t=el('button','poke');t.setAttribute('aria-label','Потрогать Сфинкса');t.onclick=()=>{if(this.act==='stone')this.next='tongue'};this.top.after(t);this.hit=t;
+  const t=el('button','poke');t.setAttribute('aria-label','Потрогать Сфинкса');t.onclick=()=>{if(this.act==='stone'&&!this.guest&&bin.tongue)this.cue('tongue')};this.top.after(t);this.hit=t;
   this.G=[this.low,this.top].map(q=>q.getContext('2d'));this.I=this.G.map(g=>g.createImageData(SW,SH));this.P=this.I.map(i=>new Uint32Array(i.data.buffer));this.ix=new Uint8Array(SW*SH);
-  this.act=null;this.see=false;this.bag=[];this.rest=1;this.turn=0;this.dark=0;this.guest=null;seen.observe(b);
-  (async()=>{VIC??=await(await fetch('a/v.json')).json();await this.cue('stone');for(const i of['theft','tongue','pot','noses','wash'])await reel(i)})().catch(()=>{})}
- size(){this.guest=null;const k=this.s=LOW?.96:1.2;this.g=LOW?.8:1;this.x=LOW?25:-32;this.y=LOW?202:381;const f=(e,x,y,w,h)=>e.style.cssText=`left:calc(${this.x+x*k}px*var(--k));top:calc(${this.y+y*k}px*var(--k));width:calc(${w*k}px*var(--k));height:calc(${h*k}px*var(--k))`;f(this.low,0,0,SW,SH);f(this.top,0,0,SW,SH);f(this.hit,60,14,280,290)}
+  this.act=null;this.see=false;this.rest=1;this.hold=3;this.dark=0;this.guest=null;seen.observe(b);
+  (async()=>{VIC??=await(await fetch('a/v.json')).json();await this.cue('stone');for(const i of['story','tongue'])await reel(i)})().catch(()=>{})}
+ size(){this.guest=null;const k=this.s=this.g=LOW?.8:1;this.x=LOW?33:-23;this.y=LOW?201:380;const f=(e,x,y,w,h)=>e.style.cssText=`left:calc(${this.x+x*k}px*var(--k));top:calc(${this.y+y*k}px*var(--k));width:calc(${w*k}px*var(--k));height:calc(${h*k}px*var(--k))`;f(this.low,0,0,SW,SH);f(this.top,0,0,SW,SH);f(this.hit,60,16,310,330)}
  async cue(i){const r=await reel(i);this.r=r;this.act=i;this.n=0;this.p=r.at;this.ix.fill(0);this.P.forEach(p=>p.fill(0));this.T=0;this.frame()}
  frame(){const{d,pal}=this.r,C=pal[this.dark],[A,B]=this.P;let i=0,p=this.p;const num=()=>{let v=0,s=0,b;do{b=d[p++];v|=(b&127)<<s;s+=7}while(b>127);return v};
   for(;;){const skip=num(),len=num();if(!len)break;i+=skip;for(let e=i+len;i<e;i++){const c=d[p++];A[i]=c===1?0x7a2a1020:0;B[i]=c>1?C[c]:0}}
   this.p=p;this.face=d[this.r.who+this.n];this.n++;this.G.forEach((g,j)=>g.putImageData(this.I[j],0,0))}
- /** Гость дошёл до места: воруем, если Сфинкс свободен. */
- get free(){return this.act==='stone'&&!this.guest&&this.see&&bin.theft&&VIC&&this.turn<=0}
- step(dt){if(!this.act||!this.see)return;this.T+=dt;if(this.n<this.r.f){for(let k=0;k<4&&this.n<this.r.f&&this.n<=this.T*24;k++)this.frame();return}
-  if(this.act!=='stone'){if(this.act==='theft'){this.guest?.back();this.guest=null;this.turn=1}else if(this.act!=='tongue')this.turn=0;this.dark=0;this.rest=rnd(1,3);this.cue('stone');return}
-  if(this.next){this.cue(this.next);this.next=null;return}
-  if(this.guest){if(this.guest.ready){this.dark=VIC[this.guest.w][2];this.cue('theft')}return}
-  this.rest-=dt;if(this.rest>0)return;if(this.turn<=0&&crowd.length&&this.idle<14){this.idle+=dt;return}this.idle=0;if(!this.bag.length)this.bag=['pot','noses','wash'].sort(()=>Math.random()-.5);const a=this.bag.pop();if(bin[a])this.cue(a);else this.rest=1}
-}Statue.prototype.idle=0;
+ /** Каменный, и никого рядом: можно звать следующего. */
+ get free(){return this.act==='stone'&&!this.guest&&this.see&&bin.story&&VIC&&this.rest<=0}
+ step(dt){if(!this.act||!this.see)return;this.T+=dt;if(this.act==='stone')this.rest-=dt;if(this.n<this.r.f){for(let k=0;k<4&&this.n<this.r.f&&this.n<=this.T*24;k++){this.frame();if(this.act==='story'){if(this.n===193)this.hush(['Что упало?','Это не я!','Кто разбил?']);if(this.n===628)this.hush(['У него нос живой!','Мой-то на месте?'])}}if(this.guest&&this.act==='story'&&this.face===255){this.guest.back();this.guest=null}return}
+  if(this.act!=='stone'){this.rest=this.act==='story'?rnd(4,8):rnd(1,3);this.dark=0;this.cue('stone');return}
+  if(this.guest){if(this.guest.ready){this.dark=VIC[this.guest.w][2];this.cue('story')}return}
+  if((this.hold-=dt)<0){this.hold=rnd(3,6);this.cue('stone')}}
+ /** Соседи услышали: двое ближайших останавливаются, один говорит. */
+ hush(w){const x=[...this.b.parentNode.children].indexOf(this.b)*480+240;crowd.filter(g=>!g.st&&Math.abs(g.x-x)<560).sort((a,b)=>Math.abs(a.x-x)-Math.abs(b.x-x)).slice(0,2).forEach((g,i)=>{g.gawk=1.6;g.say(i?'!':any(w),1.8)})}
+}
 function live(id){const f=el('iframe');f.src=`live/${id}.html`;f.title=ART[id].name;$('#live h2').textContent=ART[id].name;$('#live').append(f);$('#live').classList.add('on');document.querySelectorAll('video').forEach(v=>v.pause());$('#shut').focus()}
 $('#shut').onclick=()=>{$('#live iframe')?.remove();$('#live').classList.remove('on');document.querySelectorAll('video').forEach(v=>v.dataset.see&&wake(v))};
 // ——— сохранение ———
@@ -250,22 +251,22 @@ const WOW={kost:['Кто погрыз?','Моему псу бы'],gorshok:['Не
 // двух одинаковых гостей в музее не бывает: приходит тот, кого сейчас нет
 const fresh=()=>{const here=crowd.map(g=>g.w),free=Object.keys(WHO).filter(w=>!here.includes(w)&&!gone.includes(w));return free.length?any(free):null},gone=[];
 class Guest{constructor(w){const row=$('#moy .row');this.w=w;this.row=row;this.e=el('div','guest');this.e.style.backgroundImage=`url(a/${this.w}.png)`;this.n=row.querySelectorAll('.bay').length;this.dir=Math.random()<.5?1:-1;this.x=this.dir>0?-60:this.n*480+60;this.y=rnd(0,1);this.v=WHO[w][1];this.t=0;this.seen=[];this.gap=0;this.e.style.zIndex=2+Math.round((1-this.y)*3);row.append(this.e)}
- step(dt){this.t+=dt;let f;if(this.gap>0){this.gap-=dt;f=8;if(this.gap<=0){const id=this.at,p=worth(id);pay(p);const c=el('div','coin','+'+p);c.style.left=`calc(${this.x}px*var(--k))`;c.style.bottom=`calc(${LOW?150:190+this.y*20}px*var(--k))`;this.row.append(c);setTimeout(()=>c.remove(),1400);if(Math.random()<.4){const q=el('div','say wow',any(WOW[id]));this.e.append(q);if(this.dir<0)q.style.transform='translateX(-50%) scaleX(-1)';setTimeout(()=>q.remove(),2200)}}}
-  else if(this.st&&this.ready){const s=this.st;if(!s.b.isConnected||s.guest!==this){this.back();f=8}else{f=-1;const v=s.act==='theft'?s.face:0;this.e.style.backgroundPositionX=v/5*100+'%';if(s.act==='theft'){const t=s.n/24;for(const[a,w]of[[2.6,'Ой, ожил!'],[7.6,'Ай! Ай!'],[9.6,'Где мой нос?!'],[12.6,'Это же мой нос!'],[16,'Фух, на месте']])if(t>=a&&t-dt<a+.05&&this.word!==a){this.word=a;this.say(w,1.9)}}}}
+ step(dt){this.t+=dt;let f;if(this.gawk>0){this.gawk-=dt;f=9}else if(this.gap>0){this.gap-=dt;f=8;if(this.gap<=0){const id=this.at,p=worth(id);pay(p);const c=el('div','coin','+'+p);c.style.left=`calc(${this.x}px*var(--k))`;c.style.bottom=`calc(${LOW?150:190+this.y*20}px*var(--k))`;this.row.append(c);setTimeout(()=>c.remove(),1400);if(Math.random()<.4){this.q?.remove();const q=this.q=el('div','say wow',any(WOW[id]));this.e.append(q);setTimeout(()=>q.remove(),2200)}}}
+  else if(this.st&&this.ready){const s=this.st;if(!s.b.isConnected||s.guest!==this){this.back();f=8}else{f=-1;const v=s.act==='story'&&s.face<255?s.face:0;this.e.style.backgroundPositionX=v/18*100+'%';if(s.act==='story'){const t=s.n/24;for(const[a,w]of[[1.5,'А где нос?'],[8.1,'Ой!'],[12.2,'Лапа же лежала…'],[17.7,'Муха, что ли?'],[24,'Где мой нос?!'],[26,'Это же МОЙ!'],[27.5,'А ну отдай!'],[30.4,'Безобразие!']])if(t>=a&&t-dt<a+.05&&this.word!==a){this.word=a;this.say(w,1.9)}}}}
   else{this.x+=this.v*dt*this.dir;this.lure();f=Math.floor(this.t*this.v/43*8)%8;const b=Math.floor(this.x/480),off=this.x-b*480;if(!this.st&&b>=0&&b<this.n&&!this.seen.includes(b)&&Math.abs(off-this.spot(b))<4){this.seen.push(b);const id=this.row.children[b]?.dataset.id;if(id){this.at=id;this.gap=rnd(3,6)}}}
-  if(f>=0)this.e.style.backgroundPositionX=f/11*100+'%';this.e.style.transform=`translate(calc((${this.x.toFixed(1)}px - 56px)*var(--k)),calc(${this.dy.toFixed(1)}px*var(--k)))${LOW?' scale(.8)':''} scaleX(${this.dir<0&&this.gap<=0&&f>=0?-1:1})`;
+  if(f>=0)this.e.style.backgroundPositionX=f/11*100+'%';const flip=this.dir<0&&this.gap<=0&&f>=0?-1:1;this.e.style.setProperty('--f',flip);this.e.style.transform=`translate(calc((${this.x.toFixed(1)}px - 56px)*var(--k)),calc(${this.dy.toFixed(1)}px*var(--k)))${LOW?' scale(.8)':''} scaleX(${flip})`;
   if(this.x<-90||this.x>this.n*480+90){this.e.remove();gone.push(this.w);if(gone.length>4)gone.shift();return false}return true}
  get dy(){const a=LOW?-2-this.y*12:-12-this.y*46;return a+(this.to-a)*this.near}
  // у статуи встают сбоку, чтобы её не загородить
  spot(b){if(this.row.children[b]?.st)return this.x0??=Math.random()<.5?rnd(18,52):rnd(438,466);return this.s??=rnd(110,370)}
- say(w,s){$('.say',this.e)?.remove();const q=el('div','say wow hey',w);this.e.append(q);setTimeout(()=>q.remove(),s*1000)}
+ say(w,s){this.q?.remove();const q=this.q=el('div','say wow hey',w),o=this.ready&&this.st;if(o){q.style.cssText=`left:calc(${Math.floor(this.x/480)*480+(LOW?430:474)}px*var(--k));top:calc(${o.y+(NOSE[1]-62)*o.s}px*var(--k));bottom:auto;transform:translate(-100%,-100%);z-index:7`;this.row.append(q)}else this.e.append(q);setTimeout(()=>q.remove(),s*1000)}
  /** Сфинкс свободен — гость идёт прямо к его лапе: нос гостя обязан встать в точку NOSE. */
  lure(){if(!this.st){this.near=Math.max(0,this.near-.03);if(!this.near&&this.z){this.e.style.zIndex=this.z;this.z=0}const b=Math.floor(this.x/480),s=this.row.children[b]?.st;if(!s?.free||this.seen.includes(b))return;const v=VIC[this.w],k=s.s,x=b*480+s.x+NOSE[0]*k-(v[0]-56)*s.g;if((x-this.x)*this.dir<30)return;s.guest=this;this.st=s;this.goal=x;this.from=this.x;this.seen.push(b);this.to=s.y+NOSE[1]*k-(LOW?540:800)+(176-v[1])*s.g;return}
   const s=this.st;if(!s.b.isConnected||s.guest!==this){this.st=null;return}this.near=Math.min(1,Math.max(this.near,1-(this.goal-this.x)*this.dir/Math.max(40,Math.abs(this.goal-this.from))));
-  if((this.goal-this.x)*this.dir<=0){this.x=this.goal;this.near=1;this.ready=true;this.z=this.e.style.zIndex;this.e.style.zIndex=0;const u=`url(a/v-${this.w}.png)`;this.e.style.backgroundImage=u;this.e.style.backgroundSize='600% 100%'}}
+  if((this.goal-this.x)*this.dir<=0){this.x=this.goal;this.near=1;this.ready=true;this.z=this.e.style.zIndex;this.e.style.zIndex=0;const u=`url(a/v-${this.w}.png)`;this.e.style.backgroundImage=u;this.e.style.backgroundSize='1900% 100%'}}
  /** Нос вернули: платит и идёт дальше. */
  back(){const id=this.st?.b.dataset.id;this.st=null;this.ready=false;this.e.style.backgroundImage=`url(a/${this.w}.png)`;this.e.style.backgroundSize='';if(id&&G.have[id]){this.at=id;this.gap=.01}}}
-Object.assign(Guest.prototype,{near:0,to:0,z:0,ready:false,st:null});
+Object.assign(Guest.prototype,{gawk:0,near:0,to:0,z:0,ready:false,st:null});
 const seat=n=>{for(let i=0;i<n;i++){const g=new Guest(fresh());g.x=480*g.n*(i+rnd(.2,.8))/n;crowd.push(g)}};
 // вешаешь новое, и все, кого сейчас нет, прибегают посмотреть
 function rush(n,id){const at=G.have[id].place*480+240;for(let i=0;i<n;i++)setTimeout(()=>{gone.length=0;const w=fresh();if(!w)return;const g=new Guest(w);g.v*=1.7;g.s=rnd(130,350);g.x=at+g.dir*-rnd(170,300);crowd.push(g)},i*420)}

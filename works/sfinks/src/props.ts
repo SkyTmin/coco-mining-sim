@@ -2,7 +2,7 @@
 import { add, at, basis, cone, ell, hyp, mix, part, shape, type Dec, type M3, type Prim, type Ramp, type V3 } from '../engine/all';
 import { CLAY, CREAM, GOLD, INK, NAVY, RED } from './paint';
 export function mirror(c: V3, m: M3, face: Dec): Prim[] { return part('зеркало', [shape(c, m, 36, (f, s, u) => Math.max(hyp(s, u / 1.15) - 24, Math.abs(f) - 2.4) * 0.85, GOLD, (q, n, p) => (Math.abs(q[0]) > 1 && hyp(q[1], q[2] / 1.15) < 20 ? face([q[0], q[1] / 1.3, q[2] / 1.3], n, p) : null)), cone(at(c, m, [0, 0, -26]), at(c, m, [0, 0, -56]), 3, 3.6, GOLD), ell(at(c, m, [0, 0, -58]), m, [4.6, 4.6, 4.6], RED)]); }
-export const PK = 0.42; // размер горшка
+export const PK = 0.27; // размер горшка
 const prof = (u: number) => (u > 52 ? 19 + (u - 52) * 0.75 : u > 26 ? 19 + Math.pow((52 - u) / 26, 1.6) * 26 : 45 * Math.sqrt(Math.max(0, 1 - Math.pow((26 - u) / 108, 2))));
 export interface Mood { x: number; y: number; fear: number; mad: number } // куда смотрит, испуг, злость
 const body = (f: number, s: number, u: number) => Math.max(hyp(f, s) - prof(Math.max(-78, Math.min(74, u / PK))) * PK, Math.abs(u + 2 * PK) - 76 * PK, u > 62 * PK ? 11 * PK - hyp(f, s) : -1) * 0.75;
@@ -18,10 +18,10 @@ export function pot(c: V3, m: M3, d: Mood, y = 1): Prim[] {
 }
 const MUD: Ramp = [CLAY[0], CLAY[0], CLAY[1], CLAY[1], CLAY[1]];
 /** Восемь черепков: четыре дольки вокруг, верх и низ. */
-export const SHARD = Array.from({ length: 8 }, (_, i) => { const a = (i % 4) * (Math.PI / 2) + 0.5 + (i > 3 ? 0.6 : 0), z = i > 3 ? 1 : 0; return { a, b: a + Math.PI / 2, z, mid: [Math.cos(a + Math.PI / 4) * 9, Math.sin(a + Math.PI / 4) * 9, z ? 15 : -14] as V3 }; });
+export const SHARD = Array.from({ length: 8 }, (_, i) => { const a = (i % 4) * (Math.PI / 2) + 0.5 + (i > 3 ? 0.6 : 0), z = i > 3 ? 1 : 0; return { a, b: a + Math.PI / 2, z, mid: [Math.cos(a + Math.PI / 4) * 21 * PK, Math.sin(a + Math.PI / 4) * 21 * PK, (z ? 36 : -33) * PK] as V3 }; });
 /** Черепок i серединой в точке p; горшок целый, когда p = c + середина. */
 export function shard(i: number, p: V3, m: M3, d: Mood): Prim[] {
   const S = SHARD[i], c = at(p, m, [-S.mid[0], -S.mid[1], -S.mid[2]]), D = deco(d);
-  return part('черепок', [{ ...shape(c, m, 38, (f, s, u) => Math.max(body(f, s, u), prof(Math.max(-78, Math.min(74, u / PK))) * PK * 0.66 - 1 - hyp(f, s)), CLAY, (q, n, w) => (hyp(q[0], q[1]) < prof(Math.max(-78, Math.min(74, q[2] / PK))) * PK - 1.6 ? MUD : D(q, n, w))), cuts: [{ n: [Math.sin(S.a), -Math.cos(S.a), 0], d: 0 }, { n: [-Math.sin(S.b), Math.cos(S.b), 0], d: 0 }, { n: [0, 0, S.z ? -1 : 1], d: S.z ? -3 : 3 }] }]);
+  return part('черепок', [{ ...shape(c, m, 38, (f, s, u) => Math.max(body(f, s, u), prof(Math.max(-78, Math.min(74, u / PK))) * PK * 0.62 - 1 - hyp(f, s)), CLAY, (q, n, w) => (hyp(q[0], q[1]) < prof(Math.max(-78, Math.min(74, q[2] / PK))) * PK - 1.4 ? MUD : D(q, n, w))), cuts: [{ n: [Math.sin(S.a), -Math.cos(S.a), 0], d: 0 }, { n: [-Math.sin(S.b), Math.cos(S.b), 0], d: 0 }, { n: [0, 0, S.z ? -1 : 1], d: (S.z ? -7 : 7) * PK }] }]);
 }
 void add; void basis; void mix;

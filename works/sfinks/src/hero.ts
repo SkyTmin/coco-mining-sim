@@ -1,22 +1,22 @@
 // Сфинкс: львиное тело, лицо фараона, повадки кота. Камень и краска — одно тело: краска расходится от головы чешуйками, матовая, со сколами.
 import { add, at, basis, clamp, cone, cross, dir, dot, ell, hex, hyp, inv, joint, len, mix, mixV, norm, part, shape, sub, type Dec, type M3, type Prim, type Ramp, type RGB, type V3 } from '../engine/all';
 import { BLACK, CARROT, cells, CHIP, CREAM, FACE, FUR, FURD, GOLD, GREEN, h2, INK, LAPIS, MARB, n1, PINK, RED, SAND, SANDD, TEAL } from './paint';
-export type Nose = 'нет' | 'чужой' | 'клоун' | 'морковь';
+export type Nose = 'нет' | 'чужой';
 export const TOP = 46, YAW = 0.52; // высота постамента, поворот всей статуи
 export const B = basis(YAW), O: V3 = [0, 0, TOP];
 /** Место на статуе (вперёд, вбок к зрителю, вверх от постамента) → мир, и обратно. */
 export const w = (v: V3): V3 => at(O, B, v), back = (p: V3): V3 => inv(B, sub(p, O));
 export const REST: [V3, V3] = [[84, 24, 11], [84, -24, 11]];
 export interface Pose {
-  c: number; cs: number; // насколько ожил цвет у Сфинкса и отдельно у кобры
+  c: number; cs: number; // насколько ожил цвет у Сфинкса и отдельно у кобры; ct — у хвоста; look — куда повёрнута голова кобры
   h: V3; hy: number; hp: number; hr: number; // сдвиг головы, поворот, кивок, наклон
   lid: [number, number]; gaze: [number, number]; brow: [number, number]; smile: number; open: number; tongue: number; puff: number;
   nose: Nose; squash: number; wig: number;
-  paw: [V3, V3]; claw: [number, number]; wrist: [number, number]; tail: V3[]; snake: number; bite: number; gulp: number; lean: number; breath: number;
+  paw: [V3, V3]; claw: [number, number]; grip: [number, number]; wrist: [number, number]; tail: V3[]; snake: number; bite: number; look: number; ct: number; lean: number; breath: number;
 }
 export const TAIL0: V3[] = [[-84, 4, 14], [-98, 26, 9], [-78, 46, 8], [-48, 53, 8], [-24, 52, 9]], TAIL1: V3[] = [[-84, 4, 14], [-106, 10, 21], [-116, 12, 46], [-104, 10, 70], [-112, 8, 94]];
 /** Исходная поза: камень косится на зал и чуть ухмыляется. */
-export const still = (): Pose => ({ c: 0, cs: 0, h: [0, 0, 0], hy: 0.8, hp: -0.02, hr: 0.05, lid: [0.36, 0.36], gaze: [-0.62, -0.05], brow: [0.05, 0.85], smile: 0.75, open: 0, tongue: 0, puff: 0, nose: 'нет', squash: 0, wig: 0, paw: [[...REST[0]], [...REST[1]]], claw: [0, 0], wrist: [0, 0], tail: TAIL0.map((v) => [...v] as V3), snake: 0, bite: 0, gulp: -1, lean: 0, breath: 0 });
+export const still = (): Pose => ({ c: 0, cs: 0, h: [0, 0, 0], hy: 0.8, hp: -0.02, hr: 0.05, lid: [0.36, 0.36], gaze: [-0.62, -0.05], brow: [0.05, 0.85], smile: 0.75, open: 0, tongue: 0, puff: 0, nose: 'нет', squash: 0, wig: 0, paw: [[...REST[0]], [...REST[1]]], claw: [0, 0], grip: [0, 0], wrist: [0, 0], tail: TAIL0.map((v) => [...v] as V3), snake: 0, bite: 0, look: 0, ct: 0, lean: 0, breath: 0 });
 
 // ——— камень ———
 const layer = (p: V3): boolean => { const v = p[2] + Math.sin(p[0] * 0.05 + p[1] * 0.04) * 2.6, k = ((v % 15) + 15) % 15; return k < 0.6 + n1(p[0] * 0.09 + p[1] * 0.05, Math.floor(v / 15)) * 2.6; };
@@ -54,7 +54,7 @@ export function sphinx(P: Pose): Built {
   };
   /** Шерсть: короткие тёмные штрихи по направлению роста, рёбра, светлое брюхо. */
   const hair = (l: V3): boolean => { const a = l[0] + l[2] * 0.35, row = Math.floor(l[2] / 3.4), x = a + (row & 1) * 5.5 + h2(row, 1, 5) * 4, c = Math.floor(x / 11); return ((x % 11) + 11) % 11 < 4.6 && h2(c, row, 8) > 0.62 && Math.abs(((l[2] + x * 0.1) % 3.4 + 3.4) % 3.4 - 1.7) < 0.62; };
-  const fur = skin((_q, n, p) => { const l = onBody(p), rib = l[0] > -34 && l[0] < 2 && l[2] > 20 && l[2] < 37 - Math.abs(l[0] + 16) * 0.35 && Math.abs((((l[0] + (l[2] - 30) ** 2 * 0.012) % 11) + 11) % 11 - 5.5) < 0.75; return n[2] < -0.4 ? CREAM : rib || hair(l) ? FURD : FUR; }, { crack: true, wear: 0.03, loc: onBody }), coat = skin((_q, _n, p) => (hair(onBody(p)) ? FURD : FUR), { wear: 0.025, loc: onBody }), feet = [0, 1].map((i) => skin((_q, _n, p) => (hair(onPaw(i)(p)) ? FURD : FUR), { wear: 0.02, brick: true, loc: onPaw(i) })), rope = skin(() => FUR, { wear: 0, loc: onTail }), dark = skin(() => FURD, { wear: 0, loc: onBody });
+  const fur = skin((_q, n, p) => { const l = onBody(p), rib = l[0] > -34 && l[0] < 2 && l[2] > 20 && l[2] < 37 - Math.abs(l[0] + 16) * 0.35 && Math.abs((((l[0] + (l[2] - 30) ** 2 * 0.012) % 11) + 11) % 11 - 5.5) < 0.75; return n[2] < -0.4 ? CREAM : rib || hair(l) ? FURD : FUR; }, { crack: true, wear: 0.03, loc: onBody }), coat = skin((_q, _n, p) => (hair(onBody(p)) ? FURD : FUR), { wear: 0.025, loc: onBody }), feet = [0, 1].map((i) => skin((_q, _n, p) => (hair(onPaw(i)(p)) ? FURD : FUR), { wear: 0.02, brick: true, loc: onPaw(i) })), ct = Math.max(P.c, P.ct), rope = skin(() => FUR, { wear: 0, c: ct, loc: onTail }), dark = skin(() => FURD, { wear: 0, loc: onBody });
   /** Клок шерсти: несколько острых прядей веером из точки. */
   const tuft = (a: V3, d: V3, side: V3, n: number, L: number, r: number, dec: Dec): Prim[] => Array.from({ length: n }, (_, i) => { const k = n > 1 ? (i / (n - 1)) * 2 - 1 : 0, q = norm(add(d, side, k * 0.75)); return cone(add(a, side, k * r * 1.1), add(a, q, L * (1 - Math.abs(k) * 0.3)), r, 0.5, FURD, 1.5, dec); });
   // ——— тело: таз, поджарый бок, грудная клетка, мышца плеча ———
@@ -71,17 +71,17 @@ export function sphinx(P: Pose): Built {
   const paws: V3[] = [], tips: V3[] = [], pm: M3[] = [];
   [1, -1].forEach((e, i) => {
     const { sh, el, end, m, tip } = paw(P, i); paws[i] = end; pm[i] = m; tips[i] = tip;
-    const fd = m.f, bone = norm(sub(end, el)), up = norm(sub(el, sh)), L = P.claw[i], g = skin(() => GOLD, { wear: 0, loc: onPaw(i) }), side = norm(cross(bone, [0, 0, 1]));
+    const fd = m.f, bone = norm(sub(end, el)), up = norm(sub(el, sh)), L = P.claw[i], Q = P.grip[i], g = skin(() => GOLD, { wear: 0, loc: onPaw(i) }), side = norm(cross(bone, [0, 0, 1]));
     /** Золотой обод с камнями: ось вдоль кости. */
     const band = (c: V3, ax: V3, r: number, wd: number, name: string) => { const s0 = norm(cross(ax, Math.abs(ax[2]) > 0.8 ? B.f : [0, 0, 1])), bm: M3 = { f: ax, s: s0, u: norm(cross(ax, s0)) }; out.push(...part(name, [{ ...shape(c, bm, r + 3, (f, s, u) => { const d = hyp(s, u) - r, a = Math.abs(f) - wd; return (Math.max(d, a) + Math.max(0, 1 - Math.abs(Math.abs(f) - wd + 1)) * -0.8) * 0.9; }, GOLD, skin((q) => { const a = Math.atan2(q[2], q[1]) * r, x = ((a % 9) + 9) % 9 - 4.5; if (Math.abs(q[0]) > wd - 1.7) return GOLD; if (Math.abs(q[0]) > wd - 2.6 || Math.abs(x) > 3.7) return INK; return Math.floor(a / 9) & 1 ? LAPIS : RED; }, { wear: 0, loc: onPaw(i), carve: true })) }])); };
     out.push(...part('плечо' + i, [ell(add(sh, dir(B, [-3, e * 2, -2])), basis(0, 0.35, 0, B), [17, 12, 21], FUR, 5, fur), cone(sh, el, 15, 11.5, FUR, 5, coat), ...tuft(add(el, up, 2), norm(add(dir(B, [-0.9, e * 0.25, -0.15]), bone, -0.4)), dir(B, [0, 0.3, 1]), 4, 15, 3.8, dark)]));
-    out.push(...part('лапа' + i, [cone(el, end, 11, 8.6, FUR, 3, feet[i]), ell(at(end, m, [4, 0, 0.5]), m, [12.5, 11.5, 9], FUR, 3, feet[i]), ...[-1.5, -0.5, 0.5, 1.5].flatMap((q) => { const o = q * (5.6 + L * 1), b = 1.6 - Math.abs(q); return [ell(at(end, m, [13 + b * 1.4 + L, o, 1.6]), m, [7, 3.3, 5.8], FUR, 0.8, feet[i]), ell(at(end, m, [19 + b * 1.4 + L * 2, o * 1.04, -1.6]), m, [5.2, 3.1, 4.6], FUR, 0.8, feet[i])]; })]));
-    band(add(end, bone, -8), bone, 11.2, 5.2, 'браслет' + i); band(mixV(sh, el, 0.62), up, 14.6, 4, 'браслет' + i);
-    out.push(...part('когти' + i, [-1.5, -0.5, 0.5, 1.5].flatMap((q) => { const o = q * 6.1, b = 1.6 - Math.abs(q), a = at(end, m, [22 + b * 1.4 + L, o, -1.2]), c0 = at(a, m, [3.4 + 6 * L, -q * 0.6 * L, -1.2 + 2.4 * L]), c1 = at(c0, m, [1.4 + 5 * L, -q * L, -1.4 - 4.6 * L]); return [cone(a, c0, 1.9, 1.6, GOLD, 0, g), cone(c0, c1, 1.6, 0.5, GOLD, 0, g)]; }))); void fd; void side;
+    out.push(...part('лапа' + i, [cone(el, end, 11, 8.6, FUR, 3, feet[i]), ell(at(end, m, [4, 0, 0.5]), m, [12.5, 11.5, 9], FUR, 3, feet[i]), ...[-1.5, -0.5, 0.5, 1.5].flatMap((q) => { const o = q * (5.6 + L * 1), b = 1.6 - Math.abs(q); return [ell(at(end, m, [13 + b * 1.4 + L, o, 1.6]), m, [7, 3.3, 5.8], FUR, 0.8, feet[i]), ell(at(end, m, [19 + b * 1.4 + L * 2 - Q * 2.5, o * 1.04, -1.6 - Q * 5]), Q ? basis(0, -Q * 1.3, 0, m) : m, [5.2, 3.1, 4.6], FUR, 0.8, feet[i])]; })]));
+    band(add(end, bone, -8), bone, 11.2, 5.2, 'браслет' + i); band(mixV(sh, el, 0.86), up, 12.8, 3.4, 'браслет' + i);
+    out.push(...part('когти' + i, [-1.5, -0.5, 0.5, 1.5].flatMap((q) => { const o = q * 6.1, b = 1.6 - Math.abs(q), a = at(end, m, [22 + b * 1.4 + L - Q * 7, o, -1.2 - Q * 8.4]), c0 = at(a, m, [(3.4 + 6 * L) * (1 - Q * 1.7), -q * 0.6 * L, -1.2 + 2.4 * L - Q * 1.2]), c1 = at(c0, m, [(1.4 + 5 * L) * (1 - Q * 1.7), -q * L, -1.4 - 4.6 * L]); return [cone(a, c0, 1.9, 1.6, GOLD, 0, g), cone(c0, c1, 1.6, 0.5, GOLD, 0, g)]; }))); void fd; void side;
   });
   // ——— хвост ———
   { const kt = P.tail.map(w), tl: V3[] = []; for (let i = 0; i < kt.length - 1; i++) { const a = kt[Math.max(0, i - 1)], b = kt[i], c = kt[i + 1], d = kt[Math.min(kt.length - 1, i + 2)]; for (let j = 0; j < 4; j++) { const t = j / 4; tl.push([0, 1, 2].map((k) => 0.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t * t * t)) as V3); } } tl.push(kt[kt.length - 1]);
-    for (let i = 0; i < tl.length - 1; i++) out.push(...part('хвост', [cone(tl[i], tl[i + 1], 6.4 - i * 0.14, 6.3 - i * 0.14, FUR, 0, rope)])); const a = tl[tl.length - 1], d = norm(sub(a, tl[tl.length - 2])), brush = skin(() => FURD, { wear: 0, loc: onTail }), s1 = norm(cross(d, [0.3, 1, 0.2])), s2 = norm(cross(d, s1)); out.push(...part('хвост', [cone(add(a, d, 4), add(a, d, 10), 6.4, 5.6, FURD, 2, brush), cone(add(a, d, 8), add(a, d, 29), 5, 0.6, FURD, 1.5, brush), ...[[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, y]) => cone(add(a, d, 6), add(add(add(a, d, 21), s1, x * 6), s2, y * 6), 4.4, 0.6, FURD, 1.6, brush)), cone(add(a, d, -1), add(a, d, 2.5), 6, 6, GOLD, 0, skin(() => GOLD, { wear: 0, loc: onTail }))])); }
+    for (let i = 0; i < tl.length - 1; i++) out.push(...part('хвост', [cone(tl[i], tl[i + 1], 6.4 - i * 0.14, 6.3 - i * 0.14, FUR, 0, rope)])); const a = tl[tl.length - 1], d = norm(sub(a, tl[tl.length - 2])), brush = skin(() => FURD, { wear: 0, c: ct, loc: onTail }), s1 = norm(cross(d, [0.3, 1, 0.2])), s2 = norm(cross(d, s1)); out.push(...part('хвост', [cone(add(a, d, 4), add(a, d, 10), 6.4, 5.6, FURD, 2, brush), cone(add(a, d, 8), add(a, d, 29), 5, 0.6, FURD, 1.5, brush), ...[[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, y]) => cone(add(a, d, 6), add(add(add(a, d, 21), s1, x * 6), s2, y * 6), 4.4, 0.6, FURD, 1.6, brush)), cone(add(a, d, -1), add(a, d, 2.5), 6, 6, GOLD, 0, skin(() => GOLD, { wear: 0, c: ct, loc: onTail }))])); }
   // ——— голова: строится в своём размере, потом увеличивается в K раз ———
   const h = (f: number, s: number, u: number): V3 => at(hc, hm, [f, s, u]), hd = out.length, CUT = norm([1, 0, -0.5] as V3);
   const stripe = skin((_q, _n, p) => { const l = inv(hm, sub(p, hc)); const bn = l[0] * CUT[0] + (l[2] - 9) * CUT[2] - 3.6 + CUT[0] * 4; if (bn > 0 && l[2] > 6) { const a = Math.atan2(l[1], l[2] + 4) * 34, x = ((a % 7) + 7) % 7 - 3.5; return bn < 0.9 ? INK : bn > 2 && bn < 5.4 && Math.abs(x) < 2.3 ? (Math.floor(a / 7) & 1 ? RED : TEAL) : GOLD; } const dome = clamp((l[2] - 6) / 16), v = l[2] + Math.abs(l[1]) * 0.42 + (l[0] < -4 ? l[0] * 0.3 : 0) * (1 - dome) - l[0] * 0.8 * dome; const st = ((v % 9) + 9) % 9; return st < 0.8 ? INK : st < 4.6 ? GOLD : LAPIS; }, { wear: 0.05, carve: true });
@@ -127,13 +127,13 @@ export function sphinx(P: Pose): Built {
     }), cone(at(c, em, [-1.5, e * 8.8, 0]), at(c, em, [-6, e * 17, 2]), 2.2, 1.1, BLACK, 0, skin(() => BLACK, { wear: 0 }))]));
     const b = P.brow[i], z = 17.5 + b * 4.5, bl = skin(() => BLACK, { wear: 0 }); out.push(...part('бровь', [cone(h(25.5 - Math.abs(b), e * 5, z - 1.6 - (b < 0 ? -b * 2.4 : 0)), h(21, e * 14, z + 1.8), 2.4, 2.6, BLACK, 0, bl), cone(h(21, e * 14, z + 1.8), h(13.5, e * 22.5, z - 2.5), 2.6, 1.2, BLACK, 0, bl)]));
   });
-  if (P.nose !== 'нет') out.push(...part('нос', nose(P.nose, h(30, P.wig * 2, -5.5), basis(P.wig * 0.3, 0, P.wig * 0.4, hm), P.squash)));
+  if (P.nose !== 'нет') out.push(...part('нос', nose(h(29, P.wig * 1.6, -5.5), basis(P.wig * 0.3, 0, P.wig * 0.4, hm), P.squash).map((o) => scaled(o, h(29, 0, -5.5), SMALL))));
   // ——— кобра на лбу, живёт своей жизнью: шея гнётся от лба к цели ———
   let cob: V3;
   { const a0: V3 = [26, 0, 27], cs = Math.max(P.cs, P.c), n = 7, sw = Math.sin(P.snake) * cs, up = (t: number): V3 => [26 + Math.sin(t * 3.7) * 7, sw * 2.6 * t, 27 + t * 19], dn = (t: number): V3 => { const p1: V3 = [58, 0, 46], p2: V3 = [46, 0, -2], u = 1 - t; return [0, 1, 2].map((k) => u * u * a0[k] + 2 * u * t * p1[k] + t * t * p2[k]) as V3; };
     const pt = (t: number): V3 => h(...mixV(up(t), dn(t), P.bite)), col = (i: number) => skin(() => (i % 2 ? TEAL : GOLD), { wear: 0, c: cs }), tl = skin(() => TEAL, { wear: 0, c: cs }); let a = h(...a0);
-    for (let i = 1; i <= n; i++) { const b = pt(i / n), g = P.gulp >= 0 ? Math.max(0, 1 - Math.abs(1 - i / n - P.gulp) * 4) * 3.4 : 0; out.push(...part('кобра', [cone(a, b, 3.3 + g * 0.5, 3.2 + g, TEAL, 1, col(i))])); a = b; }
-    const d = norm(sub(a, pt(0.86))), hx = mix(0, 1, P.bite), m: M3 = P.bite < 0.05 ? hm : { f: norm(mixV(hm.f, d, hx)), s: hm.s, u: norm(cross(norm(mixV(hm.f, d, hx)), hm.s)) }; if (dot(m.u, hm.u) < 0 && P.bite < 0.5) m.u = [-m.u[0], -m.u[1], -m.u[2]];
+    for (let i = 1; i <= n; i++) { const b = pt(i / n); out.push(...part('кобра', [cone(a, b, 3.3, 3.2, TEAL, 1, col(i))])); a = b; }
+    const d = norm(sub(a, pt(0.86))), hx = mix(0, 1, P.bite), m: M3 = P.bite < 0.05 ? basis(P.look, -Math.abs(P.look) * 0.16, 0, hm) : { f: norm(mixV(hm.f, d, hx)), s: hm.s, u: norm(cross(norm(mixV(hm.f, d, hx)), hm.s)) }; if (dot(m.u, hm.u) < 0 && P.bite < 0.5) m.u = [-m.u[0], -m.u[1], -m.u[2]];
     cob = at(a, m, [6, 0, 1]);
     out.push(...part('кобра', [ell(add(a, m.u, -4.5), m, [2.8, 9.6, 10.4], TEAL, 2, skin((q) => { const g = hyp(q[1] / 9.6, q[2] / 10.4); return q[0] > 0 ? (Math.abs(q[1]) < 3.4 ? (((q[2] % 3) + 3) % 3 < 0.9 ? INK : GOLD) : g > 0.78 ? GOLD : hyp(Math.abs(q[1]) - 6, q[2] - 1.5) < 1.7 ? RED : TEAL) : TEAL; }, { wear: 0, c: cs, carve: true })), ...(cs > 0.5 ? [cone(at(a, m, [7.5, 0, 1.6]), at(a, m, [12.5, 1.6, 0.6]), 0.7, 0.4, RED), cone(at(a, m, [7.5, 0, 1.6]), at(a, m, [12.5, -1.6, 0.6]), 0.7, 0.4, RED)] : []), ell(at(a, m, [2.6, 0, 3.6]), m, [6.8, 5.2, 4.6], TEAL, 1, (q, nn, p) => (cs > 0.5 && q[0] > 0.6 && hyp(Math.abs(q[1]) - 3, q[2] - 1.4) < 1.6 ? (hyp(Math.abs(q[1]) - 3, q[2] - 1.4) < 0.8 ? INK : GOLD[2]) : tl(q, nn, p)))])); }
   const K = 1.2, sc = (v: V3): V3 => add(hc, sub(v, hc), K);
@@ -153,16 +153,15 @@ export function scaled(o: Prim, hc: V3, K: number): Prim {
   if (o.t === 1) { q.r = sc(o.r!); q.b = sc(o.b!); q.ra = o.ra! * K; q.rb = o.rb! * K; } else if (o.t === 0) q.r = [o.r![0] * K, o.r![1] * K, o.r![2] * K]; else { const g = o.fn!; q.fn = (x, y, z) => g(x / K, y / K, z / K) * K; }
   if (o.cuts) q.cuts = o.cuts.map((c) => ({ n: c.n, d: c.d * K })); if (o.dec) { const d = o.dec; q.dec = (a, n, p) => d([a[0] / K, a[1] / K, a[2] / K], n, un(p)); } return q;
 }
-/** Чужие носы: на лице, в лапе, в ящике — один и тот же предмет. sq — сплющен. */
-export function nose(k: Nose, c: V3, m: M3, sq = 0): Prim[] {
+/** Насколько нос гостя мал для этого лица: вокруг виден скол. */
+export const SMALL = 0.56;
+/** Нос гостя: на лице, на когтях, в полёте — один и тот же предмет. sq — сплющен. */
+export function nose(c: V3, m: M3, sq = 0): Prim[] {
   const f = 1 - sq * 0.45, g = 1 + sq * 0.3;
-  if (k === 'чужой') return [ell(at(c, m, [2, 0, 0]), m, [8.6 * f, 8 * g, 7.4 * g], NOSE, 0, (q) => (q[2] < -2.6 && hyp(Math.abs(q[1]) - 3.4, q[0] - 1.5) < 2 ? NOSE[0] : null)), ell(at(c, m, [-2, 0, 6.5]), m, [4.6, 4.4, 7], NOSE, 4)];
-  if (k === 'клоун') return [ell(at(c, m, [4 * f, 0, 0]), m, [10 * f, 10 * g, 10 * g], RED)];
-  if (k === 'морковь') return [cone(at(c, m, [-2, 0, 0]), at(c, m, [30, 0, -3]), 6.8, 1.4, CARROT, 0, (_q, _n, p) => { const l = inv(m, sub(p, c)); return Math.abs((((l[0] % 6) + 6) % 6) - 3) < 0.5 && l[1] > -2 ? CARROT[0] : null; }), ...[-1, 0, 1].map((e) => cone(at(c, m, [-7, 0, 0]), at(c, m, [-13, e * 5, 3]), 2, 1.2, GREEN))];
-  return [];
+  return [ell(at(c, m, [2, 0, 0]), m, [8.6 * f, 8 * g, 7.4 * g], NOSE, 0, (q) => (q[2] < -2.6 && hyp(Math.abs(q[1]) - 3.4, q[0] - 1.5) < 2 ? NOSE[0] : null)), ell(at(c, m, [-2, 0, 6.5]), m, [4.6, 4.4, 7], NOSE, 4)];
 }
 /** Свой набор красок: по нему в зале нос перекрашивается под кожу гостя. */
-export const NOSE: Ramp = ['#a04b49', '#e08b6b', '#ffbe91', '#ffe3bd', '#fff1df'].map(hex);
+export const NOSE: Ramp = ['#a83c58', '#ee7480', '#ff9c98', '#ffc8bc', '#ffeee6'].map(hex);
 /** Его история, вырезанная на постаменте: был нос — пришли с долотом — улетел в Нил — горюет — крадёт чужие — ни один не подошёл. */
 const TALE = [
   ['.......####..........', '......######.........', '.....########........', '.....##.#####........', '.....########rr......', '.....########rrr.....', '....#########rr......', '....##.#####.........', '...###..####.........', '..##############.....', '.################....', '.################....', '.###.########.#####..', '.###...........#####.'],
@@ -173,8 +172,8 @@ const TALE = [
   ['...r.....r.....r.....', '..rr....rr....rr.....', '.rrr...rrr...rrr.....', 'rrrr..rrrr..rrrr.....', 'rr.r..rr.r..rr.r.....', '.....................', '#...#.#...#.#...#....', '.#.#...#.#...#.#.....', '..#.....#.....#......', '.#.#...#.#...#.#.....', '#...#.#...#.#...#....'],
 ];
 /** Постамент: карниз из лепестков, рельеф с историей, на торце крылатый нос, у подножия намело песка. */
-export function plinth(open: number): Prim[] {
-  void open; const box = (a: number, b: number, c: number, r = 1.5) => (f: number, s: number, u: number) => hyp(Math.max(Math.abs(f) - a, 0), Math.max(Math.abs(s) - b, 0), Math.max(Math.abs(u) - c, 0)) + Math.min(0, Math.max(Math.abs(f) - a, Math.abs(s) - b, Math.abs(u) - c)) - r;
+export function plinth(): Prim[] {
+  const box = (a: number, b: number, c: number, r = 1.5) => (f: number, s: number, u: number) => hyp(Math.max(Math.abs(f) - a, 0), Math.max(Math.abs(s) - b, 0), Math.max(Math.abs(u) - c, 0)) + Math.min(0, Math.max(Math.abs(f) - a, Math.abs(s) - b, Math.abs(u) - c)) - r;
   const chipd = (d: number, f: number, s: number, u: number): number => Math.max(d, ...[[104, 56, 4, 9], [-60, 58, 5, 6], [30, 58, -3, 5], [111, -20, 4, 6]].map(([a, b, c, r]) => r - hyp(f - a, s - b, u - c) + Math.sin(f * 0.9 + u * 1.3) * 0.8)), broken = (f: number, s: number, u: number) => [[104, 56, 4, 9], [-60, 58, 5, 6], [30, 58, -3, 5], [111, -20, 4, 6]].some(([a, b, c, r]) => hyp(f - a, s - b, u - c) < r + 1.3);
   const tale: Dec = (q, n) => {
     const N = inv(B, n), z = q[2];
@@ -186,9 +185,6 @@ export function plinth(open: number): Prim[] {
   const petal: Dec = (q, n) => { const N = inv(B, n); if (broken(q[0], q[1], q[2])) return SAND; if (Math.abs(N[2]) > 0.6) return null; const x = Math.abs(N[1]) > 0.6 ? q[0] : q[1], k = Math.floor(x / 6), t = x - k * 6; return q[2] > 3 ? GOLD : t < 0.9 ? INK : [LAPIS, GOLD, RED, GOLD][((k % 4) + 4) % 4]; };
   return [...part('постамент', [shape(at([0, 0, 0], B, [8, 0, 23]), B, 130, box(100, 47, 13.4), MARB, tale), shape(at([0, 0, 0], B, [8, 0, 40.6]), B, 134, (f, s, u) => chipd(box(103.5 + Math.max(0, u + 4) * 0.55, 50 + Math.max(0, u + 4) * 0.5, 3.6)(f, s, u), f, s, u) * 0.8, MARB, petal), shape(at([0, 0, 0], B, [8, 0, 6.4]), B, 134, box(105, 52, 2), MARB), shape(at([0, 0, 0], B, [8, 0, 1.6]), B, 138, box(110, 57, 1.2), MARB)])];
 }
-export const DRAW = 26;
-/** Где в ящике лежит нос (0 — ближе к краю). */
-export const slot = (open: number, i: number): V3 => [45.5 + (i ? 4 : -4), 50.6 + open * DRAW - 15 - i * 3, 24 + 4 - TOP];
 /** Куда поставить лапу, чтобы кончики пальцев оказались в точке (всё в осях статуи). */
 export function grab(tip: V3, i: number, lean: number, far = 30): V3 {
   const e = i ? -1 : 1, sh: V3 = [26 + lean, e * 21, 36], t: V3 = tip; let end = t;
