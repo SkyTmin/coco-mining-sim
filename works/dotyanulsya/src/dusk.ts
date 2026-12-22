@@ -8,9 +8,9 @@ const LAND = C('#2c1450', '#48205c', '#702c68', '#a03c6c', '#d85c64', '#ff9058')
 const FERN = C('#1c1448', '#28285c', '#1c4468', '#24686c', '#4c9468', '#a8c464');
 export const STAR: [number, number] = [232, 58];
 export interface Dusk { t: number; star: number; far: number } // far — смещение дали, star — размер звезды
-let base: Uint8ClampedArray | null = null, air: Uint8ClampedArray | null = null; // air — одно небо, без гор
-/** Вечер целиком. Неподвижное считается один раз. */
-export function dusk(px: Px, t: number): void { if (!base) { still(px); base = px.data.slice(); } else px.data.set(base); star(px, STAR[0], STAR[1], 1, t); }
+let air: Uint8ClampedArray | null = null, base: Uint8ClampedArray | null = null;
+/** Вечер без звезды и без земли под срезом; второе — одно небо. */
+export function evening(px: Px): [Uint8ClampedArray, Uint8ClampedArray] { if (!base) { still(px); base = px.data.slice(); } return [base, air!]; }
 function still(px: Px): void {
   const [sx, sy] = STAR;
   for (let y = 0; y < HOR + 2; y++) for (let x = 0; x < W; x++) {
@@ -38,7 +38,6 @@ function still(px: Px): void {
   for (let i = 0; i < 170; i++) { const y = 228 + h2(i, 5, 41) ** 0.8 * 40, x = h2(i, 6, 41) * W, e = hyp((x - 118) / 74, (y - 254) / 12); if (e < 1) continue; tuft(px, x, y, 3 + (y - 224) * 0.13 * (0.7 + h2(i, 7, 41)), i); }
   for (const [x, y, s, k] of [[16, 262, 25, 1], [272, 260, 27, 2], [246, 266, 17, 3], [40, 268, 16, 4], [286, 240, 17, 5], [2, 240, 18, 6]] as const) cycad(px, x, y, s, k);
   for (let i = 0; i < 34; i++) { const y = 236 + h2(i, 8, 43) * 31, x = h2(i, 9, 43) * W; if (hyp((x - 118) / 70, (y - 254) / 12) < 1) continue; flower(px, Math.round(x), Math.round(y), i); }
-  for (const [x, y, s] of [[96, 50, 1], [70, 62, 0.65], [120, 70, 0.5]] as const) ptero(px, x, y, s);
 }
 function volcano(px: Px, cx: number, top: number, w: number, s: number): void {
   for (let y = top; y < HOR; y++) { const k = (y - top) / (HOR - top), hw = 7 + w * Math.pow(k, 1.35) * 1.15; for (let x = Math.floor(cx - hw); x <= cx + hw; x++) { const u = (x - cx) / hw, r = n1(u * 9 + s, 51 + s) + n1(u * 23, 52) * 0.5, edge = (n1(y * 0.3, 53 + (u > 0 ? 1 : 0)) - 0.5) * 3; if (Math.abs(x - cx) > hw + edge) continue; let v = 1.1 + u * 1.5 + (r - 0.7) * 1.5 + k * 1.1; px.set(x, y, step(LAND, clamp(v, 0.3, 4.4), x, y)); } }
@@ -61,7 +60,7 @@ function flower(px: Px, x: number, y: number, i: number): void { const c = [C('#
 function prints(px: Px): void { for (let i = 0; i < 4; i++) { const x = 14 + i * 21, y = 252 + (i % 2) * 7; for (const a of [-0.55, 0, 0.55]) for (let j = 2; j < 8; j++) { P(px, x + Math.cos(a) * j * 1.2, y + Math.sin(a) * j * 0.6, LAND[0]); P(px, x + Math.cos(a) * j * 1.2, y + Math.sin(a) * j * 0.6 + 1, LAND[4]); } } }
 const TR = ['...................##...........', '..................####.....#...', '.......########...#####..##....', '....##############.######......', '..#######################......', '.##########################..#.', '##.########################.#..', '#...########################...', '....######################.#...', '....#####.######..####.........', '....###.....##....###..........', '....##......##.....##..........', '....##......##.....##..........'];
 function trike(px: Px, x: number, y: number, s: number, c: RGB, lit: RGB): void { const h = TR.length, w = TR[0].length; for (let j = 0; j < h * s; j++) for (let i = 0; i < w * s; i++) { const a = Math.floor(i / s), b = Math.floor(j / s); if (TR[b]?.[a] !== '#') continue; const top = TR[Math.floor((j - 1) / s)]?.[a] !== '#'; px.set(Math.round(x + i), Math.round(y - h * s + j), top ? lit : c); if (j > h * s * 0.55) { const X = Math.round(x + i + Math.sin(j) * 1), Y = Math.round(y + (h * s - j) * 0.5); if ((X + Y) & 1) px.set(X, Y, c); } } }
-function ptero(px: Px, x: number, y: number, s: number): void { const c = hex('#1c1048'); for (let i = -22 * s; i <= 22 * s; i++) { const u = Math.abs(i) / (22 * s), Y = y - Math.sin(u * 2.4) * 7 * s + u * u * 5 * s + (i > 0 ? -u * 3 * s : 0), th = (1 - u) * 4.5 * s + 0.6; for (let j = 0; j < th; j++) P(px, x + i, Y + j, c); if (i > 0) P(px, x + i, Y - 1, hex('#f05c60')); } seg(px, x, y + 2, x + 9 * s, y - 2 * s, c, Math.max(1, 2 * s)); seg(px, x + 9 * s, y - 2 * s, x + 18 * s, y + 1 * s, c); seg(px, x + 8 * s, y - 2 * s, x + 4 * s, y - 6 * s, c); }
+export function ptero(px: Px, x: number, y: number, s: number, t = 0): void { const c = hex('#1c1048'); for (let i = -22 * s; i <= 22 * s; i++) { const u = Math.abs(i) / (22 * s), Y = y - Math.sin(u * 2.4) * 7 * s * Math.cos(t) + u * u * 5 * s + (i > 0 ? -u * 3 * s : 0), th = (1 - u) * 4.5 * s + 0.6; for (let j = 0; j < th; j++) P(px, x + i, Y + j, c); if (i > 0) P(px, x + i, Y - 1, hex('#f05c60')); } seg(px, x, y + 2, x + 9 * s, y - 2 * s, c, Math.max(1, 2 * s)); seg(px, x + 9 * s, y - 2 * s, x + 18 * s, y + 1 * s, c); seg(px, x + 8 * s, y - 2 * s, x + 4 * s, y - 6 * s, c); }
 /** Звезда: четыре длинных луча, четыре коротких, круглая сердцевина. */
 export function star(px: Px, x: number, y: number, s: number, t: number): void {
   const tw = 1 + Math.sin(t * 3) * 0.08, L = 26 * s * tw, l = 9 * s;
@@ -73,7 +72,7 @@ export const FALL: [number, number] = [240, 66];
 const NIGHT = C('#180a2c', '#1c1048', '#34165c', '#5c2070', '#8c2c7c');
 const DUO = C('#180a2c', '#1c2c64', '#1c6c94', '#30b4b4', '#84f4d0', '#e4fff0');
 export function fall(px: Px, t: number): void {
-  if (!base) { still(px); base = px.data.slice(); } else px.data.set(base);
+  px.data.set(evening(px)[0]);
   const [cx, cy] = FALL, R0 = 33;
   for (let y = 0; y < CUT; y++) for (let x = 0; x < W; x++) {
     const i = (y * W + x) * 4, l = (px.data[i] * 0.3 + px.data[i + 1] * 0.5 + px.data[i + 2] * 0.2) / 255, a = x - cx, b = y - cy, r = hyp(a, b), an = Math.atan2(b, a), ray = Math.sin(an * 17) * 0.5 + Math.sin(an * 29 + 2) * 0.35;
@@ -84,10 +83,14 @@ export function fall(px: Px, t: number): void {
   // хвост огня назад и вверх
   for (let k = 0; k < 300; k++) { const u = h2(k, 1, 401), s = (h2(k, 2, 401) - 0.5) * 2, d = u * 95, x = cx + d * 0.72 - s * (24 - u * 12) * 0.7, y = cy - d * 0.7 - s * (24 - u * 12) * 0.7, L = 9 + h2(k, 3, 401) * 14; seg(px, x, y, x + L * 0.72, y - L * 0.7, Math.abs(s) < 0.35 ? WHT : Math.abs(s) < 0.7 ? hex('#fff098') : hex('#ff8850')); }
   for (let b = -R0 - 9; b <= R0 + 9; b++) for (let a = -R0 - 9; a <= R0 + 9; a++) {
-    const x = cx + a, y = cy + b, an = Math.atan2(b, a), front = (-a + b) / 1.414, rr = R0 - 7 + (n1((an + 3.2) * 2.2, 411) - 0.5) * 9 + (n1((an + 3.2) * 6, 412) - 0.5) * 3, r = hyp(a, b); if (front > 0 && r > rr && r < rr + 8 + Math.sin(an * 19 + t * 9) * 1.5) { px.set(x, y, r < rr + 3 ? WHT : r < rr + 5.5 ? MINT[3] : MINT[2]); continue; } if (r > rr) { if (r < rr + 3) px.set(x, y, hex('#fff098')); continue; }
+    const x = cx + a, y = cy + b, an = Math.atan2(b, a), front = (-a + b) / 1.414, rr = R0 - 7 + (n1((an + 3.2) * 2.2, 411) - 0.5) * 9 + (n1((an + 3.2) * 6, 412) - 0.5) * 3, r = hyp(a, b); if (front > 0 && r > rr && r < rr + 8 + Math.sin(an * 19) * 1.5) { px.set(x, y, r < rr + 3 ? WHT : r < rr + 5.5 ? MINT[3] : MINT[2]); continue; } if (r > rr) { if (r < rr + 3) px.set(x, y, hex('#fff098')); continue; }
     const cr = [[-7, 2, 7], [9, -8, 5], [6, 11, 6], [-9, -14, 4], [-14, 13, 3.4]].map(([p, q, w]) => hyp(a - p, b - q) - w).reduce((p, q) => (Math.abs(p) < Math.abs(q) ? p : q)), [e] = cells(a + 90, b + 90, 12, 413); let v = 2.2 + front / 11 + (n2(a * 0.2 + 20, b * 0.2 + 20, 414) - 0.5) * 1.5; if (cr < 0) v -= 1.5; else if (cr < 1.6) v += 1.2; px.set(x, y, e < 1.1 && cr > 1 ? hex('#ffd884') : e < 2 && cr > 1 ? hex('#ff8850') : step(C('#2c1238', '#5c2444', '#a04058', '#3c8c9c', '#84f4d0', '#e4fff0'), clamp(v, 0, 5), Math.floor(x), Math.floor(y)));
   }
-  // ветер впереди неё: листья и искры
-  for (let k = 0; k < 90; k++) { const x = h2(k, 1, 421) * W, y = 60 + h2(k, 2, 421) * 200, L = 2 + h2(k, 3, 421) * 6, c = [MINT[3], hex('#ff8850'), hex('#fff098'), hex('#e83450')][k % 4]; if (hyp(x - cx, y - cy) < 52) continue; seg(px, x, y, x - L, y + L * 0.35, c, k % 5 === 0 ? 2 : 1); }
+  void t;
+}
+/** Живое вокруг неё: пламя хвоста, искры и листья летят навстречу. */
+export function storm(px: Px, t: number, g: number): void {
+  const [cx, cy] = FALL; for (let k = 0; k < 70 * g; k++) { const u = (h2(k, 1, 401) + t * (0.5 + h2(k, 4, 401) * 0.5)) % 1, s = (h2(k, 2, 401) - 0.5) * 2, d = 26 + u * 80, x = cx + d * 0.72 - s * (24 - u * 12) * 0.7, y = cy - d * 0.7 - s * (24 - u * 12) * 0.7, L = 5 + h2(k, 3, 401) * 9; seg(px, x, y, x + L * 0.72, y - L * 0.7, u < 0.3 ? WHT : u < 0.6 ? hex('#fff098') : hex('#ff8850'), k % 3 ? 1 : 2); }
+  for (let k = 0; k < 80 * g; k++) { const v = 30 + h2(k, 4, 421) * 60, x = ((((h2(k, 1, 421) * W - t * v) % W) + W) % W), y = 60 + h2(k, 2, 421) * 200 + Math.sin(t * 2 + k) * 5, L = 2 + h2(k, 3, 421) * 6, c = [MINT[3], hex('#ff8850'), hex('#fff098'), hex('#e83450')][k % 4]; if (hyp(x - cx, y - cy) < 52) continue; seg(px, x, y, x - L, y + L * 0.35, c, k % 5 === 0 ? 2 : 1); }
 }
 const WHT = hex('#ffffff');

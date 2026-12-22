@@ -1,6 +1,6 @@
 // Раскоп: рассвет, над ним город и музей, под ним всё, что накопилось за шестьдесят шесть миллионов лет.
 import { clamp, H, hex, hyp, W, type Px, type RGB } from '../engine/all';
-import { ammonite, BONEC, fish, Lay, shells, trilo } from './earth';
+import { BONEC, Lay, shells, trilo } from './earth';
 import { bay, cells, h2, MINT, n1, n2, P, seg, step } from './paint';
 const C = (...a: string[]) => a.map(hex);
 const SKY = C('#1c1048', '#34165c', '#5c2070', '#a03c6c', '#f05c60', '#ff9458', '#ffd884');
@@ -8,23 +8,24 @@ const S: [number, RGB[]][] = [[74, C('#28285c', '#1c4468', '#24686c')], [80, C('
 const top = (x: number, k: number) => S[k][0] + (k === 4 || k === 5 ? (n1(x * 0.02, 201) - 0.5) * 9 + (k === 5 ? (n1(x * 0.12, 202) - 0.5) * 2 : 0) : (n1(x * 0.018, 200 + k) - 0.5) * (k ? 11 : 5) + (n1(x * 0.1, 210 + k) - 0.5) * 3);
 /** Яма: меньше нуля — воздух. Ступенями справа, слева обходит кости по кругу. */
 const pit = (x: number, y: number): number => { const n = (n2(x * 0.11, y * 0.11, 220) - 0.5) * 7; let d = Math.max(118 - x + (y - 74) * 0.16, y - 229 - (n1(x * 0.06, 9) - 0.5) * 3); d = Math.min(d, Math.max(hyp((x - 168) / 1.25, y - 155) - 56, y - 251)); d = Math.min(d, Math.max(hyp((x - 150) / 1.1, y - 227) - 42, 0 - 99)); if (x > 262) d = Math.max(d, y - 171 + (x - 262) * -0.4, x - 262 - (y < 120 ? 40 : 8)); return d + n; };
-export function dig(px: Px, LX: number, LY: number, t: number): void {
+/** hole — вырыта ли яма, glow — горит ли фонарь в точке LX, LY. */
+export function dig(px: Px, LX: number, LY: number, hole: boolean, glow: boolean): void {
   for (let y = 0; y < 86; y++) for (let x = 0; x < W; x++) px.set(x, y, step(SKY, Math.pow(y / 76, 1.2) * 5.6 + (n1(x * 0.02, 3) - 0.5) * 0.6 - (n2(x * 0.02, y * 0.16, 14) > 0.6 ? 0.9 : 0), x, y));
   for (let i = 0; i < 34; i++) px.set(Math.floor(h2(i, 1, 17) * W), Math.floor(h2(i, 2, 17) * 40), hex(i % 3 ? '#c878b0' : '#ffe8d0'));
   city(px);
   for (let x = 0; x < W; x++) { const b = S.map((_, k) => top(x, k)); for (let y = Math.floor(b[0]); y < H; y++) {
     let k = 0; while (k < S.length - 1 && y > b[k + 1]) k++; const c = S[k][1], d = y - b[k]; let v = 1.35 - clamp(d / 40) * 0.6 + (n2(x * 0.05, y * 0.35, 230 + k) - 0.5) * 1.6; if (d < 1.4 && k > 1) v = 2.6;
     const [e, id] = cells(x, y * 1.5, 11 + (k % 3) * 3, 240 + k); if (id > 0.8 && k !== 4) v = e < 1.3 ? 0 : v + (e < 2.6 ? 0.4 : 0.9); if (k === 4) v = 1.5 + (h2(x, y, 3) - 0.5) * 1.4; if (k === 6 || k === 5) { if (Math.abs(((d + n1(x * 0.03, 250) * 9) % 9) - 4) < 0.5 && n1(x * 0.07, 251 + Math.floor(d / 9)) > 0.4) v -= 1; if (h2(x >> 1, y >> 1, 77) > 0.985) v = 3; }
-    let q = step(c, clamp(v, 0, 2.4), x, y); const h = pit(x, y), r = hyp(x - LX, y - LY);
+    let q = step(c, clamp(v, 0, 2.4), x, y); const h = hole ? pit(x, y) : 99, r = glow ? hyp(x - LX, y - LY) : 999;
     if (h < 0) { // задняя стенка ямы, её освещает фонарь
       const back = clamp(v - 1.1 + n2(x * 0.07, y * 0.2, 260) * 0.8, 0, 1.5); q = step(k < 5 ? C('#1c0c30', '#34143c', '#5c2444') : C('#180c34', '#241850', '#34286c'), back, x, y); if (h > -4 && y > 82) q = c[0]; const g = 2.7 - r / 27 + bay(x, y) * 0.9 - 0.45 + (n2(x * 0.16, y * 0.3, 261) - 0.5) * 0.9; if (g > 2.05) q = MINT[1]; else if (g > 1.25) q = MINT[0]; else if (g > 0.55) q = C('#203c74', '#28407c')[h2(x, y, 2) > 0.8 ? 1 : 0];
     } else if (h < 1.8) q = c[2]; else { const g = 1.7 - r / 46 + bay(x, y) * 0.6 - 0.3; if (g > 0.55 && h < 26) q = step(c, clamp(v + 0.8, 0, 2.4), x, y); }
     px.set(x, y, q);
   } }
-  for (let x = 0; x < W; x += 2) if (pit(x, 78) > 2 || x < 108) { const y = top(x, 0), l = 2 + h2(x, 1, 270) * 4; for (let j = 0; j < l; j++) P(px, x + Math.sin(x) * j * 0.3, y - j, hex(j > 2 ? '#4c9468' : '#24686c')); }
+  for (let x = 0; x < W; x += 2) if (!hole || pit(x, 78) > 2 || x < 108) { const y = top(x, 0), l = 2 + h2(x, 1, 270) * 4; for (let j = 0; j < l; j++) P(px, x + Math.sin(x) * j * 0.3, y - j, hex(j > 2 ? '#4c9468' : '#24686c')); }
   // находки по дороге вниз: чем глубже, тем старше
-  pot(px, 34, 112); coin(px, 66, 106); tusk(px, 78, 131); ammonite(px, 60, 371, 11); fish(px, 118, 366); trike(px, 226, 302); void shells; void seg;
-  ladder(px, 252, 82, 227); tent(px, 34, 77); for (const [x, y] of [[96, 78], [104, 79], [276, 80]]) flag(px, x, y, t);
+  pot(px, 34, 112); coin(px, 66, 106); tusk(px, 78, 131); trike(px, 226, 302); void shells; void seg;
+  if (hole) ladder(px, 252, 82, 227); tent(px, 34, 77);
 }
 /** Музей на холме: купол, колонны, светлые окна. */
 function city(px: Px): void {
@@ -45,4 +46,5 @@ function trike(px: Px, x: number, y: number): void {
 }
 function ladder(px: Px, x: number, y0: number, y1: number): void { const c = C('#5c2444', '#dc8848', '#ffc880'); for (let y = y0 - 10; y < y1; y++) { const s = (y1 - y) * 0.1; for (const e of [-8, 8]) { P(px, x + e + s, y, c[1]); P(px, x + e + s + 1, y, c[2]); P(px, x + e + s - 1, y, c[0]); } if ((y - y0) % 11 === 0) for (let a = -7; a < 8; a++) { P(px, x + a + s, y, c[2]); P(px, x + a + s, y + 1, c[1]); P(px, x + a + s, y + 2, c[0]); } } }
 function tent(px: Px, x: number, y: number): void { for (let b = 0; b < 25; b++) { const w = b * 0.95; for (let a = -w; a <= w + b * 0.5; a++) { const Y = y - 24 + b, in1 = Math.abs(a) < b * 0.3 && b > 6; P(px, x + a, Y, in1 ? hex(b > 13 ? '#ffd884' : '#ffb870') : a > w ? hex('#a41c3c') : a > w - 1.4 || a < -w + 1 ? hex('#ffc8a8') : hex(a > 0 ? '#e03c40' : '#c42c40')); } } seg(px, x, y - 25, x, y - 29, hex('#ffc880')); }
+export const flags = (px: Px, dy: number, t: number) => { for (const [x, y] of [[96, 78], [104, 79], [276, 80]]) flag(px, x, y + dy, t); };
 function flag(px: Px, x: number, y: number, t: number): void { seg(px, x, y, x, y - 13, hex('#ffc880')); for (let a = 0; a < 8; a++) for (let b = 0; b < 5 - a * 0.55; b++) P(px, x + 1 + a, y - 13 + b + a * 0.3 + Math.sin(a * 0.8 - t * 4) * 0.8, hex(b < 1 ? '#fff098' : '#ffc030')); }

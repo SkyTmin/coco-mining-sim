@@ -5,7 +5,7 @@ export const HS = 1.16;
 export interface RexPose {
   o: V3; yaw: number; up: number; lean: number; // up — насколько выпрямился, lean — вес на носки
   hy: number; hp: number; hr: number; hz: number; jaw: number; lid: number; gaze: [number, number]; brow: number; pup: number; glint: number;
-  reach: [V3, V3]; spread: number; tail: V3[]; foot: [V3, V3]; toe: [number, number]; crest: number; breath: number; tongue: number;
+  reach: [V3, V3]; spread: number; tail: V3[]; foot: [V3, V3]; toe: [number, number]; crest: number; breath: number; tongue: number; head?: number;
 }
 export const reach = (): RexPose => ({ o: [-14, -10, 0], yaw: 0.66, up: 1, lean: 0.8, hy: 0.36, hp: 0.26, hr: -0.14, hz: 2, jaw: 0.36, lid: 0.1, gaze: [-0.3, 0.3], brow: 1, pup: 1, glint: 1, reach: [[86, 16, 124], [82, -24, 132]], spread: 1, tail: [[-104, 52, 78], [-98, 44, 56], [-76, 28, 46], [-48, 10, 56], [-24, 0, 72]], foot: [[10, 21, 0], [-16, -20, 0]], toe: [0.25, 0.75], crest: 0.6, breath: 0, tongue: 0.5 });
 const one = (r: Ramp | RGB): r is RGB => typeof r[0] === 'number'; void one;
@@ -80,7 +80,7 @@ export function rex(P: RexPose): Rex {
     const d: Dec = (q) => { const u = q[1] / r, v = q[2] / r; if (v > 0.98 - P.lid * 1.9 || v < -0.62 + u * u * 0.3) return Math.abs(v - (0.98 - P.lid * 1.9)) < 0.14 && P.lid > 0.1 ? INK : DEEP; const x = u - P.gaze[0] * 0.8, y = v - P.gaze[1] * 0.55, h = hyp(x, y); if (P.glint > 0) { const a = x + 0.16, b = y - 0.16, g = 0.36 * P.glint; if (Math.abs(a) + Math.abs(b) < g * 0.62 || (Math.abs(a) < 0.075 && Math.abs(b) < g) || (Math.abs(b) < 0.075 && Math.abs(a) < g)) return MINT[4]; if (hyp(x - 0.22, y + 0.24) < 0.1) return MINT[2]; } if (h < 0.3 + P.pup * 0.22) return INK; if (h < 0.76) return h > 0.66 ? IR[0] : y < -0.08 ? IR[2] : IR[1]; return h < 0.84 ? INK : WHITE; };
     out.push(...part('глаз', [ell(c, em, [r * 0.86, r, r], F3, 0, d)]));
   });
-  for (let i = n0; i < out.length; i++) out[i] = grow(out[i], hc, HS);
+  for (let i = n0; i < out.length; i++) out[i] = grow(out[i], hc, HS * (P.head ?? 1));
   // ——— руки: обе вытянуты изо всех сил, и всё равно коротко ———
   const hands: V3[] = [];
   [1, -1].forEach((e, i) => {

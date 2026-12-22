@@ -6,7 +6,7 @@ import type { RGB, V3 } from './math';
 import type { Prim } from './shapes';
 
 /** Отдельный предмет или герой: формы и цвет контура. Нарисованное и проверенное — одно и то же. */
-export interface Body { prims: Prim[]; ink: RGB }
+export interface Body { prims: Prim[]; ink: RGB; mask?: Uint8Array; side?: number }
 export interface Life {
   /** Секунды жизни. */
   T: number;
@@ -65,7 +65,7 @@ export function compose(S: Life, px: Px, mode: Mode = 'full', parts: Px[] = []):
   if (mode !== 'draw') S.back(px);
   sm.build(bs.flatMap((b) => b.prims));
   if (mode !== 'draw') shadows(px, sm, S.shade, dark);
-  if (mode !== 'merge') bs.forEach((b, i) => b.prims.length && draw(px, b.prims, 1 + (i % 255), b.ink, sm));
+  if (mode !== 'merge') bs.forEach((b, i) => b.prims.length && draw(px, b.prims, 1 + (i % 255), b.ink, sm, b.mask, b.side));
   if (mode === 'draw') return;
   if (mode === 'merge') merge(px, parts);
   outlines(px);

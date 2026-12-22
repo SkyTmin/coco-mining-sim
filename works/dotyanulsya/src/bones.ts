@@ -10,7 +10,7 @@ export const LAMP: { p: V3; on: number } = { p: [0, 0, 0], on: 0 };
 const COLD = R('#1c6c94', '#30b4b4', '#84f4d0', '#d4ffec', '#ffffff');
 const COLD2 = R('#54a0a0', '#84dcc4', '#c4f8d8', '#f0fff0', '#ffffff');
 /** Свет фонаря: 0 нет, 1 слабый, 2 сильный. */
-const near = (n: V3, p: V3): number => { if (!LAMP.on) return 0; const v = sub(LAMP.p, p), l = len(v); return ((n[0] * v[0] + n[1] * v[1] + n[2] * v[2]) / l + 0.25) * 1.9 - l / 44 + (h2(Math.floor(p[0]), Math.floor(p[2]), 31) - 0.5) * 0.12; };
+const near = (n: V3, p: V3): number => { if (!LAMP.on) return 0; const v = sub(LAMP.p, p), l = len(v); return (LAMP.on - 1) * 3 + ((n[0] * v[0] + n[1] * v[1] + n[2] * v[2]) / l + 0.25) * 1.9 - l / 44 + (h2(Math.floor(p[0]), Math.floor(p[2]), 31) - 0.5) * 0.12; };
 export const cold = (n: V3, p: V3): typeof COLD | null => { const g = near(n, p); return g > 0.95 ? COLD2 : g > 0.3 ? COLD : null; };
 const crack: Dec = (_q, n, p) => cold(n, p) ?? (h2(Math.floor(p[0] / 2), Math.floor(p[2] / 2 + p[1] * 0.3), 9) > 0.94 ? BONED : null);
 export function bones(j: Joints, P: RexPose): Prim[] {

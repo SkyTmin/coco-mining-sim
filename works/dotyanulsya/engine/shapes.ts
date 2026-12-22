@@ -4,6 +4,8 @@ import { clamp, dot, hyp, inv, len, mix, mixV, sub, type M3, type RGB, type V3 }
 export type Ramp = RGB[]; // от тени к свету, 4 ступени; [4] — блик
 /** Раскраска: по месту на форме вернуть другую рампу или готовый цвет. */
 export type Dec = (q: V3, n: V3, p: V3) => Ramp | RGB | null;
+/** Рельеф: раскраска кладёт сюда, насколько точка светлее или темнее от чешуйки, шерстинки, морщины. */
+export const REL = { v: 0 };
 export interface Prim {
   t: 0 | 1 | 3; // эллипсоид, конус со скруглёнными концами, своя формула
   c: V3;

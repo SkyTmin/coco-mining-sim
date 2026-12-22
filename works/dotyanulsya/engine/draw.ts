@@ -3,7 +3,7 @@ import { LOOK } from '../src/look';
 import { CAM, GND, H, L, project, ray, RAY, W, ZM } from './camera';
 import type { ShadowMap } from './light';
 import { add, dot, hyp, inv, len, mix, norm, sub, type RGB, type V3 } from './math';
-import { sd, type Prim, type Ramp } from './shapes';
+import { REL, sd, type Prim, type Ramp } from './shapes';
 
 export class Px {
   data = new Uint8ClampedArray(W * H * 4);
@@ -141,6 +141,7 @@ export function draw(px: Px, prims: Prim[], id: number, outline: RGB, sm: Shadow
           px.obj[i] = id;
           let ramp: Ramp = m.mat;
           let flat: RGB | null = null;
+          REL.v = 0;
           if (m.dec) {
             const q: V3 = m.m ? inv(m.m, sub(p, m.c)) : p;
             const res = m.dec(q, n, p);
@@ -158,13 +159,14 @@ export function draw(px: Px, prims: Prim[], id: number, outline: RGB, sm: Shadow
               const o = add(p, n, 2.4);
               if (sm && sm.hit(o[0], o[1], o[2], 2.6)) l = Math.min(l, 0.05);
             }
+            l += REL.v;
             let k = l > S3 ? 3 : l > S2 ? 2 : l > S1 ? 1 : 0;
             // отсвет земли снизу
             if (k === 0 && n[2] < -0.55 && p[2] < 40) k = 1;
             col = ramp[k];
             if (ramp[4] && l > 0.2) {
               const hv = norm([L[0] - r[0], L[1] - r[1], L[2] - r[2]]);
-              if (dot(hv, n) > 0.972) col = ramp[4];
+              if (dot(hv, n) > 0.972 - REL.v * 0.05) col = ramp[4];
             }
           }
           px.set(x, y, col);
