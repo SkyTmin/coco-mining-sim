@@ -1,4 +1,5 @@
-// Проверка одной жизни: check <семя> <сек> <потолок времени, с>. Ищет поломки, про красоту не знает ничего.
+// Проверка одной жизни: check <семя> <сек> <потолок времени, с> [занятие]. С занятием — только оно, и с номерами кадров.
+// Ищет поломки, про красоту не знает ничего.
 import { project, W, H } from '@art/engine/camera';
 import { BAND, Px } from '@art/engine/draw';
 import { compose as usual, type Life, type Painting } from '@art/engine/frame';
@@ -6,13 +7,13 @@ import { add, dot, len, mixV, norm, sub, type V3 } from '@art/engine/math';
 import { sd, type Prim } from '@art/engine/shapes';
 import painting from '@art/src/painting';
 
-const art: Painting = painting, compose = art.compose ?? usual, [seed, sec, cap] = process.argv.slice(2).map(Number), t0 = performance.now();
+const art: Painting = painting, compose = art.compose ?? usual, [seed, sec, cap] = process.argv.slice(2, 5).map(Number), only = process.argv[5], t0 = performance.now();
 const DEEP = 3; // пикселей экрана: мельче глаз не видит, это касание
 const bad: string[] = [], note: string[] = [];
 const s = art.create(seed);
 
 // ——— 1. Помощники в браузере рисуют то же, что один поток; каждый живёт отдельно, поэтому ловится и чужая случайность ———
-{
+if (!only) {
   const one = art.create(seed), team = [0, 1, 2].map(() => art.create(seed)), a = new Px(), b = new Px(), ps = team.map(() => new Px()), ms: number[] = [];
   let diff = 0, n = 0, where = '';
   const go = (l: Life) => { for (let i = 0; i < 23; i++) l.tick(); };
@@ -47,9 +48,9 @@ function inside(p: Prim): V3[] {
 const low = (p: Prim): number => p.t === 1 ? Math.min(p.r![2] - p.ra!, p.b![2] - p.rb!) : p.t === 0 && !p.cuts?.length ? p.c[2] - Math.hypot(p.m!.f[2] * p.r![0], p.m!.s[2] * p.r![1], p.m!.u[2] * p.r![2]) : Math.min(p.c[2], ...inside(p).map((v) => v[2] - 2));
 interface Part { ps: Prim[]; pts: V3[]; c: V3; r: number }
 const ok = new Set(art.joined.flatMap(([a, b]) => [a + '|' + b, b + '|' + a])), seen = new Set<string>();
-type Hit = { n: number; m: number; at: string };
+type Hit = { n: number; m: number; at: string; fr: number[] };
 const clip: Record<string, Hit> = {}, jerk: Record<string, Hit> = {}, jump: Record<string, Hit> = {}, slip: Record<string, Hit> = {};
-const hit = (R: Record<string, Hit>, k: string, m: number) => { const h = (R[k] ??= { n: 0, m: 0, at: '' }); h.n++; if (m > h.m) { h.m = m; h.at = `${s.now} @${s.T.toFixed(1)}`; } };
+const hit = (R: Record<string, Hit>, k: string, m: number) => { const h = (R[k] ??= { n: 0, m: 0, at: '', fr: [] }); h.n++; h.fr.push(frames); if (m > h.m) { h.m = m; h.at = `${s.now} @${s.T.toFixed(1)}`; } };
 const depth = (A: Part, B: Part): number => {
   if (len(sub(A.c, B.c)) > A.r + B.r) return 0;
   let d = 0;
@@ -58,7 +59,9 @@ const depth = (A: Part, B: Part): number => {
 };
 let frames = 0, looked = 0, dirty = 0, away = 0, leaps = 0;
 let homes = 0; const past: Record<string, V3[]> = {}; let feet: V3[] | null = null; const acts = new Set<string>();
-while (s.T < sec && performance.now() - t0 < cap * 1000) {
+if (only) { while (s.T < 8) s.tick(); s.start(only); }
+const from = s.T, runs = (a: number[]) => { const o: string[] = []; for (let i = 0; i < a.length; i++) { const b = a[i]; while (i + 1 < a.length && a[i + 1] - a[i] <= 2) i++; o.push(b === a[i] ? `${b}` : `${b}–${a[i]}`); } return o.slice(0, 9).join(' '); };
+while (s.T - (only ? from : 0) < sec && performance.now() - t0 < cap * 1000) {
   s.tick(); frames++; if (s.home) homes++; acts.add(s.now);
   // дрожь, рывки, пропажа
   let out = true;
@@ -67,7 +70,7 @@ while (s.T < sec && performance.now() - t0 < cap * 1000) {
     const q = project(v); if (q[0] > 0 && q[0] < W && q[1] > 0 && q[1] < H && q[2] > 0) out = false;
     const h = (past[k] ??= []); h.push([...v]); if (h.length > 4) h.shift(); if (h.length < 4) continue;
     const d = [1, 2, 3].map((i) => sub(h[i], h[i - 1]));
-    const e = Math.min(...d.map(len)); if (e > 0.9 && dot(d[0], d[1]) < 0 && dot(d[1], d[2]) < 0) hit(jerk, k, e);
+    const e = Math.min(...d.map(len)); if (e > 0.9 && !s.leap && dot(d[0], d[1]) < 0 && dot(d[1], d[2]) < 0) hit(jerk, k, e);
     if (len(d[2]) > 28 && len(sub(d[2], d[1])) > 24) { // быстрый взмах разгоняется, скачок — нет
       if (s.leap) leaps++; else hit(jump, k, len(d[2])); }
   }
@@ -87,7 +90,7 @@ while (s.T < sec && performance.now() - t0 < cap * 1000) {
   if (any) dirty++;
 }
 const pc = (n: number, of: number) => ((100 * n) / (of || 1)).toFixed(1) + '%';
-const list = (R: Record<string, Hit>, of: number) => Object.entries(R).sort((a, b) => b[1].n * b[1].m - a[1].n * a[1].m).slice(0, 8).map(([k, h]) => `      ${k}: ${pc(h.n, of)} кадров, до ${h.m.toFixed(h.m < 1 ? 1 : 0)} (${h.at})`).join('\n');
+const list = (R: Record<string, Hit>, of: number) => Object.entries(R).sort((a, b) => b[1].n * b[1].m - a[1].n * a[1].m).slice(0, 8).map(([k, h]) => `      ${k}: ${pc(h.n, of)} кадров, до ${h.m.toFixed(h.m < 1 ? 1 : 0)} ${only ? 'кадры ' + runs(h.fr) : `(${h.at})`}`).join('\n');
 if (seen.has('без имени')) bad.push('есть формы без имени: подпиши их part(…), иначе проход сквозь них не виден');
 for (const [a, b] of art.joined) for (const x of [a, b]) if (x !== 'земля' && s.T >= sec && s.T < 1e8 && !seen.has(x)) note.push(`в joined есть «${x}», а такой части в этой жизни не было`);
 if (dirty > looked * 0.05) bad.push(`проходит насквозь: ${pc(dirty, looked)} кадров (потолок 5%)\n${list(clip, looked)}`); else if (dirty) note.push(`насквозь ${pc(dirty, looked)}\n${list(clip, looked)}`);
@@ -97,5 +100,5 @@ const sn = Object.values(slip).reduce((a, h) => a + h.n, 0); if (sn > frames * 0
 if (away > frames * 0.3) bad.push(`героя не видно ${pc(away, frames)} времени`);
 note.push(`занятий ${acts.size}`); if (s.home === undefined) note.push('нет home — в Roblox уйдёт один кусок по кругу'); else if (homes < s.T / 60) bad.push(`в исходную позу (home) вставал ${homes} раз за ${s.T.toFixed(0)} с: для Roblox нужно хотя бы раз в минуту`); if (leaps) note.push(`нарочных бросков ${leaps}`);
 if (s.T < sec) note.push(`прожито ${s.T.toFixed(0)} с из ${sec}: не хватило времени`);
-console.log(`${bad.length ? '✗' : '✓'} семя ${seed}: ${note.join('; ')}${bad.map((b) => '\n   ✗ ' + b).join('')}`);
+console.log(`${bad.length ? '✗' : '✓'} ${only ?? `семя ${seed}`}: ${note.join('; ')}${bad.map((b) => '\n   ✗ ' + b).join('')}`);
 process.exitCode = bad.length ? 1 : 0;

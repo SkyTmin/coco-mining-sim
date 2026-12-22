@@ -12,6 +12,7 @@ const B4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 export const bay = (x: number, y: number) => (B4[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
 export const h2 = (a: number, b: number) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
 export const ease = (a: number, b: number, t: number) => { const k = clamp((t - a) / (b - a || 1e-6)); return k * k * (3 - 2 * k); };
+export const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 export const on = (a: number, b: number, t: number) => t >= a && t < b;
 
 /** Состояние неба: glaz — что делает Глаз; light — вспышки; hole — дыра в тучах 0…1; dark — небо темнеет; mad — воронка быстрее (угол). */

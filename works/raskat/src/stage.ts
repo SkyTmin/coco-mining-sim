@@ -1,33 +1,32 @@
-// Сборка кадра: буря и вершина → то, что лежит на камнях и бьёт вдали → тела → контур → молнии, искры, стекло.
-import { CAM, draw, H, len, mix, outlines, project, Px, shadows, ShadowMap, sub, W, type RGB, type V3 } from '../engine/all';
-import type { Body, Mode } from '../engine/frame';
-import { bay, CALM, h2, lift, Place, ROUND, SHADE, VEIN, type Sky } from './world';
+// Сборка кадра: буря и вершина → то, что лежит на камнях → тень → призрак рывка → Раскат → молнии и искры → осколки.
+import { GND, H, paintRig, Px, Shade, W, type RGB, type Rig, type V3 } from '../engine/all';
+import type { Mode } from '../engine/frame';
+import { Pen } from '../engine/pen';
+import { look } from './skin';
+import { CALM, Place, ROUND, SHADE, type Sky } from './world';
 
-export interface View { T: number; heaven: Sky; bodies(): Body[]; under(px: Px): void; over(px: Px): void }
-let place: Place | null = null; const lay = new Px(), sm = new ShadowMap(), dark = new Uint8Array(W * H);
+export interface View { T: number; heaven: Sky; scene(): Scene; effects(pens: { backdrop: Pen; under: Pen; above: Pen }): void }
+export interface Scene { rig: Rig | null; front: Rig | null; form: number; white: number; over: boolean; ghost: { a: number; dx: number; dy: number } | null }
+const INK_OUT: RGB = [5, 6, 22], GHOST: RGB = [150, 214, 255], B4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+/** Тело из молнии: в миг превращения он не белое пятно, а разряд — свет и тень остаются, краски раскаляются. */
+const BOLT: RGB[] = [[74, 52, 190], [128, 98, 240], [178, 166, 255], [222, 226, 255], [255, 255, 255]];
+let place: Place | null = null; const lay = new Px(), sh = new Shade();
 export function scenery(px: Px, t: number): void { place ??= new Place(); px.z.fill(1e9); place.paint(px, t, CALM); }
 export function compose(S: View, px: Px, mode: Mode = 'full', parts: Px[] = []): void {
-  const bs = S.bodies(); sm.build(bs.flatMap((b) => b.prims));
-  const bodies = (to: Px) => { to.z.fill(1e9); to.obj.fill(0); bs.forEach((b, i) => b.prims.length && draw(to, b.prims, 1 + i, b.ink, sm)); };
+  const Q = S.scene(), rigs = [Q.rig, Q.front].filter((r): r is Rig => !!r); look(Q.form); sh.build(Q.rig ? [Q.rig] : []);
+  const tint = Q.white > 0.02 ? (c: RGB): RGB => { const l = c[0] * 0.3 + c[1] * 0.5 + c[2] * 0.2, e = BOLT[l < 26 ? 0 : l < 52 ? 1 : l < 92 ? 2 : l < 150 ? 3 : 4], w = Math.min(1, Q.white * 1.15); return [c[0] + (e[0] - c[0]) * w, c[1] + (e[1] - c[1]) * w, c[2] + (e[2] - c[2]) * w]; } : undefined;
+  const bodies = (to: Px) => { to.obj.fill(0); rigs.forEach((r) => { to.z.fill(1e9); paintRig(to, r, 1, { out: INK_OUT, inner: 1.7 }, sh, tint); }); };
   if (mode === 'draw') { bodies(px); return; } if (mode === 'full') { bodies(lay); parts = [lay]; }
-  place ??= new Place(); px.z.fill(1e9); px.obj.fill(0); place.paint(px, S.T % ROUND, S.heaven); S.under(px); dark.fill(0); shadows(px, sm, SHADE, dark, place.floor, 1);
-  const n = parts.length, to = new Uint32Array(px.data.buffer, px.data.byteOffset, W * H);
-  for (let y = 0; y < H; y++) { const p = parts[n > 1 ? (y >> 2) % n : 0], from = new Uint32Array(p.data.buffer, p.data.byteOffset, W * H); for (let i = y * W, e = i + W; i < e; i++) if (p.obj[i]) { to[i] = from[i]; px.z[i] = p.z[i]; px.obj[i] = p.obj[i]; px.ol[i * 3] = p.ol[i * 3]; px.ol[i * 3 + 1] = p.ol[i * 3 + 1]; px.ol[i * 3 + 2] = p.ol[i * 3 + 2]; } }
-  outlines(px); S.over(px);
+  place ??= new Place(); px.z.fill(1e9); px.obj.fill(0); place.paint(px, S.T % ROUND, S.heaven); const fl = place.floor, d = px.data;
+  const mk = () => { const p = new Pen(px); p.floor = (i) => fl[i] === 1; return p; }, backdrop = mk(), under = mk(), above = mk();
+  above.mute = true; S.effects({ backdrop, under, above }); above.mute = false; backdrop.mute = under.mute = true;
+  if (Q.rig) for (let i = 0; i < W * H; i++) if (fl[i] && sh.hit(GND[i * 2], GND[i * 2 + 1], 0.2, 1.2)) { const o = i * 4; d[o] *= SHADE[0]; d[o + 1] *= SHADE[1]; d[o + 2] *= SHADE[2]; }
+  const n = parts.length, part = (y: number) => parts[n > 1 ? (y >> 2) % n : 0], hero = () => {
+    if (Q.ghost) { const g = Q.ghost, gx = Math.round(g.dx), gy = Math.round(g.dy); for (let y = 0; y < H; y++) { const sy = y - gy; if (sy < 0 || sy >= H) continue; const p = part(sy); for (let x = 0; x < W; x++) { const sx = x - gx, k = sy * W + sx; if (sx < 0 || sx >= W || !p.obj[k] || (B4[(y & 3) * 4 + (x & 3)] + 0.5) / 16 > g.a) continue; const o = (y * W + x) * 4, l = (p.data[k * 4] + p.data[k * 4 + 1] + p.data[k * 4 + 2]) / 420; d[o] = GHOST[0] * (0.35 + l); d[o + 1] = GHOST[1] * (0.35 + l); d[o + 2] = GHOST[2] * (0.45 + l); } } }
+    const to = new Uint32Array(d.buffer, d.byteOffset, W * H); for (let y = 0; y < H; y++) { const p = part(y), from = new Uint32Array(p.data.buffer, p.data.byteOffset, W * H); for (let i = y * W, e = i + W; i < e; i++) if (p.obj[i]) { to[i] = from[i]; px.obj[i] = p.obj[i]; } }
+    // свечение жил и рогов ложится на соседние точки
+    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x; if (px.obj[i]) continue; for (const [u, v] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { const k = (y + v) * W + x + u, p = part(y + v); if (p.obj[k] && p.ol[k * 3] > 150) { const o = i * 4, g = p.ol[k * 3] / 640; for (let c = 0; c < 3; c++) d[o + c] += (p.data[k * 4 + c] - d[o + c]) * g; break; } } }
+  };
+  if (Q.over) { S.effects({ backdrop, under, above }); hero(); } else { hero(); S.effects({ backdrop, under, above }); }
 }
-export type P2 = [number, number];
-/** Ломаная молнии от a к b в точках экрана. */
-export function zig(a: P2, b: P2, seed: number, amp = 0.16): P2[] {
-  let p: P2[] = [a, b]; for (let l = 0, w = amp; l < 5; l++, w *= 0.92) { const q: P2[] = [p[0]]; for (let i = 0; i + 1 < p.length; i++) { const [x0, y0] = p[i], [x1, y1] = p[i + 1], o = (h2(seed + l * 13.7, i * 3.1 + 7) - 0.5) * 2 * w; q.push([(x0 + x1) / 2 - (y1 - y0) * o, (y0 + y1) / 2 + (x1 - x0) * o], p[i + 1]); } p = q; } return p;
-}
-export function line(px: Px, a: P2, b: P2, f: (x: number, y: number, k: number) => void): void { const n = Math.max(1, Math.ceil(Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])))); for (let i = 0; i < n; i++) f(Math.round(mix(a[0], b[0], i / n)), Math.round(mix(a[1], b[1], i / n)), i / n); void px; }
-/** Молния: сияние по палитре места, бирюзовый край, белая сердцевина, ветки. w — толщина 1…4. */
-export function bolt(px: Px, a: P2, b: P2, seed: number, w: number, C: RGB[] = VEIN, glow = 7, branch = 4, depth = 1e9, amp = 0.16): void {
-  const paths: { p: P2[]; w: number }[] = [{ p: zig(a, b, seed, amp), w }], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
-  for (let i = 0; i < branch; i++) { const m = paths[0].p, k = Math.floor((0.15 + h2(seed, i + 50) * 0.7) * (m.length - 1)), s = m[k], an = Math.atan2(b[1] - a[1], b[0] - a[0]) + (h2(seed, i + 70) < 0.5 ? -1 : 1) * (0.4 + h2(seed, i + 60) * 0.5), l = L * (0.12 + h2(seed, i + 80) * 0.24); paths.push({ p: zig(s, [s[0] + Math.cos(an) * l, s[1] + Math.sin(an) * l], seed + i * 9 + 1), w: Math.max(0.5, w * 0.4) }); }
-  const ok = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H && px.z[y * W + x] >= depth - 6;
-  if (glow) for (const q of paths) for (let i = 0; i + 1 < q.p.length; i += 2) { const [cx, cy] = q.p[i], g = Math.round(glow * (0.5 + q.w * 0.3)); for (let v = -g; v <= g; v++) for (let u = -g; u <= g; u++) { const X = Math.round(cx) + u, Y = Math.round(cy) + v, d = Math.hypot(u, v) / g; if (d < 1 && bay(X, Y) > d + 0.35 && ok(X, Y) && !px.obj[Y * W + X]) lift(px, X, Y, 1); } }
-  for (const pass of [0, 1, 2]) for (const q of paths) { const r = pass === 0 ? q.w + 1 : pass === 1 ? q.w : Math.max(0.4, q.w - 1), c = C[pass === 0 ? 1 : pass === 1 ? 2 : 3]; if (pass === 0 && q.w < 1) continue; for (let i = 0; i + 1 < q.p.length; i++) line(px, q.p[i], q.p[i + 1], (x, y) => { const R = Math.floor(r); for (let v = -R; v <= R; v++) for (let u = -R; u <= R; u++) if (u * u + v * v <= r * r + 0.3 && ok(x + u, y + v)) px.set(x + u, y + v, c); }); }
-}
-export const scr = (p: V3): P2 => { const q = project(p); return [q[0], q[1]]; };
-export const far = (p: V3) => len(sub(p, CAM));
+export type { V3 };

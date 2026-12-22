@@ -6,3 +6,4 @@ export * from './math';
 export * from './move';
 export * from './shapes';
 export * from './solid';
+export * from './rig';
