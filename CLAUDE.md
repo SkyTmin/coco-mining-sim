@@ -3,8 +3,9 @@
 Read `AGENTS.md` first: it holds the rules for every agent in this repo (Claude included). Replies to the owner — in
 Russian, on «ты», plain words (the owner is not a programmer).
 
-Claude's role here [владелец 08–09.11]: the «brain» — writes the ТЗ in `docs/tz/`, reviews each Codex stage against its
-acceptance list before the next ТЗ, makes small fixes itself. Codex writes the main code.
+Claude's role here [владелец 22.12]: does the main work itself, code and paintings. Codex joins only when the owner
+brings it in; then Claude writes the ТЗ in `docs/tz/` and reviews each Codex stage against its acceptance list before the
+next ТЗ.
 
 - Tasks for executors (Codex, ChatGPT chat, any other) go to the owner **as text right in the reply**, one fenced code
   block ready to copy, never as a file to download [владелец 19.11: «текстом давай, как и Codex! Запомни это»]. The ТЗ
