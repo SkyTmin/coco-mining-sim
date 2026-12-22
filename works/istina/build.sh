@@ -6,16 +6,16 @@ cd "$(dirname "$0")"; R=$(cd ../.. && pwd); W=$R/works; mkdir -p a live out; ES=
 bundle() { node -e "require('$ES').build({entryPoints:['$1'],bundle:true,platform:'node',format:'esm',target:'node22',outfile:'$2',logLevel:'error',alias:{'@art':'${3:-$W}'}})"; }
 frames() {
   bundle "$W/ramy/src/render.ts" "$W/ramy/dist/render.mjs"
-  for i in astral nadvoe rognit mona; do rm -rf "out/$i"; for k in 0 1 2 3; do echo "$i 32 out/$i $k 4"; done; done | xargs -P 3 -L 1 node "$W/ramy/dist/render.mjs"
+  for i in astral nadvoe rognit mona kvadrat; do rm -rf "out/$i"; for k in 0 1 2 3; do echo "$i 32 out/$i $k 4"; done; done | xargs -P 3 -L 1 node "$W/ramy/dist/render.mjs"
   python3 pack.py out a
 }
 people() { bundle "$W/ramy/src/people.ts" "$W/ramy/dist/people.mjs"; node "$W/ramy/dist/people.mjs" a; }
 things() { bundle "$W/ramy/src/things.ts" "$W/ramy/dist/things.mjs"; for k in 0 1 2 3; do node "$W/ramy/dist/things.mjs" out/things all $k 4 & done; wait; python3 things.py out/things a; }
 video() { # семя, с какой секунды, сколько секунд — от исходной позы до исходной позы
-  bundle "$PWD/record.ts" out/rec_astral.mjs "$W/astral"; bundle "$PWD/record.ts" out/rec_nadvoe.mjs "$W/nadvoe"; bundle "$PWD/record.ts" out/rec_mona.mjs "$W/mona"
-  node out/rec_astral.mjs 2 7 90 a/astral.mp4 29 & node out/rec_nadvoe.mjs 4 40 60 a/nadvoe.mp4 32 & node out/rec_mona.mjs 6 7 150 a/mona.mp4 30 &
+  bundle "$PWD/record.ts" out/rec_astral.mjs "$W/astral"; bundle "$PWD/record.ts" out/rec_nadvoe.mjs "$W/nadvoe"; bundle "$PWD/record.ts" out/rec_mona.mjs "$W/mona"; bundle "$PWD/record.ts" out/rec_kvadrat.mjs "$W/kvadrat"
+  node out/rec_astral.mjs 2 7 90 a/astral.mp4 29 & node out/rec_nadvoe.mjs 4 40 60 a/nadvoe.mp4 32 & node out/rec_mona.mjs 6 7 150 a/mona.mp4 30 & node out/rec_kvadrat.mjs 2 0 115 a/kvadrat.mp4 28 & # квадрат: круг и стук
   (cd "$W/rognit" && node tools/build.mjs && node dist/render.mjs life 60 1 "$W/istina/out/rognit.mp4" 2 4) && ffmpeg -y -loglevel error -i out/rognit.mp4 -c:v libx264 -preset slow -tune animation -crf 30 -pix_fmt yuv420p -movflags +faststart a/rognit.mp4 & wait
-  for i in astral nadvoe rognit mona; do ffmpeg -y -loglevel error -i "a/$i.mp4" -frames:v 1 -vf scale=iw/2:ih/2:flags=neighbor "a/$i.png"; done
+  for i in astral nadvoe rognit mona kvadrat; do ffmpeg -y -loglevel error -i "a/$i.mp4" -frames:v 1 -vf scale=iw/2:ih/2:flags=neighbor "a/$i.png"; done
 }
-live() { for i in astral nadvoe mona; do node "$R/tools/studio/studio.mjs" build $i; done; for i in astral nadvoe rognit mona; do cp "$W/$i/dist/index.html" "live/$i.html"; done; }
+live() { for i in astral nadvoe mona kvadrat; do node "$R/tools/studio/studio.mjs" build $i; done; for i in astral nadvoe rognit mona kvadrat; do cp "$W/$i/dist/index.html" "live/$i.html"; done; }
 if [ "${1:-all}" = all ]; then frames; people; things; video; live; else "$1"; fi
