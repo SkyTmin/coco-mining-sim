@@ -1,6 +1,7 @@
 # AGENTS.md — coco-mining-sim (instructions for Codex and other agents)
 
-Roblox mining simulator (Luau + Rojo). Owner: SkyTmin (not a programmer, Russian-speaking). Claude does the main work,
+Roblox museum collector game (Luau + Rojo), not a mining game [владелец 22.12: «Будет музей а не шахта»]. The code in `src/`
+is still the old mining simulator, waiting to be reworked. Owner: SkyTmin (not a programmer, Russian-speaking). Claude does the main work,
 code and paintings [владелец 22.12]. Codex joins only when the owner brings it in: it then works from task specs (ТЗ) in
 `docs/tz/`, which Claude writes, and Claude reviews every stage before the next one starts.
 
