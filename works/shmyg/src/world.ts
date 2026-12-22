@@ -75,7 +75,7 @@ export class Place {
       f.forEach((b, i) => draw(px, b.prims, 1 + i, b.ink, sm)); outlines(px); // ночник освещает левый столбик сам
       return new Uint32Array(px.data.buffer);
     };
-    this.bare.set(paintAll(false), UP * W); this.base.set(paintAll(true), UP * W); this.z.set(px.z);
+    this.bare.set(paintAll(false), UP * W); this.base.set(paintAll(true), UP * W); this.z.set(px.z); for (let i = 0; i < W * H; i++) if (this.z[i] < 1e8) this.floor[i] = 0; // на мебель тень с пола не ложится
     for (let x = 0; x < W; x++) for (let y = Math.ceil(ridge(2, x)); y < H; y++) { const i = y * W + x; if (this.floor[i] || this.z[i] < 1e8) continue; this.z[i] = (-120 - CAM[1]) / RAY[i * 3 + 1]; }
   }
   /** drop — на сколько точек земля ушла вниз (мы взлетели); whale — на месте ли холм-кит; m — лицо луны. */
