@@ -50,3 +50,9 @@ export function person(w: Who, p: Pose): Prim[] {
   o.push(ell(hc, B, [r * 0.96, r, r * 1.02], w.skin, 0, face), ...(p.bare ? [] : [ell(at(hc, B, [r * 0.98, 0, -r * 0.08]), B, [3, 3, 2.8], w.skin, 1)]), ell(at(hc, B, [-r * 0.2, 0, r * 0.2]), B, [r * 0.98, r * 1.07, r * 0.98], w.hair, 0)); w.extra(o, B, hc, cc, p, r);
   return o;
 }
+/** Гость, у которого крадут нос: 0 смотрит, 1 нос тянут, 2 не понял, 3 и 4 кричит, 5 нос на месте. */
+const GY = 2.35;
+export const VISIT: Pose[] = [
+  { yaw: GY, step: null, up: 0, sad: 0 }, { yaw: GY, step: null, up: 0, sad: 0, bare: true, pull: 5, cross: true, shock: 0.25, hands: [6, 9, -10] }, { yaw: GY, step: null, up: 0, sad: 0, bare: true, shock: 0.2 },
+  { yaw: GY, step: null, up: 0, sad: 0, bare: true, shock: 1, hands: [8, 6, 9] }, { yaw: GY, step: null, up: 0, sad: 0, bare: true, shock: 1, hands: [3, 14, 17] }, { yaw: GY, step: null, up: 0, sad: 0, cross: true, hands: [13, -7, 3] }];
+export const dark = (w: Who) => w.skin === SKIN2;

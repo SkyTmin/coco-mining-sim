@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Собрать всё, что показывает страница: рамы, гостей, ролики, живые картины. Ролики пишутся минут пять, остальное быстро.
-# build.sh frames | people | things | video | live | all
+# build.sh frames | people | things | video | statue | live | all
 set -euo pipefail
 cd "$(dirname "$0")"; R=$(cd ../.. && pwd); W=$R/works; mkdir -p a live out; ES="$R/tools/studio/node_modules/esbuild"
 bundle() { node -e "require('$ES').build({entryPoints:['$1'],bundle:true,platform:'node',format:'esm',target:'node22',outfile:'$2',logLevel:'error',alias:{'@art':'${3:-$W}'}})"; }
@@ -17,5 +17,6 @@ video() { # семя, с какой секунды, сколько секунд 
   (cd "$W/rognit" && node tools/build.mjs && node dist/render.mjs life 60 1 "$W/istina/out/rognit.mp4" 2 4) && ffmpeg -y -loglevel error -i out/rognit.mp4 -c:v libx264 -preset slow -tune animation -crf 30 -pix_fmt yuv420p -movflags +faststart a/rognit.mp4 & wait
   for i in astral nadvoe rognit mona kvadrat; do ffmpeg -y -loglevel error -i "a/$i.mp4" -frames:v 1 -vf scale=iw/2:ih/2:flags=neighbor "a/$i.png"; done
 }
-live() { for i in astral nadvoe mona kvadrat; do node "$R/tools/studio/studio.mjs" build $i; done; for i in astral nadvoe rognit mona kvadrat; do cp "$W/$i/dist/index.html" "live/$i.html"; done; }
-if [ "${1:-all}" = all ]; then frames; people; things; video; live; else "$1"; fi
+statue() { bundle "$PWD/statue.ts" out/statue.mjs "$W/sfinks"; printf '%s\n' theft pot noses wash tongue stone | xargs -P 4 -I{} node out/statue.mjs {} a; bundle "$PWD/still.ts" out/still.mjs "$W/sfinks"; node out/still.mjs a/x-sfinks.png; }
+live() { for i in astral nadvoe mona kvadrat sfinks; do node "$R/tools/studio/studio.mjs" build $i; done; for i in astral nadvoe rognit mona kvadrat sfinks; do cp "$W/$i/dist/index.html" "live/$i.html"; done; }
+if [ "${1:-all}" = all ]; then frames; people; things; video; statue; live; else "$1"; fi

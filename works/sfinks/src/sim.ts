@@ -1,16 +1,13 @@
 // Жизнь статуи: стоит камнем, косится; в промежутках шалит. Гость приходит, и у него крадут нос.
 import { add, at, basis, cone, groundAt, H, hex, hyp, mix, mixV, part, project, rng, W, type Prim, type Px, type RGB, type V3 } from '../engine/all';
 import type { Body, Life } from '../engine/frame';
-import { noseOf, person, WHO, type Pose as GuestPose } from '../../ramy/src/folk';
+import { noseOf, person, VISIT, WHO, type Pose as GuestPose } from '../../ramy/src/folk';
 import { ACT, GY, LEN, N0, stone, type Fx, type Scene } from './acts';
 import { nose, NOSE, plinth, scaled, sphinx, type Built } from './hero';
 import { CARROT, CREAM, FACE, GOLD, h2, INK, LAPIS, RED, SAND } from './paint';
 import { mirror, pot, shard } from './props';
 const C = (...a: string[]) => a.map(hex), WALL = C('#062a3c', '#083c4c', '#0c5460', '#127070'), SUN = C('#0a4654', '#0e6066', '#168078', '#1e9486'), FLOOR = C('#3c1c4c', '#4c265c'), GINK = hex('#120c2c');
 const DT = 1 / 24, IN = 3.4, OUT = 3.2; // гость входит и уходит, секунды
-export const VISIT: GuestPose[] = [
-  { yaw: GY, step: null, up: 0, sad: 0 }, { yaw: GY, step: null, up: 0, sad: 0, bare: true, pull: 5, cross: true, shock: 0.25, hands: [6, 9, -10] }, { yaw: GY, step: null, up: 0, sad: 0, bare: true, shock: 0.2 },
-  { yaw: GY, step: null, up: 0, sad: 0, bare: true, shock: 1, hands: [8, 6, 9] }, { yaw: GY, step: null, up: 0, sad: 0, bare: true, shock: 1, hands: [3, 14, 17] }, { yaw: GY, step: null, up: 0, sad: 0, cross: true, hands: [13, -7, 3] }];
 const FOLK = ['painter', 'captain', 'chef', 'tourist'];
 /** Поставить гостя так, чтобы его нос оказался в точке N0. */
 function visitor(id: string, p: GuestPose, shift: V3): Prim[] { const G = WHO[id], q = noseOf(G, VISIT[0]), k = Math.min(0.97, N0[2] / q[2]), F: V3 = [(N0[0] - q[0] * k + shift[0]) / (1 - k), (N0[1] - q[1] * k + shift[1]) / (1 - k), 0]; return part('гость', person(G, p).map((o) => scaled(o, F, k))); }

@@ -48,6 +48,7 @@ section{outline:none;position:absolute;inset:0;display:none}section.on{display:f
 .guest{position:absolute;left:0;bottom:0;transform-origin:50% 100%;width:calc(112px*var(--k));height:calc(176px*var(--k));background-size:1200% 100%;image-rendering:pixelated;pointer-events:none;will-change:transform}
 .coin{position:absolute;font:700 28px Handjet;color:#fff2a0;text-shadow:2px 2px #3a1604,-1px -1px #3a1604;pointer-events:none;animation:up 1.4s forwards}
 @keyframes up{to{transform:translateY(-70px);opacity:0}}
+.stat>.cut{pointer-events:none}.stat>.cut+.cut{z-index:1}.stat>.poke{position:absolute;z-index:6;background:none;box-shadow:none;padding:0;min-height:0;border-radius:0}.stat>.poke:hover{filter:none}.stat .plate{top:calc(82px*var(--k))}.low .stat .plate{top:calc(42px*var(--k));left:50%!important;transform:translateX(-50%)!important}.hey{z-index:7}html:not(.wide) .hey{margin-left:-14px}.low .hey{margin-left:34px}.stat .pick{bottom:calc(4px*var(--k))}.low #moy .stat:not(.edit) .pick{justify-content:flex-start;padding-left:7%}
 .empty{position:absolute;inset:0;display:grid;place-items:center;padding:16px;text-align:center}
 .empty div{background:#170b22d9;padding:18px;max-width:300px;display:grid;gap:12px;justify-items:center;border-radius:3px}
 .pick{position:absolute;left:0;right:0;bottom:calc(26px*var(--k));display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:0 10px;z-index:9}
@@ -104,6 +105,7 @@ html:not(.wide) #upgrade .desk{gap:8px;padding-block:8px}html:not(.wide) #upgrad
 #gal .none{padding:36px 0;text-align:center;display:grid;gap:14px;justify-items:center}
 dialog{border:0;padding:0;background:var(--night);color:var(--paper);max-width:min(94vw,860px);max-height:94dvh;overflow:auto;border-radius:3px;border-top:6px solid var(--c)}dialog::backdrop{background:#0b0514d9}dialog>div{display:grid;gap:14px;padding:16px;justify-items:center}
 dialog .show{position:relative;--k:min(.68,calc((94dvh - 330px)/520px));width:min(326px,78vw);display:grid;place-items:center;background:var(--w,#43215a);padding:0}dialog .show>img{height:min(300px,38dvh);max-width:86%;object-fit:contain;image-rendering:pixelated;padding:20px 0}
+dialog .show.big>img{height:auto;max-height:46dvh;width:92%;max-width:92%}.wide dialog .show.big>img{max-height:none}
 dialog .show .art{position:relative;top:0;left:0;width:100%;height:auto;aspect-ratio:480/520}
 dialog dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;font-size:16px}dialog dt{opacity:.7}dialog dd{margin:0;font-weight:600}dialog .txt{display:grid;gap:12px;width:100%;align-content:center}dialog .txt h2{color:var(--c);font-size:38px}dialog .r{display:flex;gap:8px;flex-wrap:wrap}dialog .r button{flex:1}
 .wide dialog>div{grid-template-columns:auto minmax(260px,1fr);gap:24px;padding:20px}.wide dialog .show{width:min(420px,42vw,calc((94dvh - 60px)*.923))}
@@ -136,7 +138,8 @@ const ART={
  nadvoe:{name:'Надвое',sub:'воин двух миров',art:[80,140,320,240],wall:'sand',est:7600,tip:130},
  rognit:{name:'Рогнит',sub:'магнитный бычок',art:[80,140,320,240],wall:'teal',est:5200,tip:90},
  mona:{name:'Мона Шализа',sub:'шалит, пока не смотришь',art:[112,100,256,320],wall:'plum',tip:500,tall:1},
- kvadrat:{name:'Чёрный квадрат',sub:'помнит, что под краской',art:[80,100,320,320],wall:'teal',tip:500,tall:1}};
+ kvadrat:{name:'Чёрный квадрат',sub:'помнит, что под краской',art:[80,100,320,320],wall:'teal',tip:500,tall:1},
+ sfinks:{name:'Сфинкс Носокрад',sub:'не подходи близко',wall:'teal',tip:500,thing:1,stat:1}};
 // обычные экспонаты: t — редкость. Живые картины — самая высокая, четвёртая
 const TIER=[{n:'Обычная',m:'обычных',c:'#cdb9dc'},{n:'Редкая',m:'редких',c:'#4fb8ff'},{n:'Легендарная',m:'легендарных',c:'#ffc637'},{n:'Живая картина',m:'живых',c:'#ff6aa6'},{n:'Секретная',m:'секретных',c:'#8dff5a'}];
 const HERE=(o,t)=>Object.entries(o).forEach(([i,[name,tip,flat]])=>ART[i]={name,tip,t,flat,thing:1});
@@ -146,9 +149,9 @@ HERE({shlem:['Шлем модника',38],rex:['Череп тираннозав
 for(const i of['astral','nadvoe','rognit'])ART[i].t=3;
 // вид экспоната: по нему фильтрует галерея
 const KIND={pic:'Картины',bone:'Кости',bust:'Статуи',find:'Находки'};
-for(const[k,l]of Object.entries({pic:'astral nadvoe rognit mona kvadrat ogurets shtorm',bone:'kost ammonit zub rex',bust:'byust koshka',find:'gorshok shlem meteorit'}))for(const i of l.split(' '))if(ART[i])ART[i].kind=k;
+for(const[k,l]of Object.entries({pic:'astral nadvoe rognit mona kvadrat ogurets shtorm',bone:'kost ammonit zub rex',bust:'sfinks byust koshka',find:'gorshok shlem meteorit'}))for(const i of l.split(' '))if(ART[i])ART[i].kind=k;
 // секретные: редчайший исход Апгрейда
-for(const i of['mona','kvadrat'])ART[i].t=4;
+for(const i of['mona','kvadrat','sfinks'])ART[i].t=4;
 // за сколько уходит на торгах примерно: от этого считаются кошельки соперников
 for(const i in ART)ART[i].est??=ART[i].tip*[14,24,48][ART[i].t];
 const pool=t=>Object.keys(ART).filter(i=>ART[i].t===t),src=i=>ART[i].thing?`a/x-${i}.png`:`a/${i}.png`;
@@ -158,7 +161,7 @@ const WALL={
  sand:{n:'Песочная',c:['#a86a2c','#e2a94e','#eebd66','#ffdf98'],p:'wave'},
  teal:{n:'Морская',c:['#06394a','#0d6470','#12767f','#2fa59c'],p:'plate'},
  plum:{n:'Сливовая',c:['#2c0f48','#55247c','#632c8c','#8c4cb4'],p:'leaf'}};
-const BEST={astral:'coral',nadvoe:'sand',rognit:'teal',mona:'plum',kvadrat:'teal'};
+const BEST={astral:'coral',nadvoe:'sand',rognit:'teal',mona:'plum',kvadrat:'teal',sfinks:'teal'};
 const PLACE=[{n:'У входа',k:1.3},{n:'Под люстрой',k:1.15},{n:'Середина',k:1},{n:'Угловой зал',k:.9},{n:'Дальний зал',k:.8}];
 const img=Object.fromEntries(Object.keys(ART).map(i=>{const m=new Image;m.src=ART[i].thing?src(i):`a/${i}-frame.png`;return[i,m]}));
 /** Зал рисуется точками: стена с узором, карниз, панель, паркет, свет, тень рамы. */
@@ -183,8 +186,13 @@ function bay(cv,wall,id){
  for(const x of[0,462]){F(x,top+16,18,S-top-14,'#e9d9f2');F(x,top+16,5,S-top-14,'#ffffff');F(x+12,top+16,6,S-top-14,'#a893c8');F(x-4,top+10,26,12,'#ffc637');F(x-4,S-18,26,20,'#a893c8');F(x-4,S-18,26,4,'#ffffff')}
  // лампа
  if(!low){F(232,40,16,14,'#a85f12');F(196,54,88,9,'#ffc637');F(196,54,88,3,'#fff2b0');F(200,63,80,4,'#fffbe0')}
+ // ниша для статуи: арка, солнце и лучи краской по стене
+ if(ART[id]?.stat){const cx=240,rw=202,y0=low?114:300,ay=(x,q)=>y0-Math.sqrt(Math.max(0,1-(x/q)**2))*((low?66:150)+q-rw),sx=low?240:236,sy=low?304:510,sr=low?92:116;
+  for(let x=-rw-9;x<=rw+9;x++){const a=Math.round(ay(x,rw+9));F(cx+x,a,1,S-a,Math.abs(x)>rw+3?'#a85f12':'#ffc637')}
+  for(let x=-rw;x<=rw;x++){const a=Math.round(ay(x,rw));for(let y=a;y<S;y++){const X=cx+x,d=Math.hypot(X-sx,y-sy),t=Math.atan2(y-sy,X-sx),ray=d>sr+13&&Math.abs(((t*12/Math.PI+100)%1)-.5)<.13+(d-sr)*.0006,edge=y-a<9||x<-rw+9;g.fillStyle=edge?'#1a0826':d<sr?((x+y&1)&&d>sr-9?c[2]:c[3]):d>sr+5&&d<sr+9?c[3]:ray?c[2]:c[0];g.fillRect(X,y,1,1);if(!edge&&!ray&&d>sr+9){g.fillStyle='#0a041455';g.fillRect(X,y,1,1)}}}
+  F(cx-rw-9,S-6,rw*2+18,6,'#ffc637');F(cx-rw-9,S-1,rw*2+18,2,'#a85f12')}
  // тумба для экспоната
- if(id&&ART[id].thing&&!ART[id].flat){const y=low?352:474,b=low?492:704,l=b-y;for(let k=0;k<26;k++){g.fillStyle='#1a082699';for(let x=130+k;x<370;x+=2)g.fillRect(x+(k&1),b-12+k,1,1)}F(150,y+16,180,l-30,'#e9d9f2');F(150,y+16,26,l-30,'#ffffff');F(290,y+16,40,l-30,'#a893c8');F(176,y+34,100,l-66,'#cbb8e4');F(180,y+38,96,l-70,'#dccbee');F(136,y,208,18,'#ffffff');F(136,y+12,208,6,'#a893c8');F(136,b-16,208,18,'#e9d9f2');F(136,b-4,208,6,'#8a72b0');F(204,y+48,72,12,TIER[ART[id].t].c)}
+ if(id&&ART[id].thing&&!ART[id].flat&&!ART[id].stat){const y=low?352:474,b=low?492:704,l=b-y;for(let k=0;k<26;k++){g.fillStyle='#1a082699';for(let x=130+k;x<370;x+=2)g.fillRect(x+(k&1),b-12+k,1,1)}F(150,y+16,180,l-30,'#e9d9f2');F(150,y+16,26,l-30,'#ffffff');F(290,y+16,40,l-30,'#a893c8');F(176,y+34,100,l-66,'#cbb8e4');F(180,y+38,96,l-70,'#dccbee');F(136,y,208,18,'#ffffff');F(136,y+12,208,6,'#a893c8');F(136,b-16,208,18,'#e9d9f2');F(136,b-4,208,6,'#8a72b0');F(204,y+48,72,12,TIER[ART[id].t].c)}
  // тень рамы на стене
  const put=()=>{if(ART[id].thing){if(ART[id].flat){const m=img[id],s=document.createElement('canvas');s.width=m.width;s.height=m.height;const h=s.getContext('2d');h.drawImage(m,0,0);h.globalCompositeOperation='source-in';h.fillStyle=c[0];h.fillRect(0,0,999,999);g.globalAlpha=.62;g.drawImage(s,240-(m.width>>1)+8,(low?240:300)-(m.height>>1)+10);g.globalAlpha=1}return}const s=document.createElement('canvas');s.width=480;s.height=520;const h=s.getContext('2d');h.drawImage(img[id],0,0);h.globalCompositeOperation='source-in';h.fillStyle=c[0];h.fillRect(0,0,480,520);g.globalAlpha=.62;const z=ART[id].tall?.9:1;g.drawImage(s,9+240*(1-z),(low?4:46)+458*(1-z),480*z,520*z);g.globalAlpha=1};
  if(id)img[id].complete?put():img[id].addEventListener('load',put,{once:true});
@@ -200,38 +208,75 @@ function picture(id){
  const v=$('video',b);v.muted=true;eye.observe(v);return b}
 /** Картинка экспоната точка в точку: y — где низ (на тумбе) или середина (на стене). */
 function thing(id){const e=el('img','thing');e.alt=ART[id].name;e.src=src(id);const put=()=>{const y=ART[id].flat?(LOW?240:300)-(e.naturalHeight>>1):(LOW?356:480)-e.naturalHeight;e.style.width=`calc(${e.naturalWidth}px*var(--k))`;e.style.top=`calc(${y}px*var(--k))`};e.decode?.().then(put,put);return e}
-function hang(id,wall){const b=el('div','bay'),c=el('canvas');b.append(c);const a=ART[id];b.draw=()=>{bay(c,wall,id);if(a?.thing){$('.thing',b)?.remove();c.after(thing(id))}};b.draw();if(id){if(!a.thing){const p=picture(id,false);p.onclick=()=>live(id);b.append(p)}b.append(el('div','plate',`<b>${a.name}</b><span>${a.sub||''}</span><div class="bar"></div>`))}return b}
+function hang(id,wall){const b=el('div','bay'),c=el('canvas');b.append(c);const a=ART[id];b.draw=()=>{bay(c,wall,id);if(a?.stat){if(!b.st){b.classList.add('stat');b.st=new Statue(b,c)}b.st.size()}else if(a?.thing){$('.thing',b)?.remove();c.after(thing(id))}};b.draw();if(id){if(!a.thing){const p=picture(id,false);p.onclick=()=>live(id);b.append(p)}b.append(el('div','plate',`<b>${a.name}</b><span>${a.sub||''}</span><div class="bar"></div>`))}return b}
+// ——— статуя: вырезана по контуру, стоит прямо в зале. Сценка — файл разниц между кадрами, см. statue.ts ———
+const SKIN=[['a04b49','e08b6b','ffbe91','ffe3bd','fff1df'],['5a2434','94483c','c87850','eeaa78','ffd0a4']],bin={},SW=480,SH=328,NOSE=[360,217];let VIC=null;
+const reel=i=>bin[i]??=(async()=>{const q=await fetch(`a/s-${i}.bin`);if(!q.ok)throw 0;const d=new Uint8Array(await new Response(q.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()),n=d[0],p=1+n*3,f=d[p]|d[p+1]<<8;
+ const pal=k=>{const o=new Uint32Array(n);for(let c=1;c<n;c++){let h=(d[1+c*3]<<16|d[2+c*3]<<8|d[3+c*3]).toString(16).padStart(6,'0');const j=k?SKIN[0].indexOf(h):-1;if(j>=0)h=SKIN[1][j];const v=parseInt(h,16);o[c]=(255<<24|(v&255)<<16|(v&65280)|v>>16)>>>0}return o};
+ return{d,f,who:p+2,at:p+2+f,pal:[pal(0),pal(1)]}})().catch(e=>{delete bin[i];throw e});
+const seen=new IntersectionObserver(es=>es.forEach(e=>e.target.st.see=e.isIntersecting),{threshold:.3});
+class Statue{
+ constructor(b,c){this.b=b;this.low=el('canvas','cut');this.top=el('canvas','cut');for(const q of[this.low,this.top]){q.width=SW;q.height=SH}c.after(this.low,this.top);
+  const t=el('button','poke');t.setAttribute('aria-label','Потрогать Сфинкса');t.onclick=()=>{if(this.act==='stone')this.next='tongue'};this.top.after(t);this.hit=t;
+  this.G=[this.low,this.top].map(q=>q.getContext('2d'));this.I=this.G.map(g=>g.createImageData(SW,SH));this.P=this.I.map(i=>new Uint32Array(i.data.buffer));this.ix=new Uint8Array(SW*SH);
+  this.act=null;this.see=false;this.bag=[];this.rest=1;this.turn=0;this.dark=0;this.guest=null;seen.observe(b);
+  (async()=>{VIC??=await(await fetch('a/v.json')).json();await this.cue('stone');for(const i of['theft','tongue','pot','noses','wash'])await reel(i)})().catch(()=>{})}
+ size(){this.guest=null;const k=this.s=LOW?.96:1.2;this.g=LOW?.8:1;this.x=LOW?25:-32;this.y=LOW?202:381;const f=(e,x,y,w,h)=>e.style.cssText=`left:calc(${this.x+x*k}px*var(--k));top:calc(${this.y+y*k}px*var(--k));width:calc(${w*k}px*var(--k));height:calc(${h*k}px*var(--k))`;f(this.low,0,0,SW,SH);f(this.top,0,0,SW,SH);f(this.hit,60,14,280,290)}
+ async cue(i){const r=await reel(i);this.r=r;this.act=i;this.n=0;this.p=r.at;this.ix.fill(0);this.P.forEach(p=>p.fill(0));this.T=0;this.frame()}
+ frame(){const{d,pal}=this.r,C=pal[this.dark],[A,B]=this.P;let i=0,p=this.p;const num=()=>{let v=0,s=0,b;do{b=d[p++];v|=(b&127)<<s;s+=7}while(b>127);return v};
+  for(;;){const skip=num(),len=num();if(!len)break;i+=skip;for(let e=i+len;i<e;i++){const c=d[p++];A[i]=c===1?0x7a2a1020:0;B[i]=c>1?C[c]:0}}
+  this.p=p;this.face=d[this.r.who+this.n];this.n++;this.G.forEach((g,j)=>g.putImageData(this.I[j],0,0))}
+ /** Гость дошёл до места: воруем, если Сфинкс свободен. */
+ get free(){return this.act==='stone'&&!this.guest&&this.see&&bin.theft&&VIC&&this.turn<=0}
+ step(dt){if(!this.act||!this.see)return;this.T+=dt;if(this.n<this.r.f){for(let k=0;k<4&&this.n<this.r.f&&this.n<=this.T*24;k++)this.frame();return}
+  if(this.act!=='stone'){if(this.act==='theft'){this.guest?.back();this.guest=null;this.turn=1}else if(this.act!=='tongue')this.turn=0;this.dark=0;this.rest=rnd(1,3);this.cue('stone');return}
+  if(this.next){this.cue(this.next);this.next=null;return}
+  if(this.guest){if(this.guest.ready){this.dark=VIC[this.guest.w][2];this.cue('theft')}return}
+  this.rest-=dt;if(this.rest>0)return;if(this.turn<=0&&crowd.length&&this.idle<14){this.idle+=dt;return}this.idle=0;if(!this.bag.length)this.bag=['pot','noses','wash'].sort(()=>Math.random()-.5);const a=this.bag.pop();if(bin[a])this.cue(a);else this.rest=1}
+}Statue.prototype.idle=0;
 function live(id){const f=el('iframe');f.src=`live/${id}.html`;f.title=ART[id].name;$('#live h2').textContent=ART[id].name;$('#live').append(f);$('#live').classList.add('on');document.querySelectorAll('video').forEach(v=>v.pause());$('#shut').focus()}
 $('#shut').onclick=()=>{$('#live iframe')?.remove();$('#live').classList.remove('on');document.querySelectorAll('video').forEach(v=>v.dataset.see&&wake(v))};
 // ——— сохранение ———
 const KEY='istina.v4',NEW=()=>({money:2600,have:{rognit:{place:0,wall:'teal'},gorshok:{place:1,wall:'plum'}},bag:{kost:2,ammonit:1,ogurets:1,gorshok:1},shop:['kost','ogurets','ammonit']});let G;
 try{G=JSON.parse(localStorage.getItem(KEY)||localStorage.getItem('istina.v3'))||NEW()}catch{G=NEW()}
-// ?mona, ?kvadrat — повесить секретную сразу, без удачи
+// ?mona, ?kvadrat, ?sfinks — повесить секретную сразу, без удачи
 const gift=location.search.slice(1);if(ART[gift]?.t===4){for(const i in G.have)if(G.have[i].place===0)G.have[i].place=[1,2,3,4,0].find(p=>!Object.values(G.have).some(h=>h.place===p))??0;G.have[gift]={place:0,wall:BEST[gift]}}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(G))}catch{}},pay=n=>{G.money+=n;$('#coins').innerHTML=mny(G.money)+COIN;save()};
 const put=(id,n=1)=>{G.bag[id]=(G.bag[id]||0)+n;if(G.bag[id]<=0)delete G.bag[id]};
 const worth=(id)=>{const h=G.have[id];return Math.round(ART[id].tip*PLACE[h.place].k*(h.wall===BEST[id]?1.25:1))};
 // ——— гости ———
 const crowd=[],WHO={baroness:['Баронесса',34],captain:['Капитан',38],professor:['Профессор',30],heir:['Наследник',46],astro:['Космонавт',26],tourist:['Турист',40],granny:['Бабуля',28],punk:['Панк',44],chef:['Повар',34],painter:['Художник',36],diver:['Водолаз',24],sleuth:['Сыщик',38]};
-const WOW={kost:['Кто погрыз?','Моему псу бы'],gorshok:['Не грусти!','Он вздохнул?'],ammonit:['Голова кругом'],ogurets:['Гениально','Есть хочу'],zub:['Ну и зубы!'],byust:['Усы свежие!'],shtorm:['А чай тёплый?'],shlem:['Какое перо!'],rex:['Он смотрит!'],koshka:['Кис-кис…'],meteorit:['Светится!'],rognit:['Му-у!','Липнет!'],nadvoe:['Раз, и пополам!'],astral:['Он всё знает…'],mona:['Она подмигнула?','Мне не показалось?'],kvadrat:['Там кто-то есть!','Он моргнул?','Я тоже так могу!']};
+const WOW={kost:['Кто погрыз?','Моему псу бы'],gorshok:['Не грусти!','Он вздохнул?'],ammonit:['Голова кругом'],ogurets:['Гениально','Есть хочу'],zub:['Ну и зубы!'],byust:['Усы свежие!'],shtorm:['А чай тёплый?'],shlem:['Какое перо!'],rex:['Он смотрит!'],koshka:['Кис-кис…'],meteorit:['Светится!'],rognit:['Му-у!','Липнет!'],nadvoe:['Раз, и пополам!'],astral:['Он всё знает…'],mona:['Она подмигнула?','Мне не показалось?'],kvadrat:['Там кто-то есть!','Он моргнул?','Я тоже так могу!'],sfinks:['Нос на месте?','Каменный, а косится','Я видел, он моргнул!']};
 // двух одинаковых гостей в музее не бывает: приходит тот, кого сейчас нет
 const fresh=()=>{const here=crowd.map(g=>g.w),free=Object.keys(WHO).filter(w=>!here.includes(w)&&!gone.includes(w));return free.length?any(free):null},gone=[];
 class Guest{constructor(w){const row=$('#moy .row');this.w=w;this.row=row;this.e=el('div','guest');this.e.style.backgroundImage=`url(a/${this.w}.png)`;this.n=row.querySelectorAll('.bay').length;this.dir=Math.random()<.5?1:-1;this.x=this.dir>0?-60:this.n*480+60;this.y=rnd(0,1);this.v=WHO[w][1];this.t=0;this.seen=[];this.gap=0;this.e.style.zIndex=2+Math.round((1-this.y)*3);row.append(this.e)}
  step(dt){this.t+=dt;let f;if(this.gap>0){this.gap-=dt;f=8;if(this.gap<=0){const id=this.at,p=worth(id);pay(p);const c=el('div','coin','+'+p);c.style.left=`calc(${this.x}px*var(--k))`;c.style.bottom=`calc(${LOW?150:190+this.y*20}px*var(--k))`;this.row.append(c);setTimeout(()=>c.remove(),1400);if(Math.random()<.4){const q=el('div','say wow',any(WOW[id]));this.e.append(q);if(this.dir<0)q.style.transform='translateX(-50%) scaleX(-1)';setTimeout(()=>q.remove(),2200)}}}
-  else{this.x+=this.v*dt*this.dir;f=Math.floor(this.t*this.v/43*8)%8;const b=Math.floor(this.x/480),off=this.x-b*480;if(b>=0&&b<this.n&&!this.seen.includes(b)&&Math.abs(off-this.spot(b))<4){this.seen.push(b);const id=this.row.children[b]?.dataset.id;if(id){this.at=id;this.gap=rnd(3,6)}}}
-  this.e.style.backgroundPositionX=f/11*100+'%';this.e.style.transform=`translate(calc((${this.x.toFixed(1)}px - 56px)*var(--k)),calc(${(LOW?-2-this.y*12:-12-this.y*46).toFixed(0)}px*var(--k)))${LOW?' scale(.8)':''} scaleX(${this.dir<0&&this.gap<=0?-1:1})`;
+  else if(this.st&&this.ready){const s=this.st;if(!s.b.isConnected||s.guest!==this){this.back();f=8}else{f=-1;const v=s.act==='theft'?s.face:0;this.e.style.backgroundPositionX=v/5*100+'%';if(s.act==='theft'){const t=s.n/24;for(const[a,w]of[[2.6,'Ой, ожил!'],[7.6,'Ай! Ай!'],[9.6,'Где мой нос?!'],[12.6,'Это же мой нос!'],[16,'Фух, на месте']])if(t>=a&&t-dt<a+.05&&this.word!==a){this.word=a;this.say(w,1.9)}}}}
+  else{this.x+=this.v*dt*this.dir;this.lure();f=Math.floor(this.t*this.v/43*8)%8;const b=Math.floor(this.x/480),off=this.x-b*480;if(!this.st&&b>=0&&b<this.n&&!this.seen.includes(b)&&Math.abs(off-this.spot(b))<4){this.seen.push(b);const id=this.row.children[b]?.dataset.id;if(id){this.at=id;this.gap=rnd(3,6)}}}
+  if(f>=0)this.e.style.backgroundPositionX=f/11*100+'%';this.e.style.transform=`translate(calc((${this.x.toFixed(1)}px - 56px)*var(--k)),calc(${this.dy.toFixed(1)}px*var(--k)))${LOW?' scale(.8)':''} scaleX(${this.dir<0&&this.gap<=0&&f>=0?-1:1})`;
   if(this.x<-90||this.x>this.n*480+90){this.e.remove();gone.push(this.w);if(gone.length>4)gone.shift();return false}return true}
- spot(b){return this.s??=rnd(110,370)}}
+ get dy(){const a=LOW?-2-this.y*12:-12-this.y*46;return a+(this.to-a)*this.near}
+ // у статуи встают сбоку, чтобы её не загородить
+ spot(b){if(this.row.children[b]?.st)return this.x0??=Math.random()<.5?rnd(18,52):rnd(438,466);return this.s??=rnd(110,370)}
+ say(w,s){$('.say',this.e)?.remove();const q=el('div','say wow hey',w);this.e.append(q);setTimeout(()=>q.remove(),s*1000)}
+ /** Сфинкс свободен — гость идёт прямо к его лапе: нос гостя обязан встать в точку NOSE. */
+ lure(){if(!this.st){this.near=Math.max(0,this.near-.03);if(!this.near&&this.z){this.e.style.zIndex=this.z;this.z=0}const b=Math.floor(this.x/480),s=this.row.children[b]?.st;if(!s?.free||this.seen.includes(b))return;const v=VIC[this.w],k=s.s,x=b*480+s.x+NOSE[0]*k-(v[0]-56)*s.g;if((x-this.x)*this.dir<30)return;s.guest=this;this.st=s;this.goal=x;this.from=this.x;this.seen.push(b);this.to=s.y+NOSE[1]*k-(LOW?540:800)+(176-v[1])*s.g;return}
+  const s=this.st;if(!s.b.isConnected||s.guest!==this){this.st=null;return}this.near=Math.min(1,Math.max(this.near,1-(this.goal-this.x)*this.dir/Math.max(40,Math.abs(this.goal-this.from))));
+  if((this.goal-this.x)*this.dir<=0){this.x=this.goal;this.near=1;this.ready=true;this.z=this.e.style.zIndex;this.e.style.zIndex=0;const u=`url(a/v-${this.w}.png)`;this.e.style.backgroundImage=u;this.e.style.backgroundSize='600% 100%'}}
+ /** Нос вернули: платит и идёт дальше. */
+ back(){const id=this.st?.b.dataset.id;this.st=null;this.ready=false;this.e.style.backgroundImage=`url(a/${this.w}.png)`;this.e.style.backgroundSize='';if(id&&G.have[id]){this.at=id;this.gap=.01}}}
+Object.assign(Guest.prototype,{near:0,to:0,z:0,ready:false,st:null});
 const seat=n=>{for(let i=0;i<n;i++){const g=new Guest(fresh());g.x=480*g.n*(i+rnd(.2,.8))/n;crowd.push(g)}};
 // вешаешь новое, и все, кого сейчас нет, прибегают посмотреть
 function rush(n,id){const at=G.have[id].place*480+240;for(let i=0;i<n;i++)setTimeout(()=>{gone.length=0;const w=fresh();if(!w)return;const g=new Guest(w);g.v*=1.7;g.s=rnd(130,350);g.x=at+g.dir*-rnd(170,300);crowd.push(g)},i*420)}
 let wait=0,last=performance.now(),acc=0;
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(.1,(now-last)/1000);last=now;acc+=dt;if(acc<1/24)return;const d=acc;acc=0;
  wait-=d;if(wait<=0){const w=crowd.length<12&&fresh();if(w)crowd.push(new Guest(w));wait=rnd(.8,2)}
- for(let i=crowd.length;i--;)if(!crowd[i].step(d))crowd.splice(i,1)}
+ for(let i=crowd.length;i--;)if(!crowd[i].step(d)){if(crowd[i].st)crowd[i].st.guest=null;crowd.splice(i,1)}
+ if(view==='moy')document.querySelectorAll('#moy .stat').forEach(b=>b.st.step(d))}
 // ——— галерея и мой музей ———
 let edit=null;const chip=(id,n)=>{const b=el('button','th',`<img src="${src(id)}" alt="">${n?`<b>${n}</b>`:''}`);b.style.setProperty('--c',TIER[ART[id].t].c);b.setAttribute('aria-label',`${ART[id].name}, ${TIER[ART[id].t].n.toLowerCase()}`);b.title=ART[id].name;return b};
-function mine(){const r=$('#moy .row');r.querySelectorAll('.bay').forEach(b=>{b.querySelectorAll('video').forEach(v=>eye.unobserve(v));b.remove()});const old=r.firstChild;
+function mine(){const r=$('#moy .row');r.querySelectorAll('.bay').forEach(b=>{b.querySelectorAll('video').forEach(v=>eye.unobserve(v));if(b.st)seen.unobserve(b);b.remove()});const old=r.firstChild;
  PLACE.forEach((p,i)=>{const id=Object.keys(G.have).find(k=>G.have[k].place===i),b=hang(id,id?G.have[id].wall:'plum');if(id)b.dataset.id=id;
   if(id){$('.plate span',b).textContent=`${TIER[ART[id].t].n}: ${worth(id)} с гостя`;const k=el('div','pick');
    if(edit===id){b.classList.add('edit');for(const w in WALL){const s=el('button','sw');s.style.background=WALL[w].c[2];s.setAttribute('aria-label',WALL[w].n+' стена');s.setAttribute('aria-pressed',G.have[id].wall===w);s.onclick=()=>{G.have[id].wall=w;save();mine()};k.append(s)}
@@ -254,16 +299,16 @@ function gallery(){const r=$('#gal'),all=Object.keys(ART),hid=!pool(4).length,ok
  r.querySelectorAll('select').forEach(s=>s.value=flt[s.dataset.k]);
  const g=$('.tags',r),x=g.scrollLeft;g.innerHTML='';[['','Все','#fff3dc'],...[4,3,2,1,0].map(t=>[String(t),SET[t],TIER[t].c])].forEach(([v,n,c])=>{const m=all.filter(i=>ok(i,'t')&&(v===''||ART[i].t===+v)).length+(q&&(v===''||v==='4')?1:0),b=el('button','',`${n}<span>${m}</span>`);b.style.setProperty('--c',c);b.setAttribute('aria-pressed',flt.t===v);b.onclick=()=>{flt.t=v;gallery();r.scrollTop=0};g.append(b)});g.scrollLeft=x;
  const list=$('.list',r);list.innerHTML='';const tile=i=>{const a=ART[i],n=stock(i),b=el('button','tile',`${a.thing?`<img src="${src(i)}" alt="">`:mini(i)}<span>${a.name}<small>${a.tip} с гостя</small></span>${n?`<em>${n>1?'×'+n:'есть'}</em>`:''}`);b.style.setProperty('--c',TIER[a.t].c);b.dataset.id=i;b.onclick=()=>info(i);return b};
- const mystery=()=>{const b=el('button','tile hint','<span class="quest">?</span><span>Секретная картина<small>ещё не открыта</small></span>');b.style.setProperty('--c',TIER[4].c);b.onclick=()=>info(null);return b};
+ const mystery=()=>{const b=el('button','tile hint','<span class="quest">?</span><span>Секретная вещь<small>ещё не открыта</small></span>');b.style.setProperty('--c',TIER[4].c);b.onclick=()=>info(null);return b};
  const see=all.filter(i=>ok(i)),up=flt.ord==='up',by=(m,n)=>(ART[n].tip-ART[m].tip)*(up?-1:1),Q=q&&(flt.t===''||flt.t==='4');
  if(flt.ord==='tip'){const s=el('div','shelf');s.style.marginTop='16px';see.sort(by).forEach(i=>s.append(tile(i)));if(Q)s.prepend(mystery());if(see.length||Q)list.append(s)}
  else(up?[0,1,2,3,4]:[4,3,2,1,0]).forEach(t=>{const m=see.filter(i=>ART[i].t===t).sort(by),k=t===4&&Q;if(!m.length&&!k)return;const p=pool(t),h=el('h2','',`${SET[t]}<small>${k?'0 из 1':`${p.filter(stock).length} из ${p.length}`} у тебя</small>`),s=el('div','shelf'+(t>2?' big':''));h.style.setProperty('--c',TIER[t].c);m.forEach(i=>s.append(tile(i)));if(k)s.append(mystery());list.append(h,s)});
  if(!list.children.length){const d=el('div','none','<p>Под такие фильтры ничего не подходит.</p>'),b=el('button','go','Сбросить фильтры');b.onclick=()=>{Object.assign(flt,{t:'',kind:'',own:'',ord:'down'});gallery()};d.append(b);list.append(d)}}
 const box=$('#info');box.onclick=e=>{if(e.target===box)box.close()};box.onclose=()=>{box.querySelectorAll('video').forEach(v=>eye.unobserve(v));box.innerHTML=''};
-function info(id){const a=ART[id]||{name:'Секретная картина',t:4,kind:'pic'},n=id?stock(id):0,w=el('div'),s=el('div','show'),t=el('div','txt');box.style.setProperty('--c',TIER[a.t].c);
- if(!id)s.innerHTML='<span class="quest">?</span>';else if(a.thing)s.innerHTML=`<img src="${src(id)}" alt="">`;else{s.style.setProperty('--w',WALL[a.wall].c[1]);const p=picture(id);p.onclick=()=>{box.close();live(id)};s.append(p)}
+function info(id){const a=ART[id]||{name:'Секретная вещь',t:4,kind:'pic'},n=id?stock(id):0,w=el('div'),s=el('div','show'),t=el('div','txt');box.style.setProperty('--c',TIER[a.t].c);
+ if(a.stat)s.classList.add('big');if(!id)s.innerHTML='<span class="quest">?</span>';else if(a.thing)s.innerHTML=`<img src="${src(id)}" alt="">`;else{s.style.setProperty('--w',WALL[a.wall].c[1]);const p=picture(id);p.onclick=()=>{box.close();live(id)};s.append(p)}
  t.innerHTML=`<h2>${a.name}</h2>${a.sub?`<p>${a.sub}</p>`:''}<dl><dt>Редкость</dt><dd style="color:${TIER[a.t].c}">${TIER[a.t].n}</dd><dt>Вид</dt><dd>${KIND[a.kind]}</dd>${id?`<dt>Доход</dt><dd>${a.tip} монет с гостя</dd>`:''}<dt>Где взять</dt><dd>${FROM[a.t]}</dd><dt>У тебя</dt><dd>${!id?'ещё не открыта':G.have[id]?'на выставке'+(G.bag[id]?` и ${G.bag[id]} в запасе`:''):n?`${n} в запасе`:'нет'}</dd></dl>`;
- const r=el('div','r');if(id&&!a.thing){const b=el('button','go','Открыть вживую');b.onclick=()=>{box.close();live(id)};r.append(b)}const c=el('button','','Закрыть');c.onclick=()=>box.close();r.append(c);t.append(r);w.append(s,t);box.innerHTML='';box.append(w);box.showModal()}
+ const r=el('div','r');if(id&&(!a.thing||a.stat)){const b=el('button','go','Открыть вживую');b.onclick=()=>{box.close();live(id)};r.append(b)}const c=el('button','','Закрыть');c.onclick=()=>box.close();r.append(c);t.append(r);w.append(s,t);box.innerHTML='';box.append(w);box.showModal()}
 // ——— торги ———
 // Выбрал лот → перебиваешь цену → три удара молотка без ответа, и вещь твоя. Полоски под соперниками показывают, сколько у них осталось.
 const LINE={baroness:['Моё!','Прелесть!'],captain:['Полный вперёд!','Держу курс!'],professor:['Любопытно!','Беру.'],heir:['Хочу!','Дай!'],astro:['Поехали!','Выше!'],tourist:['На память!','Ух ты!'],granny:['Внучку возьму','Ещё пенсия есть'],punk:['Рок-н-ролл!','Гони!'],chef:['Аппетитно!','Под соусом!'],painter:['Шедевр!','О-ля-ля!'],diver:['Глубже!','Буль!'],sleuth:['Так-так…','Улика!']};
@@ -347,7 +392,7 @@ function eat(){if(busy||sel.length<2)return;const T=ART[sel[0]].t,n=sel.length,u
   for(const b of bits){const d=s-b.t;if(d<1){g.fillStyle=b.c;const z=d<.5?b.z||5:3;g.fillRect(Math.round(b.x+b.vx*d),Math.round(b.y+b.vy*d+260*d*d),z,z)}}
   if(s>puff+.6&&busy){busy=false;result(prize,win,n,T)}
   if(s<puff+1.6)requestAnimationFrame(tick)};requestAnimationFrame(tick)}
-function result(id,win,n,T){const a=ART[id];shown=id;udesk.innerHTML='';const h=el('h2','',a.name);h.style.color=TIER[a.t].c;udesk.append(h,el('p','',`${a.t===4?'Секретная картина!':win?TIER[a.t].n+(T>1?'':' вещь')+' вместо '+TIER[T].m+'!':'Не повезло: снова '+TIER[T].n.toLowerCase()+' вещь.'} Отдано вещей: ${n}. Каждый гость будет платить за неё ${a.tip}.`));const r=el('div','r'),x=el('button','go','В музей'),y=el('button','','Кормить ещё');x.onclick=()=>go('moy');y.onclick=()=>{$('.fly',usc)?.remove();feed()};r.append(x,y);udesk.append(r)}
+function result(id,win,n,T){const a=ART[id];shown=id;udesk.innerHTML='';const h=el('h2','',a.name);h.style.color=TIER[a.t].c;udesk.append(h,el('p','',`${a.t===4?'Секретная вещь!':win?TIER[a.t].n+(T>1?'':' вещь')+' вместо '+TIER[T].m+'!':'Не повезло: снова '+TIER[T].n.toLowerCase()+' вещь.'} Отдано вещей: ${n}. Каждый гость будет платить за неё ${a.tip}.`));const r=el('div','r'),x=el('button','go','В музей'),y=el('button','','Кормить ещё');x.onclick=()=>go('moy');y.onclick=()=>{$('.fly',usc)?.remove();feed()};r.append(x,y);udesk.append(r)}
 const see=id=>{const i=G.have[id]?.place;if(i!=null)$('#moy .row').children[i].scrollIntoView({inline:'center',block:'nearest'})};
 // ——— экраны ———
 let view='moy';
