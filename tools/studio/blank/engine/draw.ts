@@ -38,7 +38,7 @@ let nearI = 0;
 function pack(p: Prim, o: number): void {
   const a = FL;
   a[o] = p.c[0]; a[o + 1] = p.c[1]; a[o + 2] = p.c[2]; a[o + 3] = p.br; a[o + 4] = p.k;
-  if (p.t === 1) {
+  if (p.t === 1 && !(p.cuts && p.cuts.length)) {
     const u = p.r!, v = p.b!, x = v[0] - u[0], y = v[1] - u[1], z = v[2] - u[2];
     a[o + 5] = 1; a[o + 6] = u[0]; a[o + 7] = u[1]; a[o + 8] = u[2]; a[o + 9] = x; a[o + 10] = y; a[o + 11] = z; a[o + 12] = 1 / (x * x + y * y + z * z || 1); a[o + 13] = p.ra!; a[o + 14] = p.rb! - p.ra!;
   } else if (p.t === 0 && !(p.cuts && p.cuts.length)) {
