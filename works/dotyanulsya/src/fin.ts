@@ -1,0 +1,29 @@
+// Первая рыба с рукой: плавник впервые раскрывается пальцами. Тот же бирюзовый род, что и рекс.
+import { add, at, basis, cone, cross, ell, hyp, inv, joint, len, mix, mixV, norm, part, shape, sub, type Dec, type M3, type Prim, type Ramp, type RGB, type V3 } from '../engine/all';
+import { BELLY, BELLYD, cells, DEEP, F1, F2, F3, INK, MAW, MINT, SCALE, SKIN, WHITE } from './paint';
+export interface FinPose { spine: V3[]; hy: number; hp: number; hr: number; arm: V3; arm2: V3; gaze: [number, number]; open: number }
+export const rise = (): FinPose => ({ spine: [[-100, 34, 10], [-86, 28, 26], [-62, 18, 42], [-36, 6, 62], [-18, 0, 86], [-10, 0, 110]], hy: 0.62, hp: 0.2, hr: -0.16, arm: [56, -14, 184], arm2: [40, 40, 52], gaze: [-0.2, 0.2], open: 0.5 });
+const RD = [3, 9, 16, 21, 22, 18];
+export function fin(P: FinPose): { prims: Prim[]; hand: V3 } {
+  const o: Prim[] = [], S = P.spine, B = basis(0.5), side = B.s; let s0 = 0;
+  const coat = (a: V3, b: V3, ra: number, rb: number, base: number): Dec => { const f = norm(sub(b, a)), s = norm(add(side, f, -(side[0] * f[0] + side[1] * f[1] + side[2] * f[2]))), u = cross(s, f), up: V3 = u[2] + u[0] * -0.3 > 0 ? u : [-u[0], -u[1], -u[2]], L = len(sub(b, a)); return (_q, _n, p) => { const q = sub(p, a), x = base + q[0] * f[0] + q[1] * f[1] + q[2] * f[2], y = q[0] * s[0] + q[1] * s[1] + q[2] * s[2], z = q[0] * up[0] + q[1] * up[1] + q[2] * up[2], t = Math.abs(Math.atan2(y, z)), r = mix(ra, rb, (x - base) / L); if (t > 2.05) return ((x % 6) + 6) % 6 < 1.1 ? BELLYD : BELLY; if (t > 1.95) return SCALE; const [e, id] = cells(x, t * Math.max(8, r), 5.2, 3); if (Math.sin(x * 0.23 + Math.sin(t * 5) * 0.6) > 0.6 - (1.4 - t) * 0.3) return e < 0.9 ? SCALE : DEEP; return id > 0.86 ? DEEP : e < 0.95 ? SCALE : SKIN; }; };
+  for (let i = 0; i < S.length - 1; i++) { o.push(...part('тело', [cone(S[i], S[i + 1], RD[i], RD[i + 1], SKIN, 8, coat(S[i], S[i + 1], RD[i], RD[i + 1], s0))])); s0 += len(sub(S[i + 1], S[i])); }
+  /** Перепонка с лучами: от основания веером. */
+  const fan = (g: string, a: V3, d: V3, up: V3, L: number, spread: number, n: number, tips: Ramp[]) => { const f = norm(d), u = norm(add(up, f, -(up[0] * f[0] + up[1] * f[1] + up[2] * f[2]))), m: M3 = { f, s: cross(u, f), u }; o.push(...part(g, [shape(add(a, f, L * 0.5), m, L, (x, y, z) => { const q = x + L * 0.5, r = hyp(q, z), t = Math.atan2(z, q); return Math.max(r - L * (0.86 + Math.cos(t * n * 2 / spread) * 0.06), (Math.abs(t) - spread) * r, Math.abs(y) - 1.3 + r / L * 0.6) * 0.75; }, F2, (q) => { const x = q[0] + L * 0.5, r = hyp(x, q[2]) / L, t = Math.atan2(q[2], x); if (Math.abs(((t / spread) * n * 0.5 % 1 + 1) % 1 - 0.5) < 0.14) return tips[0]; return r > 0.72 ? tips[2] : r > 0.4 ? tips[1] : tips[0]; })])); };
+  fan('хвост', S[0], sub(S[0], S[1]), [0.6, 0, -0.6], 34, 0.95, 9, [F1, F2, F3]);
+  for (let i = 1; i < 5; i++) { const c = mixV(S[i], S[i + 1] ?? S[i], 0.3), f = norm(sub(S[i + 1], S[i])), u: V3 = norm([-f[2], 0, f[0]]); fan('гребень', add(c, u, RD[i] * 0.8), add(u, f, -0.55), f, 21, 0.55, 5, [F1, F2, F3]); }
+  // голова плоская и широкая, глаза сверху
+  const hc = add(S[5], norm(sub(S[5], S[4])), 10), hm = basis(P.hy, P.hp, P.hr), H = (x: number, y: number, z: number): V3 => at(hc, hm, [x, y, z]);
+  const face: Dec = (_q, n, p) => { const q = inv(hm, sub(p, hc)), x = q[0], y = Math.abs(q[1]), z = q[2], lip = -4.5 + Math.max(0, 16 - x) ** 2 * 0.012; if (x > 2 && Math.abs(z - lip) < 0.9) return INK; if (z < lip && x > -6) return ((x % 7) + 7) % 7 < 1 && z < -9 ? BELLYD : BELLY; if (hyp((x - 41) / 1.6, (y - 5) / 1.3) < 1 && n[2] > 0) return INK; if (hyp(x - 6, z + 0) < 5 && y > 14) return F1; const [e, id] = cells(x, y, 5, 8); return id > 0.72 ? DEEP : e < 0.9 ? SCALE : SKIN; };
+  o.push(...part('голова', [ell(H(4, 0, 0), hm, [21, 21, 14.5], SKIN, 6, face), cone(H(12, 0, -1), H(40, 0, -2.5), 15, 9.5, SKIN, 7, face), ell(H(36, 0, -3), hm, [13, 13, 8.5], SKIN, 5, face)]));
+  if (P.open > 0) o.push(...part('голова', [ell(H(45, 0, -7), hm, [4.4, 5 * P.open + 1.5, 4 * P.open], MAW, 0, () => MAW)]));
+  for (const e of [1, -1]) {
+    const c = H(12, e * 15, 10.5), r = 10.4, m = basis(e * 0.92, 0.12, 0, hm);
+    o.push(...part('веко', [ell(add(add(c, hm.f, -2.6), hm.s, -e * 1.5), hm, [10.4, 10, 10.6], SKIN, 3, (_q, _n, p) => (cells(p[0], p[2], 4, 9)[1] > 0.6 ? DEEP : SKIN))]));
+    o.push(...part('глаз', [ell(c, m, [r * 0.86, r, r], F3, 0, (q): RGB => { const u = q[1] / r, v = q[2] / r, x = u - P.gaze[0], y = v - P.gaze[1], h = hyp(x, y), a = Math.abs(x + 0.14), b = Math.abs(y - 0.14); if (hyp(u, v) > 0.94) return INK; if (a + b < 0.22 || (a < 0.075 && b < 0.36) || (b < 0.075 && a < 0.36)) return MINT[4]; if (hyp(x - 0.2, y + 0.22) < 0.1) return MINT[2]; return h < 0.5 ? INK : h < 0.72 ? (y < -0.08 ? F3[2] : F3[1]) : h < 0.8 ? INK : WHITE; })]));
+  }
+  // руки-плавники: плечо, предплечье, пять коротких пальцев в перепонке
+  let hand: V3 = [0, 0, 0];
+  [P.arm, P.arm2].forEach((h, i) => { const sh = add(mixV(S[4], S[5], i ? 0.15 : 0.6), i ? side : [side[0] * -0.4 + 0.6, side[1] * -0.4, 0.2], i ? 17 : 14), el = joint(sh, h, i ? 36 : 47, i ? 34 : 45, i ? [0.4, 0.6, -0.3] : [-0.5, 0, 0.8]), f = norm(sub(h, el)), v: V3 = norm(cross([0, 1, 0], f)), m: M3 = { f, s: cross(v, f), u: v }; if (!i) hand = h; o.push(...part('рука' + i, [cone(sh, el, 9.5, 7.6, SKIN, 5, coat(sh, el, 9.5, 7.6, 0)), cone(el, h, 7.6, 5.6, SKIN, 3, coat(el, h, 7.6, 5.6, 30)), ell(h, m, [7, 4.6, 7.4], SKIN, 3)])); const T = [-1, -0.5, 0, 0.5, 1]; fan('перепонка' + i, h, f, v, 15, 1.1, 6, [F1, F2, F2]); for (const t of T) { const g = norm(add(add([0, 0, 0], f, Math.cos(t)), v, Math.sin(t))), L = 19 - Math.abs(t) * 3.5; o.push(...part('пальцы' + i, [cone(add(h, g, 4), add(h, g, L), 2.8, 2, SKIN, 0.6), ell(add(h, g, L), m, [2.9, 2.6, 2.9], F3, 0.4)])); } });
+  return { prims: o, hand };
+}
