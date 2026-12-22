@@ -4,10 +4,10 @@ import { ammonite, BONEC, fish, Lay, shells, trilo } from './earth';
 import { bay, cells, h2, MINT, n1, n2, P, seg, step } from './paint';
 const C = (...a: string[]) => a.map(hex);
 const SKY = C('#1c1048', '#34165c', '#5c2070', '#a03c6c', '#f05c60', '#ff9458', '#ffd884');
-const S: [number, RGB[]][] = [[74, C('#28285c', '#1c4468', '#24686c')], [80, C('#2c1238', '#481c44', '#6c2c4c')], [98, C('#5c2444', '#843848', '#b05850')], [120, C('#7c3440', '#b05840', '#dc8848')], [140, C('#6c6890', '#a8b0c8', '#e4f4ec')], [146, C('#38304c', '#50486c', '#706890')], [232, C('#30204c', '#483468', '#645084')], [314, Lay[0]], [327, Lay[1]], [356, Lay[2]]];
+const S: [number, RGB[]][] = [[74, C('#28285c', '#1c4468', '#24686c')], [80, C('#2c1238', '#481c44', '#6c2c4c')], [98, C('#5c2444', '#843848', '#b05850')], [118, C('#7c3440', '#b05840', '#dc8848')], [134, C('#6c6890', '#a8b0c8', '#e4f4ec')], [140, C('#38304c', '#50486c', '#706890')], [253, C('#30204c', '#483468', '#645084')], [336, Lay[0]], [347, Lay[1]], [371, Lay[2]]];
 const top = (x: number, k: number) => S[k][0] + (k === 4 || k === 5 ? (n1(x * 0.02, 201) - 0.5) * 9 + (k === 5 ? (n1(x * 0.12, 202) - 0.5) * 2 : 0) : (n1(x * 0.018, 200 + k) - 0.5) * (k ? 11 : 5) + (n1(x * 0.1, 210 + k) - 0.5) * 3);
 /** Яма: меньше нуля — воздух. Ступенями справа, слева обходит кости по кругу. */
-const pit = (x: number, y: number): number => { const n = (n2(x * 0.11, y * 0.11, 220) - 0.5) * 7; let d = Math.max(118 - x + (y - 74) * 0.16, y - 208 - (n1(x * 0.06, 9) - 0.5) * 3); d = Math.min(d, Math.max(hyp((x - 168) / 1.25, y - 134) - 56, y - 230)); d = Math.min(d, Math.max(hyp((x - 150) / 1.1, y - 206) - 42, 0 - 99)); if (x > 262) d = Math.max(d, y - 150 + (x - 262) * -0.4, x - 262 - (y < 120 ? 40 : 8)); return d + n; };
+const pit = (x: number, y: number): number => { const n = (n2(x * 0.11, y * 0.11, 220) - 0.5) * 7; let d = Math.max(118 - x + (y - 74) * 0.16, y - 229 - (n1(x * 0.06, 9) - 0.5) * 3); d = Math.min(d, Math.max(hyp((x - 168) / 1.25, y - 155) - 56, y - 251)); d = Math.min(d, Math.max(hyp((x - 150) / 1.1, y - 227) - 42, 0 - 99)); if (x > 262) d = Math.max(d, y - 171 + (x - 262) * -0.4, x - 262 - (y < 120 ? 40 : 8)); return d + n; };
 export function dig(px: Px, LX: number, LY: number, t: number): void {
   for (let y = 0; y < 86; y++) for (let x = 0; x < W; x++) px.set(x, y, step(SKY, Math.pow(y / 76, 1.2) * 5.6 + (n1(x * 0.02, 3) - 0.5) * 0.6 - (n2(x * 0.02, y * 0.16, 14) > 0.6 ? 0.9 : 0), x, y));
   for (let i = 0; i < 34; i++) px.set(Math.floor(h2(i, 1, 17) * W), Math.floor(h2(i, 2, 17) * 40), hex(i % 3 ? '#c878b0' : '#ffe8d0'));
@@ -23,8 +23,8 @@ export function dig(px: Px, LX: number, LY: number, t: number): void {
   } }
   for (let x = 0; x < W; x += 2) if (pit(x, 78) > 2 || x < 108) { const y = top(x, 0), l = 2 + h2(x, 1, 270) * 4; for (let j = 0; j < l; j++) P(px, x + Math.sin(x) * j * 0.3, y - j, hex(j > 2 ? '#4c9468' : '#24686c')); }
   // находки по дороге вниз: чем глубже, тем старше
-  pot(px, 34, 112); coin(px, 66, 106); tusk(px, 78, 134); ammonite(px, 60, 367, 13); fish(px, 118, 361); trilo(px, 250, 374, 7); trike(px, 226, 281); void shells; void seg;
-  ladder(px, 252, 82, 206); tent(px, 34, 77); for (const [x, y] of [[96, 78], [104, 79], [276, 80]]) flag(px, x, y, t);
+  pot(px, 34, 112); coin(px, 66, 106); tusk(px, 78, 131); ammonite(px, 60, 371, 11); fish(px, 118, 366); trike(px, 226, 302); void shells; void seg;
+  ladder(px, 252, 82, 227); tent(px, 34, 77); for (const [x, y] of [[96, 78], [104, 79], [276, 80]]) flag(px, x, y, t);
 }
 /** Музей на холме: купол, колонны, светлые окна. */
 function city(px: Px): void {

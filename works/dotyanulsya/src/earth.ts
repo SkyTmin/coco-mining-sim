@@ -11,8 +11,10 @@ export const BURROW: [number, number] = [206, 309];
 /** Граница слоя k в столбце x. */
 const line = (x: number, k: number) => CUT + Y[k] + (n1(x * 0.018, 90 + k) - 0.5) * 12 + (n1(x * 0.09, 95 + k) - 0.5) * 3 + Math.sin(x * 0.011 + k) * 3;
 /** Нора: камера и ход наверх. Меньше нуля — внутри. */
-export const hole = (x: number, y: number): number => { const [bx, by] = BURROW, room = hyp((x - bx) / 1.5, y - by) - 18.5; let d = room; for (let i = 0; i <= 10; i++) { const u = i / 10, X = bx + 14 + u * 28 - Math.sin(u * 3.1) * 6, Yy = by - 6 - u * 40; d = Math.min(d, hyp(x - X, y - Yy) - 7.5 + u * 0.5); } return d + (n2(x * 0.2, y * 0.2, 99) - 0.5) * 3; };
-export function earth(px: Px): void {
+const burrow = (x: number, y: number): number => { const [bx, by] = BURROW, room = hyp((x - bx) / 1.5, y - by) - 18.5; let d = room; for (let i = 0; i <= 10; i++) { const u = i / 10, X = bx + 14 + u * 28 - Math.sin(u * 3.1) * 6, Yy = by - 6 - u * 40; d = Math.min(d, hyp(x - X, y - Yy) - 7.5 + u * 0.5); } return d + (n2(x * 0.2, y * 0.2, 99) - 0.5) * 3; };
+/** den — есть ли нора (она появляется вместе со зверьком). */
+export function earth(px: Px, den = true): void {
+  const hole = den ? burrow : () => 99;
   for (let x = 0; x < W; x++) { const b = [0, 1, 2, 3, 4, 5, 6].map((k) => (k ? line(x, k) : CUT - 1 - n1(x * 0.3, 88) * 2)); for (let y = Math.floor(b[0]); y < H; y++) {
     let k = 0; while (k < 5 && y > b[k + 1] ) k++; const d = y - b[k], c = Lay[k]; let v = 1.3 - clamp(d / 26) * 0.7 + (n2(x * 0.05, y * 0.35, 100 + k) - 0.5) * 1.6; if (d < 1.4 && k) v = 2.6;
     const [e, id] = cells(x, y * 1.5, 9 + k * 2, 120 + k); if (id > 0.8) v = e < 1.3 ? 0 : v + 0.9 - (e < 2.6 ? 0.5 : 0); if (Math.abs(((d + n1(x * 0.04, 130 + k) * 5) % 7) - 3) < 0.5 && k > 0 && n1(x * 0.08, 131 + k + Math.floor(d / 7)) > 0.45) v -= 1;

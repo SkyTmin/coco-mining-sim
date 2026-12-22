@@ -15,7 +15,7 @@ export function mouse(P: MousePose): { prims: Prim[]; hc: V3 } {
     const em = basis(e * 0.55, -0.2, e * -(0.45 + P.ear), hm); out.push(...part('уши', [ell(H(-3, e * 9, 9), em, [1.8 * K, 6.4 * K, 8 * K], FUR, 1, (q) => (q[0] > 0.2 && hyp(q[1] / 4.6, q[2] / 6) < K ? PINK : FURD))]));
     const c = H(5.2, e * 6.8, 2.4), r = 5.6 * K, m = basis(e * 0.75, 0.05, 0, hm);
     out.push(...part('глаз', [ell(c, m, [r * 0.8, r, r], FUR, 0, (q) => { const u = q[1] / r, v = q[2] / r; if (v > 1.02 - P.lid * 2) return FURD; const x = u - P.gaze[0], y = v - P.gaze[1], a = Math.abs(x), b = Math.abs(y); if (P.glint && a + b < 0.42) return MINT[4]; if (hyp(u - 0.3, v + 0.45) < 0.22) return FUR[2]; return hyp(u, v) > 0.88 ? WHITE : INK; })]));
-    for (const a of [-0.25, 0.1, 0.4]) out.push(...part('усы', [cone(H(14, e * 2.4, -2.4), H(11, e * 13, -2 + a * 14), 0.34, 0.3, FURL)]));
+    for (const a of [-0.25, 0.1, 0.4]) out.push(...part('усы', [cone(H(14, e * 2.4, -2.4), H(17, e * 13, -7 + a * 8), 0.34, 0.3, FURL)]));
   }
   [1, -1].forEach((e, i) => { const sh = w(6, e * 6, 18), h = w(...P.paw[i]), el = joint(sh, h, 7.6 * K, 7.6 * K, add(B.s, [0, 0, -1], 0.9)), f = norm(sub(h, el)), s = norm(cross([0, 0, 1], f)); void e; out.push(...part('лапка' + i, [cone(sh, el, 3 * K, 2.3 * K, FUR, 1.5, coat), cone(el, h, 2.3 * K, 1.7 * K, FUR, 1), ...[-1, 0, 1].map((k) => cone(h, add(add(h, f, 4.4 * K), s, k * 2.1 * K), 1.2 * K, 0.7 * K, PINK, 0.4))])); });
   const T = P.tail.map((v) => w(...v)); out.push(...part('хвостик', T.slice(1).map((p, i) => cone(T[i], p, (0.9 + i * 0.45) * K, (1.3 + i * 0.45) * K, PINK, 1))));

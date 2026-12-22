@@ -11,7 +11,8 @@ const SAND = C('#2c1450', '#4c2060', '#803468', '#b85068', '#f08860', '#ffc080')
 export const LEVEL = 96;
 export const wave = (x: number, t: number) => LEVEL + Math.sin(x * 0.07 + t * 1.3) * 2.2 + Math.sin(x * 0.19 - t * 2) * 1;
 const bed = (x: number) => 318 - clamp((92 - x) / 92) ** 1.4 * 40 - clamp((x - 216) / 72) ** 1.5 * 74 + (n1(x * 0.05, 301) - 0.5) * 11;
-export function sea(px: Px, t: number): void {
+/** age: 0 пустое море с горячим источником, 1 маты бактерий, 2 мягкие листья-животные, 3 ракушки и лилии. */
+export function sea(px: Px, t: number, age = 3): void {
   const [sx, sy] = STAR;
   for (let y = 0; y < LEVEL + 8; y++) for (let x = 0; x < W; x++) { const g = 1.9 - hyp(x - sx, (y - sy) * 1.05) / 25 + bay(x, y) * 0.9; let v = Math.pow(y / LEVEL, 1.2) * 7.4 + (n1(x * 0.012, 4) - 0.5) * 0.7; if (fbm(x * 0.013 + 8, y * 0.07, 14) > 0.57 && y > 24) v -= 1.5; px.set(x, y, g > 2.3 ? MINT[2] : g > 1.75 ? MINT[1] : g > 1.15 ? MINT[0] : step(SKY, v, x, y)); }
   for (let i = 0; i < 46; i++) px.set(Math.floor(h2(i, 1, 7) * W), Math.floor(h2(i, 2, 7) * 50), hex(i % 3 ? '#c878b0' : '#ffe8d0'));
@@ -20,17 +21,22 @@ export function sea(px: Px, t: number): void {
   star(px, sx, sy, 1, t);
   // берег справа и скалы слева
   for (let x = 0; x < W; x++) { const r = x > 236 ? LEVEL - 6 - (x - 236) * 0.36 - n1(x * 0.14, 303) * 9 : x < 40 ? LEVEL + 3 - (40 - x) * 0.55 - n1(x * 0.12, 304) * 10 : 999; for (let y = Math.floor(r); y < LEVEL + 8; y++) { const [e, id] = cells(x, y * 1.4, 9, 305); px.set(x, y, step(ROCK, clamp(2.6 + (y - r < 2 ? 1.8 : 0) - (e < 1.2 ? 1.6 : 0) + id * 0.8 - (y - r) * 0.04, 0, 5), x, y)); } }
-  for (const [x, h] of [[262, 16], [268, 22], [275, 15], [281, 20], [10, 13], [16, 9]] as const) { const y = x > 200 ? LEVEL - 8 - (x - 236) * 0.36 - 5 : LEVEL - 15; seg(px, x, y + 6, x, y - h, hex('#24686c')); for (let j = 3; j < h; j += 4) for (const e of [-1, 1]) { seg(px, x, y - j, x + e * 4, y - j - 4, hex(e > 0 ? '#4c9468' : '#1c4468')); P(px, x + e * 4, y - j - 5, hex('#ffc030')); } }
+  if (age > 3) for (const [x, h] of [[262, 16], [268, 22], [275, 15], [281, 20], [10, 13], [16, 9]] as const) { const y = x > 200 ? LEVEL - 8 - (x - 236) * 0.36 - 5 : LEVEL - 15; seg(px, x, y + 6, x, y - h, hex('#24686c')); for (let j = 3; j < h; j += 4) for (const e of [-1, 1]) { seg(px, x, y - j, x + e * 4, y - j - 4, hex(e > 0 ? '#4c9468' : '#1c4468')); P(px, x + e * 4, y - j - 5, hex('#ffc030')); } }
   // толща воды
   for (let x = 0; x < W; x++) { const y0 = wave(x, t), yb = bed(x); for (let y = Math.floor(y0); y < H; y++) { if (y >= yb) break; const d = (y - y0) / 224; let v = 6.6 * Math.pow(1 - clamp(d), 1.7) + (n1(x * 0.013 + y * 0.004, 306) - 0.5) * 1.3; const u = x - y0 * 0 - (sx - (y - LEVEL) * 0.42), ray = Math.sin(u * 0.13 + 1) + Math.sin(u * 0.29) * 0.6; if (ray > 0.7 && Math.abs(u) > 34) v += 0.7; let c = step(SEA, clamp(v, 0.2, 7), x, y); const m = 1.5 - Math.abs(u) / (15 + d * 52) - d * 1.05 + (ray - 0.4) * 0.22 + bay(x, y) * 0.8 - 0.4; if (m > 1.35) c = MINT[1]; else if (m > 0.8) c = MINT[0]; else if (m > 0.35) c = hex('#28407c'); px.set(x, y, c); } }
   for (let i = 0; i < 40; i++) { const x = h2(i, 1, 330) * W, y = LEVEL + 12 + h2(i, 2, 330) * 180, r = 1 + h2(i, 3, 330) * 2; if (y > bed(x) - 6) continue; if (r < 1.8) px.set(Math.round(x), Math.round(y), hex('#ffb870')); else for (let k = 0; k < 12; k++) P(px, x + Math.cos(k * 0.53) * r, y + Math.sin(k * 0.53) * r, k > 6 && k < 11 ? WH : hex('#d8586c')); }
-  jelly(px, 54, 150, 17, t); jelly(px, 262, 178, 11, t + 1); jelly(px, 22, 212, 8, t + 2);
-  for (const [x, y, s] of [[196, 238, 1], [214, 246, 0.8], [204, 256, 0.9], [226, 236, 0.7], [180, 250, 0.7]] as const) small(px, x, y, s);
+  if (age > 1) jelly(px, 54, 150, 17, t); if (age > 1) { jelly(px, 262, 178, 11, t + 1); jelly(px, 22, 212, 8, t + 2); }
+  if (age > 3) for (const [x, y, s] of [[196, 238, 1], [214, 246, 0.8], [204, 256, 0.9], [226, 236, 0.7], [180, 250, 0.7]] as const) small(px, x, y, s);
   // дно: песок, камни, ниже уже первые слои
   for (let x = 0; x < W; x++) { const yb = bed(x), l1 = 346 + (n1(x * 0.018, 94) - 0.5) * 10, l2 = 362 + (n1(x * 0.018, 95) - 0.5) * 10; for (let y = Math.floor(yb); y < H; y++) { const d = y - yb, u = x - (sx - (y - LEVEL) * 0.42), [e, id] = cells(x, y * 1.5, 12, 307); let v = 3.4 - d * 0.05 + (n2(x * 0.06, y * 0.25, 308) - 0.5) * 1.8 + (Math.sin(y * 0.9 + n1(x * 0.05, 309) * 9) > 0.7 ? 0.7 : 0); if (d < 1.6) v = 5; if (id > 0.8 && y < l1) v = e < 1.3 ? 0.3 : v + 0.7; let c = y > l1 ? step(Lay[y > l2 ? 5 : 4], clamp(1.3 - (y - (y > l2 ? l2 : l1)) * 0.05 + (n2(x * 0.05, y * 0.35, 104) - 0.5) * 1.4 + (id > 0.8 ? (e < 1.3 ? -1 : 0.8) : 0), 0, 2.4), x, y) : step(SAND, clamp(v, 0, 5), x, y); if (y <= l1 && d < 10 && Math.abs(u) < 34 && 1.2 - Math.abs(u) / 34 - d * 0.1 > bay(x, y)) c = d < 2 ? MINT[1] : MINT[0]; px.set(x, y, c); } }
-  for (const [x, h, k] of [[20, 74, 1], [38, 50, 2], [6, 56, 3], [268, 62, 4], [282, 44, 5], [246, 34, 6]] as const) lily(px, x, bed(x) + 3, h, k, t);
-  for (const [x, s, k] of [[78, 17, 1], [98, 11, 2], [238, 14, 3], [186, 9, 4]] as const) coral(px, x, bed(x) + 2, s, k);
-  living(px, 60, 300, 15, t); living(px, 128, 316, 8, t); bug(px, 40, bed(40) + 9, 9); bug(px, 214, bed(214) + 7, 11); bug(px, 158, bed(158) + 10, 7);
+  if (age > 2) for (const [x, h, k] of [[20, 74, 1], [38, 50, 2], [6, 56, 3], [268, 62, 4], [282, 44, 5], [246, 34, 6]] as const) lily(px, x, bed(x) + 3, h, k, t);
+  if (age > 2) for (const [x, s, k] of [[78, 17, 1], [98, 11, 2], [238, 14, 3], [186, 9, 4]] as const) coral(px, x, bed(x) + 2, s, k);
+  if (age > 3) {
+  living(px, 60, 300, 15, t); living(px, 128, 316, 8, t); }
+  if (age > 2) { bug(px, 40, bed(40) + 9, 9); bug(px, 214, bed(214) + 7, 11); bug(px, 158, bed(158) + 10, 7); }
+  if (age === 2) for (const [x, h] of [[24, 70], [44, 46], [262, 66], [240, 40], [284, 52], [100, 24], [190, 28]] as const) leaf(px, x, bed(x) + 3, h, t);
+  if (age === 1) for (const [x, r] of [[18, 26], [52, 17], [262, 28], [232, 16], [286, 20], [92, 10], [186, 11]] as const) mat(px, x, bed(x) + 4, r);
+  if (age === 0) { vent(px, 36, bed(36) + 5, 78, t); vent(px, 14, bed(14) + 5, 50, t + 1); vent(px, 262, bed(262) + 5, 60, t + 2); }
   drop(px, 144, 373);
 }
 const WH = hex('#fff0d8');
@@ -47,3 +53,10 @@ function coral(px: Px, x: number, y: number, s: number, k: number): void { const
 /** Живой аммонит с глазом и щупальцами. */
 function living(px: Px, x: number, y: number, r: number, t: number): void { const c: RGB[] = C('#702040', '#d05050', '#ff9c58', '#ffe0a0'); for (let i = 0; i < 6; i++) for (let j = 0; j < r * 1.25; j++) P(px, x + r * 0.7 + j, y + r * 0.5 + (i - 2.5) * (1 + j * 0.13) + Math.sin(j * 0.35 + t * 3 + i) * 1.5, i % 2 ? hex('#ff7068') : hex('#c43c74')); for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) { const d = hyp(a, b); if (d > r) continue; const an = Math.atan2(b, a), sp = (((d / r) * 2.7 - an / 6.283) % 1 + 1) % 1; P(px, x + a, y + b, d > r - 1 || sp < 0.17 ? c[0] : Math.sin(an * 13 - d * 0.7) > 0.35 ? c[1] : a - b > r * 0.2 ? c[3] : c[2]); } const ex = x + r * 0.78, ey = y + r * 0.42; for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++) { const d = hyp(a, b); if (d < 3.4) P(px, ex + a, ey + b, d < 1.7 ? (a === 0 && b === -1 ? MINT[4] : hex('#180a2c')) : WH); } }
 function bug(px: Px, x: number, y: number, r: number): void { for (let a = -r; a <= r; a++) { const w = r * 0.5 * Math.sqrt(1 - (a / r) ** 2) + 1; for (let b = -w; b <= 0; b++) P(px, x + a, y + b, b < -w + 1 ? hex('#ffc080') : ((Math.floor(a) % 3) + 3) % 3 === 0 && a < r * 0.45 ? hex('#702040') : a > r * 0.45 ? hex('#ff8850') : hex('#d05050')); if (((Math.floor(a) % 3) + 3) % 3 === 1) P(px, x + a, y + 1, hex('#702040')); } P(px, x + r * 0.6, y - r * 0.3, hex('#180a2c')); seg(px, x + r, y - 1, x + r + 6, y - 5, hex('#ffc080')); }
+
+/** Мягкое животное-лист: рёбрышки ёлочкой, качается. */
+function leaf(px: Px, x: number, y: number, h: number, t: number): void { const c = C('#5c2080', '#a03c94', '#f0688c', '#ffb0a0', '#fff0d8'); for (let j = 0; j < h; j++) { const k = j / h, w = k < 0.18 ? 1 : Math.sin(((k - 0.18) / 0.82) * 2.9 + 0.2) * h * 0.2, X = x + Math.sin(k * 2 + t) * k * 6; for (let a = -w; a <= w; a++) { const s = (((j - Math.abs(a) * 0.8) % 5) + 5) % 5; P(px, X + a, y - j, Math.abs(a) < 1 ? c[4] : s < 1.4 ? c[0] : a > 0 ? c[3] : c[2]); } } }
+/** Строматолит: каменная подушка из бактерий, слой за слоем. */
+function mat(px: Px, x: number, y: number, r: number): void { const c = C('#3c1c5c', '#74306c', '#b85070', '#f08c70', '#8ce8b8'); for (let b = Math.floor(-r * 1.1); b <= r * 1.2; b++) for (let a = -r; a <= r; a++) { if (b > 0 && y + b > bed(x + a) + 1) continue; const d = hyp(a / r, Math.min(0, b) / (r * 1.1)); if (d > 1) continue; const s = ((d * r * 0.36 + n1(a * 0.1 + 20, 361) * 0.8) % 1 + 1) % 1; P(px, x + a, y + b, d > 0.93 ? c[4] : c[Math.floor(clamp(1.3 + (a - b) / r * 0.9 + (s < 0.3 ? -1.2 : 0) + bay(Math.round(x + a), Math.round(y + b)) * 0.6, 0, 3))]); } }
+/** Горячий источник на дне: каменная труба и дым. */
+function vent(px: Px, x: number, y: number, h: number, t: number): void { const c = C('#1c0c38', '#3c1850', '#702c60', '#b84c60', '#ff9058'); for (let i = 0; i < 40; i++) { const k = i / 40, X = x + Math.sin(k * 5 - t * 2) * 6 * k + k * 12, Y = y - h - k * 88, r = 3 + k * 10; for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) if (hyp(a, b) + (n2((X + a) * 0.3, (Y + b) * 0.3, 371) - 0.5) * 5 < r && bay(Math.round(X + a), Math.round(Y + b)) > k * 0.95) P(px, X + a, Y + b, k < 0.12 ? c[4] : a > 0 ? c[2] : c[1]); } for (let j = 0; j < h; j++) { const w = 4 + (1 - j / h) ** 1.6 * 13 + n1(j * 0.25, 372 + x) * 4; for (let a = -w; a <= w; a++) P(px, x + a, y - j, c[clamp(Math.floor(1.2 + (a / w) * 1.3 + (n2((x + a) * 0.3, (y - j) * 0.3, 373) - 0.5) * 2 + (j > h - 3 ? 2 : 0) + bay(Math.round(x + a), y - j) * 0.7), 0, 4)]); } }
