@@ -22,10 +22,11 @@ const N = W * H, step = 24 / fps, CH = 2 * fps, s = art.create(seed), px = new P
 if (LT % (2 * 24) && art.loop) throw new Error('круг фона — чётное число секунд');
 
 // ——— цвета: каждому новому номер, лишние потом уйдут к ближайшему ———
-const ids = new Map<number, number>(), seen: number[] = [];
+// Мягкие сияния дают десятки тысяч оттенков: после первых FINE почти одинаковые считаем одним, глазу разницы нет.
+const FINE = 6000, ids = new Map<number, number>(), seen: number[] = [];
 const pack = (): Uint16Array => {
   const f = new Uint16Array(N);
-  for (let k = 0, o = 0; k < N; k++, o += 4) { const c = (px.data[o] << 16) | (px.data[o + 1] << 8) | px.data[o + 2]; let i = ids.get(c); if (i === undefined) { i = seen.length; ids.set(c, i); seen.push(c); } f[k] = i; }
+  for (let k = 0, o = 0; k < N; k++, o += 4) { const c = (px.data[o] << 16) | (px.data[o + 1] << 8) | px.data[o + 2]; let i = ids.get(c); if (i === undefined) { if (seen.length < FINE) { i = seen.length; seen.push(c); } else { const d = (c & 0xf8f8f8) | 0x040404; i = ids.get(d); if (i === undefined) { i = seen.length; ids.set(d, i); seen.push(d); } } ids.set(c, i); } f[k] = i; }
   return f;
 };
 type Job = { frames: number[]; pokes: number[] };
@@ -97,12 +98,14 @@ const order = seen.map((_, i) => i).sort((a, b) => use[b] - use[a]), to = new Ui
 // Цветов больше, чем влезает: не самые частые, а те, без которых картинка портится сильнее. Иначе короткая сцена теряет свои краски,
 // а места занимают соседние оттенки неба. Берём по одному тот цвет, который сильнее всех уменьшает общую ошибку.
 const pick = () => {
-  const M = seen.length, off = new Float64Array(M).fill(1e6), D = new Float32Array(M * M), out: number[] = [];
-  for (let i = 0; i < M; i++) for (let j = 0; j < M; j++) D[i * M + j] = gap(seen[i], seen[j]);
-  while (out.length < 255) {
+  // выбираем из самых заметных: каждая горстка близких оттенков идёт на выбор одним, самым частым
+  const near = new Map<number, [number, number]>(); if (seen.length > 3000) for (const i of order) { const k = seen[i] & 0xf0f0f0, v = near.get(k); if (v) v[1] += use[i]; else near.set(k, [i, use[i]]); } else for (const i of order) near.set(-i - 1, [i, use[i]]);
+  const top = [...near.values()].sort((a, b) => b[1] - a[1]).slice(0, 3000), id = top.map((v) => v[0]), sum = top.map((v) => v[1]), M = id.length, off = new Float64Array(M).fill(1e6), D = new Float32Array(M * M), out: number[] = [];
+  for (let i = 0; i < M; i++) for (let j = 0; j < M; j++) D[i * M + j] = gap(seen[id[i]], seen[id[j]]);
+  while (out.length < Math.min(255, M)) {
     let b = 0, best = -1;
-    for (let c = 0; c < M; c++) { let win = 0; for (let i = 0, k = c * M; i < M; i++, k++) if (D[k] < off[i]) win += (off[i] - D[k]) * use[i]; if (win > best) { best = win; b = c; } }
-    out.push(b); for (let i = 0; i < M; i++) off[i] = Math.min(off[i], D[b * M + i]);
+    for (let c = 0; c < M; c++) { let win = 0; for (let i = 0, k = c * M; i < M; i++, k++) if (D[k] < off[i]) win += (off[i] - D[k]) * sum[i]; if (win > best) { best = win; b = c; } }
+    out.push(id[b]); for (let i = 0; i < M; i++) off[i] = Math.min(off[i], D[b * M + i]);
   }
   return out;
 };

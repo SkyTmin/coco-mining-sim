@@ -59,7 +59,7 @@ const depth = (A: Part, B: Part): number => {
 };
 let frames = 0, looked = 0, dirty = 0, away = 0, leaps = 0;
 let homes = 0; const past: Record<string, V3[]> = {}; let feet: V3[] | null = null; const acts = new Set<string>();
-if (only) { while (s.T < 8) s.tick(); s.start(only); }
+if (only) { if (!s.start) throw new Error('у этой картины нет start(): занятие по одному не проверить'); while (s.T < 8) s.tick(); s.start(only); }
 const from = s.T, runs = (a: number[]) => { const o: string[] = []; for (let i = 0; i < a.length; i++) { const b = a[i]; while (i + 1 < a.length && a[i + 1] - a[i] <= 2) i++; o.push(b === a[i] ? `${b}` : `${b}–${a[i]}`); } return o.slice(0, 9).join(' '); };
 while (s.T - (only ? from : 0) < sec && performance.now() - t0 < cap * 1000) {
   s.tick(); frames++; if (s.home) homes++; acts.add(s.now);

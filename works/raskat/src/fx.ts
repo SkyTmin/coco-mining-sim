@@ -33,7 +33,7 @@ const add = (a: XY, x: number, y: number): XY => [a[0] + x, a[1] + y];
 // ---- the pen of the storm --------------------------------------------------------------------------------------------
 /** A soft glow: rings of falling alpha (banded, pixel style). */
 export function glow(p: Pen, at: XY, rx: number, ry: number, color: string, a: number, bands = 5) {
-  if (a <= 0) return;
+  if (a <= 0) return; bands = Math.max(bands, Math.min(24, Math.round(rx * 0.5))); // много тонких ступеней: край не видно
   p.soft = true;
   for (let i = bands; i >= 1; i--) {
     const k = i / bands;

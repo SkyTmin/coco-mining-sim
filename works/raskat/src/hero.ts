@@ -50,7 +50,7 @@ function head(r: Rig, Hd: F3, j: J, p: Face): void {
   const H = (x: number, y: number, z: number) => Hd.p(x, y, z), sn = p.snarl, open = sat(p.roar + sn * 0.3); r.tag = 'голова';
   // череп и верхняя челюсть — одна лепка: [вперёд, высота середины, полуширина, вверх, вниз, угловатость]
   const K = ([[-4.7, 0.9, 0.8, 0.8, 0.8, 2], [-3.7, 0.9, 3.0, 2.7, 2.6, 2], [-1.6, 0.9, 4.15, 3.6, 3.4, 2.1], [0.7, 0.9, 4.35, 3.5, 3.5, 2.2], [2.5, 0.7, 3.75, 2.9, 3.0, 2.3], [3.9, 0.15, 2.75, 2.15, 2.2, 2.3], [5.3, -0.45, 2.15, 1.65, 1.35, 2.4], [7.2, -0.75, 1.85, 1.4, 1.05, 2.5], [8.8, -0.85, 1.5, 1.15, 0.9, 2.5], [9.7, -0.85, 0.9, 0.75, 0.6, 2.3]] as number[][]).map(([x, z, w, u, d, e]) => ({ c: H(x, 0, z), s: Hd.s, f: Hd.u, w, a: u, b: d, e }));
-  const S = hide(r, K, { n: 26, m: 30, cap1: true,
+  const S = hide(r, K, { n: 26, m: 30, cap0: true, cap1: true,
     // надбровья, глазницы, скулы, вмятина переносицы, губные подушки
     bump: (t, a) => { const m = (a0: number, tt: number, rt: number, ra: number, h: number) => lump(t, a, tt, a0, rt, ra, h) + lump(t, a, tt, Math.PI - a0, rt, ra, h); return m(1.0, 0.475, 0.06, 0.34, 0.17) + m(0.42, 0.53, 0.045, 0.3, -0.13) + m(-0.25, 0.42, 0.09, 0.45, 0.13) + lump(t, a, 0.6, HP, 0.07, 0.35, -0.12) + m(-0.5, 0.82, 0.07, 0.5, 0.13 + sn * 0.1) + m(0.5, 0.74, 0.05, 0.4, sn * 0.1); },
     mat: (t, a) => { const v = Math.abs(a > Math.PI + HP ? a - TAU : a) , y = a > HP && a < Math.PI + HP ? Math.PI - a : a > Math.PI ? a - TAU : a; void v; if (t > 0.5 && y < 0.95 - (t - 0.5) * 0.5 + (hash(Math.floor(t * 30), 3) - 0.5) * 0.3) return M.silver; if (t > 0.36 && t <= 0.5 && y < 0.12) return M.silver; if (t > 0.6 && y > 1.05) return M.furDk; return M.fur; } });

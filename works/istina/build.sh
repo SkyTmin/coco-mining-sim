@@ -16,13 +16,13 @@ video() { # семя, с какой секунды, сколько секунд 
   node out/rec_astral.mjs 2 7 90 a/astral.mp4 29 & node out/rec_nadvoe.mjs 4 40 60 a/nadvoe.mp4 32 & node out/rec_mona.mjs 6 7 150 a/mona.mp4 30 & node out/rec_kvadrat.mjs 2 0 115 a/kvadrat.mp4 28 & # квадрат: круг и стук
   wait; trio & # три секретные из старой мастерской
   (cd "$W/rognit" && node tools/build.mjs && node dist/render.mjs life 60 1 "$W/istina/out/rognit.mp4" 2 4) && ffmpeg -y -loglevel error -i out/rognit.mp4 -c:v libx264 -preset slow -tune animation -crf 30 -pix_fmt yuv420p -movflags +faststart a/rognit.mp4 & wait
-  story; for i in astral nadvoe rognit mona kvadrat dotyanulsya murlen shmyg raskat; do case $i in dotyanulsya) at=106;; murlen) at=60;; shmyg) at=10;; raskat) at=90;; *) at=0;; esac # обложка: лучшая поза, а не первый кадр
+  story; for i in astral nadvoe rognit mona kvadrat dotyanulsya murlen shmyg raskat; do case $i in dotyanulsya) at=106;; murlen) at=36;; shmyg) at=22;; raskat) at=25.6;; *) at=0;; esac # обложка: лучшая поза, а не первый кадр
     ffmpeg -y -loglevel error -ss $at -i "a/$i.mp4" -frames:v 1 -vf scale=iw/2:ih/2:flags=neighbor "a/$i.png"; done
 }
 trio() { for i in murlen shmyg raskat; do bundle "$PWD/record.ts" out/rec_$i.mjs "$W/$i"; done
   # каждый ролик от исходной позы до исходной и со всеми номерами; Раскат длинный, пишем половинами
   node out/rec_murlen.mjs 1 23 58 a/murlen.mp4 25 & node out/rec_shmyg.mjs 2 11 110 a/shmyg.mp4 25 & node out/rec_raskat.mjs 2 15 60 out/r0.mp4 26 & node out/rec_raskat.mjs 2 79 60 out/r1.mp4 26 & wait
-  printf 'file r0.mp4\nfile r1.mp4\n' > out/r.txt; ffmpeg -y -loglevel error -f concat -i out/r.txt -c copy -movflags +faststart a/raskat.mp4; }
+  printf 'file r0.mp4\nfile r1.mp4\n' > out/r.txt; ffmpeg -y -loglevel error -f concat -i out/r.txt -c:v libx264 -preset medium -tune animation -crf 29 -pix_fmt yuv420p -movflags +faststart a/raskat.mp4; }
 story() { # «Дотянулся» длинный, четыре минуты: круг режем на 12 долей, считаем по четыре, потом склеиваем
   bundle "$PWD/round.ts" out/round.mjs "$W/dotyanulsya"; seq 0 11 | xargs -P 4 -I{} node out/round.mjs 1 {} 12 out/d{}.mp4 32
   for k in $(seq 0 11); do echo "file d$k.mp4"; done > out/d.txt; ffmpeg -y -loglevel error -f concat -i out/d.txt -c copy -movflags +faststart a/dotyanulsya.mp4

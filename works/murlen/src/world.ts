@@ -4,6 +4,8 @@ import { basis, clamp, cone, draw, ell, GND, H, hex, hyp, len, mix, outlines, pr
 import { LOOK } from './look';
 
 export const ROUND = 4;
+/** Где он стоит: точка экрана, в старых координатах эффектов вдвое меньше. */
+export const HOME: [number, number] = [142, 316], FEET: [number, number] = [71, 158];
 const TAU = Math.PI * 2, R = (...h: string[]): RGB[] => h.map(hex);
 export const RED = R('#3d0522', '#6e0a2c', '#a81432', '#dc2f3c', '#ff6a55'), CREAM = R('#7a2f3a', '#b8604a', '#e8a868', '#ffdc9c', '#fff3cf');
 export const GOLD = R('#7a3208', '#c9761a', '#ffb92e', '#ffe58a', '#ffffff'), WOOD = R('#4a1626', '#7d2f22', '#b05a26', '#d98a38', '#f5b95c'), NIGHTS = R('#062a3e', '#0a4258', '#11667a', '#1f93a0', '#5fd0c4');

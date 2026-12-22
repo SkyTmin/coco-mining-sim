@@ -61,6 +61,8 @@ export class Rig {
   tag?: string;
   /** Ниже этой высоты ничего не рисуем (тело уходит в шляпу, в лужу). */
   clipZ?: number;
+  /** Точки мира, которых не видно (часть тела уже за дверью-порталом). */
+  gone?: (p: V3) => boolean;
   /** Куда смотрит герой: от этого направления отсчитывается узор на капсулах. */
   face: V3 = [0, 1, 0];
   eye: V3 | null = null;
@@ -185,7 +187,7 @@ const N = W * H, zb = new Float32Array(N), id = new Int16Array(N), skinM: (Mat |
 export interface Ink { out: RGB; inner?: number }
 /** Нарисовать фигуру в кадр: глубина px.z — расстояние по лучу. В px.ol остаётся сила свечения точки (0…255). */
 export function paintRig(px: Px, r: Rig, obj: number, ink: Ink & { lines?: number }, sh: Shade | null, tint?: (c: RGB, p: V3, glow: number) => RGB): void {
-  zb.fill(1e9); id.fill(-1); gl.fill(0); const D = px.data, col = px.ol, mats: (Mat | null)[] = [], clip = r.clipZ;
+  zb.fill(1e9); id.fill(-1); gl.fill(0); const D = px.data, col = px.ol, mats: (Mat | null)[] = [], clip = r.clipZ, gone = r.gone;
   let X0 = W, Y0 = H, X1 = -1, Y1 = -1;
   // помощник рисует свои полосы по четыре строки и по строке вокруг них — для линий
   const n0 = BAND.n, mine = (y: number) => n0 < 2 || (y >> 2) % n0 === BAND.k, row = (y: number) => n0 < 2 || mine(y) || mine(y - 1) || mine(y + 1);
@@ -211,7 +213,7 @@ export function paintRig(px: Px, r: Rig, obj: number, ink: Ink & { lines?: numbe
         const i = y * W + x, r0 = RAY[i * 3], r1 = RAY[i * 3 + 1], r2 = RAY[i * 3 + 2], da = (r0 * A[0] + r1 * A[1] + r2 * A[2]) * ia, db = (r0 * B[0] + r1 * B[1] + r2 * B[2]) * ib, dc = (r0 * C[0] + r1 * C[1] + r2 * C[2]) * ic;
         const a = da * da + db * db + dc * dc, b = oa * da + ob * db + oc * dc, D2 = b * b - a * cc; if (D2 < 0) continue; const s = Math.sqrt(D2); let t = (-b - s) / a; if (t >= zb[i]) continue;
         let Q: V3 = [oa + da * t, ob + db * t, oc + dc * t], bk = 0; if (q.cut && q.cut(Q)) { t = (-b + s) / a; Q = [oa + da * t, ob + db * t, oc + dc * t]; if (q.cut(Q) || t >= zb[i]) continue; bk = -0.35; }
-        P[0] = CAM[0] + r0 * t; P[1] = CAM[1] + r1 * t; P[2] = CAM[2] + r2 * t; if (clip !== undefined && P[2] < clip) continue;
+        P[0] = CAM[0] + r0 * t; P[1] = CAM[1] + r1 * t; P[2] = CAM[2] + r2 * t; if ((clip !== undefined && P[2] < clip) || (gone && gone(P))) continue;
         let n = norm([Q[0] * A[0] * ia + Q[1] * B[0] * ib + Q[2] * C[0] * ic, Q[0] * A[1] * ia + Q[1] * B[1] * ib + Q[2] * C[1] * ic, Q[0] * A[2] * ia + Q[1] * B[2] * ib + Q[2] * C[2] * ic]); if (bk) n = [-n[0], -n[1], -n[2]];
         const an = q.m.fur || q.m.grain ? Math.atan2(Q[1], Q[0]) : 0;
         put(i, t, k, shade(q.m, n, Q, P, -Math.asin(Q[2] < -1 ? -1 : Q[2] > 1 ? 1 : Q[2]) * lc, an * (la + lb) * 0.5 * Math.sqrt(Math.max(0.08, 1 - Q[2] * Q[2])), k % 97, bk), g, P);
@@ -223,7 +225,7 @@ export function paintRig(px: Px, r: Rig, obj: number, ink: Ink & { lines?: numbe
       for (let y = y0; y <= y1; y++) if (row(y)) for (let x = x0; x <= x1; x++) {
         const cx = x + 0.5 - a[0], cy = y + 0.5 - a[1]; let t = L2 > 1e-6 ? (cx * bx + cy * by) / L2 : 0; t = t < 0 ? 0 : t > 1 ? 1 : t; const rr = ra + (rb - ra) * t; if (rr <= 0.12) continue; const ox = cx - bx * t, oy = cy - by * t, d2 = ox * ox + oy * oy; if (d2 > rr * rr && !(rr < 0.62 && d2 < 0.3)) continue;
         const nx = ox / rr, ny = oy / rr, nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny)), R3 = q.r0 + (q.r1 - q.r0) * t, dep = a[2] + (b[2] - a[2]) * t - nz * R3, i = y * W + x, r0 = RAY[i * 3], r1 = RAY[i * 3 + 1], r2 = RAY[i * 3 + 2], T = dep / (r0 * camF[0] + r1 * camF[1] + r2 * camF[2]); if (T >= zb[i]) continue;
-        P[0] = CAM[0] + r0 * T; P[1] = CAM[1] + r1 * T; P[2] = CAM[2] + r2 * T; if (clip !== undefined && P[2] < clip) continue;
+        P[0] = CAM[0] + r0 * T; P[1] = CAM[1] + r1 * T; P[2] = CAM[2] + r2 * T; if ((clip !== undefined && P[2] < clip) || (gone && gone(P))) continue;
         const n: V3 = norm([nx - camF[0] * nz - UP[0] * ny, -camF[1] * nz - UP[1] * ny, -camF[2] * nz - UP[2] * ny]); let Q: V3 = [t, 0, 0], ang = 0; if (need) { Q = [t, dot(n, s), dot(n, f)]; ang = Math.atan2(Q[1], Q[2]); }
         put(i, T, k, shade(q.m, n, Q, P, t * ln, ang * rm, k % 97, 0), g, P);
       }
@@ -237,14 +239,14 @@ export function paintRig(px: Px, r: Rig, obj: number, ink: Ink & { lines?: numbe
         tri([T[0][0], T[0][1], 1 / T[0][2]], [T[1][0], T[1][1], 1 / T[1][2]], [T[2][0], T[2][1], 1 / T[2][2]], 0, 0, 1, W, H, (x, y, iz, uu, vv) => {
           if (n0 > 1 && !row(y)) return;
           const i = y * W + x, dep = 1 / iz, r0 = RAY[i * 3], r1 = RAY[i * 3 + 1], r2 = RAY[i * 3 + 2], t = dep / (r0 * camF[0] + r1 * camF[1] + r2 * camF[2]) - q.bias; if (t >= zb[i]) return;
-          P[0] = CAM[0] + r0 * t; P[1] = CAM[1] + r1 * t; P[2] = CAM[2] + r2 * t; if (clip !== undefined && P[2] < clip) return; void wp;
+          P[0] = CAM[0] + r0 * t; P[1] = CAM[1] + r1 * t; P[2] = CAM[2] + r2 * t; if ((clip !== undefined && P[2] < clip) || (gone && gone(P))) return; void wp;
           let nn: V3 = sg > 0 ? n : [-n[0], -n[1], -n[2]]; if (wn) { const a = 1 - uu - vv; nn = norm([(wn[0][0] * a + wn[1][0] * uu + wn[2][0] * vv) * sg, (wn[0][1] * a + wn[1][1] * uu + wn[2][1] * vv) * sg, (wn[0][2] * a + wn[1][2] * uu + wn[2][2] * vv) * sg]); }
           const w0 = 1 - uu - vv, uv = q.uv, fu = uv ? uv[0][0] * w0 + uv[j][0] * uu + uv[j + 1][0] * vv : P[2], fv = uv ? uv[0][1] * w0 + uv[j][1] * uu + uv[j + 1][1] * vv : P[0]; put(i, t, q.g ? 20000 + q.g : k, shade(m, nn, uv ? [fu, fv, 0] : [P[0], P[1], P[2]], P, fu, fv, 1, bk), g, P); if (x < X0) X0 = x; if (x > X1) X1 = x; if (y < Y0) Y0 = y; if (y > Y1) Y1 = y;
         });
       }
     } else {
       mats.push(null); const a = project(q.k === 3 ? q.p : q.a), b = q.k === 4 ? project(q.b) : a; if (a[2] < 8 || b[2] < 8) return; const w = q.k === 3 ? Math.max(0.5, (q.s * a[3]) / 2) : Math.max(0.5, (q.w * a[3]) / 2), n = q.k === 3 ? 0 : Math.ceil(Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1]))), wi = Math.ceil(w - 0.5);
-      for (let j = 0; j <= n; j++) { const t = n ? j / n : 0, X = a[0] + (b[0] - a[0]) * t, Y = a[1] + (b[1] - a[1]) * t, dep = a[2] + (b[2] - a[2]) * t - q.bias; for (let v = -wi; v <= wi; v++) for (let u = -wi; u <= wi; u++) { const x = Math.floor(X + u), y = Math.floor(Y + v); if (x < 0 || y < 0 || x >= W || y >= H) continue; if (w <= 0.75 ? u || v : (x + 0.5 - X) ** 2 + (y + 0.5 - Y) ** 2 > w * w) continue; const i = y * W + x, T = dep / (RAY[i * 3] * camF[0] + RAY[i * 3 + 1] * camF[1] + RAY[i * 3 + 2] * camF[2]); if (T >= zb[i]) continue; P[0] = CAM[0] + RAY[i * 3] * T; P[1] = CAM[1] + RAY[i * 3 + 1] * T; P[2] = CAM[2] + RAY[i * 3 + 2] * T; if (clip !== undefined && P[2] < clip) continue; put(i, T, k, q.c, q.glow, P); if (x < X0) X0 = x; if (x > X1) X1 = x; if (y < Y0) Y0 = y; if (y > Y1) Y1 = y; } }
+      for (let j = 0; j <= n; j++) { const t = n ? j / n : 0, X = a[0] + (b[0] - a[0]) * t, Y = a[1] + (b[1] - a[1]) * t, dep = a[2] + (b[2] - a[2]) * t - q.bias; for (let v = -wi; v <= wi; v++) for (let u = -wi; u <= wi; u++) { const x = Math.floor(X + u), y = Math.floor(Y + v); if (x < 0 || y < 0 || x >= W || y >= H) continue; if (w <= 0.75 ? u || v : (x + 0.5 - X) ** 2 + (y + 0.5 - Y) ** 2 > w * w) continue; const i = y * W + x, T = dep / (RAY[i * 3] * camF[0] + RAY[i * 3 + 1] * camF[1] + RAY[i * 3 + 2] * camF[2]); if (T >= zb[i]) continue; P[0] = CAM[0] + RAY[i * 3] * T; P[1] = CAM[1] + RAY[i * 3 + 1] * T; P[2] = CAM[2] + RAY[i * 3 + 2] * T; if ((clip !== undefined && P[2] < clip) || (gone && gone(P))) continue; put(i, T, k, q.c, q.glow, P); if (x < X0) X0 = x; if (x > X1) X1 = x; if (y < Y0) Y0 = y; if (y > Y1) Y1 = y; } }
     }
   });
   if (X1 < X0) return; X0 = Math.max(0, X0 - 1); Y0 = Math.max(0, Y0 - 1); X1 = Math.min(W - 1, X1 + 1); Y1 = Math.min(H - 1, Y1 + 1);
@@ -252,10 +254,13 @@ export function paintRig(px: Px, r: Rig, obj: number, ink: Ink & { lines?: numbe
   // линия между частями: дальняя часть темнеет у края ближней
   const thr = ink.inner ?? 2.2, O = ink.out; ow.fill(0);
   for (let y = Y0; y <= Y1; y++) if (mine(y)) for (let x = X0; x <= X1; x++) {
-    const i = y * W + x, me = id[i]; let near = 1e9, nk = -1; if (x > 0 && zb[i - 1] < near) { near = zb[i - 1]; nk = id[i - 1]; } if (x < W - 1 && zb[i + 1] < near) { near = zb[i + 1]; nk = id[i + 1]; } if (y > 0 && zb[i - W] < near) { near = zb[i - W]; nk = id[i - W]; } if (y < H - 1 && zb[i + W] < near) { near = zb[i + W]; nk = id[i + W]; }
+    const i = y * W + x, me = id[i]; let near = 1e9, nk = -1, op = -1; if (x > 0 && zb[i - 1] < near) { near = zb[i - 1]; nk = id[i - 1]; op = x < W - 1 ? i + 1 : -1; } if (x < W - 1 && zb[i + 1] < near) { near = zb[i + 1]; nk = id[i + 1]; op = x > 0 ? i - 1 : -1; } if (y > 0 && zb[i - W] < near) { near = zb[i - W]; nk = id[i - W]; op = y < H - 1 ? i + W : -1; } if (y < H - 1 && zb[i + W] < near) { near = zb[i + W]; nk = id[i + W]; op = y > 0 ? i - W : -1; }
     if (me < 0) { if (nk >= 0 && gl[i] === 0) { const m = matOf(nk); if (!m?.soft && !(m === null || (m.glow ?? 0) > 0.75) && near < px.z[i]) ow[i] = 1; } continue; }
     if (ink.lines === 0) continue;
-    if (nk < 0 || nk === me && zb[i] - near < thr) continue; const m = matOf(me), a = matOf(nk); if (!m || !a || m.soft || a.soft || (m.glow ?? 0) > 0.6 || (a.glow ?? 0) > 0.6) continue; const dz = zb[i] - near; if (dz >= thr) ow[i] = 2; else if (a.low !== undefined && dz >= a.low) ow[i] = 3;
+    if (nk < 0 || nk === me && zb[i] - near < thr) continue;
+    // плоскость, видная почти с ребра: глубина растёт ровно в обе стороны, это не край, линии тут нет
+    if (nk === me && op >= 0 && id[op] === me && Math.abs(zb[op] - 2 * zb[i] + near) < Math.max(0.6, (zb[i] - near) * 0.35)) continue;
+    const m = matOf(me), a = matOf(nk); if (!m || !a || m.soft || a.soft || (m.glow ?? 0) > 0.6 || (a.glow ?? 0) > 0.6) continue; const dz = zb[i] - near; if (dz >= thr) ow[i] = 2; else if (a.low !== undefined && dz >= a.low) ow[i] = 3;
   }
   for (let y = Y0; y <= Y1; y++) if (mine(y)) for (let x = X0; x <= X1; x++) {
     const i = y * W + x, o = i * 3, d = i * 4;

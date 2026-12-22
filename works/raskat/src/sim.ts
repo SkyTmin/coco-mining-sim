@@ -71,7 +71,7 @@ export class Raskat implements Life, View {
   private points(t: number): Record<string, XY> { const s = this.step, key = s.clip + Math.round(t * 240); let v = this.memo.get(key); if (!v) { const P = figure(this.sample, s.clip, t, true); this.memo.set(key, (v = this.flat(P, this.spot(P, s.clip).pt))); } return v; }
   private input(backdrop: Pen, under: Pen, above: Pen, lights?: Sky['lights']): FxInput {
     const s = this.step, t = this.time(), { pts } = this.bare(), len = s.idle ? 3 : s.n / 24;
-    return { backdrop, under, above, lens: above, light: above, anim: s.clip, t, duration: len, w: W / K, h: H / K, feet: [HOME[0] / K, HOME[1] / K], points: pts, pointAt: (q, n) => { const p = this.points(Math.min(q, len))[n]; if (!p) throw Error('нет точки ' + n); return p; }, light0: (x, y, r, k) => { lights?.push({ x, y, r, k }); }, flash: (k) => { if (lights) this.flash = Math.max(this.flash, Math.min(1, k)); } };
+    return { backdrop, under, above, lens: above, light: above, anim: s.clip, t, duration: len, w: W / K, h: H / K, feet: [HOME[0] / K, HOME[1] / K], points: pts, pointAt: (q, n) => { const p = this.points(Math.min(q, len))[n]; if (!p) throw Error('нет точки ' + n); return p; }, light0: (x, y, r, k) => { lights?.push({ x, y, r, k }); }, flash: (k) => { if (lights) this.flash = Math.max(this.flash, Math.min(0.42, k * 0.6)); } };
   }
   effects(p: { backdrop: Pen; under: Pen; above: Pen }): void { stormEffects(this.input(p.backdrop, p.under, p.above)); }
   scene(): Scene { const P = this.cooked(); return { rig: P.hidden ? null : P.r, front: P.front, form: P.form, white: P.flash, over: P.overAll, ghost: P.ghost && !P.hidden ? { a: P.ghost.a, dx: P.ghost.dx * 1.15, dy: P.ghost.dy * 1.15 } : null }; }

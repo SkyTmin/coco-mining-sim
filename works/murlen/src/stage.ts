@@ -2,13 +2,15 @@
 import { GND, H, paintRig, Px, Shade, W, type RGB, type Rig, type V3 } from '../engine/all';
 import type { Mode } from '../engine/frame';
 import { Pen } from '../engine/pen';
+import { dusk } from './fx';
 import { look } from './skin';
-import { Place, ROUND, SHADE } from './world';
+import { FEET, Place, ROUND, SHADE } from './world';
 
 export interface View { T: number; scene(): Scene; effects(pens: { backdrop: Pen; under: Pen; above: Pen }): void }
 export interface Scene { rig: Rig | null; still: Rig; form: number }
 const INK_OUT: RGB = [16, 6, 28]; let place: Place | null = null; const lay = new Px(), sh = new Shade();
-export function scenery(px: Px, t: number): void { place ??= new Place(); px.z.fill(1e9); place.paint(px, t); }
+/** Шатёр по кругу: 0 — вечер, 1 — ночь второй формы. */
+export function scenery(px: Px, t: number, k = 0): void { place ??= new Place(); px.z.fill(1e9); place.paint(px, t); if (k) dusk(new Pen(px), FEET, 1, t % ROUND); }
 export function compose(S: View, px: Px, mode: Mode = 'full', parts: Px[] = []): void {
   const Q = S.scene(), rigs = [Q.still, Q.rig].filter((r): r is Rig => !!r); look(Q.form, S.T); sh.build(rigs);
   const bodies = (to: Px) => { to.obj.fill(0); to.z.fill(1e9); for (const r of rigs) paintRig(to, r, 1, { out: INK_OUT, inner: 1.7 }, sh); };

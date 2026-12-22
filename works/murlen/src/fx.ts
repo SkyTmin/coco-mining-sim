@@ -1,9 +1,10 @@
 // Свет и искры фокусов Мурлена. Сами вещи — тела (kit.ts), здесь только то, чего не потрогать: искры палочки, дым,
 // лунный свет второй формы, прожектор, бегущие ракушки рампы, волна по занавесу, блик монокля.
-import { clamp, project, W } from '../engine/all';
+import { clamp, H, project, W } from '../engine/all';
 import { ellFill, fillPoly, flare, hash, K, oval, progress, star, TAU, type FxInput, type Pen, type XY } from '../engine/pen';
 import { beats } from './poses';
-import { EYE, LUNA } from './world';
+import { EYE, LUNA, ROUND } from './world';
+let clock = 0;
 
 const gold = ['#8a4a10', '#e89a1c', '#ffd95e', '#fff8d0'], dust = ['#5668e0', '#a4bcff', '#eaf2ff', '#ffe9a0'], smoke = ['#4a3f7a', '#7466ac', '#a99cdc', '#e2dcff'], party = ['#ff4e62', '#ffc93a', '#2fc486', '#4c80ff', '#b468f0', '#ff8a3c'];
 const F2 = new Set(['idle-f2', 'happy-f2', 'trick-f2', 'trick_b-f2']), at = (f: FxInput, n: string, fr?: number): XY => (fr === undefined ? f.points[n] : f.pointAt(fr / 24, n)) ?? f.feet, mix = (a: XY, b: XY, k: number): XY => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k], ease = (k: number) => k * k * (3 - 2 * k);
@@ -26,13 +27,15 @@ function burst(p: Pen, c: XY, age: number, life: number, n: number, reach: numbe
 /** Конфетти: бумажки кувыркаются, пока падают. */
 function confetti(f: FxInput, c: XY, age: number, life: number, n: number, seed: number): void { if (age < 0 || age > life) return; const k = age / life; for (let i = 0; i < n; i++) { const vx = (hash(i, seed) - 0.5) * 150, up = 52 + 48 * hash(i, seed, 1), s = 1 - Math.exp(-k * 3.4), x = c[0] + vx * s + Math.sin(age * 0.24 + i) * 2.5, y = c[1] - up * s + 104 * k * k + 6 * k, turn = Math.abs(Math.sin(age * 0.45 + i * 1.7)); if (k > 0.75 + 0.25 * hash(i, seed, 2)) continue; f.above.col(party[i % 6]); f.above.rect(x, y, 0.6 + turn * 1.6, i % 2 ? 1 : 1.6); } }
 /** Темнота ложится на шатёр, но луна сквозь неё светит. */
-function veil(f: FxInput, c: string, a: number): void { const b = f.backdrop, m = b.mask; b.mask = (i) => Math.hypot((i % W) - LUNA.x, Math.floor(i / W) - LUNA.y) > LUNA.r + 0.5; soft(b, () => { b.col(c, a); b.rect(0, 0, f.w, f.h); }); b.mask = m; }
+function veil(b: Pen, c: string, a: number): void { const m = b.mask; b.mask = (i) => Math.hypot((i % W) - LUNA.x, Math.floor(i / W) - LUNA.y) > LUNA.r + 0.5; soft(b, () => { b.col(c, a); b.rect(0, 0, W / K, H / K); }); b.mask = m; }
 /** Ночь второй формы: сцена гаснет, луна разгорается, луч ложится на доски. */
-function night(f: FxInput, k: number): void {
-  if (k <= 0) return; const b = f.backdrop, L: XY = [LUNA.x / K, LUNA.y / K], r = LUNA.r / K;
-  veil(f, '#070a34', 0.56 * k); { const m = b.mask; b.mask = (i) => Math.hypot((i % W) - LUNA.x, Math.floor(i / W) - LUNA.y) > LUNA.r + 0.5; glow(b, L, r * 1.6, r * 1.5, '#6f8cff', 0.6 * k); b.mask = m; } soft(b, () => ellFill(b, L, r, r, '#dfe9ff', 0.22 * k)); oval(b, L, r + 2.5 + Math.sin(f.t * 3) * 0.6, r + 2.5, '#a8beff', 0.75 * k); oval(b, L, r + 5.5, r + 5.5, '#5a72dc', 0.5 * k);
-  for (let i = 0; i < 16; i++) { const g = hash(i, 61) * TAU, q = 0.55 + 0.4 * hash(i, 67), x = (EYE.x + Math.cos(g) * EYE.rx * q) / K, y = (EYE.y + Math.sin(g) * EYE.ry * q) / K, tw = Math.sin(f.t * 4 + i * 1.7); if (Math.hypot(x - L[0], y - L[1]) > r + 2 && tw > 0) spark(b, [x, y], 0.8 + tw * 1.3, k, dust); }
-  soft(b, () => { b.col('#8aa4ff', 0.11 * k); fillPoly(b, [L[0] - 26, L[1] + 18, L[0] + 26, L[1] + 18, f.feet[0] + 50, f.feet[1] + 6, f.feet[0] - 50, f.feet[1] + 6]); b.col('#b8c8ff', 0.08 * k); fillPoly(b, [L[0] - 15, L[1] + 18, L[0] + 15, L[1] + 18, f.feet[0] + 32, f.feet[1] + 4, f.feet[0] - 32, f.feet[1] + 4]); }); soft(b, () => ellFill(b, [f.feet[0], f.feet[1]], 50, 9, '#7f98ff', 0.2 * k));
+function night(f: FxInput, k: number): void { dusk(f.backdrop, f.feet, k, clock); }
+/** Та же ночь отдельно от героя: на полной силе она ходит кругом вместе с шатром, и запись её не повторяет. */
+export function dusk(b: Pen, feet: XY, k: number, T: number): void {
+  if (k <= 0) return; const w = TAU / ROUND, L: XY = [LUNA.x / K, LUNA.y / K], r = LUNA.r / K;
+  veil(b, '#070a34', 0.56 * k); { const m = b.mask; b.mask = (i) => Math.hypot((i % W) - LUNA.x, Math.floor(i / W) - LUNA.y) > LUNA.r + 0.5; glow(b, L, r * 1.6, r * 1.5, '#6f8cff', 0.6 * k); b.mask = m; } soft(b, () => ellFill(b, L, r, r, '#dfe9ff', 0.22 * k)); oval(b, L, r + 2.5 + Math.sin(T * w * 2) * 0.6, r + 2.5, '#a8beff', 0.75 * k); oval(b, L, r + 5.5, r + 5.5, '#5a72dc', 0.5 * k);
+  for (let i = 0; i < 16; i++) { const g = hash(i, 61) * TAU, q = 0.55 + 0.4 * hash(i, 67), x = (EYE.x + Math.cos(g) * EYE.rx * q) / K, y = (EYE.y + Math.sin(g) * EYE.ry * q) / K, tw = Math.sin(T * w * (2 + (i % 2)) + i * 1.7); if (Math.hypot(x - L[0], y - L[1]) > r + 2 && tw > 0) spark(b, [x, y], 0.8 + tw * 1.3, k, dust); }
+  soft(b, () => { b.col('#8aa4ff', 0.11 * k); fillPoly(b, [L[0] - 26, L[1] + 18, L[0] + 26, L[1] + 18, feet[0] + 50, feet[1] + 6, feet[0] - 50, feet[1] + 6]); b.col('#b8c8ff', 0.08 * k); fillPoly(b, [L[0] - 15, L[1] + 18, L[0] + 15, L[1] + 18, feet[0] + 32, feet[1] + 4, feet[0] - 32, feet[1] + 4]); }); soft(b, () => ellFill(b, [feet[0], feet[1]], 50, 9, '#7f98ff', 0.2 * k));
 }
 /** Звёздная пыль с подола и искра на палочке. */
 function ambient(f: FxInput, k: number): void {
@@ -42,7 +45,7 @@ function ambient(f: FxInput, k: number): void {
 function shells(f: FxInput, fr: number, a: number, b: number): void { if (fr < a || fr > b) return; for (let i = 0; i < 7; i++) if ((Math.floor((fr - a) / 3) + i) % 3 === 0) { const q = project([(i - 3) * 27, 58, 4]); glow(f.backdrop, [q[0] / K, q[1] / K - 2], 11, 8, '#ffe48a', 0.95); ellFill(f.backdrop, [q[0] / K, q[1] / K + 1], 3, 2.2, '#ffffff', 1); } }
 function ripple(f: FxInput, fr: number, a: number, b: number): void { if (fr < a || fr > b) return; const k = (fr - a) / (b - a), v = Math.sin(k * Math.PI); soft(f.backdrop, () => { for (const s of [-1, 1]) for (let n = 0; n < 3; n++) { const u = ((k * 1.7 + n / 3) % 1) * 74; f.backdrop.col(n % 2 ? '#5a0620' : '#ff8a72', 0.26 * v); for (let y = 82; y < 126; y++) f.backdrop.rect(f.w / 2 + s * (u + Math.sin(y * 0.16) * 2.4), y, 2.4, 1); } }); }
 /** Прожектор ищет и находит. */
-function spot(f: FxInput, k: number, x: number, wide = 34): void { if (k <= 0) return; const b = f.backdrop; veil(f, '#0c0424', 0.6 * k); soft(b, () => { b.col('#ffe8b0', 0.13 * k); fillPoly(b, [f.w + 6, -6, f.w - 14, -6, x - wide, f.feet[1], x + wide, f.feet[1]]); b.col('#fff4d4', 0.1 * k); fillPoly(b, [f.w + 2, -6, f.w - 8, -6, x - wide * 0.6, f.feet[1], x + wide * 0.6, f.feet[1]]); ellFill(b, [x, f.feet[1]], wide, wide * 0.2, '#ffe8a8', 0.42 * k); ellFill(b, [x, f.feet[1]], wide * 0.65, wide * 0.13, '#fff6d8', 0.4 * k); }); }
+function spot(f: FxInput, k: number, x: number, wide = 34): void { if (k <= 0) return; const b = f.backdrop; veil(b, '#0c0424', 0.6 * k); soft(b, () => { b.col('#ffe8b0', 0.13 * k); fillPoly(b, [f.w + 6, -6, f.w - 14, -6, x - wide, f.feet[1], x + wide, f.feet[1]]); b.col('#fff4d4', 0.1 * k); fillPoly(b, [f.w + 2, -6, f.w - 8, -6, x - wide * 0.6, f.feet[1], x + wide * 0.6, f.feet[1]]); ellFill(b, [x, f.feet[1]], wide, wide * 0.2, '#ffe8a8', 0.42 * k); ellFill(b, [x, f.feet[1]], wide * 0.65, wide * 0.13, '#fff6d8', 0.4 * k); }); }
 /** Вихрь звёзд вокруг него: сжимается и ускоряется. */
 function whirl(f: FxInput, k: number, turn: number): void { const c = at(f, 'chest'); for (let i = 0; i < 18; i++) { const g = i * 0.7 + turn, h = i / 18, r = 42 - 16 * k - 12 * Math.abs(h - 0.5), q: XY = [c[0] + Math.cos(g) * r, c[1] + 34 - h * 84 + Math.sin(g) * 7]; for (let n = 0; n < 3; n++) { const e = g - n * 0.16, w: XY = [c[0] + Math.cos(e) * r, c[1] + 34 - h * 84 + Math.sin(e) * 7]; if (n) { (Math.sin(e) > 0 ? f.above : f.under).col(dust[2 - n + 1 > 2 ? 2 : 2 - n], k); (Math.sin(e) > 0 ? f.above : f.under).rect(w[0], w[1], 1, 0.5); } } spark(Math.sin(g) > 0 ? f.above : f.under, q, 1.6 + 1.6 * k, k, dust); } }
 
@@ -85,7 +88,9 @@ function show(f: FxInput, fr: number): void {
   const o = f.points.freeHat; if (o && fr >= 40 && fr < 74) { const k = progress(fr, 40, 58) * (1 - progress(fr, 66, 74)); glow(f.above, [o[0], o[1] - 1], 16, 7, '#ffdf84', 0.8 * k); for (let i = 0; i < 8; i++) { const a = (fr * 0.06 + i / 8) % 1; spark(f.above, [o[0] + (hash(i, 4) - 0.5) * 22, o[1] - a * 30], 2.2 * (1 - a), k); } } burst(f.above, [x, y - 34], fr - b.burst, 18, 26, 64, gold, 15); confetti(f, [x, y - 40], fr - b.burst, 60, 64, 17); shells(f, fr, b.burst, b.burst + 46);
   for (const s of [-1, 1]) puff(f.under, [x + s * 14, y], fr - 80, 9, 5, 40 + s, ['#6a4a2c', '#b88a4c', '#ecc886', '#fff0cc']); if (fr >= b.hatOn && fr < b.hatOn + 9) { const h = at(f, 'hatTop'); spark(f.above, [h[0], h[1] - 2], 5 * (1 - (fr - b.hatOn) / 9), 1); } if (fr >= 80 && fr < 88) spark(f.above, at(f, 'wandTip'), 6 * (1 - (fr - 80) / 8), 1);
 }
-export function magic(f: FxInput): void {
+/** T — время круга шатра. */
+export function magic(f: FxInput, T: number): void {
+  clock = T;
   const fr = f.t * 24, a = f.anim; if (F2.has(a)) { night(f, 1); ambient(f, 1); }
   if (a === 'idle' || a === 'look') { const g = a === 'idle' ? (f.t % 3) * 24 - 30 : fr - 20; if (g >= 0 && g < 8) { const m = at(f, 'monocle'); spark(f.above, [m[0] - 3, m[1] - 5], 4.2 * Math.sin((g / 8) * Math.PI), 1); } }
   if (a === 'fidget_a') { for (let i = 1; i < 5; i++) if (fr > 7 && fr < 32) spark(f.above, at(f, 'wandTip', Math.max(0, fr - i * 1.2)), 2.6 - i * 0.45, 1 - i * 0.18); burst(f.above, at(f, 'wandTip', 32), fr - 32, 12, 9, 15, gold, 2); }

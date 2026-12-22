@@ -9,13 +9,13 @@ import { magic } from './fx';
 import { figure, gateOf, type Pose } from './hero';
 import { clips, gesture, SWITCHES } from './poses';
 import type { Scene, View } from './stage';
-import { ROUND, SHADE } from './world';
+import { HOME, ROUND, SHADE } from './world';
 
 /** Номер программы: какие сцены идут подряд. */
 export const ACTS: Record<string, string[]> = { голуби: ['trick'], дверь: ['trick_b'], левитация: ['phase', 'idle-f2', 'trick-f2', 'happy-f2', 'idle-f2', 'calm'], исчезновение: ['phase', 'idle-f2', 'trick_b-f2', 'happy-f2', 'calm'] };
 const ORDER = [['голуби', 'левитация'], ['дверь', 'исчезновение']], SMALL = ['look', 'fidget_a', 'fidget_b', 'happy'];
 /** Размер героя: одна единица скелета в единицах мира. */
-const M1 = 1.46, M2 = 1.34, HOME: XY = [142, 316], G0 = groundAt(HOME[0], HOME[1])!;
+const M1 = 1.46, M2 = 1.34, G0 = groundAt(HOME[0], HOME[1])!;
 interface Step { clip: string; n: number; idle?: number }
 
 export class Murlen implements Life, View {
@@ -64,7 +64,7 @@ export class Murlen implements Life, View {
   private cooked(): Pose { this.bare(); return (this.full ??= this.body(figure(this.sample, this.step.clip, this.time()))); }
   private points(t: number): Record<string, XY> { const s = this.step, key = s.clip + Math.round(t * 240); let v = this.memo.get(key); if (!v) this.memo.set(key, (v = this.flat(figure(this.sample, s.clip, t, true)))); return v; }
   private input(backdrop: Pen, under: Pen, above: Pen): FxInput { const s = this.step, t = this.time(), { pts } = this.bare(), len = s.idle ? 3 : s.n / 24; return { backdrop, under, above, lens: above, light: above, anim: s.clip, t, duration: len, w: W / K, h: H / K, feet: [HOME[0] / K, HOME[1] / K], points: pts, pointAt: (q, n) => { const p = this.points(Math.min(q, len))[n]; if (!p) throw Error('нет точки ' + n); return p; }, light0: () => {}, flash: () => {} }; }
-  effects(p: { backdrop: Pen; under: Pen; above: Pen }): void { magic(this.input(p.backdrop, p.under, p.above)); }
+  effects(p: { backdrop: Pen; under: Pen; above: Pen }): void { magic(this.input(p.backdrop, p.under, p.above), this.T % ROUND); }
   scene(): Scene { const P = this.cooked(); return { rig: P.hidden ? null : P.r, still: P.still, form: P.form }; }
   // ——— для проверки ———
   bodies(): Body[] { this.bare(); const P = this.body(figure(this.sample, this.step.clip, this.time(), false, true)); if (P.hidden) return []; return [{ prims: solids(P.r, (t) => { const s = t.slice(-1); if (/^(палец|кисть)[ЛП]$/.test(t)) return 'кисть' + s; return ['тело', 'голова', 'хвост', 'цилиндр', 'палочка', 'рукаЛ', 'рукаП', 'ногаЛ', 'ногаП'].includes(t) ? t : null; }), ink: [16, 8, 30] }]; }
