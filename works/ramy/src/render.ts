@@ -2,8 +2,8 @@
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { draw, H, outlines, Px, ShadowMap, W, type Prim, type RGB } from '../engine/all';
-import * as astral from './astral'; import * as nadvoe from './nadvoe'; import * as rognit from './rognit';
-const ALL: Record<string, { prims(t: number): Prim[]; ink: RGB; opening: { w: number; h: number }; hole?: [number, number, number] }> = { astral, nadvoe, rognit };
+import * as astral from './astral'; import * as mona from './mona'; import * as nadvoe from './nadvoe'; import * as rognit from './rognit';
+const ALL: Record<string, { prims(t: number): Prim[]; ink: RGB; opening: { w: number; h: number }; hole?: [number, number, number] }> = { astral, mona, nadvoe, rognit };
 const [id, n0, dir, k0 = '0', m0 = '1'] = process.argv.slice(2), F = ALL[id], N = +n0, sm = new ShadowMap(); mkdirSync(dir, { recursive: true });
 const png = (d: Uint8ClampedArray, f: string) => { const r = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${W}x${H}`, '-i', '-', f], { input: Buffer.from(d.buffer) }); if (r.status) throw new Error(String(r.stderr)); };
 export function frame(t: number): Px {

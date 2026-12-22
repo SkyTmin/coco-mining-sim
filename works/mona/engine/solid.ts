@@ -34,12 +34,12 @@ export function putHand(h: V3, sh: V3, reach: number, r: number, obs: Prim[]): V
   return p;
 }
 /** Локоть: крутим вокруг оси «плечо — кисть», ищем угол без проходов, поближе к прежнему. */
-export function putElbow(sh: V3, h: V3, l: number, l2: number, r: number, pole: V3, was: number, obs: Prim[]): { a: number; e: V3 } {
+export function putElbow(sh: V3, h: V3, l: number, l2: number, r: number, pole: V3, was: number, obs: Prim[], more?: (e: V3) => number): { a: number; e: V3 } {
   const n = norm(sub(h, sh)), q0 = norm(add(pole, n, -dot(pole, n))), q1: V3 = [n[1] * q0[2] - n[2] * q0[1], n[2] * q0[0] - n[0] * q0[2], n[0] * q0[1] - n[1] * q0[0]];
   const el = (a: number) => joint(sh, h, l, l2, add([q0[0] * Math.cos(a), q0[1] * Math.cos(a), q0[2] * Math.cos(a)], q1, Math.sin(a)));
   const near = obs.filter((o) => len(sub(o.c, sh)) < o.br + l * 2 + r);
   const cost = (a: number) => {
-    const e = el(a); let c = 5 * a * a + 7 * (a - was) ** 2;
+    const e = el(a); let c = 5 * a * a + 7 * (a - was) ** 2 + (more ? more(e) : 0);
     const pts: [V3, number][] = [[mixV(sh, e, 0.7), r - 3.4], [e, r - 0.8], [mixV(e, h, 0.33), r - 0.8], [mixV(e, h, 0.66), r - 1.6]];
     for (const [v, R] of pts) { for (const o of near) { if (Math.abs(o.c[0] - v[0]) > o.br + R || Math.abs(o.c[1] - v[1]) > o.br + R) continue; const d = R - sd(o, v[0], v[1], v[2]); if (d > 0) c += d * d * 3; } }
     return c;
