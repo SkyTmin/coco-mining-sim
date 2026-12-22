@@ -52,7 +52,7 @@ export class Cloth {
   constructor(public nu: number, public nv: number, public rest: (i: number, j: number) => [number, number], start: (i: number, j: number) => V3) {
     this.p = []; for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) this.p.push(start(i, j)); this.o = this.p.map((v) => [...v] as V3); this.w = new Float32Array(nu * nv).fill(1);
     const link = (i: number, j: number, a: number, b: number, s: number) => { if (a < 0 || a >= nu || b < 0 || b >= nv) return; const P = rest(i, j), Q = rest(a, b); this.c.push([j * nu + i, b * nu + a, Math.hypot(P[0] - Q[0], P[1] - Q[1]), s]); };
-    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { link(i, j, i + 1, j, 1); link(i, j, i, j + 1, 1); link(i, j, i + 1, j + 1, 0.5); link(i + 1 < nu ? i + 1 : -1, j, i, j + 1, 0.5); link(i, j, i + 2, j, 0.12); link(i, j, i, j + 2, 0.12); }
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { link(i, j, i + 1, j, 1); link(i, j, i, j + 1, 1); link(i, j, i + 1, j + 1, 0.5); if (i + 1 < nu) link(i + 1, j, i, j + 1, 0.5); link(i, j, i + 2, j, 0.12); link(i, j, i, j + 2, 0.12); }
   }
   /** hold — куда прибита точка (или null), force — ветер, out — вытолкнуть из тела. */
   step(dt: number, hold: (k: number) => V3 | null, force: (k: number, p: V3) => V3, out: (p: V3, k: number) => V3, g = 260, damp = 0.965): void {
