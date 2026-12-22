@@ -1,4 +1,4 @@
-// Что делает живое тело: дышит, моргает, плывёт, тянется, смотрит. Занятия у каждой стадии свои, порядок каждый раз другой.
+// Что делает живое тело поверх шага: дышит, моргает, смотрит, жмурится, удивляется.
 import { add, clamp, mix, mixV, norm, sub, Springs, type V3 } from '../engine/all';
 import type { Kin } from './kin';
 const DEF = { reach: [0, 2.6, 0.9], strain: [0, 4, 0.9], lean: [0, 2.4, 0.9], yaw: [0, 4.2, 0.85], pitch: [0, 4.2, 0.85], roll: [0, 3.4, 0.8], gx: [0, 16, 1], gy: [0, 16, 1], mouth: [0.5, 7, 0.9], squint: [0, 9, 1], brow: [0.5, 6, 0.9], hx: [0, 4.4, 0.85], hy: [0, 4.4, 0.85], hz: [0, 4.4, 0.85], tail: [1, 2, 1], crouch: [0, 4, 0.8], bx: [0, 2, 0.95], bz: [0, 2, 0.95], curl: [0, 6, 0.9], shake: [0, 6, 1], fast: [1, 2, 1] } as const;
@@ -8,9 +8,16 @@ export const makeBody = (): Body => new Springs<Ch>(DEF);
 /** swim — размах волны по телу, hz — её частота, tail — размах хвоста, breath — вдохов в секунду, rest — где поднятая лапа, когда не тянется. */
 export interface Way { swim: number; hz: number; tail: number; breath: number; rest: V3 | null; floor: number }
 export const WAYS: Record<string, Way> = {
-  worm: { swim: 11, hz: 0.45, tail: 0, breath: 0, rest: null, floor: -99 }, lancet: { swim: 14, hz: 0.75, tail: 0, breath: 0, rest: null, floor: -99 }, jaws: { swim: 13, hz: 0.6, tail: 0, breath: 0.35, rest: null, floor: -99 }, lobe: { swim: 10, hz: 0.5, tail: 0, breath: 0.3, rest: [36, -22, 88], floor: -99 },
-  tetra: { swim: 0, hz: 0, tail: 7, breath: 0.3, rest: [52, -16, 5], floor: 4 }, liz: { swim: 0, hz: 0, tail: 5, breath: 0.45, rest: [50, -14, 55], floor: 4 }, cyno: { swim: 0, hz: 0, tail: 5, breath: 0.4, rest: [50, -18, 14], floor: 4 }, mouse: { swim: 0, hz: 0, tail: 7, breath: 1.5, rest: [42, -16, 58], floor: 2 },
-  lemur: { swim: 0, hz: 0, tail: 11, breath: 0.6, rest: [50, -16, 10], floor: -20 }, ape: { swim: 0, hz: 0, tail: 0, breath: 0.3, rest: [50, -18, 34], floor: 4 }, austr: { swim: 0, hz: 0, tail: 0, breath: 0.3, rest: [22, -22, 56], floor: 4 }, erect: { swim: 0, hz: 0, tail: 0, breath: 0.28, rest: [40, -18, 100], floor: 4 }, sapi: { swim: 0, hz: 0, tail: 0, breath: 0.26, rest: [44, -17, 92], floor: 4 },
+  worm: { swim: 0, hz: 0, tail: 0, breath: 0, rest: null, floor: -99 },
+  tetra: { swim: 0, hz: 0, tail: 3, breath: 0.3, rest: null, floor: -99 },
+  liz: { swim: 0, hz: 0, tail: 3, breath: 0.6, rest: null, floor: -99 },
+  cyno: { swim: 0, hz: 0, tail: 3, breath: 0.5, rest: null, floor: -99 },
+  mouse: { swim: 0, hz: 0, tail: 5, breath: 1.5, rest: null, floor: -99 },
+  lemur: { swim: 0, hz: 0, tail: 8, breath: 0.7, rest: null, floor: -99 },
+  ape: { swim: 0, hz: 0, tail: 0, breath: 0.4, rest: null, floor: -99 },
+  austr: { swim: 0, hz: 0, tail: 0, breath: 0.35, rest: null, floor: -99 },
+  erect: { swim: 0, hz: 0, tail: 0, breath: 0.33, rest: null, floor: -99 },
+  sapi: { swim: 0, hz: 0, tail: 0, breath: 0.26, rest: [44, -17, 92], floor: -99 },
 };
 const STARV: V3 = [0.62, 0, 0.78];
 /** Поза, оживлённая каналами: b — что сейчас чувствует и делает, t — время, lid — моргание. */
@@ -32,25 +39,29 @@ export function alive(K: Kin, w: Way, b: Body, t: number, lid: number, ph: numbe
 }
 /** Занятие: u идёт от 0 до 1, цели ставятся каналам, дальше тело доезжает само. */
 export interface Act { n: string; d: number; f(u: number, c: Record<Ch, number>, t: number): void }
-const STARE = (c: Record<Ch, number>) => { c.gx = 0; c.gy = 0; }, bump = (u: number, a: number, b: number) => clamp((u - a) / 0.12) * clamp((b - u) / 0.12);
-export const REACH: Act = { n: 'тянется', d: 4.6, f: (u, c, t) => { STARE(c); c.reach = 1; c.strain = u > 0.25 ? 1 : 0; c.lean = u > 0.3 ? 1 + Math.sin(t * 1.9) * 0.12 : 0.4; c.mouth = 0.9; c.brow = 1; c.pitch = 0.05; } };
-const viewer: Act = { n: 'смотрит на гостя', d: 2.6, f: (u, c) => { const g = bump(u, 0.05, 0.95); c.yaw = 0.52 * g; c.pitch = -0.24 * g; c.gx = 0.2 * g; c.gy = -0.22 * g; c.mouth = 0.6 + 0.4 * g; c.roll = 0.14 * g; } };
-/** Занятия по стадиям. */
-export const ACTS: Record<string, Act[]> = {
-  worm: [{ n: 'пробует воду усиками', d: 3.4, f: (u, c) => { c.yaw = Math.sin(u * 9) * 0.3; c.pitch = 0.15; c.gx = Math.sin(u * 9) * 0.3; c.bz = 6 * Math.sin(u * 3.14); } }, { n: 'провожает медузу', d: 3.6, f: (u, c) => { const g = bump(u, 0.05, 0.9); c.yaw = 0.7 * g; c.gx = -0.3 * g; c.pitch = -0.2 * g; c.brow = 1; c.mouth = 0.5 + g * 0.4; } }, viewer],
-  lancet: [{ n: 'рывок', d: 2.6, f: (u, c) => { const g = bump(u, 0.2, 0.75); c.bx = g * 13 - bump(u, 0, 0.25) * 6; c.bz = g * 10; c.fast = 1; c.squint = g * 0.3; } }, { n: 'слушает плавником', d: 3, f: (u, c) => { c.roll = Math.sin(u * 6.28) * 0.22; c.yaw = Math.sin(u * 6.28) * 0.24; } }, viewer],
-  jaws: [{ n: 'хватает пузырь', d: 4.4, f: (u, c) => { if (u < 0.45) { c.yaw = 0.24; c.pitch = -0.08 + u * 0.35; c.gx = 0.24; c.gy = -0.2 + u * 0.7; c.mouth = 0.3 + u * 2.4; c.brow = 1; } else if (u < 0.52) { c.mouth = 0; c.pitch = 0.2; c.bx = 7; c.squint = 0.4; } else if (u < 0.8) { c.mouth = 0.1; c.brow = 1.3; c.gx = 0.2; c.gy = -0.2; c.yaw = 0.4; } else { c.mouth = 0.9; c.yaw = 0.3; } } }, { n: 'гоняет воду через жабры', d: 3.2, f: (u, c, t) => { c.mouth = 0.4 + 0.5 * Math.max(0, Math.sin(t * 3.4)); c.roll = 0.12 * Math.sin(u * 6.28); } }, viewer],
-  lobe: [{ n: 'выныривает вдохнуть', d: 6, f: (u, c) => { const g = clamp(u / 0.3) * clamp((1 - u) / 0.22); c.bz = 34 * g * g * (3 - 2 * g); c.pitch = 0.12 * g; c.mouth = u > 0.34 && u < 0.62 ? 1.5 : 0.4; c.squint = u > 0.62 && u < 0.76 ? 0.6 : 0; c.brow = 1; } }],
-  tetra: [{ n: 'считает свои пальцы', d: 4.8, f: (u, c, t) => { const g = bump(u, 0.05, 0.95); c.reach = 0.62 * g; c.yaw = -0.5 * g; c.pitch = -0.22 * g; c.gx = 0.24 * g; c.gy = -0.12 * g; c.curl = g * (0.45 + 0.45 * Math.sin(t * 3.2)); c.mouth = 0.4; c.brow = 1.2; c.roll = 0.2 * g; } }, { n: 'первый вдох на суше', d: 3.4, f: (u, c) => { c.mouth = u < 0.5 ? 1.4 : 0.3; c.lean = u < 0.55 ? 1 : -0.6; c.squint = u > 0.55 ? 0.7 : 0; c.crouch = u > 0.55 ? 0.35 : 0; } }, viewer],
-  liz: [{ n: 'следит за стрекозой', d: 6.4, f: (u, c) => { const a = u * 6.6; c.yaw = Math.sin(a) * 0.34 + 0.1; c.pitch = 0.02 + Math.cos(a * 0.8) * 0.16; c.gx = Math.sin(a + 0.5) * 0.3; c.gy = Math.cos(a * 0.8) * 0.2; c.mouth = 0.4 + bump(u, 0.55, 0.8) * 0.9; c.brow = 1.1; } }, viewer],
-  cyno: [{ n: 'отряхивается от песка', d: 3.4, f: (u, c) => { c.crouch = u < 0.25 ? 0.5 : 0.15; c.shake = u > 0.25 && u < 0.72 ? 1 : 0; c.squint = u > 0.2 && u < 0.75 ? 0.9 : 0; c.mouth = 0.1; } }, { n: 'зевает', d: 3.6, f: (u, c) => { const g = bump(u, 0.15, 0.75); c.mouth = 0.3 + 1.3 * g; c.squint = g * 0.85; c.pitch = 0.2 * g; c.lean = 0.5 * g; } }, viewer],
-  mouse: [{ n: 'чихает от пепла', d: 4.2, f: (u, c) => { if (u < 0.5) { c.pitch = 0.3 * u; c.squint = u * 1.3; c.mouth = u * 1.6; c.hx = 4; c.hz = 14 * u; } else if (u < 0.62) { c.pitch = -0.5; c.crouch = 0.7; c.squint = 1; c.mouth = 0.2; } else { c.mouth = 0.7; c.brow = 1.2; } } }, { n: 'нюхает росток', d: 4.4, f: (u, c, t) => { const g = bump(u, 0.1, 0.9); c.crouch = 0.9 * g; c.pitch = -0.72 * g + Math.sin(t * 9) * 0.03 * g; c.yaw = -0.3 * g; c.gx = 0.2 * g; c.gy = -0.3 * g; c.bx = 6 * g; c.brow = 1; } }, viewer],
-  lemur: [{ n: 'бабочка на носу', d: 6, f: (u, c) => { if (u < 0.35) { c.yaw = 0.35 - u; c.pitch = 0.15; c.gx = 0.2; c.gy = 0.1; } else if (u < 0.82) { c.yaw = 0.35; c.pitch = 0.04; c.gx = 0.26; c.gy = -0.12; c.mouth = 0.2; c.brow = 1.4; } else { c.pitch = 0.3; c.mouth = 1; } } }, { n: 'поправляет хвост', d: 3, f: (u, c) => { c.tail = 2.2; c.roll = 0.16 * Math.sin(u * 6.28); c.yaw = 0.3; } }, viewer],
-  ape: [{ n: 'чешет живот', d: 4.2, f: (u, c, t) => { const g = bump(u, 0.06, 0.94); c.hx = (-8 + Math.sin(t * 8) * 1.5) * g; c.hy = 6 * g; c.hz = (30 + Math.sin(t * 8) * 7) * g; c.squint = 0.45 * g; c.pitch = -0.1 * g; c.yaw = 0.3 * g; c.mouth = 0.8; c.roll = -0.12 * g; } }, { n: 'задумался', d: 3.6, f: (u, c) => { const g = bump(u, 0.05, 0.95); c.hx = 0 * g; c.hz = 52 * g; c.hy = 2 * g; c.roll = 0.2 * g; c.gx = 0.2 * g; c.gy = 0.14 * g; c.mouth = 0.3; c.yaw = 0.2 * g; } }, viewer],
-  austr: [{ n: 'разглядывает свободные руки', d: 5, f: (u, c, t) => { const g = bump(u, 0.04, 0.96); c.reach = 0.2 * g; c.hx = 14 * g; c.hy = -12 * g; c.hz = (30 + Math.sin(t * 2.6) * 5) * g; c.curl = g * (0.3 + 0.3 * Math.sin(t * 3)); c.pitch = -0.5 * g; c.yaw = Math.sin(u * 6.28) * 0.22 * g; c.gy = -0.4 * g; c.brow = 1.2; c.mouth = 0.9; } }, { n: 'покачался на ногах', d: 3.2, f: (u, c) => { c.bx = 0; c.roll = Math.sin(u * 9) * 0.14; c.crouch = 0.25 * Math.abs(Math.sin(u * 9)); c.mouth = 1; c.gy = -0.3; c.pitch = -0.3; } }, viewer],
-  erect: [{ n: 'любуется огнём', d: 4, f: (u, c) => { const g = bump(u, 0.05, 0.95); c.reach = 0.4 + 0.2 * Math.sin(u * 6.28) * g; c.yaw = -0.3 * g; c.pitch = -0.02; c.gx = 0.2 * g; c.mouth = 0.9; c.brow = 1.2; } }, { n: 'машет факелом звезде', d: 4.2, f: (u, c, t) => { c.reach = 0.86 + 0.14 * Math.sin(t * 4.4); c.lean = 0.5; c.mouth = 1.2; c.hz = 26; c.hx = 4; } }, viewer],
-  sapi: [viewer],
+const bump = (u: number, a: number, b: number) => clamp((u - a) / 0.12) * clamp((b - u) / 0.12);
+/** Лицо и мелочи поверх шага: куда смотрит, что чувствует. */
+export const ACT: Record<string, Act> = {
+  viewer: { n: 'смотрит на гостя', d: 2.6, f: (u, c) => { const g = bump(u, 0.05, 0.95); c.yaw = 0.52 * g; c.pitch = -0.24 * g; c.gx = 0.2 * g; c.gy = -0.22 * g; c.mouth = 0.6 + 0.4 * g; c.roll = 0.14 * g; } },
+  munch: { n: 'жуёт', d: 2, f: (_u, c, t) => { c.pitch = -0.2 + Math.sin(t * 14) * 0.12; c.gy = -0.3; c.squint = 0.25; } },
+  peek: { n: 'выглядывает', d: 2, f: (u, c, t) => { c.gy = 0.3; c.gx = -0.3 * Math.sin(t * 1.4 + 1); c.yaw = 0.5; c.pitch = 0.2; c.brow = 1.4; c.squint = u < 0.12 ? 0.6 : 0; } },
+  chase: { n: 'гонится', d: 2, f: (u, c) => { c.mouth = u > 0.95 ? 0 : 0.3 + 1.3 * clamp((u - 0.25) / 0.5); c.brow = 1.4; c.gx = 0.16; c.gy = 0; } },
+  gulp: { n: 'глотает', d: 2, f: (u, c) => { c.mouth = u < 0.42 ? 0.35 : u < 0.6 ? 0 : 0.9; c.squint = u < 0.5 ? 0.35 : 0; c.brow = 1.2; } },
+  breathe: { n: 'вдыхает', d: 2, f: (u, c) => { c.mouth = u > 0.62 ? 1.5 : 0.4; c.brow = 1.2; } },
+  poke: { n: 'тычет носом', d: 2.6, f: (u, c, t) => { if (u < 0.34) { const g = E(clamp(u / 0.26)); c.bx = 20 * g; c.crouch = 0.9 * g; c.pitch = -0.25 * g; c.gy = -0.25; c.mouth = 0.4; } else if (u < 0.62) { c.bx = -9; c.pitch = 0.1; c.lean = 0.6; c.brow = 1.7; c.gy = -0.32; c.mouth = 1.4; } else { c.bx = 4; c.roll = 0.28; c.pitch = -0.12; c.gy = -0.3; c.mouth = 0.5; c.brow = 1.2; } void t; } },
+  hunt: { n: 'целится', d: 2, f: (_u, c) => { c.pitch = 0.2; c.gy = 0.28; c.gx = 0.1; c.mouth = 0.7; c.brow = 1.1; } },
+  bite: { n: 'вцепилась', d: 2, f: (u, c) => { void u; c.mouth = 0.45; c.brow = 1.7; c.gy = -0.25; } },
+  land: { n: 'удивлена', d: 2, f: (u, c) => { c.brow = 1.5; c.mouth = 0.9; c.gy = 0.3; c.pitch = 0.1; c.crouch = u < 0.2 ? 0.5 : 0; } },
+  dig: { n: 'роет', d: 3, f: (_u, c) => { c.squint = 0.4; c.mouth = 0.2; c.gy = -0.3; c.tail = 2; } },
+  shake: { n: 'отряхивается', d: 1.5, f: (u, c) => { c.crouch = u < 0.12 ? 0.5 : 0.1; c.shake = u > 0.12 && u < 0.75 ? 1 : 0; c.squint = u > 0.1 && u < 0.78 ? 0.9 : 0; c.mouth = 0.1; } },
+  around: { n: 'осматривается', d: 2, f: (u, c) => { c.yaw = Math.sin(u * 6.28) * 0.5; c.gx = Math.sin(u * 6.28 + 0.6) * 0.3; c.brow = 1.3; c.pitch = 0.08; } },
+  watch: { n: 'следит из норы', d: 3, f: (_u, c, t) => { c.gy = 0.24; c.gx = Math.sin(t * 0.8) * 0.12; c.pitch = 0.1; c.brow = 1.2; } },
+  nibble: { n: 'грызёт', d: 3, f: (u, c, t) => { if (u <= 0) { c.pitch = -0.1; c.gy = -0.3; return; } c.mouth = 0.5 + 0.7 * Math.max(0, Math.sin(t * 17)); c.pitch = Math.sin(t * 17) * 0.02; c.squint = 0.3 + 0.3 * Math.sin(t * 1.7); c.gx = 0.14; c.gy = -0.05; } },
+  leap: { n: 'прыгает', d: 3, f: (u, c) => { c.brow = u > 0 && u < 1 ? 1.6 : 0.9; c.mouth = u > 0 && u < 1 ? 1.3 : 0.6; } },
+  butterfly: { n: 'бабочка на носу', d: 4.2, f: (u, c) => { if (u < 0.35) { c.yaw = 0.35 - u; c.pitch = 0.15; c.gx = 0.2; c.gy = 0.1; } else if (u < 0.8) { c.yaw = 0.35; c.pitch = 0.04; c.gx = 0.26; c.gy = -0.12; c.mouth = 0.2; c.brow = 1.4; } else { c.pitch = 0.3; c.mouth = 1; c.gy = 0.3; } } },
+  pull: { n: 'трясёт', d: 3.6, f: (u, c) => { if (u < 0.56) { c.pitch = 0.26; c.gy = 0.3; c.gx = 0.1; c.mouth = 0.9; c.brow = 1.1; } else if (u < 0.7) { c.squint = 1; c.crouch = 0.6; c.pitch = -0.25; c.mouth = 0.2; } else { c.gy = -0.3; c.pitch = -0.2; c.brow = 1.5; c.mouth = 0.8; } } },
+  proud: { n: 'доволен', d: 2.7, f: (_u, c) => { c.mouth = 1; c.brow = 1; c.pitch = 0.05; } },
+  knap: { n: 'бьёт камнем', d: 4.4, f: (u, c) => { if (u < 0.72) { c.pitch = -0.28; c.gy = -0.34; c.gx = 0.1; c.mouth = 0.4; } else { c.brow = 1.8; c.mouth = 1.5; c.gy = -0.3; c.gx = 0.2; c.pitch = -0.1; c.bx = -5; } } },
+  warm: { n: 'греется', d: 4.2, f: (u, c) => { if (u < 0.5) { c.pitch = -0.24; c.gy = -0.25; c.mouth = 0.4; } else { const g = clamp((u - 0.6) / 0.12); c.pitch = 0.05 * g; c.yaw = 0.35 * g; c.gx = 0.1; c.mouth = 1.2; c.brow = 1.2; } } },
 };
-
-/** Повадки между двумя стадиями. */
-export const blend = (a: Way, b: Way, f: number): Way => { const m = (x: number, y: number) => mix(x, y, f); return { swim: m(a.swim, b.swim), hz: m(a.hz, b.hz), tail: m(a.tail, b.tail), breath: m(a.breath, b.breath), rest: a.rest && b.rest ? mixV(a.rest, b.rest, f) : f > 0.5 ? b.rest : a.rest, floor: f > 0.8 ? b.floor : -99 }; };
+const E = (u: number) => u * u * (3 - 2 * u);

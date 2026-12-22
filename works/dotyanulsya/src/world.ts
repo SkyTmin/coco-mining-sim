@@ -2,7 +2,7 @@
 import { clamp, H, mix, W, type Px } from '../engine/all';
 import { evening, fall, FALL } from './dusk';
 import { BURROW, earth, way } from './earth';
-import { RISE, shot, under, type Era, type Era2 } from './land';
+import { drive, mirror, RISE, shot, under, type Era, type Era2 } from './land';
 import { CUT } from './look';
 import { bay, cells, h2, MINT, n2 } from './paint';
 import { dig } from './pit';
@@ -15,27 +15,35 @@ const M3 = [rgb(MINT[2]), rgb(MINT[1])];
 const memo = new Map<string, Era2 & { den?: Uint32Array }>();
 function look(px: Px, s: Scene): Era2 & { den?: Uint32Array } {
   if (s !== 'dusk') return shot(px, s); let q = memo.get(s); if (q) return q;
-  const [a, b] = evening(px); px.data.set(a); earth(px, false); const all = U(px.data); px.data.set(a); earth(px, true); q = { all, sky: U(b), den: U(px.data) }; memo.set(s, q); return q;
+  const [a, b] = evening(px); px.data.set(a); earth(px, false); const all = U(px.data); px.data.set(a); earth(px, true); q = { all, sky: U(b), den: U(px.data), lays: [] }; { const p = new Uint32Array(N); for (let i = 0; i < N; i++) if (all[i] !== q.sky[i] && i < CUT * W) p[i] = all[i]; q.lays.push({ p, v: 1, tag: '', y0: 60, y1: CUT }); } memo.set(s, q); return q;
 }
-/** Что видно в картинке эпохи q на строке h выше земли g, если она выросла на долю a: выше верха картинки стволы продолжаются и обломаны неровно. */
-const grown = (q: Era2, x: number, g: number, h: number, a: number): number => { let y = Math.round(g - h / a); if (y < 0) { y = -y; if (y > 14 + brk[x] * 60 || y >= g) return 0; } const i = y * W + x, c = q.all[i]; return c !== q.sky[i] ? c : 0; };
+/** Что видно в картинке эпохи на строке h выше земли g, если она выросла на долю a: выше верха картинки стволы продолжаются и обломаны неровно. */
+const grown = (obj: Uint32Array, x: number, g: number, h: number, a: number): number => { let y = Math.round(g - h / a); if (y < 0) { y = -y; if (y > 14 + brk[x] * 60 || y >= g) return 0; } return obj[y * W + x]; };
 const brk = new Float32Array(W); for (let x = 0; x < W; x++) brk[x] = n2(x * 0.09, 5, 707) * 0.7 + n2(x * 0.4, 5, 708) * 0.3;
 /** Край пещеры: насколько точка дальше от проёма. */
 const mouthD = (x: number, y: number) => Math.hypot(x - 246, (y - 60) / 1.32) + (n2(x * 0.09, y * 0.09, 152) - 0.5) * 24;
 const old = (s: Scene) => s === 'swamp' || s === 'coal' || s === 'perm' || s === 'dusk';
 // какая часть норы на какой доле пути вырыта
 const dug = new Float32Array(N).fill(2); { const P = Array.from({ length: 41 }, (_, i) => way(i / 40)); for (let y = CUT - 4; y < H; y++) for (let x = 150; x < W; x++) { let b = 1e9, u = 2; P.forEach(([X, Y], i) => { const d = (X - x) ** 2 + (Y - y) ** 2; if (d < b) { b = d; u = i / 40; } }); dug[y * W + x] = u; } }
+/** Где в верхней половине кадра видно небо: звезда далеко, её закрывают стволы и скалы. */
+export const CLEAR = new Uint8Array(W * 140);
+/** Сколько проехал мир: a и b — прежняя и новая эпохи, d — толща под ногами. */
+export interface Ride { a: number; b: number; d: number; skip: string[]; sway: number }
+const STILL: Ride = { a: 0, b: 0, d: 0, skip: [], sway: 0 };
 /** Земля с эпохой s; f — доля пути к следующей эпохе n. den — сколько норы вырыто, up — сколько слоёв ещё не легло. */
-export function land(px: Px, s: Scene, n: Scene | null, f: number, den: number, up: number): void {
-  const A = look(px, s), B = n ? look(px, n) : null, D = old(s) ? null : under(px, up), out = new Uint32Array(px.data.buffer);
-  if (!B || f <= 0) out.set(A.all); else {
-    const g = old(s) ? 238 : 186, a = 1 - ss(0, 0.6, f), b = ss(0.32, 1, f), go = ss(0.05, 0.75, f) * 1.06;
-    for (let y = 0; y < g; y++) { const h = g - y, r = y * W; for (let x = 0; x < W; x++) { const i = r + x; let c = ord[i] < go ? B.sky[i] : A.sky[i]; if (a > 0.02) c = grown(A, x, g, h, a) || c; if (b > 0.02 && n !== 'cave') c = grown(B, x, g, h, b) || c; if (n === 'cave') { const d = mouthD(x, y), R = mix(330, 44, ss(0, 1, f)); if (d > R) c = d < R + 2 ? M3[0] : d < R + 6 ? M3[1] : B.all[i]; if (f > 0.97) c = B.all[i]; } out[i] = c; } }
+export function land(px: Px, s: Scene, n: Scene | null, f: number, den: number, up: number, R0: Ride = STILL): void {
+  const qa = look(px, s), qb = n ? look(px, n) : null, A = drive(qa, s, R0.a, R0.skip, R0.sway), B = qb && n ? drive(qb, n, R0.b, R0.skip, R0.sway) : null, D = old(s) ? look(px, 'dusk').all : under(px, up), out = new Uint32Array(px.data.buffer), line = old(s) ? CUT - 4 : RISE - 1;
+  if (!B || !qb || f <= 0) { out.set(A.all); for (let i = 0; i < CLEAR.length; i++) CLEAR[i] = A.obj[i] ? 0 : 1; } else {
+    const g = old(s) ? 238 : 186, a = 1 - ss(0, 0.6, f), b = ss(0.32, 1, f), go = ss(0.05, 0.75, f) * 1.06, cx = 246 - R0.b, open = cx + 40;
+    for (let y = 0; y < g; y++) { const h = g - y, r = y * W; for (let x = 0; x < W; x++) { const i = r + x; let c = ord[i] < go ? qb.sky[i] : qa.sky[i], o = 0; if (a > 0.02) o = grown(A.obj, x, g, h, a); if (b > 0.02 && n !== 'cave') o = grown(B.obj, x, g, h, b) || o; let free = o ? 0 : 1; if (o) c = o; if (n === 'cave') { const d = mouthD(x - cx + 246, y), R = mix(open, 44, ss(0, 1, f)); if (d > R || f > 0.97) { c = f <= 0.97 && d < R + 2 ? M3[0] : f <= 0.97 && d < R + 6 ? M3[1] : B.all[i]; free = B.obj[i] ? 0 : 1; } } out[i] = c; if (i < CLEAR.length) CLEAR[i] = free; } }
     for (let i = g * W; i < N; i++) { const x = i % W, k = ord[i] * 0.4 + (1 - Math.abs(x - 144) / 170) * 0.5; out[i] = 1 - k < f * 1.25 - 0.1 ? B.all[i] : A.all[i]; }
   }
-  if (D) out.set(D.subarray((RISE - 1) * W), (RISE - 1) * W);
-  const d = s === 'dusk' && f <= 0 ? A.den : null; if (d && den > 0) for (let i = (CUT - 4) * W; i < N; i++) if (dug[i] <= den) out[i] = d[i];
+  const O = old(s) ? qa.all : null; void O; for (let x = 0; x < W; x++) { const m = mirror(x, R0.d); for (let y = line; y < H; y++) { const j = y * W + m, c = D[j]; if (old(s) && y < CUT + 2 && !isLow(px, j)) continue; out[y * W + x] = c; } }
+  const d = s === 'dusk' && f <= 0 ? look(px, s).den : null; if (d && den > 0) for (let i = (CUT - 4) * W; i < N; i++) if (dug[i] <= den) out[i] = d[i];
 }
+let low: Uint8Array | null = null;
+/** Принадлежит ли точка у самого среза толще земли, а не траве над ней. */
+function isLow(px: Px, j: number): boolean { if (!low) { const was = U(px.data); low = new Uint8Array(N); new Uint32Array(px.data.buffer).fill(0xfffe00ff); earth(px, false); const c = new Uint32Array(px.data.buffer); for (let i = 0; i < N; i++) low[i] = c[i] === 0xfffe00ff ? 0 : 1; c.set(was); } return low[j] === 1; }
 let blaze: Uint32Array | null = null;
 /** Звезда подлетает: зарево расходится от неё. */
 export function coming(px: Px, f: number): void {
@@ -51,8 +59,8 @@ export function bury(px: Px, f: number, sink: number, up: number, trail: [number
 }
 /** Вода уходит: над линией lv уже болото, под ней ещё море. */
 export function drain(px: Px, lv: number, f: number): void {
-  const now = U(px.data), B = look(px, 'swamp'), out = new Uint32Array(px.data.buffer), b = ss(0.25, 1, f), go = ss(0, 0.8, f) * 1.06, g = 238;
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; let c = now[i]; const l = lv + Math.sin(x * 0.07) * 1.5; if (y < l) { if (y >= g) c = B.all[i]; else { if (y > 96 || ord[i] < go + (y / 96) * 0.9 * ss(0, 0.1, f)) c = B.sky[i]; if (b > 0.02) c = grown(B, x, g, g - y, b) || c; } } out[i] = c; }
+  const now = U(px.data), B = look(px, 'swamp'), V = drive(B, 'swamp', 0), out = new Uint32Array(px.data.buffer), b = ss(0.25, 1, f), go = ss(0, 0.8, f) * 1.06, g = 238;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; let c = now[i]; const l = lv + Math.sin(x * 0.07) * 1.5; if (y < l) { if (y >= g) c = B.all[i]; else { if (y > 96 || ord[i] < go + (y / 96) * 0.9 * ss(0, 0.1, f)) c = B.sky[i]; if (b > 0.02) c = grown(V.obj, x, g, g - y, b) || c; } } out[i] = c; }
 }
 /** Заранее нарисовать все миры, чтобы в кадре только складывать. */
 export function warm(px: Px): void { const was = U(px.data); (['swamp', 'coal', 'perm', 'dusk', 'ash', 'jungle', 'grove', 'savanna', 'night', 'cave'] as Scene[]).forEach((s) => look(px, s)); under(px, 0); if (!blaze) { fall(px, 0); earth(px); blaze = U(px.data); } new Uint32Array(px.data.buffer).set(was); }

@@ -31,6 +31,8 @@ function eyeball(c: V3, m: M3, r: number, g: [number, number], rim: Ramp, lid: n
   });
 }
 export interface Shot { whiskers: [V3, V3][]; prims: Prim[]; hc: V3; hm: M3; hands: V3[]; elbows: V3[]; mouth: V3 }
+/** Плавник не бывает виден ребром: веер довёрнут к зрителю хотя бы на треть. */
+const broad = (f: V3, v: V3): V3 => { let n = cross(f, v); if (n[1] < 0) n = [-n[0], -n[1], -n[2]]; const w = rej([0, 1, 0], f), k = clamp(0.62 - n[1], 0, 0.62); return norm(cross(norm(add(n, w, k * 1.5)), f)); };
 export function kin(K: Kin): Shot {
   const whiskers: [V3, V3][] = [], o: Prim[] = [], S = K.s, n = S.length, k = K.k, A = K.skin, Z = K.next, h = K.head, big = (v: number) => v * k;
   let tot = 0; const X: number[] = [0]; for (let i = 0; i < n - 1; i++) { tot += len(sub(S[i + 1], S[i])); X.push(tot); }
@@ -61,8 +63,8 @@ export function kin(K: Kin): Shot {
   const on = (u: number): { p: V3; f: V3; r: number } => { const i = clamp(Math.floor(u), 0, n - 2), q = u - i; return { p: mixV(S[i], S[i + 1], q), f: norm(sub(S[i + 1], S[i])), r: mix(K.r[i], K.r[i + 1], q) }; };
   const C = Z && K.f > 0.5 ? Z : A; // чья голова, лапы, уши, когда выбирать приходится целиком
   if (K.chest[3] > 0.05) { const c = on(K.chest[0]), up = c.f, s = rej(K.side, up), m: M3 = { f: cross(s, up), s, u: up }, q = K.chest[3], r = K.chest[1]; o.push(...part('тело', [ell(add(c.p, m.f, K.chest[2]), m, [r[0] * q, r[1] * q, r[2] * q], C.m, 6 * k, (v, _n, p) => { const t = Math.atan2(v[1], -v[0]), w = K.chest[0] / (n - 1), I = whose(w, p); const c2 = tex(I, w * tot + v[2], t, 14 * k); if (Math.abs(t) > 2.55 && (Math.abs(Math.abs(t) - 3.14) < 0.09 || Math.abs(v[2] + 5 * k - Math.abs(v[1]) * 0.2) < 0.7 * k)) REL.v -= 0.35; return c2; })])); }
-  if (K.tail[0] > 1.5) o.push(...fan('хвост', S[0], K.tail[1], K.up, K.tail[0], K.tail[2], 11));
-  for (const [u, L, w] of K.dors) if (L > 1.5) { const c = on(u), up = rej(K.up, c.f); o.push(...fan('гребень', add(c.p, up, c.r * 0.8), add(up, c.f, -0.55), c.f, L, w, 6)); }
+  if (K.tail[0] > 1.5) o.push(...fan('хвост', S[0], K.tail[1], broad(K.tail[1], K.up), K.tail[0], K.tail[2], 11));
+  for (const [u, L, w] of K.dors) if (L > 1.5) { const c = on(u), up = rej(K.up, c.f); o.push(...fan('гребень', add(c.p, up, c.r * 0.8), add(up, c.f, -0.55), broad(norm(add(up, c.f, -0.55)), c.f), L, w, 6)); }
   // щетинки червячка
   const bris = Math.max(A.more === 'worm' ? (Z ? 1 - K.f * 1.6 : 1) : 0, Z?.more === 'worm' ? K.f * 1.6 - 0.6 : 0); if (bris > 0.1) for (let i = 0; i < 17; i++) { const c = on((0.06 + i * 0.0585) * (n - 1)), sd = rej(K.side, c.f); for (const e of [1, -1]) o.push(...part('щетинки', [cone(add(c.p, sd, e * c.r * 0.92), add(add(add(c.p, sd, e * (c.r + 4.5 * bris * k)), c.f, -2.4 * k), K.up, -2.5 * k), 1.1 * k, 0.5 * k, F2, 0.6)])); }
   // вихры шерсти по спине и по горлу
@@ -125,7 +127,7 @@ export function kin(K: Kin): Shot {
     const bone = (a: V3, b: V3, ra: number, rb: number, kk: number, x0: number): Prim => { const q = axes(a, b, add(side, K.up, 0.6)), L = len(sub(b, a)); return cone(a, b, ra, rb, C.m, kk, (_q, _n, p) => { const e = sub(p, a), x = e[0] * q.f[0] + e[1] * q.f[1] + e[2] * q.f[2], y = e[0] * q.s[0] + e[1] * q.s[1] + e[2] * q.s[2], z = e[0] * q.u[0] + e[1] * q.u[1] + e[2] * q.u[2], I = whose(clamp(w0 + (i < 2 ? (x0 + x) / (90 * k) * 0.25 : -(x0 + x) / (90 * k) * 0.25)), p); if (edge) return MINT[3]; const c2 = tex({ ...I, from: 0, more: undefined, band: I.kind === 'fur' ? (s) => fr(s / 11) < 0.3 : undefined }, x0 + x, Math.atan2(y, z), mix(ra, rb, x / L)), hin = Math.min(x0 ? x : L - x, 99) / k; if (hin < 2.4 && fr(hin / 1.7) < 0.35) REL.v -= 0.25; return c2 === I.b || c2 === I.bd ? (plate || h.hair > 4 ? I.m : I.e) : c2; }); };
     o.push(...part('плечо' + i, [bone(sh, el, l.r[0], l.r[1], l.r[0] * 0.55, 0)]), ...part('рука' + i, [bone(el, end, l.r[1], l.r[2], l.r[1] * 0.35, 30 * k)]));
     if (C.kind === 'fur' && K.ruff + K.fluff > 2) for (let j = 0; j < 4; j++) { const q = mixV(el, end, j * 0.2), back = rej(sub(el, mixV(sh, end, 0.5)), f0); o.push(...part('рука' + i, [cone(add(q, back, l.r[1] * 0.6), add(add(q, back, l.r[1] + 2.4 * k), f0, 4 * k), 1.8 * k, 0.4 * k, j % 2 ? C.d : C.m, 0.7 * k)])); }
-    const lobed = l.l[1] > 8 * k; if (l.fin > 1.5) o.push(...fan('перепонка' + i, lobed ? mixV(el, end, 0.05) : add(end, f, -l.r[2] * 0.6), f, v, l.fin + (lobed ? l.l[1] * 0.95 : 0), l.spread, lobed ? 15 : 11));
+    const lobed = l.l[1] > 8 * k; if (l.fin > 1.5) o.push(...fan('перепонка' + i, lobed ? mixV(el, end, 0.05) : add(end, f, -l.r[2] * 0.6), f, broad(f, v), l.fin + (lobed ? l.l[1] * 0.95 : 0), l.spread, lobed ? 15 : 11));
     if (l.d < 1.5 * k || l.n < 1) return;
     const pr = l.r[2], P2 = l.pad, scute: Dec = (_q, _n, p) => { const x = len(sub(p, end)) / k; REL.v = fr(x / 3.2) < 0.26 ? -0.34 : 0.1; return null; };
     o.push(...part('ладонь' + i, [ell(add(end, f, pr * 0.5), m, [pr * 1.25, pr * 0.85, Math.max(pr * 1.05, l.n * l.w * 0.62)], P2, pr * 0.4, (q) => { REL.v = Math.abs(q[2] - q[0] * 0.4) < 0.5 * k || Math.abs(q[2] + 1.5 * k + q[0] * 0.2) < 0.45 * k ? -0.3 : 0; return null; })]));
