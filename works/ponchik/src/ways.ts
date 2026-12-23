@@ -36,11 +36,11 @@ const sad: Track = [
   [37, { ...JOG, ...M, mJump: 1, ...mBoth(1.6, 2.4, 3.4), mSmirk: 1 }],
   [46, { gait: 0, ...hand('R', 8, 4, 16), ...hand('L', 4, -8, 12), ...M, mPitch: 0.4, ...mBoth(2, 2.6, -1.6) }],
   // дверь узкая: застрял, поднажал, выскочил
-  [52, { gait: 1, ...both(3, 6, 14), ...M, ...mBoth(1.4, 2, 0), mGaze: 0.5 }],
-  [57, { gait: 1, ...both(4, 5, 17), sqx: -0.4, sqz: 0.1, sqy: 0.12, pop: 0.8, ...M, mSquint: 0.6, mMouth: 0.7, mGaze: 0.5, ...mHand('R', 2.8, 0.4, 2.8), ...mHand('L', 1.2, -2, 0) }],
-  [61, { gait: 0.6, ...both(4, 5, 18), sqx: -0.34, sqz: 0.13, sqy: 0.05, pop: 0.9, roll: 0.09, ...M, mSquint: 0.8, mMouth: 1, mGaze: 0.5, ...mHand('R', 2.8, 0.4, 2.8), ...mHand('L', 1.2, -2, 0) }],
-  [65, { gait: 0.6, ...both(4, 5, 18), sqx: -0.42, sqz: 0.15, sqy: 0.05, pop: 0.9, roll: -0.09, ...M, mSquint: 0.8, mMouth: 0.8, mGaze: 0.5, ...mHand('R', 2.8, 0.4, 2.8), ...mHand('L', 1.2, -2, 0) }],
-  [70, { ...JOG, ...M, mSmile: 1, mSmirk: 1, mGaze: 0.5, ...mBoth(1.4, 2, 0) }],
+  [52, { gait: 1, ...both(3, 6, 13), sqz: -0.1, pitch: 0.2, ...M, ...mBoth(1.4, 2, 0), mGaze: 0.5 }],
+  [57, { gait: 1, ...both(4, 5, 17), sqx: -0.36, sqz: -0.17, sqy: 0.12, pitch: 0.3, pop: 0.8, ...M, mSquint: 0.6, mMouth: 0.7, mGaze: 0.5, ...mHand('R', 2.8, 0.4, 2.8), ...mHand('L', 1.2, -2, 0) }],
+  [61, { gait: 0.6, ...both(4, 5, 18), sqx: -0.32, sqz: -0.15, sqy: 0.08, pitch: 0.3, pop: 0.9, roll: 0.09, ...M, mSquint: 0.8, mMouth: 1, mGaze: 0.5, ...mHand('R', 2.8, 0.4, 2.8), ...mHand('L', 1.2, -2, 0) }],
+  [65, { gait: 0.6, ...both(4, 5, 18), sqx: -0.4, sqz: -0.17, sqy: 0.08, pitch: 0.34, pop: 0.9, roll: -0.09, ...M, mSquint: 0.8, mMouth: 0.8, mGaze: 0.5, ...mHand('R', 2.8, 0.4, 2.8), ...mHand('L', 1.2, -2, 0) }],
+  [70, { ...JOG, sqx: -0.2, sqz: -0.16, pitch: 0.24, ...M, mSmile: 1, mSmirk: 1, mGaze: 0.5, ...mBoth(1.4, 2, 0) }],
   [84, { ...JOG, ...M, mSmile: 1, mSmirk: 1, mGaze: 0.2, ...mBoth(1.8, 1.2, 1.4) }],
   // панда за окном, обезьянка бежит к стеклу
   [90, { ...GONE, ...M, mJump: 0.6, ...mBoth(1.6, 2.4, 3) }],
@@ -74,7 +74,7 @@ const sad: Track = [
   [274, { ...BACK, ...hand('L', 8, -8.6, 21), ...hand('R', 9.6, 6.6, 22), gaze: -0.5, lookX: -0.7, browIn: 1, teeth: 1, mouth: 0.5, ...M, mSit: 1, mBun: 1, mLid: 1, ...mHand('R', 2.0, 1.8, 1.4), ...mHand('L', 0.6, -2.8, 0.4), mPop: 1, mBrowUp: 1, mGaze: 0.9 }],
   [282, { ...GONE, ...M, mJump: 0.4, mBun: 1, mLid: 1, ...mHand('R', 1.6, 2.2, 3), ...mHand('L', 1, -2.6, 2.4), mPop: 0.8, mBrowUp: 1, mGaze: 0.4 }],
   // вылетает из двери и тормозит у стекла
-  [286, { ...DASH, sqx: -0.3, ...M, mJump: 1, mBun: 1, mLid: 0, ...mHand('R', 1.6, 2.2, 3), ...mHand('L', 1.6, -2.6, 3.4), mPop: 0.9, mMouth: 0.8 }],
+  [286, { ...DASH, sqx: -0.3, sqz: -0.17, ...M, mJump: 1, mBun: 1, mLid: 0, ...mHand('R', 1.6, 2.2, 3), ...mHand('L', 1.6, -2.6, 3.4), mPop: 0.9, mMouth: 0.8 }],
   [292, { ...DASH, ...MR, mBun: 1, ...mHand('R', 1.2, 2, 2.6), mMouth: 0.8 }],
   [312, { ...DASH, ...M, ...PEEP }],
   [320, { ...DASH, pitch: -0.18, ...both(6, 9.5, 19), ...M, ...PEEP }],

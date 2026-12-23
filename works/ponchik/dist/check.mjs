@@ -4078,11 +4078,11 @@ var sad = [
   [37, { ...JOG, ...M2, mJump: 1, ...mBoth2(1.6, 2.4, 3.4), mSmirk: 1 }],
   [46, { gait: 0, ...hand2("R", 8, 4, 16), ...hand2("L", 4, -8, 12), ...M2, mPitch: 0.4, ...mBoth2(2, 2.6, -1.6) }],
   // дверь узкая: застрял, поднажал, выскочил
-  [52, { gait: 1, ...both2(3, 6, 14), ...M2, ...mBoth2(1.4, 2, 0), mGaze: 0.5 }],
-  [57, { gait: 1, ...both2(4, 5, 17), sqx: -0.4, sqz: 0.1, sqy: 0.12, pop: 0.8, ...M2, mSquint: 0.6, mMouth: 0.7, mGaze: 0.5, ...mHand2("R", 2.8, 0.4, 2.8), ...mHand2("L", 1.2, -2, 0) }],
-  [61, { gait: 0.6, ...both2(4, 5, 18), sqx: -0.34, sqz: 0.13, sqy: 0.05, pop: 0.9, roll: 0.09, ...M2, mSquint: 0.8, mMouth: 1, mGaze: 0.5, ...mHand2("R", 2.8, 0.4, 2.8), ...mHand2("L", 1.2, -2, 0) }],
-  [65, { gait: 0.6, ...both2(4, 5, 18), sqx: -0.42, sqz: 0.15, sqy: 0.05, pop: 0.9, roll: -0.09, ...M2, mSquint: 0.8, mMouth: 0.8, mGaze: 0.5, ...mHand2("R", 2.8, 0.4, 2.8), ...mHand2("L", 1.2, -2, 0) }],
-  [70, { ...JOG, ...M2, mSmile: 1, mSmirk: 1, mGaze: 0.5, ...mBoth2(1.4, 2, 0) }],
+  [52, { gait: 1, ...both2(3, 6, 13), sqz: -0.1, pitch: 0.2, ...M2, ...mBoth2(1.4, 2, 0), mGaze: 0.5 }],
+  [57, { gait: 1, ...both2(4, 5, 17), sqx: -0.36, sqz: -0.17, sqy: 0.12, pitch: 0.3, pop: 0.8, ...M2, mSquint: 0.6, mMouth: 0.7, mGaze: 0.5, ...mHand2("R", 2.8, 0.4, 2.8), ...mHand2("L", 1.2, -2, 0) }],
+  [61, { gait: 0.6, ...both2(4, 5, 18), sqx: -0.32, sqz: -0.15, sqy: 0.08, pitch: 0.3, pop: 0.9, roll: 0.09, ...M2, mSquint: 0.8, mMouth: 1, mGaze: 0.5, ...mHand2("R", 2.8, 0.4, 2.8), ...mHand2("L", 1.2, -2, 0) }],
+  [65, { gait: 0.6, ...both2(4, 5, 18), sqx: -0.4, sqz: -0.17, sqy: 0.08, pitch: 0.34, pop: 0.9, roll: -0.09, ...M2, mSquint: 0.8, mMouth: 0.8, mGaze: 0.5, ...mHand2("R", 2.8, 0.4, 2.8), ...mHand2("L", 1.2, -2, 0) }],
+  [70, { ...JOG, sqx: -0.2, sqz: -0.16, pitch: 0.24, ...M2, mSmile: 1, mSmirk: 1, mGaze: 0.5, ...mBoth2(1.4, 2, 0) }],
   [84, { ...JOG, ...M2, mSmile: 1, mSmirk: 1, mGaze: 0.2, ...mBoth2(1.8, 1.2, 1.4) }],
   // панда за окном, обезьянка бежит к стеклу
   [90, { ...GONE2, ...M2, mJump: 0.6, ...mBoth2(1.6, 2.4, 3) }],
@@ -4116,7 +4116,7 @@ var sad = [
   [274, { ...BACK, ...hand2("L", 8, -8.6, 21), ...hand2("R", 9.6, 6.6, 22), gaze: -0.5, lookX: -0.7, browIn: 1, teeth: 1, mouth: 0.5, ...M2, mSit: 1, mBun: 1, mLid: 1, ...mHand2("R", 2, 1.8, 1.4), ...mHand2("L", 0.6, -2.8, 0.4), mPop: 1, mBrowUp: 1, mGaze: 0.9 }],
   [282, { ...GONE2, ...M2, mJump: 0.4, mBun: 1, mLid: 1, ...mHand2("R", 1.6, 2.2, 3), ...mHand2("L", 1, -2.6, 2.4), mPop: 0.8, mBrowUp: 1, mGaze: 0.4 }],
   // вылетает из двери и тормозит у стекла
-  [286, { ...DASH, sqx: -0.3, ...M2, mJump: 1, mBun: 1, mLid: 0, ...mHand2("R", 1.6, 2.2, 3), ...mHand2("L", 1.6, -2.6, 3.4), mPop: 0.9, mMouth: 0.8 }],
+  [286, { ...DASH, sqx: -0.3, sqz: -0.17, ...M2, mJump: 1, mBun: 1, mLid: 0, ...mHand2("R", 1.6, 2.2, 3), ...mHand2("L", 1.6, -2.6, 3.4), mPop: 0.9, mMouth: 0.8 }],
   [292, { ...DASH, ...MR, mBun: 1, ...mHand2("R", 1.2, 2, 2.6), mMouth: 0.8 }],
   [312, { ...DASH, ...M2, ...PEEP }],
   [320, { ...DASH, pitch: -0.18, ...both2(6, 9.5, 19), ...M2, ...PEEP }],
