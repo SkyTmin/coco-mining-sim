@@ -126,14 +126,14 @@ function leg(r: Rig, Pv: F3, BU: F3, s: number, hock: V3, toeDir: V3, j: J): voi
   r.hull('стопа' + n, ball, F.p(3.4, 0, 0), 0.9, 0.7); j['knee' + LR(s)] = knee; j['heel' + LR(s)] = hock; j['foot' + LR(s)] = ball;
 }
 const vnorm2 = norm, UPPER = 7.4, LOWER = 7.0;
-function foreleg(r: Rig, Pv: F3, BU: F3, s: number, paw: V3, fist: number, ground: number, j: J): void {
+function foreleg(r: Rig, Pv: F3, BU: F3, s: number, paw: V3, fist: number, ground: number, j: J, G = BU): void {
   const n = NM(s), sh = Pv.p(8.6, s * 3.9, -1.0); let to = paw; const d = sub(to, sh), L = len(d); if (L > (UPPER + LOWER) * 0.995) to = add(sh, d, ((UPPER + LOWER) * 0.995) / L); if (L < 3.2) to = add(sh, L > 1e-3 ? mul(d, 1 / L) : Pv.f, 3.2);
   const elbow = ik(sh, to, UPPER, LOWER, norm(Pv.v(-1, s * 0.3, 0.35))), pre = Pv.p(8.0, s * 2.9, 1.6), P = [pre, vlerp(sh, elbow, 0.18), vlerp(sh, elbow, 0.62), elbow, vlerp(elbow, to, 0.32), vlerp(elbow, to, 0.75), to];
   const bk = norm(sub(mul(vlerp(sh, to, 0.5), 1), elbow)); limbHide(r, P, [[1.5, 2.2, 2.2], [1.95, 2.5, 2.4], [1.45, 1.75, 1.6], [1.2, 1.35, 1.4], [1.35, 1.4, 1.55], [0.95, 1.0, 1.0], [0.95, 0.95, 0.95]], len(sub(vlerp(sh, to, 0.5), elbow)) > 0.3 ? bk : Pv.f, (t, a) => M(Math.abs(a - HP) < 0.42 && t > 0.3 ? S.belly : S.limb, 0.2 + t * 0.4), 'рука' + n, 15, 28);
   r.tag = 'рука' + n; const eo = norm(add(sub(elbow, to), sub(elbow, sh), 0.6)); tuft(r, add(elbow, eo, 0.7), add(elbow, eo, 3.1), 0.7, Pv.s, M(S.fin, 0.5), M(S.finDk, 0.5), 0.2);
   // браслет-циферблат: золото с делениями и камнем
   r.tag = 'браслет' + n; const b0 = vlerp(elbow, to, 0.52), b1 = vlerp(elbow, to, 0.78), ax = norm(sub(b1, b0)), out = norm(add(mul(Pv.s, s), ax, -s * dot(Pv.s, ax))); r.cap(b0, b1, 1.28, 1.2, GOLD); r.cap(vlerp(b0, b1, -0.08), vlerp(b0, b1, 0.08), 1.44, 1.44, GOLD_D); r.cap(vlerp(b0, b1, 0.92), vlerp(b0, b1, 1.08), 1.38, 1.38, GOLD_D); r.ball(add(vlerp(b0, b1, 0.5), out, 1.2), 0.62, M(GEM, 0.55));
-  const fd = norm(sub(to, elbow)), flat = norm([BU.f[0] + BU.s[0] * s * 0.3, BU.f[1] + BU.s[1] * s * 0.3, -0.15]), F = frameF(to, norm(vlerp(norm(add(fd, BU.v(0.5, 0, 0))), flat, ground)), BU.u); r.tag = 'кисть' + n; r.ell(F, [0.35, 0, -0.1], [1.7, 1.55, 1.05], M(S.limb, 0.6)); toes(r, F, sat(fist), ground, 0.98, M(S.limb, 0.62), 'кисть' + n, s); r.hull('кисть' + n, to, F.p(2.6 - sat(fist), 0, -0.3), 0.95, 0.7);
+  const fd = norm(sub(to, elbow)), flat = norm([G.f[0] + G.s[0] * s * 0.3, G.f[1] + G.s[1] * s * 0.3, -0.15]), F = frameF(to, norm(vlerp(norm(add(fd, BU.v(0.5, 0, 0))), flat, ground)), BU.u); r.tag = 'кисть' + n; r.ell(F, [0.35, 0, -0.1], [1.7, 1.55, 1.05], M(S.limb, 0.6)); toes(r, F, sat(fist), ground, 0.98, M(S.limb, 0.62), 'кисть' + n, s); r.hull('кисть' + n, to, F.p(2.6 - sat(fist), 0, -0.3), 0.95, 0.7);
   j['shoulder' + LR(s)] = sh; j['elbow' + LR(s)] = elbow; j['hand' + LR(s)] = F.p(2.4, 0, -0.4); j['fore' + LR(s)] = [to[0], to[1], Math.max(0, to[2] - 1.1)];
 }
 
@@ -203,8 +203,8 @@ export function figure(sample: (clip: string, t: number) => JointPose, anim: str
   if (!hidden) {
     const tuck = Math.max(flipTuck(g('pitch')), sat(g('tuck')));
     for (const s of [-1, 1]) {
-      const st = step(s < 0 ? 'footL' : 'footR'), stand = FT.p(HOCK[0] + st.fwd + g('stride') * s, s * HOCK[1], HOCK[2] + st.lift * 2.8), hang = BU.p(-4.6 + s * 0.8, s * 4.9, -8.6 + (s > 0 ? 1 : 0)), curled = FT.p(1.4, s * 4.4, 1.6), air = add(stand, FT.v(0.6, 0, g('jump') * 0.85)), tk = BU.p(2.6, s * 4.8, -5.2), rest = vlerp(vlerp(vlerp(vlerp(stand, air, sat(g('jump') / 3)), hang, hoverK), curled, sl), tk, tuck), pt = sat(g('point') + hoverK * 0.6 + st.lift * 0.5);
-      leg(r, Pv, BU, s, target('foot' + LR(s), rest), norm(vlerp(vlerp(FT.v(0.5, s * 0.08, -1), FT.v(0.25, s * 0.08, -1), pt), Pv.v(0.4, s * 0.08, -1), tuck)), j);
+      const aim = g('aim_foot' + LR(s)), FA = aim ? FT.turn(aim) : FT, st = step(s < 0 ? 'footL' : 'footR'), stand = FT.p(HOCK[0] + st.fwd + g('stride') * s, s * HOCK[1], HOCK[2] + st.lift * 2.8), hang = BU.p(-4.6 + s * 0.8, s * 4.9, -8.6 + (s > 0 ? 1 : 0)), curled = FT.p(1.4, s * 4.4, 1.6), air = add(stand, FT.v(0.6, 0, g('jump') * 0.85)), tk = BU.p(2.6, s * 4.8, -5.2), rest = vlerp(vlerp(vlerp(vlerp(stand, air, sat(g('jump') / 3)), hang, hoverK), curled, sl), tk, tuck), pt = sat(g('point') + hoverK * 0.6 + st.lift * 0.5);
+      leg(r, Pv, BU, s, target('foot' + LR(s), rest), norm(vlerp(vlerp(FA.v(0.5, s * 0.08, -1), FA.v(0.25, s * 0.08, -1), pt), Pv.v(0.4, s * 0.08, -1), tuck)), j);
     }
     const chest = Pv.p(8, 0, 0.8), CU = new F3(chest, BU.f, BU.s, BU.u), coil = g('coil'), nlag = 0.6 * (lag(nl, 'nod') - g('nod')) + 0.08 * (lj(nl) - lj(A)), hx = lerp(9.6, 6.6, rearK) - coil * 4.6 + g('neckReach'), hz = lerp(14.6, 13.8, rearK) - coil * 3.4 + g('neckUp') + nlag, awake = CU.at(hx, 0, hz).turn(0.3 + g('gaze') + flyTurn * 0.8).roll(g('tilt')).pitch(0.04 + g('nod') + coil * 0.35), Hd = (sl > 0 ? blendFrame(awake, FT.at(18.6, 6.6, 3.4).turn(1.35).roll(-0.12).pitch(0.08), smooth(sl)) : awake).scale(HEAD_SCALE);
     const sway = 0.12 * osc(0.33) + g('tailSway'), lT = lag(tl, 'tailSway') - g('tailSway') + 0.5 * (lag(tl, 'twist') - tw) + 0.05 * (lj(tl) - lj(A)), curl = g('tailCurl') + hoverK * 0.3, tup = g('tailLift'), root = Pv.p(-3.8, 0, 0.1), r1 = Pv.p(-7.8, sway * 1.2, -0.7), wsk = (k: number) => (sway + lT * k) * k * (1 - sl * 0.8), TW = [3.4, 2.95, 2.45, 2.0, 1.6, 1.25, 0.98, 0.76, 0.56], flyK = Math.max(hoverK, sat(g('jump') / 4)), TF = g('pitch') || lag(tl, 'pitch') ? FT.pitch(lerp(g('pitch'), lag(tl, 'pitch'), 0.45)) : FT;
@@ -225,7 +225,7 @@ export function figure(sample: (clip: string, t: number) => JointPose, anim: str
     const airborne = (1 - hoverK) * (1 - sat(g('jump') / 2.5)) * (1 - tuck) * (1 - sat(g('lift') / 4));
     for (const s of [-1, 1]) {
       const k = LR(s), st = step(s < 0 ? 'foreL' : 'foreR'), foot = vlerp(FT.p(WRIST[0] + st.fwd - g('stride') * s * 0.6, s * WRIST[1], WRIST[2] + st.lift * 2.4), FT.p(11.6, s * 5.4, 1.1), sl), hw = Math.min(1, A['goal.hand' + k + '.weight'] ?? 0), ground = Math.max(sat(1 - 2.2 * rearK) * airborne * (1 - hw), Math.max(sat(g('vault')), brace) * (1 - hw)), air = target('hand' + k, vlerp(Pv.p(16, s * 5.6, -5), Pv.p(13.5, s * 4.4, -7.5), Math.max(hoverK, tuck, sat(g('jump') / 3))));
-      foreleg(r, Pv, BU, s, vlerp(air, target('fore' + k, foot), ground), 0.15 + g('fist' + k), ground, j);
+      foreleg(r, Pv, BU, s, vlerp(air, target('fore' + k, foot), ground), 0.15 + g('fist' + k), ground, j, g('aim_fore' + k) ? BU.turn(g('aim_fore' + k)) : BU);
     }
     if (g('mirrors') > MIRROR_POP) MIRRORS.forEach(([x, y], k) => { const at = F0.p(x, y, 0); mirror(r, at, add(norm(sub(F0.p(0, 0, 0), at)), F0.v(0.57, 0.82, 0), 1.3), g('mirrors'), g('mirrorLit' + k), j, 'mirror' + k, g('mirrorTurn' + k) * -2.6); });
   } else if (peek) {

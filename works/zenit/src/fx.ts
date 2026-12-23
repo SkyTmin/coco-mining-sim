@@ -77,7 +77,10 @@ function wash(p: Pen, f: FxInput, c: string, a: number) {
   if (a <= 0.01) return;
   if (p === f.above && c !== C.ink) return f.flash?.(a);
   p.col(c, Math.min(1, a));
+  const v = p.view;
+  p.view = [1, 0, 0];
   p.rect(0, 0, f.w, f.h);
+  p.view = v;
 }
 /** A beam of sunlight from a to b: orange edge, gold body, white core, a shiver of heat along it. */
 function beam(p: Pen, a: XY, b: XY, width: number, alpha: number, seed: number) {
@@ -1242,10 +1245,11 @@ function trickBF2Fx(f: FxInput, frame: number) {
   /** The shadow's position on the floor (and its size) over the clip, from the entry spot. */
   const path: [number, number, number, number][] = [
     [b.race[0], 0, 0, 1],
-    [60, -78, -6, 0.9],
-    [76, -18, -32, 0.6],
-    [92, 72, -4, 0.95],
-    [102, 18, 12, 1.2],
+    [58, -72, -4, 0.95],
+    [68, -66, -30, 0.55],
+    [80, 24, -37, 0.45],
+    [92, 78, -14, 0.8],
+    [102, 30, 12, 1.3],
     [b.burst, 4, 20, 1.5],
   ];
   const at = (g: number): [XY, number] => {
@@ -1721,8 +1725,53 @@ function showFx(f: FxInput, frame: number) {
   if (m0) smokeRing(f.above, m0, frame - b.ring, 24);
 }
 
+/** Пикирует от солнца: огонь срывается с крыльев и тянется следом по его настоящему пути. */
+function comet(f: FxInput, frame: number) {
+  const k = progress(frame, 88, 106);
+  if (k <= 0) return;
+  const now = pt(f, 'body');
+  if (!now) return;
+  // от каждого кончика крыла, от запястий и хвоста — огненный шлейф по тому пути, который он только что пролетел
+  const N = 16;
+  for (const [col, wide, from] of [[C.red, 1.35, 1], [C.orange, 1, 0.85], [C.gold, 0.62, 0.62], [C.hot, 0.3, 0.4]] as const)
+    for (const [s, name] of ['wingTipL', 'wingTipR', 'wingWristL', 'wingWristR', 'tailTip', 'body'].entries()) {
+      const L: XY[] = [], R: XY[] = [], len = N * k * from, fat = (name === 'body' ? 15 : name === 'tailTip' ? 7 : 5) * K * k * wide;
+      let old = pt(f, name);
+      if (!old) continue;
+      for (let i = 0; i <= 12; i++) {
+        const u = i / 12, q: XY = pt(f, name, frame - u * len) ?? old, q1: XY = pt(f, name, frame - u * len - 0.7) ?? q;
+        const dx = q1[0] - q[0], dy = q1[1] - q[1], d = Math.hypot(dx, dy) || 1, lick = 1 + 0.45 * Math.sin(i * 2.3 + s * 2 - frame * 1.4), w = fat * Math.sin(Math.min(1, u * 5 + 0.25) * 1.57) * (1 - u) * lick, sway = Math.sin(i * 1.1 - frame * 0.9 + s) * 4 * K * u * k;
+        L.push([q[0] - (dy / d) * (w + sway), q[1] + (dx / d) * (w + sway)]);
+        R.push([q[0] + (dy / d) * (w - sway), q[1] - (dx / d) * (w - sway)]);
+        old = q;
+      }
+      f.under.col(col, 1);
+      for (let i = 0; i < 12; i++) f.under.poly([...L[i], ...L[i + 1], ...R[i + 1], ...R[i]]);
+    }
+  // искры срываются и падают
+  for (let i = 0; i < 40; i++) {
+    const age = (frame + hash(i, 2) * 20) % 14, q = pt(f, i % 2 ? 'wingTipL' : 'wingTipR', frame - age), c = pt(f, 'body', frame - age);
+    if (!q || !c || frame - age < 96) continue;
+    const u = hash(i, 7), x = c[0] + (q[0] - c[0]) * u + (hash(i, 9) - 0.5) * age * 3, y = c[1] + (q[1] - c[1]) * u + age * age * 0.12;
+    f.under.col(age < 5 ? C.hot : age < 9 ? C.gold : C.orange, 1);
+    f.under.rect(x, y, 3 - age * 0.12, 3 - age * 0.12);
+  }
+  const m = pt(f, 'mouth');
+  if (m && frame > 118) for (let i = 0; i < 4; i++) flame(f.above, add(m, 0, (i - 1.5) * 2 * K), -Math.PI / 2 + (i - 1.5) * 0.5, 20 * progress(frame, 118, 128), 1, frame + i);
+}
 export function drakeEffects(f: FxInput) {
   const frame = frameOf(f);
+  if (f.anim.startsWith('road')) {
+    const night = f.anim.endsWith('-f2');
+    aura(f, frame, night ? 1 : 0, night ? 0.5 : 0);
+    if (f.anim === 'road-fire') comet(f, frame);
+    if (!night) for (const n of ['footL', 'foreL', 'footR', 'foreR']) for (let k = 0; k < 7; k++) {
+      // пыль там, где лапа только что встала
+      const at = frame - k, a = pt(f, n, at), b = pt(f, n, at - 1), g = pt(f, n + 'Ground', at), g1 = pt(f, n + 'Ground', at - 1);
+      if (at > 2 && a && b && g && g1 && Math.hypot(g[0] - g1[0], g[1] - g1[1]) > 0.4 && Math.abs(a[1] - g[1]) < 9 * K && b[1] - g1[1] < a[1] - g[1] - 0.6) dust(f.under, g, k, 7, 2, 5, Math.round(at) * 3 + n.length);
+    }
+    return;
+  }
   const P = gesture(f.anim, f.t);
   const hidden = (P.hidden ?? 0) > 0.5;
   const form = P.form ?? 0;

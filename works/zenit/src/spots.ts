@@ -6,8 +6,8 @@ export const HOME: [number, number] = [-10, 0];
 /** Солнце на экране (новые точки). */
 export const SOL = { x: 356, y: 98, r: 29 };
 /** Кольцо часовых знаков в мире и толщина площадки. */
-export const HOURS_R = 84, EDGE_R = 121, C0: [number, number] = [0, 0];
-export const BLADE = { x0: -104, x1: -70, y: -46, h: 84 };
+export const HOURS_R = 84, EDGE_R = 172, C0: [number, number] = [0, 0];
+export const BLADE = { x0: -92, x1: -56, y: -60, h: 90 };
 export const ARM = { x: 96, y: -52, r: 24, h: 46 };
 const at = (x: number, y: number, z = 0) => { const p = project([x, y, z]); return [p[0] / K, p[1] / K]; };
 const c = at(C0[0], C0[1]), e = at(C0[0] + HOURS_R, C0[1]), n = at(C0[0], C0[1] + HOURS_R), f = at(C0[0], C0[1] - HOURS_R);

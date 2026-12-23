@@ -27,7 +27,7 @@ parts() { # <имя> <семя> <crf> <с какой секунды:скольк
   local i=$1 s=$2 q=$3 n=0; shift 3; bundle "$PWD/record.ts" "out/rec_$i.mjs" "$W/$i";
   for c in "$@"; do echo "$s ${c%:*} ${c#*:} out/p_$i$n.mp4 $q"; n=$((n+1)); done | xargs -P 4 -L 1 node "out/rec_$i.mjs"
   for k in $(seq 0 $(($#-1))); do echo "file p_$i$k.mp4"; done > "out/$i.txt"; ffmpeg -y -loglevel error -f concat -i "out/$i.txt" -c copy -movflags +faststart "a/$i.mp4"; }
-cats() { parts gravis 1 28 12:24 36:16 52:32 84:16 100:28; parts ponchik 1 29 8:16 24:36 60:24 84:16 100:36 136:20 156:36; parts zenit 1 31 104:16 120:32 152:16 16:16 32:32 64:8 72:32 168:16; }
+cats() { parts gravis 1 28 12:24 36:16 52:32 84:16 100:28; parts ponchik 1 29 8:16 24:36 60:24 84:16 100:36 136:20 156:36; parts zenit 2 32 232:32 16:16 264:32 64:32 136:24 96:40 200:32 32:32; }
 story() { # «Дотянулся» длинный, четыре минуты: круг режем на 12 долей, считаем по четыре, потом склеиваем
   bundle "$PWD/round.ts" out/round.mjs "$W/dotyanulsya"; seq 0 11 | xargs -P 4 -I{} node out/round.mjs 1 {} 12 out/d{}.mp4 32
   for k in $(seq 0 11); do echo "file d$k.mp4"; done > out/d.txt; ffmpeg -y -loglevel error -f concat -i out/d.txt -c copy -movflags +faststart a/dotyanulsya.mp4

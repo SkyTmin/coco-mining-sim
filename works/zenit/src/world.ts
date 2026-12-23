@@ -22,18 +22,22 @@ export interface Sky { dark: number; moon: number; out: boolean; lights: { x: nu
 export const CALM: Sky = { dark: 0, moon: 0, out: false, lights: [] };
 type Pair = [RGB[], RGB[]];
 const PAIRS: Pair[] = [[SKY, SKYN], [CLOUD, CLOUDN], [PEAK, PEAKN], [STONE, STONEN], [BRASS, BRASSN]], enum1 = { sky: 0, cloud: 1, peak: 2, stone: 3, brass: 4 };
+/** Ряды облаков: громады далеко, нижние гряды всё ближе к площадке. */
+const CLOUD_Y = [-900, -700, -560, -440, -340, -260];
 interface Puff { x: number; y: number; r: number; ph: number; n: number; lay: number }
 const GLYPH = ['0101110111011101', '1001011001101001', '0110100110010110', '1111100110011111', '0100111001000100', '1001100111111001', '0110111101100110', '1010010110100101', '1110001001001110', '0010011100101110', '1100011001101100', '0111100010000111'];
 
 export class Place {
   floor = new Uint8Array(W * H);
+  /** Что стоит в глубине: на какой глубине мира (y) вещь в этой точке. Кто дальше неё, тот за ней не виден. */
+  private stand = new Float32Array(W * H).fill(-1e9); deep = new Float32Array(W * H).fill(-1e9); private lays = new Uint8Array(W * H); private mark = -1e9;
   /** Для каждой точки: какая краска (палитра × 8 + ступень) и как высоко; 255 — облака, они рисуются живьём. */
   private back = new Uint8Array(W * H).fill(255); private front = new Uint8Array(W * H).fill(255); private cl = new Uint8Array(W * H).fill(255); private at = -1; private puffs: Puff[] = []; private stars: [number, number, number, number][] = [];
   constructor() {
     const r = rng(41); for (let i = 0; i < 190; i++) this.stars.push([Math.floor(r() * W), Math.floor(Math.pow(r(), 1.25) * (HZ - 8)), r(), r()]);
-    this.sky(); this.peaks(); this.puff(); this.dial(); this.blade(); this.posts();
+    this.sky(); this.peaks(); this.puff(); this.dial(); this.blade(); this.posts(); this.mark = -1e9;
   }
-  private put(a: Uint8Array, x: number, y: number, pal: number, v: number): void { x |= 0; y |= 0; if (x < 0 || y < 0 || x >= W || y >= H) return; a[y * W + x] = pal * 8 + clamp(Math.floor(v), 0, PAIRS[pal][0].length - 1); }
+  private put(a: Uint8Array, x: number, y: number, pal: number, v: number): void { x |= 0; y |= 0; if (x < 0 || y < 0 || x >= W || y >= H) return; if (this.mark > -1e8) this.stand[y * W + x] = this.mark; a[y * W + x] = pal * 8 + clamp(Math.floor(v), 0, PAIRS[pal][0].length - 1); }
   private sky(): void {
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const d = hyp(x - SOL.x, (y - SOL.y) * 1.1), a = Math.atan2(y - SOL.y, x - SOL.x), ray = Math.sin(a * 9 + 1) * 0.5 + Math.sin(a * 17 + 2.3) * 0.5, k = y / (HZ + 4); let v = 0.1 + Math.pow(k, 1.5) * 7.2 + Math.max(0, 1 - d / 215) ** 2 * 4.6 + ray * 0.42 * clamp01(1 - d / 260) * clamp01((d - 30) / 40); v = Math.max(0, Math.min(8, v)); const f = v - Math.floor(v), e = f > 0.8 ? (bay(x, y) < (f - 0.8) / 0.2 ? 1 : 0) : 0; this.put(this.back, x, y, enum1.sky, Math.floor(v) + e); }
   }
@@ -55,20 +59,20 @@ export class Place {
   /** Облака дышат: каждая шапка чуть растёт и опадает целое число раз за круг. Перерисовка — четыре раза в секунду. */
   private clouds(u: number): void {
     const c = this.cl; c.fill(255); const LX = 0.62, LY = -0.72; for (const p of this.puffs) { const w = u * TAU * p.n + p.ph, R = p.r * (1 + 0.07 * Math.sin(w)), cx = p.x + Math.cos(w) * (0.8 + p.lay * 0.5), cy = p.y - Math.sin(w) * 0.9; const base = p.lay === 0 ? 3.0 : 3.25 - p.lay * 0.1;
-      for (let y = Math.max(0, Math.ceil(cy - R)); y < cy + R * 1.5 && y < H; y++) { const yy = Math.min(y, cy), dy = (yy - cy) / R, half = Math.sqrt(Math.max(0, 1 - dy * dy)) * R; for (let x = Math.max(0, Math.ceil(cx - half)); x <= cx + half && x < W; x++) { const dx = (x - cx) / R, low = Math.max(0, (y - cy) / R), n = Math.sqrt(Math.max(0, 1 - dx * dx - dy * dy)), l = dx * LX + dy * LY + n * 0.25; let v = base + l * 2.3 - low * 1.5 + (h2(Math.floor((x + p.ph * 9) / 3), Math.floor(y / 2)) - 0.5) * 0.35; if (y > cy + R * 0.9 && p.lay === 0) continue; const f = v - Math.floor(v); v = Math.floor(v) + (f > 0.84 && bay(x, y) < 0.5 ? 1 : 0); c[y * W + x] = v < 0 ? 0 : v > 5 ? 5 : v; } } }
+      for (let y = Math.max(0, Math.ceil(cy - R)); y < cy + R * 1.5 && y < H; y++) { const yy = Math.min(y, cy), dy = (yy - cy) / R, half = Math.sqrt(Math.max(0, 1 - dy * dy)) * R; for (let x = Math.max(0, Math.ceil(cx - half)); x <= cx + half && x < W; x++) { const dx = (x - cx) / R, low = Math.max(0, (y - cy) / R), n = Math.sqrt(Math.max(0, 1 - dx * dx - dy * dy)), l = dx * LX + dy * LY + n * 0.25; let v = base + l * 2.3 - low * 1.5 + (h2(Math.floor((x + p.ph * 9) / 3), Math.floor(y / 2)) - 0.5) * 0.35; if (y > cy + R * 0.9 && p.lay === 0) continue; const f = v - Math.floor(v); v = Math.floor(v) + (f > 0.84 && bay(x, y) < 0.5 ? 1 : 0); c[y * W + x] = v < 0 ? 0 : v > 5 ? 5 : v; this.lays[y * W + x] = p.lay; } } }
   }
   /** Площадка-циферблат: плиты по кругу, бронзовые кольца, двенадцать знаков, звезда лучей в середине, толстый край. */
   private dial(): void {
     const { front: a } = this; const rimY = new Int16Array(W).fill(-1);
     for (let y = 250; y < H; y++) for (let x = 0; x < W; x++) {
       const i = y * W + x, gx = GND[i * 2], gy = GND[i * 2 + 1]; if (!(gx === gx)) continue; const r = hyp(gx, gy), an = Math.atan2(gy, gx); if (r > EDGE_R) continue; if (rimY[x] < 0) rimY[x] = y; this.floor[i] = 1;
-      const ring = r < 26 ? 0 : r < 50 ? 1 : r < 74 ? 2 : r < 94 ? 3 : r < 112 ? 4 : 5, E = [0, 26, 50, 74, 94, 112, EDGE_R], n = [1, 12, 18, 12, 24, 36][ring], k = ((an + Math.PI) / TAU) * n + (ring & 1 ? 0.5 : 0), sec = Math.floor(k), fu = k - sec, sa = Math.min(fu, 1 - fu) * ((TAU * r) / n), px1 = 1 / 1.9, se = Math.min(r - E[ring], E[ring + 1] - r);
+      const ring = r < 26 ? 0 : r < 50 ? 1 : r < 74 ? 2 : r < 94 ? 3 : r < 112 ? 4 : r < 140 ? 5 : 6, E = [0, 26, 50, 74, 94, 112, 140, EDGE_R], n = [1, 12, 18, 12, 24, 30, 36][ring], k = ((an + Math.PI) / TAU) * n + (ring & 1 ? 0.5 : 0), sec = Math.floor(k), fu = k - sec, sa = Math.min(fu, 1 - fu) * ((TAU * r) / n), px1 = 1 / 1.9, se = Math.min(r - E[ring], E[ring + 1] - r);
       let v = 3.55 + (h2(sec, ring) - 0.5) * 0.9 + (h2(Math.floor(gx / 5), Math.floor(gy / 7) + 9) - 0.5) * 0.32, pal = enum1.stone; v += clamp01(1 - hyp(gx - 34, gy * 1.1) / 120) * 0.75 - clamp01((r - 80) / 60) * 0.4;
       if (ring === 3) v -= 0.7; if (sa < px1 * 0.9 && ring) v = 1.3; else if (sa < px1 * 2.1 && fu < 0.5 && ring) v += 0.9; if (se < 0.7) v = 1.2;
       // трещины и сколы
       const cr = Math.abs(Math.sin(an * 2.5 + Math.sin(r * 0.11) * 0.6 + 0.7)) * r; if (r > 52 && r < 110 && cr < 0.7 && h2(sec, 77) > 0.6) v = 1.4;
       const br = (s: number, lit: number) => { pal = enum1.brass; v = s + lit; };
-      if (Math.abs(r - 74) < 1.1 || Math.abs(r - 94) < 1.1 || Math.abs(r - 50) < 0.8) br(1.7, gy > 0 ? 1.1 : 0.2); if (r > 116 && r < 118) br(1.6, 0.8);
+      if (Math.abs(r - 74) < 1.1 || Math.abs(r - 94) < 1.1 || Math.abs(r - 50) < 0.8) br(1.7, gy > 0 ? 1.1 : 0.2); if ((r > 111 && r < 112.6) || (r > 164 && r < 167)) br(1.6, 0.8);
       // минутные риски по внешнему кольцу
       if (r > 95.5 && r < 101) { const m = ((an + Math.PI) / TAU) * 60, d = Math.abs(m - Math.round(m)) * ((TAU * r) / 60); if (d < (Math.round(m) % 5 ? 0.45 : 1.1)) br(1.5, 0.6); }
       // звезда: восемь длинных лучей, гранёных
@@ -82,6 +86,7 @@ export class Place {
   }
   /** Стрелка часов: бронзовый клинок с прорезью-солнцем на мраморном цоколе. */
   private blade(): void {
+    this.mark = BLADE.y;
     const s = (x: number, z: number, y = BLADE.y) => project([x, y, z]), { x0, x1, h } = BLADE, a = this.front;
     const box = (xa: number, xb: number, z0: number, z1: number, ya: number, yb: number) => { const p = s(xa, z1, yb), q = s(xb, z0, yb), t = s(xb, z1, ya); for (let y = Math.floor(t[1]); y <= q[1]; y++) for (let x = Math.floor(p[0]); x <= q[0]; x++) { const top = y < p[1], v = top ? 5 : y - p[1] < 1.5 ? 4.4 : x < p[0] + 2 ? 2 : x > q[0] - 2 ? 4 : 2.9 + (h2(x >> 3, y >> 2) - 0.5) * 0.7 - (y - p[1]) * 0.03; this.put(a, x, y, enum1.stone, v); this.floor[y * W + x] = 0; } };
     box(x0 - 7, x1 + 9, 0, 6, BLADE.y - 8, BLADE.y + 8); box(x0 - 3, x1 + 5, 6, 10, BLADE.y - 5, BLADE.y + 5);
@@ -89,6 +94,7 @@ export class Place {
   }
   /** Передний план: две мраморные тумбы с бронзовыми шарами в углах. */
   private posts(): void {
+    this.mark = 62;
     for (const s of [-1, 1]) { const cx = s < 0 ? 18 : W - 18, top = H - 44; for (let y = top; y < H; y++) for (let x = cx - 21; x <= cx + 21; x++) { const u = (x - cx) / 21, cap = y < top + 9; if (!cap && Math.abs(u) > 0.8) continue; let v = cap ? (y < top + 2 ? 5 : y > top + 7 ? 1 : 3.4) : 2.5; v += u * 0.95 + (h2(x >> 3, y >> 3) - 0.5) * 0.4; if (!cap && (y - top) % 17 === 12) v = 1; this.put(this.front, x, y, enum1.stone, v); this.floor[y * W + x] = 0; }
       const cy = top - 13, R = 14; for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) { const d = hyp(x, y) / R; if (d > 1) continue; const l = (x / R) * 0.6 - (y / R) * 0.62 + Math.sqrt(1 - d * d) * 0.5; let v = 1.3 + l * 2.3; const lat = Math.abs(((y / R) * 3 + x * 0.02 + 9) % 1 - 0.5); if (lat < 0.09) v -= 1.2; if (hyp(x - 5, y + 6) < 2.4) v = 4; if (d > 0.93) v -= 0.8; this.put(this.front, cx + x, cy + y, enum1.brass, v); this.floor[(cy + y) * W + cx + x] = 0; } }
   }
@@ -101,6 +107,7 @@ export class Place {
       if (L.length) { let lit = 0; for (const q of L) { const l = 1 - hyp(x - q.x, (y - q.y) * 1.3) / q.r; if (l > 0) lit += l * q.k; } if (lit > 0.05) { lit = Math.floor(lit * 5 + bay(x, y)) / 5; const m = Math.min(0.75, lit * 0.6); r += (255 - r) * m; g += (226 - g) * m; b += (150 - b) * m; } }
       const o = i * 4; d[o] = r; d[o + 1] = g; d[o + 2] = b; d[o + 3] = 255;
     }
+    for (let i = 0; i < W * H; i++) this.deep[i] = this.front[i] !== 255 ? this.stand[i] : this.cl[i] !== 255 ? CLOUD_Y[this.lays[i]] : this.back[i] >= 16 ? -2600 : -1e9;
     if (nt > 0.02) this.night(px, u, dk); this.sun(px, u, S); this.birds(px, u, nt); this.armillary(px, u, nt);
   }
   private open(i: number): boolean { return this.front[i] === 255 && this.cl[i] === 255 && this.back[i] < 8; }
@@ -123,7 +130,7 @@ export class Place {
   }
   /** Армиллярная сфера: кольца неба, медленно поворачиваются, внутри золотое солнышко. */
   private armillary(px: Px, u: number, nt: number): void {
-    const { x: wx, y: wy, r: R, h } = ARM, c0: V3 = [wx, wy, h], A = nt > 0.5 ? BRASSN : BRASS, dot = (x: number, y: number, c: RGB) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < W && y < H && this.front[y * W + x] === 255 || this.floor[y * W + x]) px.set(x, y, c); };
+    const { x: wx, y: wy, r: R, h } = ARM, c0: V3 = [wx, wy, h], A = nt > 0.5 ? BRASSN : BRASS, dot = (x: number, y: number, c: RGB) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < W && y < H && this.front[y * W + x] === 255 || this.floor[y * W + x]) { px.set(x, y, c); if (x >= 0 && y >= 0 && x < W && y < H) this.deep[y * W + x] = wy; } };
     const at = (a: V3) => project([c0[0] + a[0], c0[1] + a[1], c0[2] + a[2]]), foot = project([wx, wy, 0]), cc = project(c0);
     for (let y = Math.floor(cc[1] + R * cc[3]); y <= foot[1]; y++) { const k = (y - cc[1] - R * cc[3]) / (foot[1] - cc[1] - R * cc[3]), w = k > 0.86 ? 15 : k > 0.74 ? 11 : 3.4 + Math.sin(k * 9) * 1.5 + k * 2; for (let x = -w; x <= w; x++) { const q = x / w; dot(foot[0] + x, y, k > 0.74 ? (nt > 0.5 ? STONEN : STONE)[clamp(Math.floor(3 + q * 1.6), 0, 5)] : A[clamp(Math.floor(2 + q * 2), 0, 4)]); } }
     const ring = (tilt: number, spin: number, r: number, wd: number, front: boolean) => { const n = 460; for (let i = 0; i < n; i++) { const a = (i / n) * TAU, x = Math.cos(a), y = Math.sin(a), Y = y * Math.cos(tilt), Z = y * Math.sin(tilt), X = x * Math.cos(spin) - Y * Math.sin(spin), YY = x * Math.sin(spin) + Y * Math.cos(spin); if ((YY > 0) !== front) continue; const p = at([X * r, YY * r, Z * r]), l = X * 0.5 + Z * 0.6 + (front ? 0.35 : -0.5), c = A[clamp(Math.floor(2 + l * 2), front ? 1 : 0, 4)]; for (let k = 0; k < wd; k++) { dot(p[0], p[1] + k, k === wd - 1 ? A[clamp(Math.floor(1 + l * 2), 0, 3)] : c); if (wd > 2) dot(p[0] + 1, p[1] + k, c); } if (i % 38 === 0 && wd > 2) dot(p[0], p[1] + 1, A[0]); } };
