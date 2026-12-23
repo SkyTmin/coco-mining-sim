@@ -89,10 +89,12 @@ function furniture(r: Rig): void {
   lathe(r, q, [[0, 4.4], [0.8, 5.6], [4, 5.9], [8, 5.2], [10.4, 3.4], [11.6, 1.7], [12.4, 2.0], [14, 3.2]], lin, { n: 24, m: 16, two: { T: T.cream, bias: -0.3 }, cap0: true }); hoop(r, q.p(0, 0, 11.7), q.f, q.s, 1.9, 0.42, () => M.red, 14); r.ell(q.at(5.75, 0, 6.2), [0, 0, 0], [0.5, 1.5, 1.7], { T: T.bun }); for (const s of [-1, 0, 1]) r.line(q.p(6.35, s * 0.5, 6.4), q.p(6.1, s * 0.25, 7.4), T.bun[1], 0, 0.3, 0.3);
   curve(r, [q.p(8.4, -3.4, 0.9), q.p(6.7, -5.6, 1.2)], 0.4, 0.5, M.wood); r.ell(frame(q.p(9.4, -2.1, 0.8), [0.6, 0.8, 0], [0, 0, 1]), [0, 0, 0], [2.0, 1.3, 0.9], M.steel, (v) => v[2] > 0.3);
   // корзина с зеленью и редисом в переднем углу
-  const g = up(-48.4, 23.5, 0); lathe(r, g, [[0, 4.6], [1, 5.4], [5.4, 6.4]], { ...M.basket, alt: (v) => (((Math.floor(v[0] / 1.1) + Math.floor(v[1] / 1.5)) & 1) ? [T.basket[0], T.basket[1], T.basket[1], T.basket[2], T.basket[3]] : null) }, { n: 26, m: 8, two: M.dark }); hoop(r, g.p(0, 0, 5.5), g.f, g.s, 6.4, 0.55, () => M.basket, 24);
+  const g = up(-36.5, 33, 0); lathe(r, g, [[0, 4.6], [1, 5.4], [5.4, 6.4]], { ...M.basket, alt: (v) => (((Math.floor(v[0] / 1.1) + Math.floor(v[1] / 1.5)) & 1) ? [T.basket[0], T.basket[1], T.basket[1], T.basket[2], T.basket[3]] : null) }, { n: 26, m: 8, two: M.dark }); hoop(r, g.p(0, 0, 5.5), g.f, g.s, 6.4, 0.55, () => M.basket, 24);
   for (let i = 0; i < 7; i++) { const a = i * 0.9, x = Math.cos(a) * 3.2, y = Math.sin(a) * 3.2; r.ell(g.at(x, y, 6), [0, 0, 0], [1.9, 1.9, 1.7], { T: i % 3 === 0 ? T.pink : i % 3 === 1 ? P('#5c1a50 #94286c #cc4a88 #f488b0 #ffd0e0') : T.leaf, spec: true }); for (let n = 0; n < 3; n++) leaf(r, g.p(x, y, 7.3), g.v(Math.cos(a + n * 1.3 - 1.3) * 0.8, Math.sin(a + n * 1.3 - 1.3) * 0.8, 1), [0, 0, 1], 4.4, 0.95); }
   // связка бамбука и метла у правого края
   for (const [x, y, l] of [[52.4, -34, 34], [54, -33, 30], [51.6, -31.6, 26]]) stalk(r, [x, y, 0], [x + 1.4, y - 9, l], 0.95, [0.2, 0.42, 0.64, 0.86], false); r.cap([-54.6, -31, 5], [-54, -40, 30], 0.42, 0.42, M.wood); for (let i = 0; i < 11; i++) { const a = (i - 5) * 0.28; r.cap([-54.6 + Math.sin(a) * 0.6, -31, 6.4], [-54.8 + Math.sin(a) * 3.4, -29.4 + (i % 3) * 0.5, 0.4], 0.42, 0.28, M.basket); } hoop(r, [-54.6, -31, 6.2], [1, 0, 0], [0, 1, 0], 1, 0.35, () => M.red, 10);
+  // роща на гребне холма за окном: туда Пончик ходит за бамбуком
+  for (const [x, y, l, w] of [[62, -423, 52, 1.5], [77, -424, 50, 1.5], [83, -432, 58, 1.7], [89, -421, 46, 1.5], [95, -430, 54, 1.6]]) { const z = -73, t: V3 = [x + 5 + (x % 7), y, z + l]; stalk(r, [x, y, z], t, w, [0.15, 0.32, 0.5, 0.68, 0.86], false); for (let i = 0; i < 5; i++) { const u = 0.5 + i * 0.12, s = i % 2 ? 1 : -1; leaf(r, [x + (t[0] - x) * u, y, z + l * u], [s, 0.4, 0.1 - (i % 3) * 0.3], [0, 0, 1], 11, 1.7, { T: P('#2c7a40 #4ca048 #86c850 #c4ec70 #f0ffb0') }, 0.35); } }
   // бамбуковая жердь под потолком: на ней висят фонари
   r.cap([-60, POLE.y, POLE.z], [60, POLE.y, POLE.z], 0.85, 0.85, { T: P('#24100e #4c2a16 #7c4e22 #b07c38'), spec: false }); for (const x of [-46, -31, -17, 3, 17, 31, 46]) r.cap([x - 0.3, POLE.y, POLE.z], [x + 0.3, POLE.y, POLE.z], 1.08, 1.08, { T: P('#1e0c0e #3a1c12 #5e3618 #8a5628') });
 }
@@ -140,18 +142,18 @@ export class Place {
   z = new Float32Array(W * H).fill(1e9); pos = new Float32Array(W * H * 3); shut = new Uint8Array(W * H); obj = new Uint8Array(W * H);
   private day = new Uint32Array(W * H); private night = new Uint32Array(W * H); private win: number[] = []; private blend = new Uint32Array(W * H); private bk = -1;
   constructor() {
-    const px = new Px(), D = px.data, near2: V3 = [0, 0, 0];
+    const px = new Px(), D = px.data, near2: V3 = [0, 0, 0], gate: number[] = [];
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const i = y * W + x, r: V3 = [RAY[i * 3], RAY[i * 3 + 1], RAY[i * 3 + 2]], tw = (WALL * S - CAM[1]) / r[1], tf = r[2] < -1e-4 ? -CAM[2] / r[2] : 1e9, t = Math.min(tw, tf), p = add(CAM, r, t); this.z[i] = t; let c: RGB, n: RGB | null = null;
-      if (tf < tw) c = floor(p[0] / S, p[1] / S, x, y); else { const s = wall(p[0] / S, p[2] / S, x, y); if (s) { c = s.c; const e = p[2] / S; if (e > 40 && e < 46) c = mixc(c, [20, 10, 44], 0.34 * step(41, 46, e)); } else { c = [0, 0, 0]; this.win.push(i); } }
+      if (tf < tw) c = floor(p[0] / S, p[1] / S, x, y); else { const s = wall(p[0] / S, p[2] / S, x, y); if (s) { c = s.c; const e = p[2] / S; if (e > 40 && e < 46) c = mixc(c, [20, 10, 44], 0.34 * step(41, 46, e)); } else { c = [0, 0, 0]; this.win.push(i); this.z[i] = 1e9; } if (p[2] / S < 31.1 && p[0] / S > KT.door.x0 && p[0] / S < KT.door.x1) gate.push(i); }
       n = dusk(c, p, 0, 0, x, y); const o = i * 4; D[o] = c[0]; D[o + 1] = c[1]; D[o + 2] = c[2]; D[o + 3] = 255; this.night[i] = 0xff000000 | (n[2] << 16) | (n[1] << 8) | n[0];
     }
     const r = new Rig(); furniture(r); mapRig(r, (p) => [p[0] * S, p[1] * S, p[2] * S], S); const sh = new Shade(); sh.build([r]); const base = new Uint8ClampedArray(D);
     // тени мебели на пол и стену, потом сама мебель днём и вечером
-    for (let i = 0; i < W * H; i++) { const p = add(CAM, [RAY[i * 3], RAY[i * 3 + 1], RAY[i * 3 + 2]], this.z[i]); if (sh.hit(p[0], p[1] + 0.3, p[2] + 0.2, 1.6)) { this.shut[i] = 1; for (let c = 0; c < 3; c++) base[i * 4 + c] *= SHADE[c]; const n = this.night[i], q = [n & 255, (n >> 8) & 255, (n >> 16) & 255].map((v, c) => v * (0.5 + SHADE[c] * 0.4)); this.night[i] = 0xff000000 | (q[2] << 16) | (q[1] << 8) | q[0]; } }
+    for (let i = 0; i < W * H; i++) { if (this.z[i] > 1e8) continue; const p = add(CAM, [RAY[i * 3], RAY[i * 3 + 1], RAY[i * 3 + 2]], this.z[i]); if (sh.hit(p[0], p[1] + 0.3, p[2] + 0.2, 1.6)) { this.shut[i] = 1; for (let c = 0; c < 3; c++) base[i * 4 + c] *= SHADE[c]; const n = this.night[i], q = [n & 255, (n >> 8) & 255, (n >> 16) & 255].map((v, c) => v * (0.5 + SHADE[c] * 0.4)); this.night[i] = 0xff000000 | (q[2] << 16) | (q[1] << 8) | q[0]; } }
     const shot = (tint?: (c: RGB, p: V3, g: number) => RGB) => { px.obj.fill(0); px.z.set(this.z); D.set(base); paintRig(px, r, 1, { out: [24, 8, 34], inner: 1.6 }, sh, tint); };
     shot((c, p, g) => { const q = project(p); return dusk(c, p, g, 0, q[0] | 0, q[1] | 0); }); const u = new Uint32Array(D.buffer, D.byteOffset, W * H); for (let i = 0; i < W * H; i++) if (px.obj[i] || u[i] !== new Uint32Array(base.buffer)[i]) this.night[i] = u[i];
-    shot(); this.day.set(u); for (let i = 0; i < W * H; i++) if (px.obj[i]) this.obj[i] = 1; this.win = this.win.filter((i) => !px.obj[i]); this.z.set(px.z); for (let i = 0; i < W * H; i++) { const p = this.z[i] < 1e8 ? add(CAM, [RAY[i * 3], RAY[i * 3 + 1], RAY[i * 3 + 2]], this.z[i]) : near2; this.pos.set(p, i * 3); }
+    shot(); this.day.set(u); for (let i = 0; i < W * H; i++) if (px.obj[i]) this.obj[i] = 1; for (const i of this.win) this.shut[i] = 1; this.win = this.win.filter((i) => !px.obj[i]); this.z.set(px.z); for (const i of gate) if (!px.obj[i]) this.z[i] += 60; for (let i = 0; i < W * H; i++) { const p = this.z[i] < 1e8 ? add(CAM, [RAY[i * 3], RAY[i * 3 + 1], RAY[i * 3 + 2]], this.z[i]) : near2; this.pos.set(p, i * 3); }
   }
   /** Комната целиком: k — вечер 0…1. */
   paint(px: Px, t: number, k: number): void {

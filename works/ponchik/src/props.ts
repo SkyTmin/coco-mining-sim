@@ -8,6 +8,7 @@ import { bunAt, jarAt, pan, spoonAt } from './panda';
 import { beats, CUP_AT, DOOR_LEAF, doorAngle, KITCHEN as KT, PAN_FLOOR, PAN_HOOK } from './poses';
 import { curve, frame, lathe, leaf, sat, sm, step, TAU } from './shape';
 import { M, P, T } from './skin';
+import { garden, gardenDoor } from './ways';
 import { LAMP, POLE, WATER } from './world';
 
 /** Что известно о миге: сцена, кадр, поза, точки героев сейчас и в другой миг, часы фона. */
@@ -59,6 +60,7 @@ export function props(r: Rig, front: Rig, n: Now, k: number): void {
     const b = beats.trick; buns = f < b.snatch ? 3 : 2; hop = hopAt(f, b.land, 8, 1.6); const lo = f < b.lid[0] ? 0 : f < b.lid[1] ? sm(prog(f, b.lid[0], b.lid[1])) : f < b.lid[2] ? 1 : 1 - prog(f, b.lid[2], b.lid[2] + 4) ** 2, hand = f <= b.lid[2] ? J('handL') : n.at(b.lid[2], 'handL'); if (lo > 0) lidF = up(mixV(home, add(hand, [-0.4, 0.6, -2.4]), lo)).roll(-0.35 * lo);
     const [b0, b1] = b.bunFly; if (f >= b0 && f < b1) { const u = prog(f, b0, b1), p = arc(add(n.at(b0 - 1, 'mHandR'), [0, 0, 1.5]), n.at(b1, 'mouth'), 14, u); r.tag = 'булочка'; bunAt(r, spinF(p, u * 7, u * 3), 1.85); }
   }
+  if (c === 'сад') { const g = garden; th = gardenDoor(f); buns = f < g.bun ? 3 : 2; if (f >= g.lid[0] && f < g.lid[1]) lidF = f < g.lid[0] + 3 ? up(mixV(home, add(J('mHandL'), [0, 0, 1]), prog(f, g.lid[0], g.lid[0] + 3))) : null; else if (f >= g.lid[1] && f < g.lidHome) { const u = prog(f, g.lid[1], g.lidHome); lidF = spinF(arc(n.at(g.lid[1] - 1, 'mHandL'), home, 13, u), 0, -u * TAU); } if (f >= g.drop && f < g.eat) { const u = prog(f, g.drop, g.eat); r.tag = 'булочка'; bunAt(r, spinF(arc(add(n.at(g.drop - 1, 'mHandR'), [0, 0, 1.5]), J('mouth'), 5, u), u * 5, 0), 1.6); } }
   if (c === 'trick_b') {
     const b = beats.trick_b, h = b.hold.find(([a, z]) => f >= a && f < z), A = J('handL'), B = J('handR'); if (h && j.handL) held = add(Math.hypot(...sub(A, B)) > 11 ? B : mixV(A, B, 0.5), [0, 0, 1.2]); else { const rel = [b.hold[0][1], b.hold[1][1]].filter((x) => f >= x).pop(); if (rel !== undefined) spring = Math.max(0, 1 - (f - rel) / 30) * (rel === b.hold[1][1] ? 1.2 : 0.9); } shoot = f < b.shoot;
     const [t0, t1] = b.ladleToss; if (f >= t0 && f < t1) { const u = prog(f, t0, t1), p = arc(n.at(t0, 'crown'), RIM, 12, u); ladle(r, p, [Math.cos(u * 9), 0.2, Math.sin(u * 9)], 1.3); }

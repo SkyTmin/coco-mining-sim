@@ -10,7 +10,7 @@ import { P, T } from './skin';
 import { at2, bay, dusk, type Place, S } from './world';
 
 export type Layer = 'floor' | 'under' | 'top';
-const INK = '#140a24', Q = 1.16;
+const INK = '#140a24', Q = 1.36;
 const ell = (p: Pen, x: number, y: number, rx: number, ry: number, c: string, a = 1) => { if (a <= 0 || rx < 0.4) return; p.col(c, a); p.oval(x, y, rx, ry); };
 /** Толстая линия. */
 const seg = (p: Pen, x0: number, y0: number, x1: number, y1: number, w: number, c: string, a = 1) => { if (a <= 0) return; p.col(c, a); const l = Math.hypot(x1 - x0, y1 - y0) || 1, nx = (-(y1 - y0) / l) * w, ny = ((x1 - x0) / l) * w; if (w < 0.7) p.line(x0, y0, x1, y1); else { fillPoly(p, [x0 + nx, y0 + ny, x1 + nx, y1 + ny, x1 - nx, y1 - ny, x0 - nx, y0 - ny]); p.oval(x0, y0, w, w); p.oval(x1, y1, w, w); } };

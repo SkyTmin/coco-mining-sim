@@ -11,13 +11,14 @@ import { egg, monkey, shells } from './monkey';
 import { panda, type Pts } from './panda';
 import { clips, gesture, SWITCHES } from './poses';
 import { props, type Now } from './props';
+import './ways';
 import { step, TAU } from './shape';
 import type { Scene, View } from './stage';
 import { type Place, ROUND, S, SHADE } from './world';
 
 /** Занятия: какие сцены идут подряд. */
-export const ACTS: Record<string, string[]> = { пирожок: ['trick'], бамбук: ['trick_b'], мёд: ['trick_c'], прятки: ['peek'], сон: ['tired', 'sleep_in', 'sleep', 'sleep', 'sleep_out'], поединок: ['phase', 'idle-f2', 'trick-f2', 'happy-f2', 'stow', 'calm'], таран: ['phase', 'idle-f2', 'trick_b-f2', 'happy-f2', 'stow', 'calm'], сковорода: ['phase', 'idle-f2', 'trick_c-f2', 'happy-f2', 'stow', 'calm'] };
-const ORDER = [['пирожок', 'поединок'], ['бамбук', 'таран'], ['мёд', 'сковорода'], ['прятки', 'сон']], SMALL = ['look', 'fidget_a', 'fidget_b', 'happy'];
+export const ACTS: Record<string, string[]> = { пирожок: ['trick'], бамбук: ['trick_b'], мёд: ['trick_c'], сад: ['сад'], дозор: ['phase', 'idle-f2', 'дозор-f2', 'happy-f2', 'stow', 'calm'], сон: ['tired', 'sleep_in', 'sleep', 'sleep', 'sleep_out'], поединок: ['phase', 'idle-f2', 'trick-f2', 'happy-f2', 'stow', 'calm'], таран: ['phase', 'idle-f2', 'trick_b-f2', 'happy-f2', 'stow', 'calm'], сковорода: ['phase', 'idle-f2', 'trick_c-f2', 'happy-f2', 'stow', 'calm'] };
+const ORDER = [['пирожок', 'поединок'], ['сад', 'дозор'], ['бамбук', 'таран'], ['мёд', 'сковорода'], ['сон']], SMALL = ['look', 'fidget_a', 'fidget_b', 'happy'];
 /** Рыцарь падает с чердака: сцена show с 12-го кадра, без круглой шторки. */
 const CALM = 12, SEC: Record<string, number> = { calm: (168 - CALM) / 24 }, YAW = 1, ANG = new Set(['yaw', 'mYaw', 'twist', 'mTwist', 'pitch', 'mPitch', 'roll', 'mRoll']);
 const secs = (c: string): number => { const s = SEC[c] ?? clips[c]?.seconds; if (!s) throw Error('нет сцены ' + c); return s; };
@@ -40,6 +41,8 @@ export class Ponchik implements Life, View {
   private go(q: Step[], name: string): void { this.from = this.pose(this.step, this.time()); this.q = q; this.i = 0; this.f = 0; this.now = name; this.log.push(`${this.T.toFixed(0)}:${name}`); this.cur = this.full = null; this.memo.clear(); }
   start(act: string): void { const q = this.plan(act); this.fill(q); this.go(q, act); }
   poke(): void { if (this.step.clip !== 'idle') return; const q = this.plan(this.rnd() < 0.5 ? 'happy' : 'fidget_a'); this.fill(q); this.go(q, 'касание'); }
+  /** Где сейчас земля под Пончиком: в саду за окном она ниже пола. */
+  get low(): number { return (this.bare().A.Z ?? 0) * S; }
   private get step(): Step { return this.q[this.i]; }
   private time(f = this.f, s = this.step): number { return s.idle ? ((f / s.n) * s.idle * 3) % 3 : f / 24; }
   tick(): void {
@@ -82,7 +85,7 @@ export class Ponchik implements Life, View {
     const { A } = this.bare(), mk = () => { const r = new Rig(); r.thin = thin; return r; }, bear = mk(), imp = mk(), th = mk(), door = mk(), { P } = this.heroes(A, bear, imp, this.time()); th.skin = 12000; door.skin = 14000; if (things) props(th, door, this.when, this.evening); return { A, bear, imp, things: th, door, P };
   }
   private world(q: Shot): Shot {
-    const vib = (q.A.vib ?? 0) > 0.05 ? (this.n % 2 ? 1 : -1) * (0.12 + 0.22 * (q.A.vib ?? 0)) : 0, g = this.squash(q.A); if (g) mapRig(q.bear, g, 1 + (q.A.sx ?? 0)); if ((q.A.clipZ ?? 0) > 0.01) q.bear.clipZ = q.A.clipZ; mapRig(q.bear, (p) => [(p[0] + vib) * S, p[1] * S, p[2] * S], S); for (const r of [q.imp, q.things, q.door]) mapRig(r, (p) => [p[0] * S, p[1] * S, p[2] * S], S); return q;
+    const vib = (q.A.vib ?? 0) > 0.05 ? (this.n % 2 ? 1 : -1) * (0.12 + 0.22 * (q.A.vib ?? 0)) : 0, g = this.squash(q.A); if (g) mapRig(q.bear, g, 1 + (q.A.sx ?? 0)); if ((q.A.clipZ ?? 0) > 0.01) q.bear.clipZ = q.A.clipZ; const low = q.A.Z ?? 0; mapRig(q.bear, (p) => [(p[0] + vib) * S, p[1] * S, (p[2] + low) * S], S); for (const r of [q.imp, q.things, q.door]) mapRig(r, (p) => [p[0] * S, p[1] * S, p[2] * S], S); return q;
   }
   private cooked(): Shot { this.bare(); return (this.full ??= this.world(this.build())); }
   effects(px: import('../engine/all').Px, l: Layer, pl: Place, k: number): void { draw(px, l, this.when, k, pl); }

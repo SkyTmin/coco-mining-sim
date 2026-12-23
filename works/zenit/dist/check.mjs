@@ -4662,14 +4662,15 @@ var look2 = (T, g) => {
   return [f3(T.x), f3(T.y), f3(T.h)];
 };
 function print(T, i, rest, off) {
+  const gN = T.g[T.n], cN = Math.floor(gN + off), uN = gN + off - cN, late = uN > 0.7, last = late ? cN + 1 : cN;
   const at2 = (c3) => {
-    const [x, y, h] = look2(T, c3 + 0.25 - off), c0 = Math.cos(h), s0 = Math.sin(h);
+    const [x, y, h] = look2(T, c3 <= 0 ? 0 : c3 >= last ? gN : c3 + 0.25 - off), c0 = Math.cos(h), s0 = Math.sin(h);
     return [x + c0 * rest[0] - s0 * rest[1], y + s0 * rest[0] + c0 * rest[1], h];
   };
-  const ph = T.g[Math.min(T.n, Math.max(0, i))] + off, c2 = Math.floor(ph), u = ph - c2, A = at2(c2);
-  if (u < 0.5) return [A[0], A[1], 0, A[2]];
-  const B = at2(c2 + 1), q = (u - 0.5) * 2, e2 = sm2((q - 0.1) / 0.8), d = Math.hypot(B[0] - A[0], B[1] - A[1]);
-  return [A[0] + (B[0] - A[0]) * e2, A[1] + (B[1] - A[1]) * e2, Math.sin(Math.PI * q) ** 0.8 * Math.min(1, d / 5), A[2] + (B[2] - A[2]) * e2];
+  const k = Math.min(T.n, Math.max(0, i)), a = Math.floor(k), g = T.g[a] + (T.g[Math.min(T.n, a + 1)] - T.g[a]) * (k - a), ph = g + off, c2 = Math.floor(ph), u = ph - c2, A = at2(c2), from2 = c2 === 0 ? Math.min(0.5, off + 0.25) : 0.5, to = late && c2 === cN ? uN : 1;
+  if (u < from2 || !late && c2 >= cN) return [A[0], A[1], 0, A[2]];
+  const B = at2(c2 + 1), q = Math.min(1, (u - from2) / (to - from2)), e2 = sm2((q - 0.1) / 0.8), d = Math.hypot(B[0] - A[0], B[1] - A[1]), turn = near(B[2] - A[2]);
+  return [A[0] + (B[0] - A[0]) * e2, A[1] + (B[1] - A[1]) * e2, Math.sin(Math.PI * q) ** 0.8 * Math.min(1, d / 6 + Math.abs(turn)), A[2] + turn * e2];
 }
 function flight(p, h02, h1, soft = 0.55, open = [false, false]) {
   const N2 = Math.round(p[p.length - 1][0] * 24), T = { n: N2, x: [], y: [], z: [], h: [], g: [], pitch: [], bank: [], air: true }, m = p.map((_, i) => [1, 2, 3].map((c2) => i === 0 ? open[0] ? (p[1][c2] - p[0][c2]) / (p[1][0] - p[0][0]) : 0 : i === p.length - 1 ? open[1] ? (p[i][c2] - p[i - 1][c2]) / (p[i][0] - p[i - 1][0]) : 0 : ((p[i + 1][c2] - p[i][c2]) / (p[i + 1][0] - p[i][0]) + (p[i][c2] - p[i - 1][c2]) / (p[i][0] - p[i - 1][0])) / 2));

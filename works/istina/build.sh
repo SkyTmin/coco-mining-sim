@@ -16,7 +16,7 @@ video() { # семя, с какой секунды, сколько секунд 
   node out/rec_astral.mjs 2 7 90 a/astral.mp4 29 & node out/rec_nadvoe.mjs 4 40 60 a/nadvoe.mp4 32 & node out/rec_mona.mjs 6 7 150 a/mona.mp4 30 & node out/rec_kvadrat.mjs 2 0 115 a/kvadrat.mp4 28 & # квадрат: круг и стук
   wait; trio; cats & # три секретные из старой мастерской
   (cd "$W/rognit" && node tools/build.mjs && node dist/render.mjs life 60 1 "$W/istina/out/rognit.mp4" 2 4) && ffmpeg -y -loglevel error -i out/rognit.mp4 -c:v libx264 -preset slow -tune animation -crf 30 -pix_fmt yuv420p -movflags +faststart a/rognit.mp4 & wait
-  story; for i in astral nadvoe rognit mona kvadrat dotyanulsya murlen shmyg raskat gravis ponchik zenit; do case $i in dotyanulsya) at=106;; murlen) at=36;; shmyg) at=22;; raskat) at=25.6;; gravis) at=0;; ponchik) at=0;; zenit) at=41;; *) at=0;; esac # обложка: лучшая поза, а не первый кадр
+  story; for i in astral nadvoe rognit mona kvadrat dotyanulsya murlen shmyg raskat gravis ponchik zenit; do case $i in dotyanulsya) at=106;; murlen) at=34;; shmyg) at=22;; raskat) at=38;; gravis) at=19.8;; ponchik) at=0;; zenit) at=41;; *) at=0;; esac # обложка: лучшая поза, а не первый кадр
     ffmpeg -y -loglevel error -ss $at -i "a/$i.mp4" -frames:v 1 -vf scale=iw/2:ih/2:flags=neighbor "a/$i.png"; done
 }
 trio() { # каждый ролик от исходной позы до исходной и со всеми номерами
@@ -27,7 +27,7 @@ parts() { # <имя> <семя> <crf> <[другое семя/]с какой с�
   local i=$1 s=$2 q=$3 n=0; shift 3; bundle "$PWD/record.ts" "out/rec_$i.mjs" "$W/$i";
   for c in "$@"; do z=$s; case $c in */*) z=${c%/*}; c=${c#*/};; esac; echo "$z ${c%:*} ${c#*:} out/p_$i$n.mp4 $q"; n=$((n+1)); done | xargs -P 4 -L 1 node "out/rec_$i.mjs"
   for k in $(seq 0 $(($#-1))); do echo "file p_$i$k.mp4"; done > "out/$i.txt"; ffmpeg -y -loglevel error -f concat -i "out/$i.txt" -c copy -movflags +faststart "a/$i.mp4"; }
-cats() { parts gravis 2 30 68:32 12:16 28:40 100:32 132:24 156:16 172:28; parts ponchik 1 29 8:16 24:36 60:24 84:16 100:36 136:20 156:36; parts zenit 1 33 208:48 16:32 48:40 256:64 88:24 2/264:32 112:40 152:16; }
+cats() { parts gravis 2 30 68:32 12:16 28:40 100:32 132:24 156:16 172:28; parts ponchik 2 30 76:28 104:36 8:16 24:36 192:16 208:40 140:16 156:36 248:16; parts zenit 1 33 208:48 16:32 48:40 256:64 88:24 2/264:32 112:40 152:16; }
 story() { # «Дотянулся» длинный, четыре минуты: круг режем на 12 долей, считаем по четыре, потом склеиваем
   bundle "$PWD/round.ts" out/round.mjs "$W/dotyanulsya"; seq 0 11 | xargs -P 4 -I{} node out/round.mjs 1 {} 12 out/d{}.mp4 32
   for k in $(seq 0 11); do echo "file d$k.mp4"; done > out/d.txt; ffmpeg -y -loglevel error -f concat -i out/d.txt -c copy -movflags +faststart a/dotyanulsya.mp4
