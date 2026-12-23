@@ -56,7 +56,7 @@ else if (cmd === 'look') process.exitCode = (await run(await tool('render'), ['s
 else if (cmd === 'sheet') process.exitCode = (await run(await tool('render'), ['sheet', a[0] ?? 0, a[1] ?? 1, out('sheet.png'), a[2] ?? 4, a[3] ?? 20])).code;
 else if (cmd === 'life') process.exitCode = (await run(await tool('render'), ['life', a[0] ?? 40, a[1] ?? 1, out('life.mp4'), a[2] ?? 0])).code;
 else if (cmd === 'log') process.exitCode = (await run(await tool('render'), ['log', a[0] ?? 300, a[1] ?? 1])).code;
-else if (cmd === 'roblox') process.exitCode = (await run(await tool('roblox'), [a[0] ?? 2, a[1] ?? 24, a[2] ?? 1, join(dir, 'out'), join(here, 'player.luau')])).code;
+else if (cmd === 'roblox') process.exitCode = (await run(await tool('roblox'), [a[0] ?? 2, a[1] ?? 12, a[2] ?? 1, join(dir, 'out'), join(here, 'player.luau')])).code;
 else if (cmd === 'check') {
   const t0 = Date.now(), file = await tool('check'), tsc = createRequire(import.meta.url).resolve('typescript/bin/tsc');
   const all = await Promise.all([run(tsc, ['-p', dir], true), ...[1, 2, 3, 4].map((seed) => run(file, [seed, a[0] ?? 300, 50], true))]);

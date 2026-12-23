@@ -43,30 +43,30 @@ for (let k = 0; art.loop && k < art.loop.n; k++) loops.push(Array.from({ length:
 
 // ——— запись ———
 interface Shot { at: number; f: Uint16Array; c: number[]; dx: number; dy: number; flash: number }
-interface Take { tap: boolean; name: string; f: Shot[] }
+interface Take { tap: boolean; name: string; at: number; f: Shot[] } // at — такт исходной позы: кадры считаются от него
 const takes: Take[] = [], warn: string[] = [], pokes: number[] = [], none = new Uint16Array(0);
 let n = 0, from: Record<string, V3> | null = null, apart = 0, where = '';
 const go = (t?: Take) => {
   s.tick(); n++;
   if (!t) return;
-  if (n % step === 0) { const [dx, dy] = s.shift ?? [0, 0]; t.f.push({ at: n, f: none, c: [], dx, dy, flash: Math.round((s.flash ?? 0) * 255) }); }
+  if ((n - t.at) % step === 0) { const [dx, dy] = s.shift ?? [0, 0]; t.f.push({ at: n, f: none, c: [], dx, dy, flash: Math.round((s.flash ?? 0) * 255) }); }
   if (!t.name.split(', ').includes(s.now)) t.name += (t.name ? ', ' : '') + s.now;
 };
 const meet = () => {
-  if (n % LT) throw new Error(`исходная поза не на стыке круга фона: такт ${n}, круг ${LT}`);
+  if (art.loop && n % LT) throw new Error(`исходная поза не на стыке круга фона: такт ${n}, круг ${LT}`);
   const m = s.marks(); if (!from) { from = m; return; }
   for (const k in m) if (from[k]) { const d = len(sub(m[k], from[k])); if (d > apart) { apart = d; where = `${k}, ${s.T.toFixed(1)} с`; } }
 };
 /** От исходной позы до следующей; null — не дождались. */
 const record = (tap: boolean, cap: number): Take | null => {
-  const t: Take = { tap, name: '', f: [] };
+  const t: Take = { tap, name: '', at: n, f: [] };
   if (tap) { pokes.push(n); s.poke?.([0, 0, 0]); }
   for (let i = 0; i < cap * 24; i++) { go(t); if (i >= 48 && s.home) { meet(); return t; } }
   return null;
 };
 if (s.home === undefined) {
   while (n < 72 || n % LT) go();
-  const t: Take = { tap: false, name: '', f: [] }; for (let i = 0; i < min * 60 * 24 || n % LT; i++) go(t);
+  const t: Take = { tap: false, name: '', at: n, f: [] }; for (let i = 0; i < min * 60 * 24 || n % LT; i++) go(t);
   takes.push(t); warn.push('у картины нет home: в игре один и тот же кусок по кругу, а не живая жизнь');
 } else {
   while (!s.home && n < 24 * 120) go();
