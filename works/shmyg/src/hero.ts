@@ -235,6 +235,12 @@ function fence(r: Rig, F0: F3, f: number, start: number, step: number, crumble: 
   void dust; r.hull('забор', F0.p(-0.4, -27, 1), F0.p(14, -27, 1), 0.8 * (rail > 0.5 ? 1 : 0.01)); j.fenceTop = F0.p(6.8, -27, 9);
 }
 
+/** Краденая звезда: пухлая, с пятью гранёными лучами. */
+function loot(r: Rig, c: V3, out: V3, up: V3, R: number): void {
+  const f = norm(out), s = norm(cross(up, f)), u = cross(f, s), P = (k: number, q: number, z: number): V3 => { const a = (k / 10) * TAU, d = (k % 2 ? 0.5 : 1) * q * R; return add(add(add(c, s, Math.sin(a) * d), u, Math.cos(a) * d), f, z * R); };
+  for (let k = 0; k < 5; k++) { const t = P(k * 2, 0.86, 0), n = norm(sub(t, c)), w = cross(f, n); r.ell(new F3(add(c, n, R * 0.42), n, w, f), [0, 0, 0], [R * 0.56, R * 0.27, R * 0.24], M.moon); r.ball(t, R * 0.13, M.gold); } r.ell(new F3(c, u, s, f), [0, 0, 0], [R * 0.46, R * 0.46, R * 0.34], M.moon);
+  for (const y of [-1, 1]) r.dot(add(add(add(c, s, y * R * 0.17), f, R * 0.35), u, R * 0.06), INK, 0, R * 0.07);
+}
 // ——— сборка ———
 export const YAW = 1.0;
 const PERIOD: Record<string, number> = { idle: 3, sleep: 3, 'idle-f2': 1.5 };
@@ -247,8 +253,8 @@ export function figure(sample: (a: string, t: number) => JointPose, anim: string
   const breath = period ? 0.35 * Math.sin(q) : 0, jump = get('jump'), tuck = sat(get('tuck')), Pp = get('pitch'), over = smooth(0.4, 1.5, Math.abs(Math.atan2(Math.sin(Pp), Math.cos(Pp)))) * (1 - Math.cos(Pp)) * 0.5, hz = HIP + get('lift') - get('crouch') + jump + breath + 19 * over, B = F.at(get('lean'), get('drift'), hz).pitch(Pp).roll(get('roll')).turn(get('twist')), tw = get('twist'), FT = tw ? F.at(get('lean'), get('drift'), 0).turn(tw).at(-get('lean'), -get('drift'), 0) : F, aim = (k: string, rest: V3): V3 => { const g = goalAt(A, k, toLocal(FT, rest)); return g ? FT.p(...g) : rest; };
   const hidden = get('hidden') > 0.5, L2 = prev(2), L3 = prev(3), L4 = prev(4), jl = (p: JointPose) => of(p, 'jump') + of(p, 'lift') - of(p, 'crouch'), clock = t; let front: Rig | null = null, still: Rig | null = null;
   if (!hidden) {
-    for (const s of [-1, 1]) { const n = s < 0 ? 'L' : 'R', T8 = 7, ph = (t * 24) / T8 + (s > 0 ? 0.5 : 0), k0 = Math.floor(ph), Y = (k: number) => of(sample(anim, Math.min(D, Math.max(0, ((k + 0.5 - (s > 0 ? 0.5 : 0)) * T8) / 24))), 'yaw'), y0 = period ? get('yaw') : Y(k0 - 1), y1 = period ? y0 : Y(k0), u = smooth(0, 0.6, ph - k0), Q = F0.turn(y0 + (y1 - y0) * u), G = tw ? Q.turn(tw) : Q, stand = add(G.p(-2.6, s * 4.0, 1.5), [0, 0, 1], Math.min(2.6, Math.abs(y1 - y0) * 16) * Math.sin(Math.PI * u))/* поворот: переступает, а не едет юзом */
-        , air = add(stand, FT.v(1.2 * tuck, 0, jump * 0.92 + 2.2 * tuck)), pk = ((Pp % TAU) + TAU) % TAU, flip = sat((pk - 0.8) / 0.8) * sat((5.9 - pk) / 0.8), heel = aim('foot' + n, mixV(mixV(stand, air, sat(jump / 2 + tuck)), B.p(5.4, s * 4.0, -5.0), flip)), pt = sat(tuck * 0.9 + get('point')); leg(r, B, s, heel, norm(mixV(G.v(1, s * 0.1, -0.13 - 1.1 * pt), B.v(1, s * 0.1, -0.3), flip)), j, dream, caps); }
+    for (const s of [-1, 1]) { const n = s < 0 ? 'L' : 'R', T8 = 7, ph = (t * 24) / T8 + (s > 0 ? 0.5 : 0), k0 = Math.floor(ph), Y = (k: number) => of(sample(anim, Math.min(D, Math.max(0, ((k + 0.5 - (s > 0 ? 0.5 : 0)) * T8) / 24))), 'yaw'), own = get('own') > 0.5, y0 = period || own ? get('yaw') : Y(k0 - 1), y1 = period || own ? y0 : Y(k0), u = smooth(0, 0.6, ph - k0), Q = F0.turn(y0 + (y1 - y0) * u), G = tw ? Q.turn(tw) : Q, stand = add(G.p(-2.6, s * 4.0, 1.5), [0, 0, 1], Math.min(2.6, Math.abs(y1 - y0) * 16) * Math.sin(Math.PI * u))/* поворот: переступает, а не едет юзом */
+        , air = add(stand, FT.v(1.2 * tuck, 0, jump * 0.92 + 2.2 * tuck)), pk = ((Pp % TAU) + TAU) % TAU, flip = sat((pk - 0.8) / 0.8) * sat((5.9 - pk) / 0.8), heel = aim('foot' + n, mixV(mixV(stand, air, sat(jump / 2 + tuck)), B.p(5.4, s * 4.0, -5.0), flip)), pt = sat(tuck * 0.9 + get('point')); leg(r, B, s, heel, norm(mixV((get('aim_foot' + n) ? G.turn(get('aim_foot' + n)) : G).v(1, s * 0.1, -0.13 - 1.1 * pt), B.v(1, s * 0.1, -0.3), flip)), j, dream, caps); }
     const S = torso(r, B, get('puff'), j), Hd = B.at(1.6, 0, 19.2).turn(0.32 + get('gaze')).roll(get('tilt')).pitch(get('nod'));
     tail(r, F.pitch(Pp).roll(get('roll')).turn(tw), B.p(-4.6, 0, 0.6), 0.12 * osc(0.33) + get('tailSway'), of(L4, 'tailSway') - get('tailSway') + 0.5 * (of(L4, 'twist') - tw) + 0.05 * (jl(L4) - jl(A)), get('tailCurl') - 0.25 * tuck, turn(0.5), j);
     r.tag = 'шея'; hide(r, [{ c: B.p(0.7, 0, 13), s: B.s, f: B.f, w: 3.6, a: 3.3, b: 3.4 }, { c: B.p(0.8, 0, 14.6), s: B.s, f: B.f, w: 3.4, a: 3.1, b: 3.2 }, { c: Hd.p(-0.4, 0, -4.6), s: Hd.s, f: Hd.f, w: 3.8, a: 3.6, b: 3.6 }], { n: 16, m: 7, mat: (_t, a) => (Math.sin(a) > 0.4 ? M.cream : M.fur) });
@@ -264,6 +270,7 @@ export function figure(sample: (a: string, t: number) => JointPose, anim: string
     cape(r, B, get('flare') + dream * 0.9, 5 * sat((jl(L3) - jl(A)) * 0.4) + get('capeLift') + tuck * 2.4, F.v(-0.06 * (of(L3, 'dx') - get('dx')) - 2 * (of(L3, 'twist') - tw), 0.4 * osc(0.5), 0), turn(0.34), caps, j);
     const lit = sat(get('sand') + 0.3 * (0.5 + 0.5 * osc(1))); gear(r, B, S, 0.5 * sat(jl(L3) - jl(A)), lit, clock, j);
     if (get('pinch') > 0.02) { const a = add(j.handR, mul(j.backR, -0.2)), at = add(a, B.v(0.6, 0, 1.5)); r.tag = 'песок'; r.ball(at, 0.8 + 0.55 * get('pinch'), M.sand); for (let k = 0; k < 9; k++) { const u = k * 0.7 + t * 9; r.dot(add(at, B.v(Math.cos(u) * 1.9, Math.sin(u) * 1.9, 0.6 + (k % 3) * 0.9)), k % 2 ? SPARK : WHITE, 0.95, 0.4 + 0.25 * (k % 2)); } j.pinch = at; }
+    if (get('loot') > 0.02) { const q = get('loot'), a = add(j.handR, B.v(1.3, -0.9 * q, 2.6 * q)); r.tag = 'звезда'; loot(r, a, B.v(1, 0.1, 0.15), B.u, 5.2 * q); j.loot = a; }
     const nose = get('umbNose') > 0.5, uz = get('umbZ'); let h = nose ? add(j.nose, d, 4.9) : held ? add(inR ? j.handR : j.handL, d, -get('umbSlide')) : F.p(get('umbX'), get('umbY'), uz - 14 * dream * sat((uz - 38) / 9));
     if (!held && !nose) for (let i = 0; i < 8; i++) { const c = Hd.p(-0.6, 0, 1), n = near(c, { a: add(h, d, -5), b: add(h, d, 28), R: 0 }), l = len(sub(c, n)); if (l >= 9.2) break; h = add(h, F.f, -(9.2 - l) * 0.8 - 0.1); } // парит за затылком, не сквозь голову
     umbrella(r, h, d, held || nose ? bs.f : F.v(-1, 0, 0), sat(get('umbOpen')) + Math.max(0, get('umbOpen') - 1) * 0.6, get('umbSpin') + (form > 0.5 ? turn(0.25) : 0), j);
@@ -275,3 +282,4 @@ export function figure(sample: (a: string, t: number) => JointPose, anim: string
   j.fence = F0.p(8, -27, 0); j.fenceNear = F0.p(17, -27, 0); j.fenceFar = F0.p(-1, -27, 0); j.body = B.p(0, 0, 7); j.head ??= B.p(1.6, 0, 19.2); j.chest ??= B.p(3, 0, 9.8); j.floor = F.p(0, 0, 0);
   return { r, front, still, j, dx: get('dx'), dy: get('dy'), sx: 1 + get('sx'), sy: 1 + get('sy'), flash: Math.min(1, get('flash')), hidden, overAll: get('overAll') > 0.5, form, lids: get('lids'), zzz: get('zzz'), shadow: get('noShadow') < 0.5 };
 }
+for (const n of ['road', 'road-hop', 'road-hop-f2', 'road-fly']) clips[n] = { seconds: 12 };

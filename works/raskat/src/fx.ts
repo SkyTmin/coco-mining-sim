@@ -7,7 +7,7 @@
 import { ellFill, fillPoly, hash, K, oval, progress, shard, star, TAU, type FxInput, type Pen, type XY } from '../engine/pen';
 import { beats, DASHES, gesture } from './poses';
 import { EYE as SKYEYE } from './world';
-const EYE = { x: SKYEYE.x / 2, y: SKYEYE.y / 2 };
+export const EYE = { x: SKYEYE.x / 2, y: SKYEYE.y / 2 };
 
 export const boltC = { core: '#ffffff', glow: '#a8e8ff', edge: '#8a7aff' };
 const C = { teal: '#46d4dc', tealD: '#1c9aa8', gold: '#ffd458', goldL: '#fff2b0', violet: '#b4a0ff', violetD: '#5a46c0' };

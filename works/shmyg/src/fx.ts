@@ -5,12 +5,13 @@
 // a ring of sand rolling out over the grass. «Счёт барашков»: sand builds a picket fence post by post, the numbers
 // 1-2-3-4 pop over the jumps, stars over the bonked sheep, the fence crumbles back into sand. «Полёт на зонтике»: a
 // trail of sparkles behind him. The moon-patterned egg of the hatch, sleepy «z», landing dust.
-import { ellFill, flare, hash, progress, star, TAU, type FxInput, type Pen, type XY } from '../engine/pen';
+import { project } from '../engine/all';
+import { ellFill, flare, hash, K, progress, star, TAU, type FxInput, type Pen, type XY } from '../engine/pen';
 import { beats, PRINTS } from './poses';
 
 const sand = ['#ac7e20', '#eebe40', '#ffe68e', '#fffadc'];
 const soil = ['#0e3a4c', '#14565e', '#2f8a7a', '#74cc8c', '#d8f4c8'];
-const F2 = new Set(['idle-f2', 'happy-f2', 'trick-f2', 'trick_b-f2']);
+const F2 = new Set(['road-hop-f2', 'road-fly', 'idle-f2', 'happy-f2', 'trick-f2', 'trick_b-f2']);
 
 const frameOf = (f: FxInput) => f.t * 24;
 const ease = (k: number) => k * k * (3 - 2 * k);
@@ -26,7 +27,7 @@ function pt(f: FxInput, name: string, frame?: number): XY | null {
 }
 
 // ---- general -------------------------------------------------------------------------------------------------------
-function sparkle(p: Pen, [x, y]: XY, size: number, a = 1, palette = sand) {
+export function sparkle(p: Pen, [x, y]: XY, size: number, a = 1, palette = sand) {
   if (a <= 0 || size <= 0) return;
   p.col(palette[1], a);
   star(p, x, y, size, 4, Math.PI / 4);
@@ -35,7 +36,7 @@ function sparkle(p: Pen, [x, y]: XY, size: number, a = 1, palette = sand) {
   flare(p, Math.round(x), Math.round(y), Math.max(1, Math.round(size * 0.9)), palette[3], a);
 }
 /** A puff of glowing sand: soft round clouds that swell and fade, grains flying out. */
-function sandPuff(p: Pen, at: XY, age: number, life: number, n: number, reach: number, seed: number) {
+export function sandPuff(p: Pen, at: XY, age: number, life: number, n: number, reach: number, seed: number) {
   if (age < 0 || age > life) return;
   const k = age / life;
   for (let i = 0; i < n; i++) {
@@ -73,7 +74,7 @@ function sandFall(p: Pen, at: XY, age: number, life: number, n: number, spread: 
   }
 }
 /** Soft dust of the meadow on landings. */
-function dustCloud(p: Pen, at: XY, age: number, life: number, count: number, spread: number, seed: number, size = 1) {
+export function dustCloud(p: Pen, at: XY, age: number, life: number, count: number, spread: number, seed: number, size = 1) {
   for (let i = 0; i < count; i++) {
     const k = (age - i * 0.8) / life;
     if (k < 0 || k > 1) continue;
@@ -162,19 +163,20 @@ function invisible(f: FxInput, frame: number) {
   sandFall(f.above, mid, frame - B.poof, 30, 18, 20, 4, 9);
   // Glowing paw prints hop toward the glass, each with a little puff, fading after a while.
   for (let n = 0; n < PRINTS.length; n++) {
-    const [born, ox, oy] = PRINTS[n],
+    const [born, wx, wy] = PRINTS[n],
       age = frame - born;
     if (age < 0) continue;
-    const at: XY = [home[0] + ox, home[1] + oy];
-    const scale = 1.35 + oy / 50;
+    const g = project([wx, wy, 0]),
+      at: XY = [g[0] / K, g[1] / K];
+    const scale = g[3] / 1.45;
     const a = 1 - progress(age, 26, 44);
     if (a <= 0) continue;
     for (const s of [-1, 1]) {
       const px = at[0] + s * 4 * scale,
         py = at[1];
-      ellFill(f.under, [px, py - 1.1 * scale], 1.5 * scale, 2.2 * scale, sand[1], a * 0.9);
-      ellFill(f.under, [px - 0.3, py - 1.2 * scale], 0.8 * scale, 1.5 * scale, sand[3], a);
-      for (let k = -1; k <= 1; k++) ellFill(f.under, [px + k * 1.5 * scale, py + (1.9 - Math.abs(k) * 0.4) * scale], 0.75 * scale, 0.75 * scale, sand[2], a);
+      ellFill(f.under, [px, py - 0.6 * scale], 1.5 * scale, 1.2 * scale, sand[1], a * 0.9);
+      ellFill(f.under, [px - 0.3, py - 0.7 * scale], 0.8 * scale, 0.8 * scale, sand[3], a);
+      for (let k = -1; k <= 1; k++) ellFill(f.under, [px + k * 1.5 * scale, py + (1.1 - Math.abs(k) * 0.25) * scale], 0.75 * scale, 0.5 * scale, sand[2], a);
     }
     if (age < 8) sandPuff(f.above, [at[0], at[1] - 2], age, 8, 5, 6 * scale, 20 + n);
   }

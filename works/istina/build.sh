@@ -19,10 +19,10 @@ video() { # семя, с какой секунды, сколько секунд 
   story; for i in astral nadvoe rognit mona kvadrat dotyanulsya murlen shmyg raskat gravis ponchik zenit; do case $i in dotyanulsya) at=106;; murlen) at=36;; shmyg) at=22;; raskat) at=25.6;; gravis) at=0;; ponchik) at=0;; zenit) at=41;; *) at=0;; esac # обложка: лучшая поза, а не первый кадр
     ffmpeg -y -loglevel error -ss $at -i "a/$i.mp4" -frames:v 1 -vf scale=iw/2:ih/2:flags=neighbor "a/$i.png"; done
 }
-trio() { for i in murlen shmyg raskat; do bundle "$PWD/record.ts" out/rec_$i.mjs "$W/$i"; done
-  # каждый ролик от исходной позы до исходной и со всеми номерами; Раскат длинный, пишем половинами
-  node out/rec_murlen.mjs 1 23 58 a/murlen.mp4 25 & node out/rec_shmyg.mjs 2 11 110 a/shmyg.mp4 25 & node out/rec_raskat.mjs 2 15 60 out/r0.mp4 26 & node out/rec_raskat.mjs 2 79 60 out/r1.mp4 26 & wait
-  printf 'file r0.mp4\nfile r1.mp4\n' > out/r.txt; ffmpeg -y -loglevel error -f concat -i out/r.txt -c:v libx264 -preset medium -tune animation -crf 29 -pix_fmt yuv420p -movflags +faststart a/raskat.mp4; }
+trio() { for i in murlen shmyg; do bundle "$PWD/record.ts" out/rec_$i.mjs "$W/$i"; done
+  # каждый ролик от исходной позы до исходной и со всеми номерами
+  node out/rec_murlen.mjs 1 23 58 a/murlen.mp4 25 & node out/rec_shmyg.mjs 2 11 110 a/shmyg.mp4 25 & wait
+  parts raskat 1 32 144:32 216:16 176:40 48:24 72:32 104:40 16:32 232:32; }
 parts() { # <имя> <семя> <crf> <[другое семя/]с какой секунды:сколько>…, начало только из списка «дома»: ролик по кускам от исходной позы до исходной, по четыре сразу, потом склейка без пересжатия
   local i=$1 s=$2 q=$3 n=0; shift 3; bundle "$PWD/record.ts" "out/rec_$i.mjs" "$W/$i";
   for c in "$@"; do z=$s; case $c in */*) z=${c%/*}; c=${c#*/};; esac; echo "$z ${c%:*} ${c#*:} out/p_$i$n.mp4 $q"; n=$((n+1)); done | xargs -P 4 -L 1 node "out/rec_$i.mjs"

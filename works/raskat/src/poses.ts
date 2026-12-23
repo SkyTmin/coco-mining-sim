@@ -45,12 +45,12 @@ export const f2 = (p: JointPose): JointPose => ({ ...F2, ...p });
 /** Asleep: curled up on the stone like a great cat, the tail over the muzzle, the drums stacked behind. */
 export const asleep: JointPose = { sleep: 1, blink: 1, earL: 0.6, earR: 0.6, ringR: 9, ringTilt: 0.2, tailCurl: 1 };
 /** Keys that switch at the key instead of fading. */
-export const SWITCHES = new Set(['hidden', 'overAll', 'blink', 'noShadow', 'peekFront', 'spearOn', 'orbOn', 'orbFront', 'drumsHidden', 'clawFront', 'egg', 'stonesGone']);
+export const SWITCHES = new Set(['hidden', 'overAll', 'blink', 'noShadow', 'peekFront', 'spearOn', 'orbOn', 'orbFront', 'drumsHidden', 'clawFront', 'egg', 'stonesGone', 'wx', 'ghostN']);
 
 /** The resting drum ring (keys that reshape it must state it on both sides, or it would pass through radius 0). */
 export const RING: JointPose = { ringR: 16, ringTilt: 0.22 };
 /** The superhero landing: knee down, one claw on the stone, the other paw back. */
-const landing = (k = 1): JointPose => ({ crouch: 6.5 * k, ...R(15, 6, -12.6), ...L(4, -6.6, 0.5), fistR: -0.4, earL: 0.4, earR: 0.4, snarl: 0.4 });
+const landing = (k = 1): JointPose => ({ crouch: 6.5 * k, ...R(15, 6, -11.2), ...L(4, -6.6, 0.5), fistR: -0.4, earL: 0.4, earR: 0.4, snarl: 0.4 });
 
 /** Effect beats shared with the painter of effects. */
 export const beats = {
@@ -111,15 +111,9 @@ function shake(keys: Track, from: number, to: number, step: number, amp: number,
     keys.push([f, { ...base, roll: s * amp * k, twist: -s * 0.1 * k, maneLift: 2.6 * k, earL: 0.4 * s, earR: -0.4 * s, tailSway: 0.5 * s }]);
   }
 }
-/** Six dashes of «Громовой рывок»: [frame he vanishes, dx, dy, size, yaw on arrival]. */
-export const DASHES: [number, number, number, number, number][] = [
-  [24, -64, -6, 1, 0],
-  [46, 64, -10, 1, 1.9],
-  [68, 10, -34, 0.68, 0.4],
-  [82, -14, -8, 0.95, 0],
-  [90, 12, 24, 1.18, 0.9],
-  [98, 0, 62, 1.5, 0.5],
-];
+/** Шесть рывков: [такт, когда исчез; куда развёрнут]. Места — в ways.ts, они настоящие: до дальнего зубца и до стекла. */
+export const DASHES: [number, number][] = [[24, 0], [46, 0.5], [70, 1.9], [82, 0], [90, 0.9], [98, 0.5]];
+const spot = (n: number): JointPose => ({ wx: n + 1 });
 function trickTrack(): Track {
   const coil = (p: JointPose = {}): JointPose => ({ crouch: 3.5, lean: 0.8, pitch: 0.25, nod: 0.2, ...R(4.5, 7, 2.5), ...L(2, -6.6, 1.5), fistR: 0.8, fistL: 0.8, snarl: 0.6, earL: 0.5, earR: 0.5, charge: 1.1, ...p });
   const keys: Track = [
@@ -128,24 +122,18 @@ function trickTrack(): Track {
     [20, coil({ crouch: 4.5, lean: 1.0, pitch: 0.3, charge: 1.2, snarl: 0.8, maneLift: 1 })],
     [23, coil({ crouch: 4.6, lean: 1.0, pitch: 0.32, charge: 1.3, snarl: 0.8, maneLift: 1 })],
   ];
-  let px = 0,
-    py = 0,
-    ps = 1;
-  DASHES.forEach(([f, x, y, sz, yaw], n) => {
-    const at = { dx: px, dy: py, ...size(ps) };
+  DASHES.forEach(([f, yaw], n) => {
+    const at = n ? spot(n - 1) : {};
     keys.push([f, { ...coil(at), hidden: 1 }]);
     const glass = n === 5;
-    const pos = { dx: x, dy: y, yaw, ...(glass ? { overAll: 1 } : {}) };
+    const pos = { ...spot(n), yaw, ...(glass ? { overAll: 1 } : {}) }, from = n;
     // Arrival: squashed low and wide, a flash, the afterimage of where he was.
-    keys.push([f + 2, { ...coil({ ...pos, ...size(sz * 1.22, sz * 0.8), crouch: 5, flash: 0.06 }), ghostA: 0.55, ghostDx: px - x, ghostDy: py - y }]);
-    keys.push([f + 4, { ...coil({ ...pos, ...size(sz * 0.94, sz * 1.08), crouch: 2.5, flash: 0.02 }), ghostA: 0.25, ghostDx: px - x, ghostDy: py - y }]);
-    const hold = glass ? 0 : n < 2 ? 14 : n < 3 ? 8 : 2;
-    if (hold) keys.push([f + 6 + hold, coil({ ...pos, ...size(sz), crouch: 3.2, gaze: n % 2 ? 0.3 : -0.3, snarl: 0.9 })]);
-    px = x;
-    py = y;
-    ps = sz;
+    keys.push([f + 2, { ...coil({ ...pos, ...size(1.22, 0.8), crouch: 5, flash: 0.06 }), ghostA: 0.55, ghostN: from }]);
+    keys.push([f + 4, { ...coil({ ...pos, ...size(0.94, 1.08), crouch: 2.5, flash: 0.02 }), ghostA: 0.25, ghostN: from }]);
+    const hold = glass ? 0 : n < 2 ? 14 : n < 3 ? 5 : 2;
+    if (hold) keys.push([f + 6 + hold, coil({ ...pos, crouch: 3.2, gaze: n % 2 ? 0.3 : -0.3, snarl: 0.9 })]);
   });
-  const G = { dx: 0, dy: 62, overAll: 1, yaw: 0.5, ...size(1.5) };
+  const G = { ...spot(5), overAll: 1, yaw: 0.5 };
   keys.push(
     // At the glass: the claw rises, three lines are raked across it, the grin.
     [104, { ...G, crouch: 2, ...R(8, 9, 19), ...L(5, -8, 6), fistR: -0.8, fistL: 0.6, snarl: 1, earL: 0.6, earR: 0.6, charge: 1.2, gaze: 0.2 }],
@@ -155,11 +143,11 @@ function trickTrack(): Track {
     [128, { ...G, crouch: 1.6, ...R(7, 6, 8), ...L(5, -8, 6), fistR: 0.4, fistL: 0.6, snarl: 0.7, lid: 0.4, charge: 0.8, gaze: 0.45, tilt: 0.16 }],
     // Back somersault home.
     [136, { ...G, crouch: 4, ...R(5, 7, 3), ...L(2, -8, 3), fistR: 0.8, fistL: 0.8, charge: 1, snarl: 0.4 }],
-    [140, { dx: 0, dy: 50, overAll: 1, yaw: 0.3, ...size(1.38), jump: 10, pitch: -1.4, point: 1, ...R(6, 8, 10, 10), ...L(5, -8, 10, 10), fistR: 0.8, fistL: 0.8, maneLift: 2 }],
-    [146, { dx: 0, dy: 28, ...size(1.2), jump: 18, pitch: -3.3, point: 1, ...R(9, 8, -1, 18), ...L(8, -8, -1, 18), fistR: 0.9, fistL: 0.9, maneLift: 1.2 }],
-    [152, { dx: 0, dy: 10, ...size(1.06), jump: 12, pitch: -5.0, point: 0.6, ...R(9, 8, 6, 12), ...L(8, -8.5, 6, 12), fistR: 0.8, fistL: 0.8, maneLift: 1.6 }],
-    [158, { jump: 2, pitch: -TAU + 0.6, ...R(12, 6, -6), ...L(4, -8, 4), fistR: -0.4, maneLift: 1 }],
-    [160, { pitch: -TAU + 0.95, ...landing(), flash: 0.06, charge: 1.3, ...size(1.1, 0.9) }],
+    [140, { ...spot(5), back: 0.2, overAll: 1, yaw: 0.3, jump: 10, pitch: -1.4, point: 1, ...R(6, 8, 10, 10), ...L(5, -8, 10, 10), fistR: 0.8, fistL: 0.8, maneLift: 2 }],
+    [146, { ...spot(5), back: 0.55, jump: 18, pitch: -3.3, point: 1, ...R(9, 8, -1, 18), ...L(8, -8, -1, 18), fistR: 0.9, fistL: 0.9, maneLift: 1.2 }],
+    [152, { ...spot(5), back: 0.85, jump: 12, pitch: -5.0, point: 0.6, ...R(9, 8, 6, 12), ...L(8, -8.5, 6, 12), fistR: 0.8, fistL: 0.8, maneLift: 1.6 }],
+    [158, { ...spot(5), back: 1, jump: 2, pitch: -TAU + 0.6, ...R(12, 6, -6), ...L(4, -8, 4), fistR: -0.4, maneLift: 1 }],
+    [160, { back: 1, pitch: -TAU + 0.95, ...landing(), flash: 0.06, charge: 1.3, ...size(1.1, 0.9) }],
     [163, { pitch: -TAU + 0.9, ...landing(), charge: 1.2 }],
     [174, { pitch: -TAU + 0.85, ...landing(0.95), charge: 1.0, nod: 0.2 }],
     // Up; he looks at the scorches left and right.

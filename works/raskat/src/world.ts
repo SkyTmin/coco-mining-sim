@@ -1,5 +1,6 @@
 // Пик громовержца. Зелёная гроза: воронка туч вокруг Глаза бури, жёлтая щель света у горизонта, море облаков,
 // вершина из древних плит с кольцом рун. Всё, что крутится само, — функция времени круга.
+import { CRAG } from './ways';
 import { add, clamp, GND, H, hex, hyp, mix, project, rng, W, type Px, type RGB, type V3 } from '../engine/all';
 
 export const ROUND = 8, TAU = Math.PI * 2, HZ = 268, EYE = { x: 160, y: 47, rx: 82, ry: 25 };
@@ -35,27 +36,32 @@ export const TIP = MEN.map((m) => ({ x: m.x + m.l * m.h, y: m.y - m.h - 20 }));
 export class Place {
   private rad = new Float32Array(W * H); private ang = new Float32Array(W * H); private zone = new Uint8Array(W * H); // 0 небо, 1 море облаков, 2 неподвижное, 3 плита
   private still: (RGB | null)[] = new Array(W * H).fill(null); private stone = new Float32Array(W * H); private rune = new Float32Array(W * H); private wet = new Uint8Array(W * H);
-  private n1 = noise(3, 4, 8, 4); private n2 = noise(9, 8, 4, 4); floor = new Uint8Array(W * H); private drops: [number, number, number, number][] = [];
+  private n1 = noise(3, 4, 8, 4); private n2 = noise(9, 8, 4, 4); floor = new Uint8Array(W * H); /** На какой глубине мира (y) вещь в этой точке: кто дальше неё, тот за ней не виден. */ deep = new Float32Array(W * H).fill(-1e9); private mark = -1e9; private drops: [number, number, number, number][] = [];
   constructor() {
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x, dx = (x - EYE.x) / 1, dy = (y - EYE.y) / 0.4; this.rad[i] = hyp(dx, dy); this.ang[i] = Math.atan2(dy, dx); this.zone[i] = y > HZ - 26 ? 1 : 0; }
-    this.peaks(); this.arena(); this.menhirs(); this.near();
+    this.mark = CRAG.far - 60; this.peaks(); this.mark = CRAG.far - 14; this.crag(); this.mark = -1e9; this.arena(); this.menhirs(); this.mark = 96; this.near(); this.mark = -1e9;
     const r = rng(77); for (let i = 0; i < 150; i++) this.drops.push([r() * W, r() * H, 1 + Math.floor(r() * 3), r()]);
   }
-  private put(x: number, y: number, c: RGB): void { if (x < 0 || y < 0 || x >= W || y >= H) return; const i = (y | 0) * W + (x | 0); this.still[i] = c; this.zone[i] = 2; }
+  private put(x: number, y: number, c: RGB): void { if (x < 0 || y < 0 || x >= W || y >= H) return; const i = (y | 0) * W + (x | 0); this.still[i] = c; this.zone[i] = 2; this.deep[i] = this.mark; }
   /** Дальние зубья: свет щели обводит их сзади. */
   private peaks(): void {
-    const P: [number, number, number, number][] = [[-6, 42, 88, 1], [62, 26, 52, 0], [104, 15, 30, 0], [222, 20, 40, 0], [262, 24, 70, 1], [316, 40, 104, 1]];
+    const P: [number, number, number, number][] = [[-6, 42, 88, 1], [62, 26, 52, 0], [104, 15, 30, 0], [262, 24, 70, 1], [316, 40, 104, 1]];
     for (const [cx, w, h, near] of P) for (let y = 0; y < h + 34; y++) { const k = y / h, ww = w * Math.pow(k, 0.72) * 0.62 + 1.2, wob = Math.sin(y * 0.31 + cx) * 1.6 + Math.sin(y * 0.11 + cx * 2) * 3 + (h2(Math.floor(y / 5), cx) - 0.5) * 5 * Math.min(1, k * 2); const base = HZ + 14; for (let x = Math.floor(cx - ww + wob); x <= cx + ww + wob; x++) { const u = (x - cx - wob) / ww, yy = base - h + y; if (yy > HZ + 6 + h2(x >> 2, cx) * 7 + Math.sin(x * 0.5) * 3) continue; const rock = h2(Math.floor((x + y * 0.4) / 4), Math.floor((y - x * 0.7) / 7)) * 0.9; let v = 1.1 + near * -0.5 + (u < -0.35 + rock * 0.4 ? 1.1 : 0) - (u > 0.3 ? 0.5 : 0) + rock * 0.5; if (Math.abs(Math.abs(u) - 1) < 1.4 / ww && k > 0.05) v += 1.6; v += Math.max(0, (k - 0.6)) * 2.2; this.put(x, yy, SKY[clamp(Math.floor(v + bay(x, yy) * 0.9), 0, 5)]); } }
+  }
+  /** Дальний зубец с плоской верхушкой: туда он заскакивает рывком и оттуда смотрит на нас, маленький. */
+  private crag(): void {
+    const { x: cx, y: top } = CRAG;
+    for (let y = 0; y < HZ + 12 - top; y++) { const k = y / 56, ww = 13 + 9 * Math.pow(k, 0.8) + (h2(Math.floor(y / 4), 61) - 0.5) * 5 * Math.min(1, k * 3), cc = cx + Math.sin(y * 0.16) * 1.4; for (let x = Math.floor(cc - ww); x <= cc + ww; x++) { const u = (x - cc) / ww, yy = top + y; if (yy > HZ + 5 + h2(x >> 2, 9) * 7) continue; const rock = h2(Math.floor((x + y * 0.3) / 4), Math.floor((y - x * 0.6) / 8)); let v = 0.7 + rock * 0.8 + (u < -0.3 + rock * 0.4 ? 1 : 0) - (u > 0.35 ? 0.4 : 0); if (y < 2) v = 5.4; else if (y < 5) v = 0.4; else if (Math.abs(u) > 1 - 1.5 / ww) v += 1.6; v += Math.max(0, k - 0.7) * 2.2; this.put(x, yy, SKY[clamp(Math.floor(v + bay(x, yy) * 0.8), 0, 6)]); } }
   }
   /** Вершина: круги плит, швы, трещины, кольцо рун, лужи. */
   private arena(): void {
     for (let y = HZ - 4; y < H; y++) for (let x = 0; x < W; x++) {
-      const i = y * W + x, gx = GND[i * 2], gy = GND[i * 2 + 1]; if (!(gx === gx)) continue; const r = hyp(gx, gy + 6), a = Math.atan2(gy + 6, gx), edge = 118 + Math.sin(a * 7) * 5 + (h2(Math.floor((a + 9) * 9), 4) - 0.5) * 20; if (gy < -10 && r > edge) continue; if (gy <= -edge) continue;
+      const i = y * W + x, gx = GND[i * 2], gy = GND[i * 2 + 1]; if (!(gx === gx)) continue; const r = hyp(gx, gy + 6), a = Math.atan2(gy + 6, gx), edge = 170 + Math.sin(a * 7) * 5 + (h2(Math.floor((a + 9) * 9), 4) - 0.5) * 20; if (gy < -10 && r > edge) continue; if (gy <= -edge) continue;
       const rg = Math.floor(r / 23), n = Math.max(1, rg * 6 + (rg ? 3 : 0)), off = rg * 0.37, sec = Math.floor(((a + Math.PI) / TAU + off) * n), fu = (((a + Math.PI) / TAU + off) * n) % 1, fr = (r / 23) % 1; const seam = Math.min(fr, 1 - fr) * 23, seamA = Math.min(fu, 1 - fu) * (TAU * Math.max(r, 6) / n);
-      let v = 2.05 + (h2(sec, rg) - 0.5) * 1.1 + (h2(Math.floor(gx / 3.2), Math.floor(gy / 5)) - 0.5) * 0.75 - clamp((r - 60) / 90) * 0.9; const light = clamp(1 - hyp(gx + 26, gy * 0.8 + 18) / 105); v += light * 1.5;
+      let v = 2.05 + (h2(sec, rg) - 0.5) * 1.1 + (h2(Math.floor(gx / 3.2), Math.floor(gy / 5)) - 0.5) * 0.75 - clamp((r - 60) / 150) * 0.9; const light = clamp(1 - hyp(gx + 26, gy * 0.8 + 18) / 105); v += light * 1.5;
       if (seam < 0.9 || seamA < 0.9) v = 0.2; else if (seam < 2 && fr < 0.5) v += 0.9; else if (seamA < 1.9 && fu < 0.5) v += 0.7;
       const cr = Math.abs(Math.sin(a * 3 + Math.sin(r * 0.13) * 0.8 + 1.1)) * r; if (r > 70 && cr < 1.3 && h2(sec, 31) > 0.3) v = 0;
-      let g = 0; if (Math.abs(r - 62) < 0.9 || Math.abs(r - 78) < 0.9) g = 1; if (r > 65 && r < 75) { const N = 30, k = ((a + Math.PI) / TAU) * N, ru = RUNES[Math.floor(k) % 6], u = (k % 1) * 5 - 1, w = ((r - 65) / 10) * 3; if (u > 0 && u < 3) { const cx = Math.floor(u), cy = Math.floor(w); if ((cx === 1 && ru[cy]) || (cx !== 1 && ru[3 + cy] && ru[(cx + cy * 2) % 7])) g = 1; } } if (r < 24 && (Math.abs(r - 20) < 0.8 || (r < 17 && Math.abs(Math.sin(a * 1.5)) * r < 1.1 && r > 4))) g = 0.8;
+      let g = 0; if (Math.abs(r - 62) < 0.9 || Math.abs(r - 78) < 0.9 || Math.abs(r - 128) < 1.1 || (Math.abs(r - 146) < 3.4 && ((a + 9) * 14) % 1 < 0.22)) g = 1; if (r > 65 && r < 75) { const N = 30, k = ((a + Math.PI) / TAU) * N, ru = RUNES[Math.floor(k) % 6], u = (k % 1) * 5 - 1, w = ((r - 65) / 10) * 3; if (u > 0 && u < 3) { const cx = Math.floor(u), cy = Math.floor(w); if ((cx === 1 && ru[cy]) || (cx !== 1 && ru[3 + cy] && ru[(cx + cy * 2) % 7])) g = 1; } } if (r < 24 && (Math.abs(r - 20) < 0.8 || (r < 17 && Math.abs(Math.sin(a * 1.5)) * r < 1.1 && r > 4))) g = 0.8;
       this.zone[i] = 3; this.stone[i] = clamp(v, 0, 5.4); this.rune[i] = g; this.floor[i] = 1;
       const pud = Math.sin(gx * 0.05 + 1.2) * Math.cos(gy * 0.09 + gx * 0.02) + Math.sin(gx * 0.11 + gy * 0.07) * 0.4; if (pud > 0.86 && !g) this.wet[i] = pud > 0.94 ? 2 : 1;
     }
@@ -64,6 +70,7 @@ export class Place {
   }
   private menhirs(): void {
     MEN.forEach((m, j) => {
+      this.mark = GND[(m.y * W + clamp(m.x, 0, W - 1)) * 2 + 1];
       for (let y = 0; y < m.h; y++) { const k = y / m.h, ww = m.w * (0.52 + 0.48 * Math.pow(k, 0.6)) + (h2(Math.floor(y / 6), j) - 0.5) * 3, cx = m.x + m.l * (m.h - y); for (let x = Math.floor(cx - ww); x <= cx + ww; x++) { const u = (x - cx) / ww, yy = m.y - m.h + y; if (y < 5 && Math.abs(u) > 0.35 + y * 0.13) continue; const f = u < -0.42 ? 1 : u < 0.36 ? 0 : -1; let v = 2.3 + f * 1.05 + (h2(Math.floor((x + y * 0.3) / 3), Math.floor(y / 4) + j * 9) - 0.5) * 0.9 - k * 0.7; if (Math.abs(u + 0.42) < 1 / ww || Math.abs(u - 0.36) < 1 / ww) v += 0.9; if (Math.abs(u) > 1 - 1.4 / ww) v = u < 0 ? 5 : 0.4; if (y < 3) v = 5; const cr = Math.abs(u * ww - Math.sin(y * 0.23 + j) * 4 - (y - 60) * 0.16); if (y > 38 && y < 92 && cr < 0.9) v = 0; this.put(x, yy, ROCK[clamp(Math.floor(v + (bay(x, yy) - 0.5) * 0.7), 0, 6)]); } }
       // высеченные молнии сверху вниз
       for (let r = 0; r < 3; r++) { const cy = m.y - m.h + 26 + r * 34, G = [[-4, 0, 4, 5], [4, 5, -4, 13], [-4, 13, 5, 12], [5, 12, -1, 24]]; for (const [ax, ay, bx, by] of G) for (let q = 0; q <= 14; q++) { const xx = Math.round(m.x + m.l * (m.y - cy - ay) - 2 + mix(ax, bx, q / 14) * (r === 1 ? -1 : 1)), yy = Math.round(cy + mix(ay, by, q / 14)); for (const e of [0, 1]) { const i = yy * W + xx + e; if (this.zone[i] === 2) this.rune[i] = 1; } } }

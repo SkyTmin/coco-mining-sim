@@ -30,25 +30,25 @@ export const clips: Record<string, { seconds: number; loop?: boolean }> = {
   wake_startled: { seconds: 1.2 },
 };
 type Track = [number, JointPose][];
-const TAU = Math.PI * 2;
+export const TAU = Math.PI * 2;
 export const hand = (name: 'L' | 'R', x: number, y: number, z: number) => reach('hand' + name, [x, y, z]);
-const L = (x: number, y: number, z: number, lift = 0) => hand('L', x, y, HIP + z + lift);
-const R = (x: number, y: number, z: number, lift = 0) => hand('R', x, y, HIP + z + lift);
-const footL = (x: number, y: number, z: number) => reach('footL', [x, y, z]);
-const footR = (x: number, y: number, z: number) => reach('footR', [x, y, z]);
+export const L = (x: number, y: number, z: number, lift = 0) => hand('L', x, y, HIP + z + lift);
+export const R = (x: number, y: number, z: number, lift = 0) => hand('R', x, y, HIP + z + lift);
+export const footL = (x: number, y: number, z: number) => reach('footL', [x, y, z]);
+export const footR = (x: number, y: number, z: number) => reach('footR', [x, y, z]);
 /** Painted size relative to natural (the skin reads sx / sy as offsets from 1). */
-const size = (x: number, y = x) => ({ sx: x - 1, sy: y - 1 });
+export const size = (x: number, y = x) => ({ sx: x - 1, sy: y - 1 });
 /** Umbrella direction presets (offsets from the shoulder carry). */
-const UP = { umbF: 0.3, umbS: 0.55 };
+export const UP = { umbF: 0.3, umbS: 0.55 };
 const AT_VIEWER = { umbF: 1.1, umbS: 1.27 };
-const DOWN = { umbF: Math.PI + 0.3, umbS: 0.55 };
+export const DOWN = { umbF: Math.PI + 0.3, umbS: 0.55 };
 /** The second form: the cape inside out, the full moon on the tail, the umbrella open and floating overhead. */
 const F2 = { form: 1, umbFree: 1, umbOpen: 1, umbX: -7.5, umbY: 0, umbZ: 50, umbF: 0.42, umbS: 0.55, sand: 0.6 };
-const f2 = (p: JointPose): JointPose => ({ ...F2, ...p });
+export const f2 = (p: JointPose): JointPose => ({ ...F2, ...p });
 /** Asleep: curled up on the grass under the open umbrella laid over him like a tent. */
 export const asleep: JointPose = { sleep: 1, blink: 1, tailCurl: 0.2, umbFree: 1, umbOpen: 1, umbX: 7, umbY: 5, umbZ: 1.2, umbF: -0.65, umbS: 0.55 };
 /** Keys that switch at the key instead of fading. */
-export const SWITCHES = new Set(['hidden', 'overAll', 'blink', 'noShadow', 'umbFree', 'umbHidden', 'umbNose', 'umbInR', 'peekFront', 'sheepHidden', 'dizzy0', 'dizzy1', 'dizzy2']);
+export const SWITCHES = new Set(['own', 'hidden', 'overAll', 'blink', 'noShadow', 'umbFree', 'umbHidden', 'umbNose', 'umbInR', 'peekFront', 'sheepHidden', 'dizzy0', 'dizzy1', 'dizzy2']);
 
 /** Effect beats shared with the painter of effects. */
 export const beats = {
@@ -77,17 +77,19 @@ export const beats = {
   happy: { land: 22, open: 26 },
 };
 
-/** Glowing footprints of the invisible hop: the frame each lands and its field offset from his feet, pixels. A feint
- * to the left, a pause while he looks round, then the run to the glass, faster and faster. */
+/** Glowing footprints of the invisible hop: the frame each lands and its place on the meadow, world units. He goes
+ * from the place where he vanished, far back, feints left, pauses to look round, then runs across the whole bed to the glass. */
 export const PRINTS: [number, number, number][] = [
-  [144, -8, 6],
-  [151, -20, 10],
-  [158, -30, 6],
-  [172, -24, 22],
-  [178, -10, 34],
-  [183, 4, 46],
-  [187, -4, 60],
-  [190, 8, 74],
+  [144, -46, -52],
+  [150, -66, -40],
+  [157, -76, -22],
+  [170, -58, -8],
+  [175, -34, 2],
+  [179, -8, 12],
+  [183, 18, 24],
+  [187, 34, 42],
+  [191, 18, 58],
+  [194, 2, 70],
 ];
 /** «БУ!» at the glass: the offset of his feet over the bottom rail, and his size there. */
 const BOO = { dx: 4, dy: 66, k: 1.32 };
@@ -126,7 +128,7 @@ const hanging = (swing: number, wave = false): JointPose => ({
 });
 
 /** Hanging under the umbrella in flight (second form): the left paw on the handle, the right on the shaft. */
-const flying = (p: JointPose): JointPose => {
+export const flying = (p: JointPose): JointPose => {
   const lift = (p.jump ?? 7) + (p.lift ?? 0);
   return f2({ umbFree: 0, umbInR: 1, jump: 7, ...R(1.5, 10.5, 19, lift), ...L(4, -8, 9, lift), umbF: 0.3, umbS: 0.4, noShadow: 1, point: 1, smile: 1, earL: -0.2, earR: -0.2, ...p });
 };
