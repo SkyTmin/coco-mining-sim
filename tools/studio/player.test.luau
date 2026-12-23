@@ -1,9 +1,10 @@
--- lune run player.test.luau <картина.rbxmx> <кадры.raw>: настоящий Luau рисует ровно те кадры, что записаны.
+-- lune run player.test.luau <картина.rbxmx> <отпечатки> [кадров] [медленно]: настоящий Luau рисует ровно те кадры, что записаны.
+-- «медленно» — без ускорения (--!native), как на айфоне и компьютере.
 -- Roblox здесь подменён: проверяется наш код, а не их EditableImage.
 local fs, luau, process, roblox, serde =
 	require("@lune/fs"), require("@lune/luau"), require("@lune/process"), require("@lune/roblox"), require("@lune/serde")
 local model = roblox.deserializeModel(fs.readFile(process.args[1]))[1]
-local raw = buffer.fromstring(fs.readFile(process.args[2]))
+local raw = string.split(fs.readFile(process.args[2]), "\n")
 
 local shown: buffer? = nil
 local writes, clock, decoded = 0, 0, false
@@ -85,11 +86,10 @@ for k, v in env do
 	table.insert(names, k)
 	table.insert(values, v)
 end
-local head = "--!native\nlocal " .. table.concat(names, ", ") .. " = ...\n"
-local Player = luau.load(head .. model:FindFirstChild("Player").Source, { codegenEnabled = true })(table.unpack(values))
+local head = (if process.args[4] then "" else "--!native\n") .. "local " .. table.concat(names, ", ") .. " = ...\n"
+local Player = luau.load(head .. model:FindFirstChild("Player").Source, { codegenEnabled = process.args[4] == nil })(table.unpack(values))
 local info = load(model:FindFirstChild("Info"))
 local art = Player.mount({}, model)
-local size = info.w * info.h * 4
 
 -- по хвостам кусков узнаём, какой кусок играет: каждый показанный кадр ищем среди записанных
 local first, total = {}, 0
@@ -99,10 +99,10 @@ for i, t in info.takes do
 		total += c.n
 	end
 end
-assert(buffer.len(raw) == total * size, "в записи не столько кадров")
+assert(#raw == total, "в записи не столько кадров")
 local index = {}
 for i = 0, total - 1 do
-	local h = serde.hash("sha256", buffer.readstring(raw, i * size, size))
+	local h = raw[i + 1]
 	index[h] = index[h] or {}
 	index[h][i] = true
 end

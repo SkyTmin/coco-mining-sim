@@ -1,19 +1,19 @@
 // Запись для Roblox: roblox <минут> <к/с> <семя> <папка> <player.luau>. Живьём такой кадр там не посчитать, поэтому жизнь
 // записывается кусками от исходной позы до исходной позы, а проигрыватель складывает их в случайном порядке.
 // Сначала жизнь проживается без рисования, потом кадры рисуют помощники: каждый живёт ту же жизнь и берёт свою долю.
-// Фон, который ходит по кругу (loop), лежит отдельно и один раз; в кусках — только то, что от него отличается.
+// Фон, который ходит по кругу (loop), лежит отдельно и один раз; в кусках — только то, что от него отличается. Сжимает codec.ts.
+import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { cpus } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { promisify } from 'node:util';
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
-import { constants, zstdCompress } from 'node:zlib';
 import { H, W } from '@art/engine/camera';
 import { Px } from '@art/engine/draw';
 import { compose as usual, type Painting } from '@art/engine/frame';
 import { len, sub, type V3 } from '@art/engine/math';
 import painting from '@art/src/painting';
+import { codecWorker, pack as press, type Track } from './codec';
 
 const art: Painting = painting, compose = art.compose ?? usual, [min, fps, seed] = process.argv.slice(2, 5).map(Number), dir = process.argv[5], player = process.argv[6];
 if (W % 4) throw new Error('ширина холста должна делиться на 4');
@@ -30,7 +30,8 @@ const pack = (): Uint16Array => {
   return f;
 };
 type Job = { frames: number[]; pokes: number[] };
-if (!isMainThread) {
+if (!isMainThread && workerData.codec) codecWorker();
+else if (!isMainThread) {
   const { frames, pokes } = workerData as Job; let n = 0;
   for (const at of frames) { while (n < at) { if (pokes.includes(n)) s.poke?.([0, 0, 0]); s.tick(); n++; } compose(s, px); const f = pack(); parentPort!.postMessage({ at, f }, [f.buffer as ArrayBuffer]); }
   parentPort!.postMessage({ seen });
@@ -119,57 +120,43 @@ const palette = Buffer.alloc(1024); palette[3] = 255; pal.forEach((c, i) => pale
 const esc = (t: string) => t.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]!);
 let ref = 0; const items: string[] = [], PART = 190000;
 const mod = (name: string, src: string) => `<Item class="ModuleScript" referent="R${ref++}"><Properties><string name="Name">${name}</string><ProtectedString name="Source">${esc(src)}</ProtectedString></Properties></Item>`;
-const squeeze = promisify(zstdCompress);
-// сжатие сразу берёт сотню мегабайт на кусок, поэтому жмём по нескольку, а не все разом: шесть минут иначе не влезают в память
-let busy = 0; const line: (() => void)[] = [];
-const press = async (b: Buffer): Promise<Buffer> => {
-  if (busy >= 4) await new Promise<void>((go) => line.push(go)); else busy++;
-  try { return await squeeze(b, { params: { [constants.ZSTD_c_compressionLevel]: 19, [constants.ZSTD_c_windowLog]: 23 } }); } finally { const next = line.shift(); if (next) next(); else busy--; }
-};
-const store = (z: Buffer): [string, number] => {
-  const text = z.toString('base64'), names: string[] = [];
+const store = (z: Uint8Array): string => {
+  const text = Buffer.from(z).toString('base64'), names: string[] = [];
   for (let o = 0; o < text.length; o += PART) { const d = `D${items.length + 1}`; items.push(mod(d, `return "${text.slice(o, o + PART)}"`)); names.push(`"${d}"`); }
-  return [`{ ${names.join(', ')} }`, z.length];
+  return `{ ${names.join(', ')} }`;
 };
-const put = (b: Buffer, at: number, f: Uint16Array, c?: number[]) => { for (let k = 0; k < N; k++) b[at + k] = to[c ? c[f[k]] : f[k]]; };
-let base = 0, bytes = 0, frames = 0, shown = 0;
-const flat = loops.map((l) => { const b = Buffer.alloc(l.length * N); l.forEach((f, i) => put(b, i * N, f)); return b; });
-const loopSpec = (await Promise.all(flat.map(press))).map((b) => { const [d, z] = store(b); base += z; return d; });
-/** Кусок: на кадр четыре байта (какой фон, тряска x и y плюс 128, вспышка), потом сами кадры. */
-const chunksOf = (t: Take): { n: number; b: Buffer }[] => {
-  const out: { n: number; b: Buffer }[] = [];
-  for (let i = 0; i < t.f.length; i += CH) {
-    const part = t.f.slice(i, i + CH), b = Buffer.alloc(part.length * (N + 4)), body = part.length * 4;
-    part.forEach((q, j) => {
-      const at = body + j * N; put(b, at, q.f, q.c);
-      let best = 0, same = -1;
-      flat.forEach((l, k) => { const o = ((i + j + 1) % LF) * N; let c = 0; for (let x = 0; x < N; x++) if (l[o + x] === b[at + x]) c++; if (c > same) { same = c; best = k; } });
-      if (flat.length) { const o = ((i + j + 1) % LF) * N, l = flat[best]; for (let x = 0; x < N; x++) if (l[o + x] === b[at + x]) { b[at + x] = 0; shown++; } }
-      b.set([best, q.dx + 128, q.dy + 128, q.flash], j * 4);
-    });
-    out.push({ n: part.length, b });
-  }
-  return out;
-};
-const spec: string[] = [];
+const put = (b: Uint8Array, at: number, f: Uint16Array, c?: number[]) => { for (let k = 0; k < N; k++) b[at + k] = to[c ? c[f[k]] : f[k]]; };
+const room = (n: number): [SharedArrayBuffer, Uint8Array] => { const b = new SharedArrayBuffer(n * N); return [b, new Uint8Array(b)]; };
+const shots = takes.flatMap((t) => t.f), frames = shots.length, [film, all] = room(frames); shots.forEach((q, i) => put(all, i * N, q.f, q.c));
+// фон по кругу; нет его — неподвижный: на каждом месте тот цвет, который там бывает чаще всего
+const [back, under] = room(loops.length * LF || 1); loops.forEach((l, k) => l.forEach((f, i) => put(under, (k * LF + i) * N, f)));
+if (!loops.length) { const c = new Uint32Array(256); for (let i = 0; i < N; i++) { c.fill(0); let m = 0; for (let f = 0; f < frames; f += CH / 2) { const v = all[f * N + i]; if (++c[v] > c[m]) m = v; } under[i] = m; } }
+const round = loops.length ? LF : 1, many = loops.length || 1, tracks: Track[] = []; let shown = 0;
 for (const t of takes) {
-  const parts = chunksOf(t), zs = await Promise.all(parts.map((c) => press(c.b))), chunks: string[] = []; let weight = 0;
-  zs.forEach((zb, i) => { const [d, z] = store(zb); weight += z; frames += parts[i].n; chunks.push(`{ n = ${parts[i].n}, d = ${d} }`); });
-  bytes += weight;
-  if (process.env.STUDIO_PARTS) console.log(`  ${(t.f.length / fps).toFixed(0).padStart(3)} с  ${(weight / 1048576).toFixed(2)} МБ  ${((weight / 1048576 / (t.f.length / fps)) * 60).toFixed(1)} МБ/мин  ${t.name}${t.tap ? ' (касание)' : ''}`);
-  spec.push(`\t\t{ tap = ${t.tap}, name = ${JSON.stringify(t.name)}, chunks = { ${chunks.join(', ')} } },`);
+  const from = tracks.reduce((a, b) => a + b.n, 0), heads = new Uint8Array(t.f.length * 4);
+  t.f.forEach((q, i) => { let best = 0, same = -1; for (let k = 0; k < many; k++) { const o = (k * round + ((i + 1) % round)) * N, a = (from + i) * N; let c = 0; for (let x = 0; x < N; x++) if (under[o + x] === all[a + x]) c++; if (c > same) { same = c; best = k; } } shown += same; heads.set([best, q.dx + 128, q.dy + 128, q.flash], i * 4); });
+  tracks.push({ frames: film, from, n: t.f.length, heads, still: false });
 }
-const info = `return {\n\ttitle = ${JSON.stringify(art.title)}, w = ${W}, h = ${H}, fps = ${fps},\n\tpalette = "${palette.toString('base64')}",\n\tloopFrames = ${flat.length ? LF : 1}, loops = { ${loopSpec.join(', ')} },\n\ttakes = {\n${spec.join('\n')}\n\t},\n}`;
+// круг фона пишется с первого кадра и на один длиннее: последний снова первый, проигрывателю остаётся список перемен
+for (let k = 0; k < many; k++) { const n = round > 1 ? round + 1 : 1, [b, lap] = room(n); for (let i = 0; i < n; i++) lap.set(under.subarray((k * round + ((i + 1) % round)) * N).subarray(0, N), i * N); tracks.push({ frames: b, from: 0, n, heads: new Uint8Array(n * 4), still: true }); }
+const packed = await press(W, H, fps, round, back, tracks, import.meta.url), weigh = (i: number) => packed.tracks[i].reduce((a, c) => a + c.b.length, 0), clips = (i: number) => `{ ${packed.tracks[i].map((c) => `{ n = ${c.n}, d = ${store(c.b)} }`).join(', ')} }`;
+const tables = store(packed.tables), loopSpec = loops.length ? loops.map((_, k) => clips(takes.length + k)) : [clips(takes.length)]; let bytes = 0, base = packed.tables.length; for (let k = 0; k < many; k++) base += weigh(takes.length + k);
+const spec = takes.map((t, i) => {
+  const weight = weigh(i); bytes += weight;
+  if (process.env.STUDIO_PARTS) console.log(`  ${(t.f.length / fps).toFixed(0).padStart(3)} с  ${(weight / 1048576).toFixed(2)} МБ  ${((weight / 1048576 / (t.f.length / fps)) * 60).toFixed(1)} МБ/мин  ${t.name}${t.tap ? ' (касание)' : ''}`);
+  return `\t\t{ tap = ${t.tap}, name = ${JSON.stringify(t.name)}, chunks = ${clips(i)} },`;
+});
+const info = `return {\n\ttitle = ${JSON.stringify(art.title)}, w = ${W}, h = ${H}, fps = ${fps},\n\tpalette = "${palette.toString('base64')}",\n\ttables = ${tables},\n\tloopFrames = ${round}, loops = { ${loopSpec.join(', ')} },\n\ttakes = {\n${spec.join('\n')}\n\t},\n}`;
 const id = dir.replace(/\/out$/, '').split('/').at(-1)!, file = join(dir, `${id}.rbxmx`);
 writeFileSync(file, `<roblox version="4"><Item class="Folder" referent="ROOT"><Properties><string name="Name">${id}</string></Properties>${mod('Player', readFileSync(player, 'utf8'))}${mod('Info', info)}<Item class="Folder" referent="DATA"><Properties><string name="Name">Data</string></Properties>${items.join('')}</Item></Item></roblox>`);
-// для самопроверки: кадры, какими их обязан показать проигрыватель
-if (process.env.STUDIO_DUMP) writeFileSync(process.env.STUDIO_DUMP, Buffer.concat(takes.flatMap((t) => t.f.map((q) => {
+// для самопроверки: отпечатки кадров, какими их обязан показать проигрыватель
+if (process.env.STUDIO_DUMP) writeFileSync(process.env.STUDIO_DUMP, takes.flatMap((t) => t.f.map((q) => {
   const b = Buffer.alloc(N * 4), light = q.flash / 255;
   for (let y = 0, k = 0; y < H; y++) for (let x = 0; x < W; x++, k++) { const c = to[q.c[q.f[Math.min(H - 1, Math.max(0, y + q.dy)) * W + Math.min(W - 1, Math.max(0, x + q.dx))]]] * 4; for (let i = 0; i < 3; i++) { const v = palette[c + i]; b[k * 4 + i] = q.flash ? Math.floor(v + (255 - v) * light + 0.5) : v; } b[k * 4 + 3] = 255; }
-  return b;
-}))));
+  return createHash('sha256').update(b).digest('hex');
+})).join('\n'));
 const mb = (b: number) => b / 1048576, sec = frames / fps, rate = (mb(bytes) / sec) * 60;
-console.log(`${file}\n${sec.toFixed(0)} с, ${takes.filter((t) => !t.tap).length} кусков${takes.some((t) => t.tap) ? ' и касание' : ''}, ${fps} к/с, цветов ${seen.length}; весит ${mb(bytes + base).toFixed(1)} МБ: фон ${mb(base).toFixed(1)} один раз, минута ${rate.toFixed(1)} МБ${flat.length ? `; фоном закрыто ${((100 * shown) / frames / N).toFixed(0)}% экрана` : ''}`);
+console.log(`${file}\n${sec.toFixed(0)} с, ${takes.filter((t) => !t.tap).length} кусков${takes.some((t) => t.tap) ? ' и касание' : ''}, ${fps} к/с, цветов ${seen.length}; весит ${mb(bytes + base).toFixed(1)} МБ: фон и таблица ${mb(base).toFixed(1)} один раз, минута ${rate.toFixed(1)} МБ${loops.length ? `; фоном закрыто ${((100 * shown) / frames / N).toFixed(0)}% экрана` : ''}`);
 if (rate > 4) warn.push('тяжело: больше 4 МБ на минуту. Весит то, что шевелится: качание на весь экран клади в loop, тряску и вспышку — в shift и flash');
 for (const w of warn) console.log('⚠ ' + w);
 }
