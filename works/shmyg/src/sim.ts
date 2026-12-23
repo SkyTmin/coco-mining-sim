@@ -40,7 +40,7 @@ export class Shmyg implements Life, View {
   private time(f = this.f, s = this.step): number { return s.idle ? ((f / s.n) * s.idle * 3) % 3 : ((s.skip ?? 0) + f) / 24; }
   tick(): void {
     this.n++; this.T = this.n / 24; this.f++;
-    if (this.f >= this.step.n) { this.from = this.pose(this.step.clip, this.step.idle ? 0 : this.time(this.step.n)); this.f = 0; this.i++; }
+    if (this.f >= this.step.n) { this.from = this.pose(this.step.clip, this.step.idle ? 0 : this.time(this.step.n)); this.f = 0; this.i++; if (this.q[this.i]?.tag === 'кит засыпает') this.from = null; }
     if (this.i >= this.q.length) { if (!this.bag.length) { const o = [...ORDER]; for (let k = o.length - 1; k > 0; k--) { const j = Math.floor(this.rnd() * (k + 1)); [o[k], o[j]] = [o[j], o[k]]; } this.bag = o.flat(); } const a = this.bag.shift()!, q = this.plan(a); this.fill(q, true); this.q = q; this.i = 0; this.now = a; this.log.push(`${this.T.toFixed(0)}:${a}`); }
     this.home = this.n % (ROUND * 24) === 0 && this.step.clip === 'idle' && this.f === 0; this.cur = null; if (this.f === 0) this.memo.clear();
     const s = this.step, fr = (s.skip ?? 0) + this.f, { P } = this.bare(); this.depth = this.bare().at[1]; this.leap = !!s.road?.air || (s.clip === 'trick' && fr > 60) || (s.clip === 'trick_b' && fr > 100) || s.clip === 'show' || s.clip === 'happy' || s.clip === 'happy-f2' || s.clip === 'phase' || (s.clip === 'trick-f2' && fr > 180) || s.clip === FLIGHT || (s.clip === 'calm' && fr > 38) || P.hidden;

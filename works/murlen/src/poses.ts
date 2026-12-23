@@ -9,7 +9,7 @@ export const clips: Record<string, { seconds: number; loop?: boolean }> = {
   fidget_b: { seconds: 2 },
   happy: { seconds: 2 },
   'happy-f2': { seconds: 2 },
-  trick: { seconds: 5.5 },
+  trick: { seconds: 7.1667 },
   trick_b: { seconds: 6 },
   phase: { seconds: 2 },
   'idle-f2': { seconds: 1.5, loop: true },
@@ -23,6 +23,8 @@ export const clips: Record<string, { seconds: number; loop?: boolean }> = {
   sleep_in: { seconds: 1.25 },
   sleep_out: { seconds: 1.25 },
   wake_startled: { seconds: 1 },
+  // дороги и трапеция: позы считает ways.ts
+  road: { seconds: 12 }, 'road-hop': { seconds: 12 }, 'road-fly': { seconds: 12 },
 };
 const left = (x: number, y: number, z: number) => reach('handL', [x, y, z]);
 const right = (x: number, y: number, z: number) => reach('handR', [x, y, z]);
@@ -30,12 +32,12 @@ const wandAt = (x: number, y: number, z: number) => aim('wandTip', [x, y, z]);
 const foot = (name: 'L' | 'R', x: number, y: number, z: number) => reach('foot' + name, [x, y, z]);
 type Track = [number, JointPose][];
 const F2 = { form: 1, hatLift: 6 };
-const f2 = (p: JointPose): JointPose => ({ ...F2, ...p });
+export const f2 = (p: JointPose): JointPose => ({ ...F2, ...p });
 const asleep = { sleep: 1, blink: 1, nod: 0.32, ear: -0.22, hatTilt: 0.5, tailUp: -0.3 };
 
 /** Effect beats shared with the painter of effects. */
 export const beats = {
-  trick: { tap1: 38, tap2: 46, pullStart: 55, pullEnd: 80, burst: 84, flyEnd: 110, landHat: 118, popDove: 124 },
+  trick: { tap1: 38, tap2: 46, pullStart: 55, pullEnd: 80, burst: 84, flyEnd: 150, landHat: 158, popDove: 164 },
   trick_b: { fanStart: 10, fanEnd: 26, springStart: 30, springEnd: 50, throwUp: 58, cardLand: 70, growEnd: 84, hopIn: 92, flipStart: 100, flipEnd: 114, hopOut: 120, cardBack: 128, caught: 136 },
   'trick-f2': { liftStart: 16, ringIn: 26, ringOut: 98, deck: 108, land: 118 },
   'trick_b-f2': { wrap: 16, spinEnd: 40, vanish: 50, wobble: 70, emergeStart: 84, emergeEnd: 100, hatUp: 104 },
@@ -88,11 +90,11 @@ export const tracks: Record<string, Track> = {
     [74, { ...left(16, -6, 44), hatInHand: 1, ...right(11, 27, 76), ...wandAt(9, 34, 90), smile: 1, ear: 0.5, tailUp: 0.5, nod: -0.2 }],
     [82, { ...left(16, -6, 44), hatInHand: 1, ...right(11, 28, 78), ...wandAt(7, 29, 99), twist: 0.2, smile: 1, nod: -0.25, mouth: 0.6 }],
     [92, { ...left(16, -6, 44), hatInHand: 1, ...right(9, 15, 46), gaze: -0.5, nod: -0.35, smile: 1 }],
-    [104, { ...left(16, -6, 44), hatInHand: 1, ...right(9, 15, 44), gaze: 0.6, nod: -0.2, smile: 1, twist: 0.12 }],
-    [112, { ...left(16, -6, 46), hatInHand: 1, hatTipToward: 0.3, ...right(10, 14, 44), nod: 0.2, smile: 0.8 }],
-    [118, { ...left(14, -6, 42), hatInHand: 1, squat: 3, smile: 0.8 }],
-    [121, { ...left(6, -12, 78), hatInHand: 0, smile: 1, tilt: 0.12, nod: 0.1 }],
-    [125, { pitch: 0.32, nod: 0.3, ...right(15, 12, 36), smile: 1 }], [130, {}], [132, {}]],
+    [108, { ...left(16, -6, 44), hatInHand: 1, ...right(9, 15, 44), gaze: -0.5, nod: -0.3, smile: 1, twist: -0.1 }], [126, { ...left(16, -6, 44), hatInHand: 1, ...right(9, 15, 44), gaze: 0.6, nod: -0.25, smile: 1, twist: 0.12 }], [144, { ...left(16, -6, 44), hatInHand: 1, ...right(9, 15, 44), gaze: 0.1, nod: 0.05, smile: 1, ear: 0.4 }],
+    [152, { ...left(16, -6, 46), hatInHand: 1, hatTipToward: 0.3, ...right(10, 14, 44), nod: 0.2, smile: 0.8 }],
+    [158, { ...left(14, -6, 42), hatInHand: 1, squat: 3, smile: 0.8 }],
+    [161, { ...left(6, -12, 78), hatInHand: 0, smile: 1, tilt: 0.12, nod: 0.1 }],
+    [165, { pitch: 0.32, nod: 0.3, ...right(15, 12, 36), smile: 1 }], [170, {}], [172, {}]],
   // The card door: fan, spring, a card grows into a door, he hops through it and back.
   trick_b: [[0, {}], [6, { ...left(14, -6, 44), ...right(14, 4, 44), wandHidden: 1, gaze: -0.1 }],
     [18, { ...left(15, -8, 46), ...right(14, 2, 44), wandHidden: 1, smile: 0.4, nod: 0.15 }],
@@ -179,7 +181,7 @@ export const tracks: Record<string, Track> = {
 };
 
 /** Keys that flip at their own frame instead of fading. */
-export const SWITCHES = new Set(['wandHidden', 'hatOff']);
+export const SWITCHES = new Set(['wandHidden', 'hatOff', 'gone', 'hatRun', 'sky', 'own']);
 function book(anim: string, t: number): JointPose {
   if (anim === 'sleep') return asleep;
   const keys = tracks[anim];

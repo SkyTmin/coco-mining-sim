@@ -1,7 +1,7 @@
 // Место: карниз над каньоном. Днём за спиной пантеры садится огромное солнце, столовые горы уходят в дымку, на карнизе
 // высечен круг с двумя орбитами. Вторая форма меняет само место: вместо солнца чёрная дыра с огненным ободом, вершины
 // гор отломились и висят, швы в камне светятся. Круг фона — 4 секунды.
-import { clamp, GND, H, hex, hyp, mix, project, Px, W, type RGB, type V3 } from '../engine/all';
+import { CAM, clamp, GND, H, hex, hyp, mix, project, Px, RAY, W, type RGB, type V3 } from '../engine/all';
 import { backEdge, HOME as F0, lipX, PUDDLE } from './place';
 
 export const ROUND = 4, SHADE: RGB = [0.5, 0.42, 0.66], TAU = Math.PI * 2;
@@ -31,14 +31,16 @@ const MESAS: Mesa[] = [
   { l: 2, a: -20, b: 22, top: 166 }, { l: 2, a: 350, b: 386, top: 82, cut: 116, up: 30 }, { l: 2, a: 404, b: 418, top: 132, cut: 144, up: 34 }, { l: 2, a: 250, b: 290, top: 178 }, { l: 2, a: 108, b: 150, top: 182 },
 ];
 const BASE = [198, 212, 240];
+/** На какой глубине мира стоит каждый ряд гор: за ближним рядом он пробегает. */
+const DEEP_Y = [-1900, -1150, -640];
 /** Насколько гора шире вершины на глубине d под ней: обрывы и осыпи по очереди. */
 const flare = (d: number, h: number) => { const k = d / h; return k < 0.3 ? k * 4 : k < 0.42 ? 1.2 + (k - 0.3) * 40 : k < 0.68 ? 6 + (k - 0.42) * 10 : 8.6 + (k - 0.68) * 62; };
 /** Клочок горы, который висит: точки относительно места. */
 interface Piece { x: number; y: number; c: RGB }
-interface Hang { P: Piece[]; ph: number; up: number }
+interface Hang { P: Piece[]; ph: number; up: number; l: number }
 
 export class Place {
-  floor = new Uint8Array(W * H);
+  floor = new Uint8Array(W * H); /** Расстояние до того, что загораживает героя: горы и сам карниз, когда он ниже его края. */ front = new Float32Array(W * H).fill(1e9); private f0 = new Float32Array(W * H).fill(1e9); private f1 = new Float32Array(W * H).fill(1e9);
   private day = new Uint32Array(W * H); private night = new Uint32Array(W * H); private far = new Float32Array(W * H);
   /** 1 — вода лужи, 2 — река, 3 — шов карниза, 4 — орбиты круга, 5 — диск солнца. */
   private kind = new Uint8Array(W * H); private seam = new Float32Array(W * H); private hang: Hang[] = []; private stars: [number, number, number, number][] = [];
@@ -72,11 +74,11 @@ export class Place {
       const u0 = at(x, y); if (u0 < 0 || y > bot - 9 + fbm(x * 0.05 + id * 3, 2) * 14 - 7 * (1 - Math.abs(u0 - 3)) * 0) continue; const u = u0 - 3, i = y * W + x, d = y - m.top, wv = Math.floor((y + Math.sin(x * 0.07 + id) * 1.5) / (2 + m.l)); let v = 1.9 + s * u * 1.15 + (h2(wv, id * 3) - 0.5) * 1.15 + (nz(x * 0.55, id * 9 + d * 0.03) - 0.5) * 1.5 - (d / h) * 0.7; if (m.l < 2) v += (d / h) * 1.3;
       if (at(x, y - 1) < 0) v = 4.4; else if (at(x + s * 1, y) < 0 || at(x + s * 2, y) < 0) v = Math.max(v, 3.9); const k = d / h; if ((k > 0.29 && k < 0.33) || (k > 0.66 && k < 0.7)) v += 0.8;
       const D = pick(R, v, x, y, 0.8), N = pick(NR, v * 0.95, x, y, 0.8), jag = m.cut ? m.cut + (nz(x * 0.16, id * 7) - 0.5) * 17 + (nz(x * 0.6, id * 3) - 0.5) * 6 : 0;
-      this.lay[i] = 1; this.kind[i] = 0; if (m.cut && y < jag) { this.put(i, D, null); P.push({ x, y, c: y > jag - 1.2 ? LIME[2] : y > jag - 2.4 ? LIME[0] : N }); this.lay[i] = 2; } else this.put(i, D, m.cut && y < jag + 1.1 ? LIME[2] : y < jag + 2.6 ? LIME[0] : N);
+      this.lay[i] = 1; this.kind[i] = 0; this.f0[i] = (DEEP_Y[m.l] - CAM[1]) / RAY[i * 3 + 1]; this.f1[i] = m.cut && y < jag ? 1e9 : this.f0[i]; if (m.cut && y < jag) { this.put(i, D, null); P.push({ x, y, c: y > jag - 1.2 ? LIME[2] : y > jag - 2.4 ? LIME[0] : N }); this.lay[i] = 2; } else this.put(i, D, m.cut && y < jag + 1.1 ? LIME[2] : y < jag + 2.6 ? LIME[0] : N);
     }
     if (m.cut) { // щебень под висящей вершиной
       for (let k = 0; k < 9; k++) { const X = Math.round(mix(m.a - 4, m.b + 4, h2(k, id + 9))), Y = Math.round(m.cut + 3 + h2(k, id + 5) * (m.up! + 4)), r = 1 + (k % 3); for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (Math.abs(x) + Math.abs(y) <= r + 0.4) P.push({ x: X + x, y: Y + y, c: NR[clamp(3 - (x * -s + y > 0 ? 2 : 0), 0, 4)] }); }
-      this.hang.push({ P, ph: id * 1.7, up: m.up! });
+      this.hang.push({ P, ph: id * 1.7, up: m.up!, l: m.l });
     }
   }
   /** Карниз: плиты песчаника со швами, круг с двумя орбитами, лужа, кромка на солнце. */
@@ -85,7 +87,7 @@ export class Place {
     const inside = (i: number) => { const X = GND[i * 2], Y = GND[i * 2 + 1]; if (!(Math.abs(X) < 1e4)) return false; const fx = X + F0[0], fy = Y * 0.6 + F0[1]; return fy > backEdge(fx) && fx < lipX(fy); };
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (inside(i)) this.floor[i] = 1; }
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const i = y * W + x; if (!this.floor[i]) continue; const X = GND[i * 2], Y = GND[i * 2 + 1], fx = X + F0[0], fy = Y * 0.6 + F0[1], [e, id] = cell(X, Y), g = nz(X * 0.55, Y * 0.35) * 0.9 + nz(X * 1.7, Y * 1.2) * 0.6 - 0.75, back = clamp(1 - (Y + 93) / 170), sun = Math.exp(-Math.abs(X + 40) / 120);
+      const i = y * W + x; if (!this.floor[i]) continue; this.f0[i] = this.f1[i] = -CAM[2] / RAY[i * 3 + 2] + 7; const X = GND[i * 2], Y = GND[i * 2 + 1], fx = X + F0[0], fy = Y * 0.6 + F0[1], [e, id] = cell(X, Y), g = nz(X * 0.55, Y * 0.35) * 0.9 + nz(X * 1.7, Y * 1.2) * 0.6 - 0.75, back = clamp(1 - (Y + 93) / 170), sun = Math.exp(-Math.abs(X + 40) / 120);
       let v = 1.75 + back * 1.75 * (0.5 + sun) + sun * 0.7 + (h2(id, 3) - 0.5) * 0.9 + g; const px = 1 / (project([X, Y, 0])[3] * 0.52); let sm0 = 0;
       const crack = e < 0.055 * px * 1.7, lit = !crack && cell(X, Y - px * 2.4)[0] < 0.055 * px * 1.7; if (crack) { v = 0.4; sm0 = 1; } else if (lit) v += 1.1;
       // песок наметён в низинах
@@ -107,10 +109,10 @@ export class Place {
   /** t — время круга, k — насколько место уже второе (волна бежит от пантеры). */
   paint(px: Px, t: number, k = 0): void {
     const u = (((t % ROUND) + ROUND) % ROUND) / ROUND, s = Math.floor(u * ROUND * 6 + 1e-6) / (ROUND * 6), to = new Uint32Array(px.data.buffer, px.data.byteOffset, W * H), r = k <= 0 ? -1 : k >= 1 ? 9 : k * 1.16, { day, night, far, kind, seam } = this, dark = (i: number) => far[i] < r;
-    for (let i = 0; i < W * H; i++) to[i] = far[i] < r ? night[i] : day[i];
+    for (let i = 0; i < W * H; i++) { const n = far[i] < r; to[i] = n ? night[i] : day[i]; this.front[i] = n ? this.f1[i] : this.f0[i]; }
     const set = (x: number, y: number, c: RGB) => px.set(x, y, c);
     if (k > 0) { this.hole(px, s, dark); for (const [x, y, a, b] of this.stars) { const i = y * W + x; if (!dark(i)) continue; const tw = 0.5 + 0.5 * Math.sin((s * (1 + Math.floor(b * 3)) + a) * TAU), c: RGB = a > 0.8 ? [214, 255, 140] : a > 0.6 ? [255, 214, 240] : [214, 232, 255]; if (tw > 0.25) set(x, y, c); if (a > 0.72 && tw > 0.7) for (const [p, q] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) set(x + p, y + q, NSKY[6]); }
-      for (const g of this.hang) { const dy = -Math.round(g.up * clamp((k - 0.35) / 0.65) ** 0.6 + 2 * Math.sin(s * TAU + g.ph)); for (const q of g.P) { const y = q.y + dy; if (q.x >= 0 && y >= 0 && q.x < W && far[q.y * W + clamp(q.x, 0, W - 1)] < r) set(q.x, y, q.c); } } }
+      for (const g of this.hang) { const dy = -Math.round(g.up * clamp((k - 0.35) / 0.65) ** 0.6 + 2 * Math.sin(s * TAU + g.ph)); for (const q of g.P) { const y = q.y + dy; if (q.x >= 0 && y >= 0 && q.x < W && far[q.y * W + clamp(q.x, 0, W - 1)] < r) { set(q.x, y, q.c); const j = y * W + q.x; this.front[j] = Math.min(this.front[j], (DEEP_Y[g.l] - CAM[1]) / RAY[j * 3 + 1]); } } } }
     // птицы: три одинаковые на одном круге, за круг фона каждая долетает до места следующей
     for (let j = 0; j < 3; j++) { const a = ((j + u) / 3) * TAU, X = Math.round(262 + Math.cos(a) * 34), Y = Math.round(62 + Math.sin(a) * 9), w = Math.sin((u * 6 + j / 3) * TAU) > 0 ? 1 : -1, z = Math.sin(a) > 0 ? 4 : 3, c: RGB = dark(Y * W + X) ? [150, 190, 255] : [44, 14, 60]; for (let q = -z; q <= z; q++) set(X + q, Y - Math.round((Math.abs(q) * w) / 2.2) + (Math.abs(q) > 2 ? 1 : 0), c); set(X, Y + 1, c); }
     for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) {

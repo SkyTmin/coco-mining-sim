@@ -7,11 +7,11 @@ import { Place, ROUND, SHADE, type MoonFace, type Toy } from './world';
 
 export interface View { T: number; /** Глубина мира, на которой он сейчас. */ depth: number; face: MoonFace; toy: Toy; scene(): Scene; effects(pens: { backdrop: Pen; under: Pen; above: Pen }): void }
 export interface Scene { rig: Rig | null; front: Rig | null; still: Rig | null; form: number; over: boolean; shadow: boolean; lids: number; zzz: number; behind: boolean; y: number }
-const INK_OUT: RGB = [18, 10, 40]; let place: Place | null = null; const lay = new Px(), sh = new Shade();
+const INK_OUT: RGB = [18, 10, 40]; let place: Place | null = null; const lay = new Px(), sh = new Shade(), deep = new Float32Array(W * H);
 export function scenery(px: Px, t: number): void { place ??= new Place(); px.z.fill(1e9); place.paint(px, t); }
 export function compose(S: View, px: Px, mode: Mode = 'full', parts: Px[] = []): void {
   const Q = S.scene(), rigs = (Q.behind ? [Q.rig, Q.still, Q.front] : [Q.still, Q.rig, Q.front]).filter((r): r is Rig => !!r), casts = [Q.shadow ? Q.rig : null, Q.rig ? Q.still : null].filter((r): r is Rig => !!r); look(Q.form); sh.build(casts.length ? casts : Q.rig ? [Q.rig] : []);
-  const bodies = (to: Px) => { to.obj.fill(0); rigs.forEach((r) => { to.z.fill(1e9); paintRig(to, r, 1, { out: INK_OUT, inner: 1.7 }, sh); }); };
+  const bodies = (to: Px) => { to.obj.fill(0); deep.fill(1e9); rigs.forEach((r) => { to.z.fill(1e9); paintRig(to, r, 1, { out: INK_OUT, inner: 1.7 }, sh); if (rigs.length > 1) for (let i = 0; i < W * H; i++) if (to.z[i] < 1e9) deep[i] = to.z[i]; }); if (rigs.length > 1) to.z.set(deep); };
   if (mode === 'draw') { bodies(px); return; } if (mode === 'full') { bodies(lay); parts = [lay]; }
   place ??= new Place(); px.z.fill(1e9); px.obj.fill(0); place.paint(px, S.T % ROUND, S.face, S.toy); const fr = place.front, fl = place.floor, d = px.data;
   const mk = () => { const p = new Pen(px); p.floor = (i) => fl[i] === 1; const y = S.depth; p.hide = (i) => fr[i] < 1e8 && CAM[1] + RAY[i * 3 + 1] * fr[i] > y; return p; }, backdrop = mk(), under = mk(), above = mk();

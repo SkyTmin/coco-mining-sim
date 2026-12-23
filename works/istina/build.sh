@@ -19,15 +19,15 @@ video() { # семя, с какой секунды, сколько секунд 
   story; for i in astral nadvoe rognit mona kvadrat dotyanulsya murlen shmyg raskat gravis ponchik zenit; do case $i in dotyanulsya) at=106;; murlen) at=36;; shmyg) at=22;; raskat) at=25.6;; gravis) at=0;; ponchik) at=0;; zenit) at=41;; *) at=0;; esac # обложка: лучшая поза, а не первый кадр
     ffmpeg -y -loglevel error -ss $at -i "a/$i.mp4" -frames:v 1 -vf scale=iw/2:ih/2:flags=neighbor "a/$i.png"; done
 }
-trio() { for i in murlen shmyg; do bundle "$PWD/record.ts" out/rec_$i.mjs "$W/$i"; done
-  # каждый ролик от исходной позы до исходной и со всеми номерами
-  node out/rec_murlen.mjs 1 23 58 a/murlen.mp4 25 & node out/rec_shmyg.mjs 2 11 110 a/shmyg.mp4 25 & wait
-  parts raskat 1 32 144:32 216:16 176:40 48:24 72:32 104:40 16:32 232:32; }
+trio() { # каждый ролик от исходной позы до исходной и со всеми номерами
+  parts murlen 1 33 8:24 32:20 52:24 76:40
+  parts shmyg 2 33 40:36 12:28 128:36 164:44 76:28 104:24
+  parts raskat 1 35 144:32 216:16 176:40 48:24 72:32 104:40 16:32 232:32; }
 parts() { # <имя> <семя> <crf> <[другое семя/]с какой секунды:сколько>…, начало только из списка «дома»: ролик по кускам от исходной позы до исходной, по четыре сразу, потом склейка без пересжатия
   local i=$1 s=$2 q=$3 n=0; shift 3; bundle "$PWD/record.ts" "out/rec_$i.mjs" "$W/$i";
   for c in "$@"; do z=$s; case $c in */*) z=${c%/*}; c=${c#*/};; esac; echo "$z ${c%:*} ${c#*:} out/p_$i$n.mp4 $q"; n=$((n+1)); done | xargs -P 4 -L 1 node "out/rec_$i.mjs"
   for k in $(seq 0 $(($#-1))); do echo "file p_$i$k.mp4"; done > "out/$i.txt"; ffmpeg -y -loglevel error -f concat -i "out/$i.txt" -c copy -movflags +faststart "a/$i.mp4"; }
-cats() { parts gravis 1 28 12:24 36:16 52:32 84:16 100:28; parts ponchik 1 29 8:16 24:36 60:24 84:16 100:36 136:20 156:36; parts zenit 1 33 208:48 16:32 48:40 256:64 88:24 2/264:32 112:40 152:16; }
+cats() { parts gravis 2 30 68:32 12:16 28:40 100:32 132:24 156:16 172:28; parts ponchik 1 29 8:16 24:36 60:24 84:16 100:36 136:20 156:36; parts zenit 1 33 208:48 16:32 48:40 256:64 88:24 2/264:32 112:40 152:16; }
 story() { # «Дотянулся» длинный, четыре минуты: круг режем на 12 долей, считаем по четыре, потом склеиваем
   bundle "$PWD/round.ts" out/round.mjs "$W/dotyanulsya"; seq 0 11 | xargs -P 4 -I{} node out/round.mjs 1 {} 12 out/d{}.mp4 32
   for k in $(seq 0 11); do echo "file d$k.mp4"; done > out/d.txt; ffmpeg -y -loglevel error -f concat -i out/d.txt -c copy -movflags +faststart a/dotyanulsya.mp4

@@ -10,12 +10,12 @@ export interface Scene { rig: Rig | null; front: Rig | null; form: number; white
 const INK_OUT: RGB = [5, 6, 22], GHOST: RGB = [150, 214, 255], B4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 /** Тело из молнии: в миг превращения он не белое пятно, а разряд — свет и тень остаются, краски раскаляются. */
 const BOLT: RGB[] = [[74, 52, 190], [128, 98, 240], [178, 166, 255], [222, 226, 255], [255, 255, 255]];
-let place: Place | null = null; const lay = new Px(), sh = new Shade();
+let place: Place | null = null; const lay = new Px(), sh = new Shade(), deep = new Float32Array(W * H);
 export function scenery(px: Px, t: number): void { place ??= new Place(); px.z.fill(1e9); place.paint(px, t, CALM); }
 export function compose(S: View, px: Px, mode: Mode = 'full', parts: Px[] = []): void {
   const Q = S.scene(), rigs = [Q.rig, Q.front].filter((r): r is Rig => !!r); look(Q.form); sh.build(Q.rig ? [Q.rig] : []);
   const tint = Q.white > 0.02 ? (c: RGB): RGB => { const l = c[0] * 0.3 + c[1] * 0.5 + c[2] * 0.2, e = BOLT[l < 26 ? 0 : l < 52 ? 1 : l < 92 ? 2 : l < 150 ? 3 : 4], w = Math.min(1, Q.white * 1.15); return [c[0] + (e[0] - c[0]) * w, c[1] + (e[1] - c[1]) * w, c[2] + (e[2] - c[2]) * w]; } : undefined;
-  const bodies = (to: Px) => { to.obj.fill(0); rigs.forEach((r) => { to.z.fill(1e9); paintRig(to, r, 1, { out: INK_OUT, inner: 1.7 }, sh, tint); }); };
+  const bodies = (to: Px) => { to.obj.fill(0); deep.fill(1e9); rigs.forEach((r) => { to.z.fill(1e9); paintRig(to, r, 1, { out: INK_OUT, inner: 1.7 }, sh, tint); if (rigs.length > 1) for (let i = 0; i < W * H; i++) if (to.z[i] < 1e9) deep[i] = to.z[i]; }); if (rigs.length > 1) to.z.set(deep); };
   if (mode === 'draw') { bodies(px); return; } if (mode === 'full') { bodies(lay); parts = [lay]; }
   place ??= new Place(); px.z.fill(1e9); px.obj.fill(0); place.paint(px, S.T % ROUND, S.heaven); const fl = place.floor, d = px.data;
   const mk = () => { const p = new Pen(px); p.floor = (i) => fl[i] === 1; const y = S.depth; p.hide = (i) => place!.deep[i] > y; return p; }, backdrop = mk(), under = mk(), above = mk();

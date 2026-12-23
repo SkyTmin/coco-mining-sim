@@ -80,7 +80,7 @@ const carry: Look = () => ({ loot: 1, ...R(7.5, 2.5, 9.5) });
 const brag: Look = (i, n) => {
   const k = rise(i, n, 10), show = ramp(i, 10, 20) * (1 - ramp(i, 46, 54)), dip = ramp(i, 50, 60) * (1 - ramp(i, 72, 80)), shh = ramp(i, 78, 88) * (1 - ramp(i, n - 14, n - 4)), loot = 1 - ramp(i, 58, 66), wob = Math.sin(i * 0.35);
   return { loot: loot > 0.02 ? loot : 0, lean: 0.8 * k, crouch: 0.8 * k, gaze: 0.22 * k + 0.1 * wob * show, tilt: (0.12 * wob * show - 0.1 * shh) * k, nod: 0.06 * k + 0.24 * dip, lookY: -0.7 * dip, smile: 1, wide: 0.4 * show, lid: 0.4 * shh, cheek: 0.6 * (show + shh), mouth: 0.4 * show, sand: dip, earL: -0.3 * k + 0.1 * wob, earR: -0.3 * k - 0.1 * wob,
-    ...R(7.5 + 1.8 * show - 3.9 * dip + 0.1 * shh, 2.5 + 2.4 * show + 4.3 * dip + 0.1 * shh, 9.5 + 2.6 * show - 3 * dip + 7.5 * shh) };
+    ...R(7.5 + 1.8 * show - 3.9 * dip + 2.6 * shh, 2.5 + 2.4 * show + 4.3 * dip - 1.7 * shh, 9.5 + 2.6 * show - 3 * dip + 6.6 * shh) };
 };
 // ——— кит ———
 /** Такты батута: три прыжка на спине, на третьем кит просыпается и пускает фонтан. */
@@ -101,7 +101,7 @@ const sit: Look = (i, n) => { const k = rise(i, n, 8), pat = ramp(i, 24, 32) * (
 const strip = (l: Look): Look => (i, n) => { const o = l(i, n); delete o.yaw; return o; };
 
 const T0 = lens(0, -10, 1), T1 = lens(-12, 34, 1.37), A = (sx: number, sy: number, y: number, t: number): P4 => [t, ...seen(sx, sy, y)], at3 = (t: number, p: V3): P4 => [t, ...p];
-const VANISH: P2 = [-36, -58], FENCE: P2 = [-26, -52], NEAR: P2 = [2, 46], GLASS: P2 = [6, 62];
+const VANISH: P2 = [-36, -58], FENCE: P2 = [-44, -44], NEAR: P2 = [2, 46], GLASS: P2 = [6, 62];
 export const ACTS: Record<string, () => Step[]> = {
   /** Скачет вглубь, прячется там за зонтом, исчезает; следы бегут через всё одеяло к стеклу. */
   невидимка: () => [hop(H, [[-18, -14], VANISH]), S('trick', VANISH, { tag: 'следы' })],
@@ -110,7 +110,7 @@ export const ACTS: Record<string, () => Step[]> = {
   прятки: () => [go(H, [[14, -30], [30, -76], [58, -88], HIDE], { face: 0, look: creep, speed: 46 }), stand(HIDE, STEAL.n, 0, steal, 0, 'кража'), hop(HIDE, [[34, -82], [-10, -50], [-4, 6], GLASS], { look: carry, tag: 'несёт' }), stand(GLASS, 122, 0, brag, 0, 'несёт'), hop(GLASS, [[-16, 40], H], { tag: 'вешает' })],
   /** Скачками с кровати на дальний холм. Холм оказывается китом: батут, фонтан и полёт обратно на зонте. */
   кит: () => [hop(H, [[12, -20], [18, -72], [...FLANK, 34] as never, [...BACK, 20] as never], { face: 0.1, tag: 'кит спит' }), bounce(), S('show', H, { tag: 'кит засыпает' })],
-  барашки: () => [S('phase'), hop(H, [[-22, -8], FENCE], { form: 1 }), S('trick-f2', FENCE), hop(FENCE, [[-24, -4], H], { form: 1 }), S('calm')],
+  барашки: () => [S('phase'), hop(H, [[-26, -8], FENCE], { form: 1 }), S('trick-f2', FENCE), hop(FENCE, [[-28, -4], H], { form: 1 }), S('calm')],
   /** На зонте за холмы, мимо кита, вокруг месяца, посидеть на нём и обратно — носом в стекло. */
   полёт: () => [S('phase'), S('idle-f2'), S('trick_b-f2', H, { n: 32 }), wing([at3(0, T0), A(238, 196, -90, 1), A(322, 158, -230, 2.2), A(246, 160, -390, 3.4), A(190, 118, -440, 4.3), A(116, 78, -590, 5.3), A(56, 84, -610, 6.1), A(66, 128, -570, 6.9), A(122, 116, -520, 7.6), at3(8.5, SEAT)], 0, 0, 'к месяцу'), stand([SEAT[0], SEAT[1]], MOONSIT, 0, strip(sit), SEAT[2], 'месяц', 'road-fly'), wing([at3(0, SEAT), A(150, 88, -440, 0.8), A(224, 176, -150, 1.7), at3(2.3, T1)], 0, 0, 'с месяца'), S('trick_b-f2', H, { skip: 126, n: 138 }), S('calm')],
 };

@@ -36,7 +36,7 @@ export function sparkle(p: Pen, [x, y]: XY, size: number, a = 1, palette = sand)
   flare(p, Math.round(x), Math.round(y), Math.max(1, Math.round(size * 0.9)), palette[3], a);
 }
 /** A puff of glowing sand: soft round clouds that swell and fade, grains flying out. */
-export function sandPuff(p: Pen, at: XY, age: number, life: number, n: number, reach: number, seed: number) {
+export function sandPuff(p: Pen, at: XY, age: number, life: number, n: number, reach: number, seed: number, size = 1) {
   if (age < 0 || age > life) return;
   const k = age / life;
   for (let i = 0; i < n; i++) {
@@ -44,7 +44,7 @@ export function sandPuff(p: Pen, at: XY, age: number, life: number, n: number, r
     const d = reach * Math.sqrt(k) * (0.12 + 0.88 * hash(i, seed, 2));
     const x = at[0] + Math.cos(a) * d,
       y = at[1] + Math.sin(a) * d * 0.6 - 6 * k;
-    const r = (2 + 5 * Math.min(1, k * 2.4) * (0.6 + hash(i, seed, 3) * 0.6)) * Math.min(1, (1 - k) * 1.8),
+    const r = size * (2 + 5 * Math.min(1, k * 2.4) * (0.6 + hash(i, seed, 3) * 0.6)) * Math.min(1, (1 - k) * 1.8),
       al = 1; // облачко не тает мутью, а сжимается
     ellFill(p, [x + r * 0.2, y + r * 0.25], r, r * 0.8, sand[0], al);
     ellFill(p, [x, y], r * 0.86, r * 0.72, sand[1], al);
@@ -178,7 +178,7 @@ function invisible(f: FxInput, frame: number) {
       ellFill(f.under, [px - 0.3, py - 0.7 * scale], 0.8 * scale, 0.8 * scale, sand[3], a);
       for (let k = -1; k <= 1; k++) ellFill(f.under, [px + k * 1.5 * scale, py + (1.1 - Math.abs(k) * 0.25) * scale], 0.75 * scale, 0.5 * scale, sand[2], a);
     }
-    if (age < 8) sandPuff(f.above, [at[0], at[1] - 2], age, 8, 5, 6 * scale, 20 + n);
+    if (age < 8) sandPuff(f.above, [at[0], at[1] - 2], age, 9, 6, 9 * scale, 20 + n, 0.3 * scale);
   }
   // «БУ!»: rays and sparks round him at the glass (he is on the over layer; the rays stay in the picture).
   if (frame >= B.boo && frame < B.boo + 14) {

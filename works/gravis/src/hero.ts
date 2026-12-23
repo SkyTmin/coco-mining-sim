@@ -5,7 +5,7 @@
 import { add, clamp, cross, dot, len, mixV, norm, sub, type RGB, type V3 } from '../engine/math';
 import { hide, hoop, lump, mul, sheet, spline, talon, tuft, wire, type Sec } from '../engine/body';
 import { hash, ik, mixc } from '../engine/old';
-import { F3, type Mat, type Rig } from '../engine/rig';
+import { F3, type Mat, Rig } from '../engine/rig';
 import { clock, crackC, eye, form, INK, LIME, LIMEDK, LIMEHI, limb, M, wingPat } from './skin';
 
 export type Pose = Record<string, number>;
@@ -228,6 +228,8 @@ export function drawGravis(r: Rig, p: Pose, yaw: number, feet: Record<string, V3
   r.tag = undefined; return j;
 }
 const s0 = 0;
+/** Точки тела без рисования. */
+export const sockets2 = (p: Pose, yaw: number, feet: Record<string, V3>, tail: [number, number][]): Record<string, V3> => { const r = new Rig(); r.dry = true; return drawGravis(r, p, yaw, feet, tail); };
 export type { RGB };
 /** Каменные крошки и ядро метеорита. */
 export function chip(r: Rig, at: V3, spin: number, R: number, k = 0): void { r.tag = 'камешки'; gem(r, at, [Math.sin(spin), Math.cos(spin * 0.7), 0.7], R * 1.35, M.rock[k % 5], spin); r.tag = undefined; }

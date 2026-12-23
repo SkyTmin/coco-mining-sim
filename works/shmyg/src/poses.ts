@@ -81,9 +81,9 @@ export const beats = {
  * from the place where he vanished, far back, feints left, pauses to look round, then runs across the whole bed to the glass. */
 export const PRINTS: [number, number, number][] = [
   [144, -46, -52],
-  [150, -66, -40],
-  [157, -76, -22],
-  [170, -58, -8],
+  [150, -58, -40],
+  [157, -56, -22],
+  [170, -46, -6],
   [175, -34, 2],
   [179, -8, 12],
   [183, 18, 24],
@@ -510,8 +510,8 @@ export const tracks: Record<string, Track> = {
     [104, { ...L(6.5, -6.5, 9.5), umbOpen: 0, umbSpin: 11, smile: 1, capeLift: 0.6 }],
     [109, { lift: 0.6, umbSpin: 4 * Math.PI, smile: 1, mouth: 0.4, capeLift: 1.6, earL: -0.3, earR: -0.3 }],
     [112, { crouch: 1.2, ...size(1.06, 0.94), umbSpin: 4 * Math.PI, smile: 1, earL: 0.3, earR: 0.3 }],
-    [118, { pitch: 0.45, ...R(6, 1, 12), ...L(5, -11, 10), umbF: 0.9, umbS: 1.0, umbSpin: 4 * Math.PI, nod: 0.3, blink: 1, smile: 1, earL: 0.65, earR: 0.65, tailSway: 0.3 }],
-    [128, { pitch: 0.48, ...R(6, 1, 12), ...L(5, -11.5, 9.5), umbF: 0.9, umbS: 1.0, umbSpin: 4 * Math.PI, nod: 0.32, blink: 1, smile: 1, earL: 0.7, earR: 0.7, tailSway: 0.35 }],
+    [118, { pitch: 0.45, ...R(9.6, 1.5, 11), ...L(5, -11, 10), umbF: 0.9, umbS: 1.0, umbSpin: 4 * Math.PI, nod: 0.3, blink: 1, smile: 1, earL: 0.65, earR: 0.65, tailSway: 0.3 }],
+    [128, { pitch: 0.48, ...R(9.6, 1.5, 11), ...L(5, -11.5, 9.5), umbF: 0.9, umbS: 1.0, umbSpin: 4 * Math.PI, nod: 0.32, blink: 1, smile: 1, earL: 0.7, earR: 0.7, tailSway: 0.35 }],
     [132, { lift: 0.6, umbSpin: 4 * Math.PI, ...size(0.97, 1.04), smile: 1, mouth: 0.4, earL: -0.3, earR: -0.3 }],
     [136, { umbSpin: 4 * Math.PI, lookX: 0.7, lid: 0.45, cheek: 0.8, smile: 1 }],
     [150, { umbSpin: 4 * Math.PI, lookX: 0.7, lid: 0.45, cheek: 0.8, smile: 1 }],
