@@ -11,11 +11,11 @@ import { constants, zstdCompress } from "node:zlib";
 var LOOK = {
   w: 480,
   h: 372,
-  tilt: 0.5,
-  dist: 900,
-  zoom: 1890,
+  tilt: 0.42,
+  dist: 400,
+  zoom: 990,
   target: [0, 0, 0],
-  cy: 304,
+  cy: 282,
   light: [-0.5, 0.62, 0.86],
   steps: [-0.3, 0.2, 0.68],
   edge: 6
@@ -213,7 +213,7 @@ function map(x, y, z) {
   }
   return d;
 }
-function draw(px2, prims, id2, outline, sm4, mask, side = 0) {
+function draw(px2, prims, id2, outline, sm5, mask, side = 0) {
   const sc = prims.map((p) => {
     const q = project(p.c);
     return { p, x: q[0], y: q[1], r: (p.br + p.k * 0.6) * q[3] * 1.04 + 1.5, n: len(sub(p.c, CAM)) };
@@ -308,7 +308,7 @@ function draw(px2, prims, id2, outline, sm4, mask, side = 0) {
             if (m.flat) l = -dot(n, r) * 1.3 - 0.2;
             else if (l > 0) {
               const o2 = add(p, n, 2.4);
-              if (sm4 && sm4.hit(o2[0], o2[1], o2[2], 2.6)) l = Math.min(l, 0.05);
+              if (sm5 && sm5.hit(o2[0], o2[1], o2[2], 2.6)) l = Math.min(l, 0.05);
             }
             let k = l > S3 ? 3 : l > S2 ? 2 : l > S1 ? 1 : 0;
             if (k === 0 && n[2] < -0.55 && p[2] < 40) k = 1;
@@ -360,11 +360,11 @@ function outlines(px2, thr = LOOK.edge) {
     px2.data[d + 2] = px2.ol[o + 2];
   }
 }
-function shadows(px2, sm4, mul2, dark2, mask, side = 0) {
+function shadows(px2, sm5, mul2, dark2, mask, side = 0) {
   for (let i = 0; i < W * H; i++) {
     if (mask && mask[i] !== side) continue;
     const gx = GND[i * 2];
-    if (gx !== gx || !sm4.hit(gx, GND[i * 2 + 1], 0.1, 0.5)) continue;
+    if (gx !== gx || !sm5.hit(gx, GND[i * 2 + 1], 0.1, 0.5)) continue;
     dark2[i] = 1;
     const d = i * 4;
     px2.data[d] *= mul2[0];
@@ -839,9 +839,9 @@ function paintRig(px2, r, obj, ink, sh2, tint) {
     if (q.k === 2 && q.g) skinM[q.g] = q.m;
     if (q.k === 0) {
       mats.push(q.m);
-      const [A, B, C] = q.a, c = project(q.c), K3 = c[3] * 1.06;
+      const [A, B, C] = q.a, c = project(q.c), K4 = c[3] * 1.06;
       if (c[2] < 8) return;
-      const ex = Math.hypot(A[0], B[0], C[0]) * K3 + 1, ey = Math.hypot(dot(A, UP), dot(B, UP), dot(C, UP)) * K3 + 1, x0 = Math.max(0, Math.floor(c[0] - ex)), x1 = Math.min(W - 1, Math.ceil(c[0] + ex)), y0 = Math.max(0, Math.floor(c[1] - ey)), y1 = Math.min(H - 1, Math.ceil(c[1] + ey));
+      const ex = Math.hypot(A[0], B[0], C[0]) * K4 + 1, ey = Math.hypot(dot(A, UP), dot(B, UP), dot(C, UP)) * K4 + 1, x0 = Math.max(0, Math.floor(c[0] - ex)), x1 = Math.min(W - 1, Math.ceil(c[0] + ex)), y0 = Math.max(0, Math.floor(c[1] - ey)), y1 = Math.min(H - 1, Math.ceil(c[1] + ey));
       if (x0 > x1 || y0 > y1) return;
       const ia = 1 / (dot(A, A) || 1e-9), ib = 1 / (dot(B, B) || 1e-9), ic = 1 / (dot(C, C) || 1e-9), o = add(CAM, q.c, -1), oa = dot(o, A) * ia, ob = dot(o, B) * ib, oc = dot(o, C) * ic, cc = oa * oa + ob * ob + oc * oc - 1, la = 1 / Math.sqrt(ia), lb = 1 / Math.sqrt(ib), lc = 1 / Math.sqrt(ic), g = q.m.glow ?? 0;
       for (let y = y0; y <= y1; y++) if (row(y)) for (let x = x0; x <= x1; x++) {
@@ -1247,23 +1247,23 @@ function star(p, cx, cy, r, n, rot) {
 // works/ponchik/src/keys.ts
 var smooth = (x) => x * x * (3 - 2 * x);
 function keyframer({ tracks: tracks2, lanes: lanes2 = {}, switches = /* @__PURE__ */ new Set(), linear = /* @__PURE__ */ new Set() }) {
-  const value = (name, K3, f) => {
-    if (f <= K3[0][0]) return K3[0][1];
-    const i = K3.findIndex(([t]) => t >= f);
-    if (i < 0) return K3[K3.length - 1][1];
-    const [a, va] = K3[i - 1], [b, vb] = K3[i];
+  const value = (name, K4, f) => {
+    if (f <= K4[0][0]) return K4[0][1];
+    const i = K4.findIndex(([t]) => t >= f);
+    if (i < 0) return K4[K4.length - 1][1];
+    const [a, va] = K4[i - 1], [b, vb] = K4[i];
     if (switches.has(name)) return f >= b ? vb : va;
     const u = (f - a) / (b - a);
     return va + (vb - va) * (linear.has(name) ? u : smooth(u));
   };
   return (clip, t) => {
-    const K3 = tracks2[clip];
-    if (!K3) throw Error("\u043D\u0435\u0442 \u0441\u0446\u0435\u043D\u044B " + clip);
-    const f = t * 24, i = K3.findIndex(([q]) => q >= f);
+    const K4 = tracks2[clip];
+    if (!K4) throw Error("\u043D\u0435\u0442 \u0441\u0446\u0435\u043D\u044B " + clip);
+    const f = t * 24, i = K4.findIndex(([q]) => q >= f);
     let p = {};
-    if (i <= 0) p = { ...K3[i === 0 ? 0 : K3.length - 1][1] };
+    if (i <= 0) p = { ...K4[i === 0 ? 0 : K4.length - 1][1] };
     else {
-      const [a, A] = K3[i - 1], [b, B] = K3[i], u = smooth((f - a) / (b - a));
+      const [a, A] = K4[i - 1], [b, B] = K4[i], u = smooth((f - a) / (b - a));
       for (const n of /* @__PURE__ */ new Set([...Object.keys(A), ...Object.keys(B)])) {
         const x = A[n] ?? 0, y = B[n] ?? 0;
         p[n] = switches.has(n) ? f >= b ? y : x : x * (1 - u) + y * u;
@@ -1404,9 +1404,9 @@ var orbit = (a, b, c, r, th0, th1, walk2 = true) => ({
 });
 var stay = (a, b, x, y, yaw, z = 0) => ({ a, b, at: () => ({ x, y, z, yaw }) });
 function pathLanes(spans, monkey2 = false) {
-  const K3 = monkey2 ? { x: "mX", y: "mY", z: "mZ", yaw: "mYaw", g: "mGait" } : { x: "X", y: "Y", z: "liftZ", yaw: "yaw", g: "gaitT" };
-  const out = { [K3.x]: [], [K3.y]: [], [K3.yaw]: [], [K3.g]: [] };
-  if (monkey2) out[K3.z] = [];
+  const K4 = monkey2 ? { x: "mX", y: "mY", z: "mZ", yaw: "mYaw", g: "mGait" } : { x: "X", y: "Y", z: "liftZ", yaw: "yaw", g: "gaitT" };
+  const out = { [K4.x]: [], [K4.y]: [], [K4.yaw]: [], [K4.g]: [] };
+  if (monkey2) out[K4.z] = [];
   let g = 0, prev = null, lastYaw = 0;
   for (const sp of spans) {
     for (let f = sp.a; f <= sp.b; f += 1) {
@@ -1416,32 +1416,32 @@ function pathLanes(spans, monkey2 = false) {
       while (yaw - lastYaw > Math.PI) yaw -= 2 * Math.PI;
       while (yaw - lastYaw < -Math.PI) yaw += 2 * Math.PI;
       lastYaw = yaw;
-      out[K3.x].push([f, p.x]);
-      out[K3.y].push([f, p.y]);
-      out[K3.yaw].push([f, yaw]);
-      out[K3.g].push([f, g]);
-      if (monkey2) out[K3.z].push([f, p.z ?? 0]);
+      out[K4.x].push([f, p.x]);
+      out[K4.y].push([f, p.y]);
+      out[K4.yaw].push([f, yaw]);
+      out[K4.g].push([f, g]);
+      if (monkey2) out[K4.z].push([f, p.z ?? 0]);
       prev = p;
     }
   }
-  const L2 = out[K3.yaw], f0 = L2[0][0], f1 = L2[L2.length - 1][0], Y = [];
+  const L2 = out[K4.yaw], f0 = L2[0][0], f1 = L2[L2.length - 1][0], Y = [];
   for (let f = f0, i = 0; f <= f1; f++) {
     while (i + 1 < L2.length && L2[i + 1][0] <= f) i++;
     const a = L2[i], b = L2[Math.min(i + 1, L2.length - 1)];
     Y.push(b[0] > a[0] ? a[1] + (b[1] - a[1]) * (f - a[0]) / (b[0] - a[0]) : a[1]);
   }
-  const W2 = [1, 2, 3, 2, 1], sm4 = Y.map((_, i) => W2.reduce((s2, w, k) => s2 + w * Y[Math.max(0, Math.min(Y.length - 1, i + k - 2))], 0) / 9);
-  sm4[0] = Y[0];
-  sm4[sm4.length - 1] = Y[Y.length - 1];
-  out[K3.yaw] = sm4.map((v, i) => [f0 + i, v]);
+  const W2 = [1, 2, 3, 2, 1], sm5 = Y.map((_, i) => W2.reduce((s2, w, k) => s2 + w * Y[Math.max(0, Math.min(Y.length - 1, i + k - 2))], 0) / 9);
+  sm5[0] = Y[0];
+  sm5[sm5.length - 1] = Y[Y.length - 1];
+  out[K4.yaw] = sm5.map((v, i) => [f0 + i, v]);
   if (!monkey2) {
-    const G = out[K3.g];
+    const G = out[K4.g];
     out.dash = G.map(([f, g2], i) => [f, i ? g2 - G[i - 1][1] : 0]);
   }
   if (!monkey2) {
     let t = 0;
-    out.turnT = sm4.map((v, i) => [f0 + i, t += Math.abs(v - sm4[Math.max(0, i - 1)])]);
-    out.turnW = sm4.map((v, i) => [f0 + i, Math.min(1, Math.abs(v - sm4[Math.max(0, i - 1)]) * 6)]);
+    out.turnT = sm5.map((v, i) => [f0 + i, t += Math.abs(v - sm5[Math.max(0, i - 1)])]);
+    out.turnW = sm5.map((v, i) => [f0 + i, Math.min(1, Math.abs(v - sm5[Math.max(0, i - 1)]) * 6)]);
   }
   return out;
 }
@@ -2622,9 +2622,9 @@ var num = (P2, t) => {
   return 0.5 * (2 * q + (u - p) * a + (2 * p - 5 * q + 4 * u - v) * a * a + (3 * q - p - 3 * u + v) * a * a * a);
 };
 var TAU2 = Math.PI * 2;
-function hide(r, K3, o) {
-  if (r.dry || r.thin) return (t) => ({ p: K3[Math.round(clamp(t) * (K3.length - 1))].c, n: [0, 0, 1], d: [1, 0, 0] });
-  const n = o.n ?? 18, m = o.m ?? (K3.length - 1) * 4, g = ++r.skin, C = K3.map((k) => k.c), S4 = K3.map((k) => k.s), F4 = K3.map((k) => k.f), w = K3.map((k) => k.w), fa = K3.map((k) => k.a), fb = K3.map((k) => k.b), e = K3.map((k) => k.e ?? 2);
+function hide(r, K4, o) {
+  if (r.dry || r.thin) return (t) => ({ p: K4[Math.round(clamp(t) * (K4.length - 1))].c, n: [0, 0, 1], d: [1, 0, 0] });
+  const n = o.n ?? 18, m = o.m ?? (K4.length - 1) * 4, g = ++r.skin, C = K4.map((k) => k.c), S4 = K4.map((k) => k.s), F4 = K4.map((k) => k.f), w = K4.map((k) => k.w), fa = K4.map((k) => k.a), fb = K4.map((k) => k.b), e = K4.map((k) => k.e ?? 2);
   let ct = -1, c = C[0], s2 = S4[0], f = F4[0], wt = 0, at0 = 0, bt = 0, ex = 1;
   const at3 = (t, a) => {
     if (t !== ct) {
@@ -2657,12 +2657,12 @@ function hide(r, K3, o) {
   }
   const width = Math.max(...per);
   for (let i = 0; i < m; i++) for (let j = 0; j < n; j++) {
-    const k = (j + 1) % n, M2 = typeof o.mat === "function" ? o.mat((i + 0.5) / m, (j + 0.5) / n * TAU2) : o.mat, v = (q) => q / n * TAU2 * width * 0.5;
-    r.poly([G[i][j], G[i][k], G[i + 1][k], G[i + 1][j]], M2, 0, [N3[i][j], N3[i][k], N3[i + 1][k], N3[i + 1][j]], o.two, [[L2[i], v(j)], [L2[i], v(j + 1)], [L2[i + 1], v(j + 1)], [L2[i + 1], v(j)]], g);
+    const k = (j + 1) % n, M3 = typeof o.mat === "function" ? o.mat((i + 0.5) / m, (j + 0.5) / n * TAU2) : o.mat, v = (q) => q / n * TAU2 * width * 0.5;
+    r.poly([G[i][j], G[i][k], G[i + 1][k], G[i + 1][j]], M3, 0, [N3[i][j], N3[i][k], N3[i + 1][k], N3[i + 1][j]], o.two, [[L2[i], v(j)], [L2[i], v(j + 1)], [L2[i + 1], v(j + 1)], [L2[i + 1], v(j)]], g);
   }
   for (const [on, i, sg] of [[o.cap0, 0, -1], [o.cap1, m, 1]]) if (on) {
-    const d = norm(mul(sub(spline(C, 1 * (i ? 1 : 0.02)), spline(C, i ? 0.98 : 0)), sg)), M2 = typeof o.mat === "function" ? o.mat(i ? 1 : 0, 1) : o.mat;
-    r.poly(G[i], M2, 0, G[i].map((_, j) => norm(add(N3[i][j], d, 1))), void 0, G[i].map((q) => [q[0], q[1]]), g);
+    const d = norm(mul(sub(spline(C, 1 * (i ? 1 : 0.02)), spline(C, i ? 0.98 : 0)), sg)), M3 = typeof o.mat === "function" ? o.mat(i ? 1 : 0, 1) : o.mat;
+    r.poly(G[i], M3, 0, G[i].map((_, j) => norm(add(N3[i][j], d, 1))), void 0, G[i].map((q) => [q[0], q[1]]), g);
   }
   return (t, a, out = 0) => {
     const p = at3(t, a), q = sub(at3(t, a + 0.05), at3(t, a - 0.05)), d = sub(at3(Math.min(1, t + 0.02), a), at3(Math.max(0, t - 0.02), a));
@@ -2874,7 +2874,7 @@ function eye(r, E, w, h, q) {
     }
     curve(r, P2, 0.12 * w, 0.12 * w, INKM);
   } else {
-    const I = Ep.at(0, q.lx * 0.4 * w * k, q.ly * 0.36 * h * k), z = 1 - q.pop * 0.35, e = 1 - 0.42 * (q.lx * q.lx + q.ly * q.ly);
+    const I = Ep.at(0, q.lx * 0.4 * w * k, q.ly * 0.36 * h * k), z = 1 - q.pop * 0.35, e = 1 - 0.2 * (q.lx * q.lx + q.ly * q.ly);
     r.ell(I, [0.36 * w * k * e, 0, 0], [0.2 * w * k, 0.62 * w * k * z, 0.7 * h * k * z], q.iris);
     r.ell(I, [0.43 * w * k * e, 0, 0], [0.18 * w * k, 0.44 * w * k * z, 0.52 * h * k * z], M.pupil);
     r.ell(I, [0.6 * w * k * e, -0.2 * w, 0.27 * h], [0.06 * w, 0.17 * w, 0.17 * w], { T: [[255, 255, 255], [255, 255, 255], [255, 255, 255], [255, 255, 255]], glow: 0.55 });
@@ -3153,7 +3153,7 @@ function furniture(r) {
   for (const s2 of [-1, 0, 1]) r.line(q.p(6.35, s2 * 0.5, 6.4), q.p(6.1, s2 * 0.25, 7.4), T.bun[1], 0, 0.3, 0.3);
   curve(r, [q.p(8.4, -3.4, 0.9), q.p(6.7, -5.6, 1.2)], 0.4, 0.5, M.wood);
   r.ell(frame(q.p(9.4, -2.1, 0.8), [0.6, 0.8, 0], [0, 0, 1]), [0, 0, 0], [2, 1.3, 0.9], M.steel, (v) => v[2] > 0.3);
-  const g = up(-48.4, 23.5, 0);
+  const g = up(-36.5, 33, 0);
   lathe(r, g, [[0, 4.6], [1, 5.4], [5.4, 6.4]], { ...M.basket, alt: (v) => Math.floor(v[0] / 1.1) + Math.floor(v[1] / 1.5) & 1 ? [T.basket[0], T.basket[1], T.basket[1], T.basket[2], T.basket[3]] : null }, { n: 26, m: 8, two: M.dark });
   hoop(r, g.p(0, 0, 5.5), g.f, g.s, 6.4, 0.55, () => M.basket, 24);
   for (let i = 0; i < 7; i++) {
@@ -3168,6 +3168,14 @@ function furniture(r) {
     r.cap([-54.6 + Math.sin(a) * 0.6, -31, 6.4], [-54.8 + Math.sin(a) * 3.4, -29.4 + i % 3 * 0.5, 0.4], 0.42, 0.28, M.basket);
   }
   hoop(r, [-54.6, -31, 6.2], [1, 0, 0], [0, 1, 0], 1, 0.35, () => M.red, 10);
+  for (const [x, y, l, w] of [[62, -423, 52, 1.5], [77, -424, 50, 1.5], [83, -432, 58, 1.7], [89, -421, 46, 1.5], [95, -430, 54, 1.6]]) {
+    const z = -73, t = [x + 5 + x % 7, y, z + l];
+    stalk(r, [x, y, z], t, w, [0.15, 0.32, 0.5, 0.68, 0.86], false);
+    for (let i = 0; i < 5; i++) {
+      const u = 0.5 + i * 0.12, s2 = i % 2 ? 1 : -1;
+      leaf(r, [x + (t[0] - x) * u, y, z + l * u], [s2, 0.4, 0.1 - i % 3 * 0.3], [0, 0, 1], 11, 1.7, { T: P("#2c7a40 #4ca048 #86c850 #c4ec70 #f0ffb0") }, 0.35);
+    }
+  }
   r.cap([-60, POLE.y, POLE.z], [60, POLE.y, POLE.z], 0.85, 0.85, { T: P("#24100e #4c2a16 #7c4e22 #b07c38"), spec: false });
   for (const x of [-46, -31, -17, 3, 17, 31, 46]) r.cap([x - 0.3, POLE.y, POLE.z], [x + 0.3, POLE.y, POLE.z], 1.08, 1.08, { T: P("#1e0c0e #3a1c12 #5e3618 #8a5628") });
 }
@@ -3294,7 +3302,7 @@ var Place = class {
   blend = new Uint32Array(W * H);
   bk = -1;
   constructor() {
-    const px2 = new Px(), D2 = px2.data, near2 = [0, 0, 0];
+    const px2 = new Px(), D2 = px2.data, near2 = [0, 0, 0], gate = [];
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const i = y * W + x, r2 = [RAY[i * 3], RAY[i * 3 + 1], RAY[i * 3 + 2]], tw = (WALL * S - CAM[1]) / r2[1], tf = r2[2] < -1e-4 ? -CAM[2] / r2[2] : 1e9, t = Math.min(tw, tf), p = add(CAM, r2, t);
       this.z[i] = t;
@@ -3309,7 +3317,9 @@ var Place = class {
         } else {
           c = [0, 0, 0];
           this.win.push(i);
+          this.z[i] = 1e9;
         }
+        if (p[2] / S < 31.1 && p[0] / S > KITCHEN.door.x0 && p[0] / S < KITCHEN.door.x1) gate.push(i);
       }
       n = dusk(c, p, 0, 0, x, y);
       const o = i * 4;
@@ -3326,6 +3336,7 @@ var Place = class {
     sh2.build([r]);
     const base = new Uint8ClampedArray(D2);
     for (let i = 0; i < W * H; i++) {
+      if (this.z[i] > 1e8) continue;
       const p = add(CAM, [RAY[i * 3], RAY[i * 3 + 1], RAY[i * 3 + 2]], this.z[i]);
       if (sh2.hit(p[0], p[1] + 0.3, p[2] + 0.2, 1.6)) {
         this.shut[i] = 1;
@@ -3349,8 +3360,10 @@ var Place = class {
     shot();
     this.day.set(u);
     for (let i = 0; i < W * H; i++) if (px2.obj[i]) this.obj[i] = 1;
+    for (const i of this.win) this.shut[i] = 1;
     this.win = this.win.filter((i) => !px2.obj[i]);
     this.z.set(px2.z);
+    for (const i of gate) if (!px2.obj[i]) this.z[i] += 60;
     for (let i = 0; i < W * H; i++) {
       const p = this.z[i] < 1e8 ? add(CAM, [RAY[i * 3], RAY[i * 3 + 1], RAY[i * 3 + 2]], this.z[i]) : near2;
       this.pos.set(p, i * 3);
@@ -3818,15 +3831,15 @@ function head(r, Hd, A, j, cx, knight, heat) {
   if (full && !(knight && a("helmetSlide") < 0.2 && a("form") > 0.5 && false)) {
     for (const [f, s2, l, k] of [[0.8, -0.8, 2.6, -0.5], [0.4, 0.3, 3.3, 0.15], [0.9, 1.1, 2.3, 0.6], [-1.2, -0.2, 2.6, -0.1]]) if (!knight) tuft(r, Hd.p(f, s2, HEAD[2] - 0.35), Hd.p(f + 1.1, s2 + k * 2.4, HEAD[2] + l), 0.75, Hd.f, honey > 0.3 ? M.honey : wt, honey > 0.3 ? M.honey : wd, 0.4);
   }
-  const mz = onHead(Hd, HEAD, 0, -0.34), Z = new F3(add(mz.p, mz.n, -1.5), Hd.f, Hd.s, Hd.u), chat = a("chatter"), open = sat(a("mouth") + (a("chew") ? 0.18 + 0.18 * Math.sin(cx.t * TAU3 * 4) : 0) + chat * (0.16 + 0.16 * Math.sin(cx.t * TAU3 * 9))), mu = { T: heat > 0.75 ? T.heat : T.white, fur: 0.5 };
-  for (const s2 of [-1, 1]) r.ell(Z, [0.1, s2 * 1.5, 0.15], [2.75, 2.55, 2.1], mu);
-  r.ell(Z, [0.1, 0, -1.55 - open * 1.5], [2.2, 2.35 + open * 0.3 + a("wide") * 0.5, 1.35], mu);
-  r.ell(Z, [2.55, 0, 1.35], [0.85, 1.55, 0.92], M.nose);
-  r.ell(Z, [2.75, 0, 0.75], [0.6, 0.75, 0.7], M.nose);
-  j.nose = Z.p(3.4, 0, 1.25);
-  j.mouth = Z.p(2.7, 0, -0.9);
+  const mz = onHead(Hd, HEAD, 0, -0.34), Z2 = new F3(add(mz.p, mz.n, -1.5), Hd.f, Hd.s, Hd.u), chat = a("chatter"), open = sat(a("mouth") + (a("chew") ? 0.18 + 0.18 * Math.sin(cx.t * TAU3 * 4) : 0) + chat * (0.16 + 0.16 * Math.sin(cx.t * TAU3 * 9))), mu = { T: heat > 0.75 ? T.heat : T.white, fur: 0.5 };
+  for (const s2 of [-1, 1]) r.ell(Z2, [0.1, s2 * 1.5, 0.15], [2.75, 2.55, 2.1], mu);
+  r.ell(Z2, [0.1, 0, -1.55 - open * 1.5], [2.2, 2.35 + open * 0.3 + a("wide") * 0.5, 1.35], mu);
+  r.ell(Z2, [2.55, 0, 1.35], [0.85, 1.55, 0.92], M.nose);
+  r.ell(Z2, [2.75, 0, 0.75], [0.6, 0.75, 0.7], M.nose);
+  j.nose = Z2.p(3.4, 0, 1.25);
+  j.mouth = Z2.p(2.7, 0, -0.9);
   if (open > 0.06) {
-    const O = Z.at(1.95, 0, -0.85 - open * 0.55);
+    const O = Z2.at(1.95, 0, -0.85 - open * 0.55);
     r.ell(O, [0, 0, 0], [1, 1.35 + open * 1 + a("wide") * 0.9, 0.42 + open * 1.45], M.mouth);
     r.ell(O, [0.35, 0, -0.3 - open * 0.72], [0.85, 0.95 + open * 0.6, 0.3 + open * 0.55], M.tongue);
     if (a("teeth") > 0.3 || chat > 0.3 || open > 0.45) for (const s2 of [-1, 1]) r.ell(O, [0.78, s2 * 0.42, 0.32 + open * 0.85], [0.36, 0.38, 0.46], M.tooth);
@@ -3836,9 +3849,9 @@ function head(r, Hd, A, j, cx, knight, heat) {
       curve(r, [O.p(0.6, 0.5, -0.4), O.p(1.5, 0.9, -0.9), O.p(1.7, 1.1, -1.6 - t * 1.7)], 0.66, 0.8, M.tongue);
     }
   } else {
-    const sml = a("smile") + 0.6, wv = a("wavy"), pt = (u) => Z.p(2.92 - Math.abs(u) * 1.25 - u * u * 0.6, u * 3.7, -0.75 + sml * (u * u * 2.8 - 0.15) + wv * 0.32 * Math.sin(u * 22 + cx.t * 30));
+    const sml = a("smile") + 0.6, wv = a("wavy"), pt = (u) => Z2.p(2.92 - Math.abs(u) * 1.25 - u * u * 0.6, u * 3.7, -0.75 + sml * (u * u * 2.8 - 0.15) + wv * 0.32 * Math.sin(u * 22 + cx.t * 30));
     curve(r, Array.from({ length: 11 }, (_, i) => pt(i / 10 - 0.5)), 0.23, 0.23, INKM);
-    r.cap(Z.p(3.05, 0, 0.35), Z.p(2.95, 0, -0.8), 0.2, 0.2, INKM);
+    r.cap(Z2.p(3.05, 0, 0.35), Z2.p(2.95, 0, -0.8), 0.2, 0.2, INKM);
   }
   const under = knight ? step(-1.2, -0.2, a("helmetSlide")) : 0;
   for (const s2 of [-1, 1]) {
@@ -4003,6 +4016,221 @@ function spoonAt(r, b, d, f) {
   r.ell(S4, [0, 0, 0], [2.6, 1.95, 0.95], M.wood);
   r.ell(S4, [0.1, 0, 0.42], [1.95, 1.4, 0.68], { T: [T.wood[0], T.wood[1], T.wood[1], T.wood[2], T.wood[3]] });
 }
+
+// works/ponchik/src/ways.ts
+var hand2 = (n, x, y, z) => reach("hand" + n, [x, y, z]);
+var mHand2 = (n, x, y, z) => reach("mHand" + n, [x, y, z]);
+var both2 = (x, y, z) => ({ ...hand2("R", x, y, z), ...hand2("L", x, -y, z) });
+var mBoth2 = (x, y, z) => ({ ...mHand2("R", x, y, z), ...mHand2("L", x, -y, z) });
+var sm4 = (x) => {
+  x = Math.max(0, Math.min(1, x));
+  return x * x * (3 - 2 * x);
+};
+var stay2 = (a, b, p, yaw, z = 0) => ({ a, b, at: () => ({ x: p[0], y: p[1], z, yaw }) });
+var way = (a, b, pts) => {
+  const L2 = [], g = (i) => pts[Math.max(0, Math.min(pts.length - 1, i))], N3 = 40;
+  for (let i = 0; i + 1 < pts.length; i++) for (let k = 0; k < N3; k++) {
+    const u = k / N3, q = [g(i - 1), g(i), g(i + 1), g(i + 2)], c = (n) => 0.5 * (2 * q[1][n] + (q[2][n] - q[0][n]) * u + (2 * q[0][n] - 5 * q[1][n] + 4 * q[2][n] - q[3][n]) * u * u + (3 * q[1][n] - q[0][n] - 3 * q[2][n] + q[3][n]) * u ** 3);
+    L2.push([c(0), c(1)]);
+  }
+  L2.push(pts[pts.length - 1]);
+  const D2 = [0];
+  for (let i = 1; i < L2.length; i++) D2.push(D2[i - 1] + Math.hypot(L2[i][0] - L2[i - 1][0], L2[i][1] - L2[i - 1][1]));
+  const all = D2[D2.length - 1], at3 = (d) => {
+    d = Math.max(0, Math.min(all, d));
+    let i = 1;
+    while (i < D2.length - 1 && D2[i] < d) i++;
+    const u = (d - D2[i - 1]) / (D2[i] - D2[i - 1] || 1);
+    return [L2[i - 1][0] + (L2[i][0] - L2[i - 1][0]) * u, L2[i - 1][1] + (L2[i][1] - L2[i - 1][1]) * u];
+  };
+  return { a, b, walk: true, at: (u) => {
+    const d = all * u, p = at3(d), q = at3(d + 2.5), o = at3(d - 2.5);
+    return { x: p[0], y: p[1], yaw: Math.atan2(q[1] - o[1], q[0] - o[0]) - 1 };
+  } };
+};
+var TB2 = KITCHEN.table;
+var ON_TB = [TB2.x + 0.5, TB2.y - 1];
+var HOME = [0, 0];
+var SILL = [18.2, -60.5];
+var GLASS2 = [7, 45];
+var M_LEAP = [-14, 30];
+var M_GLASS = [-9, 56];
+var HIDE = [-38, -5];
+var DOOR = [-7, -28];
+var garden = { open: [40, 48], shut: [78, 86], lid: [222, 286], lidHome: 300, bun: 228, face: 246, seen: 262, gone: 276, slam: 286, close: [328, 340], drop: 372, eat: 382, end: 444 };
+function gardenDoor(f) {
+  const g = garden;
+  if (f < g.open[0]) return 0;
+  if (f < g.shut[1]) return 2.75 * sm4((f - g.open[0]) / 8) * (1 - sm4((f - g.shut[0]) / 8));
+  if (f < g.slam) return 0;
+  if (f < g.slam + 3) return 2.95 * (f - g.slam) / 3;
+  return (2.8 + 0.15 * Math.exp(-(f - g.slam - 3) / 3) * Math.cos((f - g.slam - 3) * 1.4)) * (1 - sm4((f - g.close[0]) / 12));
+}
+var M2 = { mOn: 0 };
+var MR = { mOn: 0, mRun: 1 };
+var GONE2 = { hidden: 1, noShadow: 1 };
+var JOG = { gait: 1, ...both2(4, 8, 12) };
+var BACK = { bamboo: 1, bambooEar: 1 };
+var DASH = { ...BACK, wheel: 1, pitch: 0.26, lean: 1.2, ...both2(-2, 9, 10), earBack: 1, browIn: 1, mouth: 0.6, teeth: 1 };
+var SEEK = { ...BACK, ...both2(8.4, 7.6, 19), browIn: 0.8, pop: 0.35, lean: 0.8 };
+var HUSH = { ...mHand2("R", 3.3, 0.25, 2.9), ...mHand2("L", 1.4, -2.2, 0.2), mSmile: 1, mSmirk: 1 };
+var MUNCH = (k) => ({ mSit: 1, mBun: 1, mLid: 1, ...mHand2("R", 2.7 + 0.3 * k, 0.9, 2.2 + 0.6 * k), ...mHand2("L", 0.6, -2.8, 0.4), mSquint: 0.7, mSmile: 1, mMouth: 0.5 * k, mNod: 0.12 * k });
+var PEEP = { mBun: 1, ...mHand2("R", 1.6, 2.2, 2.6), ...mHand2("L", 2.2, -1.4, 0.4), mPop: 0.3, mBrowUp: 1 };
+var sad = [
+  [0, { ...REST }],
+  // дожевал последний стебель: лапы пустые
+  [8, { ...REST, chew: 1, lid: 0.5, smile: 0.6 }],
+  [11, { ...ON, ...both2(7.2, 4.2, 13), lookY: -0.8, nod: 0.18, pop: 0.3, browUp: 0.6, mLookY: -0.6, mNod: 0.4 }],
+  [20, { ...ON, ...both2(7.4, 5.6, 12), lookY: -0.8, nod: 0.2, browSad: 0.8, mLookY: -0.6, mNod: 0.4 }],
+  [24, { ...ON, ...JOG, browIn: 0.3, mSmirk: 1, ...mBoth2(1, 3.3, -1) }],
+  [34, { ...JOG, mOn: 1, mSmirk: 1, mJump: -0.3, ...mBoth2(1.6, 2.4, 3) }],
+  [37, { ...JOG, ...M2, mJump: 1, ...mBoth2(1.6, 2.4, 3.4), mSmirk: 1 }],
+  [46, { gait: 0, ...hand2("R", 8, 4, 16), ...hand2("L", 4, -8, 12), ...M2, mPitch: 0.4, ...mBoth2(2, 2.6, -1.6) }],
+  // дверь узкая: застрял, поднажал, выскочил
+  [52, { gait: 1, ...both2(3, 6, 13), sqz: -0.1, pitch: 0.2, ...M2, ...mBoth2(1.4, 2, 0), mGaze: 0.5 }],
+  [57, { gait: 1, ...both2(4, 5, 17), sqx: -0.36, sqz: -0.17, sqy: 0.12, pitch: 0.3, pop: 0.8, ...M2, mSquint: 0.6, mMouth: 0.7, mGaze: 0.5, ...mHand2("R", 2.8, 0.4, 2.8), ...mHand2("L", 1.2, -2, 0) }],
+  [61, { gait: 0.6, ...both2(4, 5, 18), sqx: -0.32, sqz: -0.15, sqy: 0.08, pitch: 0.3, pop: 0.9, roll: 0.09, ...M2, mSquint: 0.8, mMouth: 1, mGaze: 0.5, ...mHand2("R", 2.8, 0.4, 2.8), ...mHand2("L", 1.2, -2, 0) }],
+  [65, { gait: 0.6, ...both2(4, 5, 18), sqx: -0.4, sqz: -0.17, sqy: 0.08, pitch: 0.34, pop: 0.9, roll: -0.09, ...M2, mSquint: 0.8, mMouth: 0.8, mGaze: 0.5, ...mHand2("R", 2.8, 0.4, 2.8), ...mHand2("L", 1.2, -2, 0) }],
+  [70, { ...JOG, sqx: -0.2, sqz: -0.16, pitch: 0.24, ...M2, mSmile: 1, mSmirk: 1, mGaze: 0.5, ...mBoth2(1.4, 2, 0) }],
+  [84, { ...JOG, ...M2, mSmile: 1, mSmirk: 1, mGaze: 0.2, ...mBoth2(1.8, 1.2, 1.4) }],
+  // панда за окном, обезьянка бежит к стеклу
+  [90, { ...GONE2, ...M2, mJump: 0.6, ...mBoth2(1.6, 2.4, 3) }],
+  [98, { ...JOG, ...MR, mSmile: 1 }],
+  [124, { ...JOG, ...MR, mSmile: 1 }],
+  [130, { ...JOG, ...M2, ...mBoth2(2.4, 2.4, 3.4), mPitch: -0.2, mSmile: 1 }],
+  [138, { ...GONE2, ...M2, ...mBoth2(2.9, 1.7, 2.6), mPop: 0.4, mBrowUp: 1, mGaze: -0.35, mLookX: -0.7 }],
+  [146, { ...GONE2, ...M2, ...mBoth2(2.9, 1.7, 2.9), mPop: 0.4, mBrowUp: 1, mGaze: 0.4, mLookX: 0.7 }],
+  [153, { ...JOG, ...M2, ...HUSH, mBrowUp: 0.6 }],
+  [166, { ...JOG, ...M2, ...HUSH, mTilt: 0.16 }],
+  [172, { ...JOG, ...M2, ...HUSH, mWink: 1, mTilt: 0.16 }],
+  [178, { ...JOG, ...M2, ...mHand2("R", 2.2, 2.4, 3.8), ...mHand2("L", 1.2, -2.2, 0), mSmile: 1 }],
+  [184, { gait: 0, ...both2(6, 3, 21), ...MR, mSmile: 1 }],
+  // роща: ухватил стебель и трясёт
+  [190, { ...both2(7, 3, 22), pitch: -0.16, ...MR, mSmile: 1 }],
+  [195, { ...both2(7, 3, 20), pitch: 0.14, ...MR, mSmile: 1 }],
+  [200, { ...both2(7, 3, 22), pitch: -0.2, ...MR, mSmile: 1 }],
+  [205, { ...BACK, ...both2(5, 8, 20), pitch: 0.05, jump: 3, air: 1, ...M2, mJump: 1, ...mBoth2(1.8, 2.4, 3) }],
+  [213, { ...BACK, ...JOG, ...M2, ...mBoth2(2.2, 1.2, 2.4), mTongue: 1, mSmile: 1 }],
+  [220, { ...BACK, ...JOG, ...M2, ...mHand2("L", 2.8, -1.2, 1.6), ...mHand2("R", 2.2, 1.6, 2), mTongue: 1, mSmile: 1 }],
+  [225, { ...BACK, ...JOG, ...M2, mLid: 1, ...mHand2("L", 0.8, -2.8, 2.4), ...mHand2("R", 3.2, 0.8, 0), mPitch: 0.3, mTongue: 1 }],
+  [229, { ...BACK, ...JOG, ...M2, mLid: 1, mBun: 1, ...mHand2("L", 0.8, -2.8, 1.4), ...mHand2("R", 2.2, 2, 3.4), mPop: 0.3, mSmile: 1 }],
+  [236, { ...BACK, ...JOG, ...M2, ...MUNCH(1) }],
+  [241, { ...GONE2, ...M2, ...MUNCH(0) }],
+  // лицо во всё окно
+  [246, { ...BACK, ...both2(6, 9, 16), browUp: 0.8, ...M2, ...MUNCH(1) }],
+  [251, { ...BACK, ...both2(8, 8.6, 21), browUp: 0.8, pop: 0.2, ...M2, ...MUNCH(0) }],
+  [256, { ...BACK, ...both2(8, 8.6, 21.5), gaze: -0.5, lookX: -0.7, pop: 0.9, browUp: 1, mouth: 0.5, ...M2, ...MUNCH(1) }],
+  [262, { ...BACK, ...both2(8, 8.6, 21), gaze: -0.5, lookX: -0.7, browIn: 1, teeth: 1, mouth: 0.4, ...M2, ...MUNCH(0) }],
+  [266, { ...BACK, ...hand2("L", 8, -8.6, 21), ...hand2("R", 9.6, 6.6, 24), gaze: -0.5, lookX: -0.7, browIn: 1, teeth: 1, mouth: 0.5, ...M2, mSit: 1, mBun: 1, mLid: 1, ...mHand2("R", 2.4, 1.4, 1.8), ...mHand2("L", 0.6, -2.8, 0.4), mPop: 0.9, mBrowUp: 1, mGaze: 0.9 }],
+  [274, { ...BACK, ...hand2("L", 8, -8.6, 21), ...hand2("R", 9.6, 6.6, 22), gaze: -0.5, lookX: -0.7, browIn: 1, teeth: 1, mouth: 0.5, ...M2, mSit: 1, mBun: 1, mLid: 1, ...mHand2("R", 2, 1.8, 1.4), ...mHand2("L", 0.6, -2.8, 0.4), mPop: 1, mBrowUp: 1, mGaze: 0.9 }],
+  [282, { ...GONE2, ...M2, mJump: 0.4, mBun: 1, mLid: 1, ...mHand2("R", 1.6, 2.2, 3), ...mHand2("L", 1, -2.6, 2.4), mPop: 0.8, mBrowUp: 1, mGaze: 0.4 }],
+  // вылетает из двери и тормозит у стекла
+  [286, { ...DASH, sqx: -0.3, sqz: -0.17, ...M2, mJump: 1, mBun: 1, mLid: 0, ...mHand2("R", 1.6, 2.2, 3), ...mHand2("L", 1.6, -2.6, 3.4), mPop: 0.9, mMouth: 0.8 }],
+  [292, { ...DASH, ...MR, mBun: 1, ...mHand2("R", 1.2, 2, 2.6), mMouth: 0.8 }],
+  [312, { ...DASH, ...M2, ...PEEP }],
+  [320, { ...DASH, pitch: -0.18, ...both2(6, 9.5, 19), ...M2, ...PEEP }],
+  [326, { ...SEEK, sqz: -0.08, gaze: 0, ...M2, ...PEEP }],
+  [334, { ...SEEK, gaze: 0.5, lookX: 0.8, ...M2, ...PEEP, mGaze: -0.4 }],
+  [340, { ...SEEK, gaze: 0.5, lookX: 0.8, blink: 1, ...M2, ...PEEP }],
+  [348, { ...SEEK, gaze: -0.5, lookX: -0.8, ...MR, mRun: 0.5, ...PEEP }],
+  [356, { ...SEEK, gaze: 0, browIn: 0.3, browSad: 0.6, ...M2, mJump: -0.5, ...PEEP }],
+  [362, { ...SEEK, gaze: 0, browSad: 0.6, mOn: 0.3, ...PEEP, mSmile: 1 }],
+  [367, { ...BACK, ...both2(6, 8.6, 14), sqz: -0.07, pop: 0.7, browUp: 1, lookY: 0.9, mOn: 1, mBun: 1, ...mHand2("R", 3.2, 0.8, 0.6), ...mHand2("L", 1, -3.2, -0.8), mSmile: 1 }],
+  // мир: булочка сама падает ему в рот
+  [372, { ...BACK, ...both2(5, 8.8, 13), mouth: 0.9, browUp: 0.8, lookY: 0.8, mOn: 1, mBun: 0, ...mHand2("R", 3.6, 0.4, -0.4), ...mHand2("L", 1, -3.2, -0.8), mSmile: 1 }],
+  [381, { ...BACK, ...both2(6, 7, 13), mouth: 1, wide: 1, browUp: 0.6, mOn: 1, ...mBoth2(1.6, 2, -0.6), mSmile: 1, mNod: 0.4 }],
+  [385, { ...BACK, ...both2(6.4, 6, 12), chew: 1, lid: 0.9, smile: 1, mOn: 1, ...mBoth2(1.6, 2, -0.6), mSmile: 1, mNod: 0.3 }],
+  [398, { ...BACK, ...both2(6.4, 6, 12), chew: 1, lid: 0.8, smile: 1, mOn: 1, ...mBoth2(2, 0.6, 1.4), mSquint: 0.6, mSmile: 1 }],
+  [404, { ...BACK, ...JOG, chew: 1, lid: 0.3, smile: 1, mOn: 1, ...mBoth2(1, 3.3, -1) }],
+  [432, { ...BACK, ...JOG, smile: 1, mOn: 1, ...mBoth2(1, 3.3, -1) }],
+  [438, { ...REST, chew: 0, toMouth: 0.5, smile: 0.5 }],
+  [444, { ...REST }]
+];
+var sadP = pathLanes([
+  stay2(0, 20, HOME, 0),
+  run(22, 42, HOME, DOOR),
+  stay2(43, 48, DOOR, FACE.away),
+  run(49, 56, DOOR, [-7, -45], true, -Math.PI / 2 - 1),
+  run(57, 66, [-7, -45], [-7, -50], true, -Math.PI / 2 - 1),
+  run(67, 74, [-7, -50], [-7, -72], true, -Math.PI / 2 - 1),
+  run(75, 89, [-7, -72], [30, -80]),
+  run(97, 137, [12, -262], [76, -274]),
+  run(148, 180, [16, -412], [49, -420]),
+  stay2(181, 206, [49, -420], -1),
+  run(208, 240, [49, -420], [100, -412]),
+  stay2(246, 281, SILL, Math.PI / 2 - 1),
+  stay2(284, 285, [-7, -72], Math.PI / 2 - 1),
+  way(286, 318, [[-7, -72], [-7, -42], [-2, -14], [5, 20], GLASS2]),
+  stay2(320, 396, GLASS2, Math.PI / 2 - 1.05),
+  way(402, 432, [GLASS2, [20, 30], [12, 6], HOME]),
+  stay2(438, 444, HOME, 0)
+]);
+var hopTo = (a, b, p, z0, q, z1, h, yaw) => ({ a, b, at: (u) => ({ x: p[0] + (q[0] - p[0]) * u, y: p[1] + (q[1] - p[1]) * u, z: z0 + (z1 - z0) * u + h * 4 * u * (1 - u), yaw }) });
+var sadM = pathLanes([
+  stay2(0, 35, HOME, 0),
+  hopTo(37, 47, [-6, -23], 27, ON_TB, TB2.top, 7, FACE.left),
+  stay2(48, 88, ON_TB, FACE.right, TB2.top),
+  hopTo(90, 98, ON_TB, TB2.top, [-18, -12], 0, 6, FACE.us),
+  way(99, 124, [[-18, -12], [-18, 8], M_LEAP]),
+  hopTo(126, 134, M_LEAP, 0, M_GLASS, 19, 5, FACE.us),
+  stay2(135, 178, M_GLASS, FACE.us, 19),
+  hopTo(180, 187, M_GLASS, 19, [-14, 34], 0, 3, FACE.us),
+  way(188, 204, [[-14, 34], [-18, 10], [-18, -12]]),
+  hopTo(205, 213, [-18, -12], 0, ON_TB, TB2.top, 8, FACE.away),
+  stay2(214, 230, ON_TB, FACE.right + 0.25, TB2.top),
+  stay2(234, 284, ON_TB, FACE.us - 0.35, TB2.top),
+  hopTo(286, 293, ON_TB, TB2.top, [-34, -13], 0, 7, FACE.left),
+  run(294, 300, [-34, -13], HIDE),
+  stay2(302, 341, HIDE, FACE.us),
+  way(342, 356, [HIDE, [-27, 6], [-16, 24], [-8, 32]]),
+  hopTo(357, 367, [-8, 32], 0, GLASS2, 30, 6, 0),
+  stay2(368, 444, HOME, 0)
+], true);
+var Z = [[0, 0], [90, 0], [92, -31.5], [140, -32.5], [146, -69.5], [240, -71.6], [244, -22], [246, -22], [254, 0], [274, 0], [281, -24], [283, 0], [444, 0]];
+var K2 = { ...F2, pitch: -0.05, gaze: 0.25, ...hand2("R", 2.8, 9.8, 12.4), ...hand2("L", 6.2, -5.4, 12.2), spoonFwd: -0.4, spoonOut: 0.45, mOn: 0, mStick: 1, mLid: 1, mStickFwd: 0.4, mBrowIn: 0.6, mSmirk: 0.5, ...mHand2("R", 2.4, 1.8, 1), ...mHand2("L", 2.2, -1.6, -0.4) };
+var MF = [21, 8];
+var MARCH = (k, m = 1) => ({ ...K2, visor: 1, gaze: 0, gait: 1, pitch: -0.1, browIn: 1, ...hand2("R", 3.4, 9.4, 13.5 + k), mRun: 0.55 * m, mPitch: -0.18, mStickFwd: -0.2, mSmile: 1, mSquint: 0.4 });
+var ATT = { ...K2, visor: 1, gaze: 0, pitch: -0.14, browIn: 1 };
+var OPEN = { ...K2, visor: 0, gaze: 0, lean: 1.4, pitch: 0.16, pop: 0.35, browIn: 0.7, mStickFwd: -0.7, ...mHand2("L", 1.2, -3, 0.9) };
+var watch = { halt: 184, clang: 192, visor: 204, bump: 226, end: 324 };
+var dozor = [
+  [0, { ...K2 }],
+  [6, { ...K2, visor: 1, gaze: 0, pitch: -0.14 }],
+  [12, { ...K2, visor: 1, gaze: 0, pitch: -0.14, crouch: 0.6 }],
+  ...Array.from({ length: 21 }, (_, i) => [16 + i * 8, MARCH(i % 2 ? 1.6 : 0, i < 2 ? 0.4 : 1)]),
+  // стой! щёлк — забрало вверх, рассматривает нас
+  [184, { ...ATT, crouch: 1.4, sqz: -0.06, mRun: 0.55, mSmile: 1 }],
+  [190, { ...ATT, ...hand2("R", 6.4, 1.6, 15.4), spoonFwd: 0.1, spoonOut: 0, mRun: 0.55, mSmile: 1 }],
+  [193, { ...ATT, ...hand2("R", 6.8, 0.2, 13.6), spoonFwd: 0.1, spoonOut: 0, mRun: 0.55, mSmile: 1 }],
+  [200, { ...ATT, ...hand2("R", 4, 6, 21), spoonDown: 0.5, mRun: 0.55, mSmile: 1 }],
+  [205, { ...OPEN, ...hand2("R", 3.4, 7.6, 21), spoonDown: 0.5, mRun: 0.55, mGaze: 0.7, mSmile: 1 }],
+  [212, { ...OPEN, gaze: -0.3, lookX: -0.6, mRun: 0.55, mGaze: 0.8, mSmile: 1 }],
+  [220, { ...OPEN, gaze: 0.3, lookX: 0.6, lid: 0.3, mRun: 0.55, mGaze: 0.8, mSmile: 1 }],
+  // обезьянка засмотрелась и врезалась в спину
+  [226, { ...OPEN, pitch: 0.34, lean: 2.4, pop: 0.9, browIn: 0, browUp: 1, mouth: 0.6, ...both2(6, 10, 15), helmetSlide: 0.4, mRun: 0, mPop: 0.9, mMouth: 0.8, mPitch: -0.3, mJump: 1 }],
+  [232, { ...OPEN, pitch: 0.2, lean: 1.6, helmetSlide: 0.85, mouth: 0.3, ...both2(5, 9.6, 14), mSit: 1, mDizzy: 1, mPitch: -0.3 }],
+  [240, { ...OPEN, pitch: 0.05, lean: 0.4, helmetSlide: 0.8, ...hand2("R", 3, 5.2, 21.5), spoonDown: 0.6, mSit: 1, mDizzy: 1, mPitch: -0.2 }],
+  [246, { ...OPEN, pitch: 0, lean: 0, helmetSlide: 0, ...hand2("R", 2.6, 8.8, 21), spoonDown: 0.6, gaze: 0.7, lookX: 0.8, mSit: 1, mDizzy: 0, mShut: 0.3 }],
+  [252, { ...K2, mStickFwd: -0.7, ...mHand2("L", 1.2, -3, 0.9), gaze: 0.75, lookX: 0.8, browIn: 1, mPitch: -0.2, mPop: 0.4, mSmile: 1 }],
+  [260, { ...K2, mStickFwd: -0.7, ...mHand2("L", 1.2, -3, 0.9), gaze: 0.75, lookX: 0.8, browIn: 1, lid: 0.35, mPitch: -0.24, mBrowIn: 1, mSmile: 0, mSmirk: 0 }],
+  [266, { ...K2, mStickFwd: -0.7, gaze: 0, visor: 1 }],
+  [272, MARCH(0)],
+  [280, MARCH(1.6)],
+  [288, MARCH(0)],
+  [296, MARCH(1.6)],
+  [306, { ...ATT }],
+  [316, { ...K2, visor: 1 }],
+  [324, { ...K2 }]
+];
+var POST = [2, 43];
+var ROUTE = [[0, 0], [16, -16], [6, -34], [-6, -30], [-7, -8], [-16, 14], [-11, 32], POST];
+var dozorP = pathLanes([stay2(0, 12, HOME, 0), way(14, 180, ROUTE), stay2(184, 266, POST, Math.PI / 2 - 1), way(270, 304, [POST, [16, 34], [12, 10], HOME]), stay2(312, 324, HOME, 0)]);
+var dozorM = pathLanes([stay2(0, 14, MF, FACE.left), way(20, 224, [MF, [20, -12], [8, -34], [-6, -31], [-7, -8], [-16, 14], [-14, 24], [-6, 30]]), hopTo(226, 231, [-6, 30], 0, [-17, 30], 0, 4, FACE.us), stay2(232, 268, [-17, 30], FACE.usRight), way(286, 317, [[-17, 30], [4, 29], [18, 20], MF]), stay2(319, 324, MF, FACE.left)], true);
+SWITCHES.add("Zw");
+Object.assign(tracks, { \u0441\u0430\u0434: sad, "\u0434\u043E\u0437\u043E\u0440-f2": dozor });
+Object.assign(lanes, { \u0441\u0430\u0434: { ...sadP, ...sadM, Z }, "\u0434\u043E\u0437\u043E\u0440-f2": { ...dozorP, ...dozorM } });
+clips.\u0441\u0430\u0434 = { seconds: garden.end / 24 };
+clips["\u0434\u043E\u0437\u043E\u0440-f2"] = { seconds: watch.end / 24 };
 
 // works/ponchik/src/props.ts
 var prog = (f, a, b) => sat((f - a) / (b - a));
@@ -4170,13 +4398,28 @@ function props(r, front, n, k) {
     const b = beats.trick;
     buns = f < b.snatch ? 3 : 2;
     hop = hopAt(f, b.land, 8, 1.6);
-    const lo = f < b.lid[0] ? 0 : f < b.lid[1] ? sm3(prog(f, b.lid[0], b.lid[1])) : f < b.lid[2] ? 1 : 1 - prog(f, b.lid[2], b.lid[2] + 4) ** 2, hand2 = f <= b.lid[2] ? J("handL") : n.at(b.lid[2], "handL");
-    if (lo > 0) lidF = up2(mixV(home, add(hand2, [-0.4, 0.6, -2.4]), lo)).roll(-0.35 * lo);
+    const lo = f < b.lid[0] ? 0 : f < b.lid[1] ? sm3(prog(f, b.lid[0], b.lid[1])) : f < b.lid[2] ? 1 : 1 - prog(f, b.lid[2], b.lid[2] + 4) ** 2, hand3 = f <= b.lid[2] ? J("handL") : n.at(b.lid[2], "handL");
+    if (lo > 0) lidF = up2(mixV(home, add(hand3, [-0.4, 0.6, -2.4]), lo)).roll(-0.35 * lo);
     const [b0, b1] = b.bunFly;
     if (f >= b0 && f < b1) {
       const u = prog(f, b0, b1), p = arc(add(n.at(b0 - 1, "mHandR"), [0, 0, 1.5]), n.at(b1, "mouth"), 14, u);
       r.tag = "\u0431\u0443\u043B\u043E\u0447\u043A\u0430";
       bunAt(r, spinF(p, u * 7, u * 3), 1.85);
+    }
+  }
+  if (c === "\u0441\u0430\u0434") {
+    const g = garden;
+    th = gardenDoor(f);
+    buns = f < g.bun ? 3 : 2;
+    if (f >= g.lid[0] && f < g.lid[1]) lidF = f < g.lid[0] + 3 ? up2(mixV(home, add(J("mHandL"), [0, 0, 1]), prog(f, g.lid[0], g.lid[0] + 3))) : null;
+    else if (f >= g.lid[1] && f < g.lidHome) {
+      const u = prog(f, g.lid[1], g.lidHome);
+      lidF = spinF(arc(n.at(g.lid[1] - 1, "mHandL"), home, 13, u), 0, -u * TAU3);
+    }
+    if (f >= g.drop && f < g.eat) {
+      const u = prog(f, g.drop, g.eat);
+      r.tag = "\u0431\u0443\u043B\u043E\u0447\u043A\u0430";
+      bunAt(r, spinF(arc(add(n.at(g.drop - 1, "mHandR"), [0, 0, 1.5]), J("mouth"), 5, u), u * 5, 0), 1.6);
     }
   }
   if (c === "trick_b") {
@@ -4345,31 +4588,31 @@ function showProps(r, n, first) {
   const T1 = [KITCHEN.table.x + 4, KITCHEN.table.y, TOP], lo = [LADDER[0], LADDER[1], LADDER[2]], A = path(f, [[b.potA[0], lo, 0], [b.potA[1], FOOTL, 0], [b.potA[2], RIM, 16]]), B = path(f, [[b.potB[0], lo, 0], [b.potB[1], add(FOOTL, [-1, 0, 0]), 0], [b.potB[2], T1, 9], [b.potB[3], RIM, 12]]);
   if (A) pot(r, spinF(A, f * 0.5, 0.4), 1.75);
   if (B) pot(r, spinF(B, -f * 0.45, 0.6), 1.75);
-  const K3 = 3.1, foot3 = n.at(b.foot, "footR"), hat = (g) => add(n.at(g, "crown"), HAT);
+  const K32 = 3.1, foot3 = n.at(b.foot, "footR"), hat = (g) => add(n.at(g, "crown"), HAT);
   if (f >= b.potC[0] && f < b.potC[1]) {
     const p = path(f, [[b.potC[0], lo, 0], [b.potC[1], FOOTL, 0]]);
-    pot(r, spinF(p, f * 0.35, 0), K3);
+    pot(r, spinF(p, f * 0.35, 0), K32);
   } else if (f >= b.potC[1] && f < b.potC[2]) {
     const u = prog(f, b.potC[1], b.potC[2]), e = [foot3[0] - 7, foot3[1] + 1, 0], p = mixV(FOOTL, e, u);
     p[2] = 6.6 + Math.abs(Math.sin(u * 9)) * 2 * (1 - u);
     const g = -u * 9;
     r.tag = "\u043A\u0430\u0441\u0442\u0440\u044E\u043B\u044F";
-    pot(r, new F3(add(p, [0, 4, 0]), [Math.cos(g), 0, Math.sin(g)], [-Math.sin(g), 0, Math.cos(g)], [0, -1, 0]), K3);
+    pot(r, new F3(add(p, [0, 4, 0]), [Math.cos(g), 0, Math.sin(g)], [-Math.sin(g), 0, Math.cos(g)], [0, -1, 0]), K32);
   } else if (f >= b.potC[2] && f < b.potC[3]) {
     const u = prog(f, b.potC[2], b.potC[3]);
-    pot(r, spinF(arc([foot3[0] - 7, foot3[1] + 1, 6], hat(b.potC[3]), 13, u), Math.PI * 3 * u, 0), K3);
+    pot(r, spinF(arc([foot3[0] - 7, foot3[1] + 1, 6], hat(b.potC[3]), 13, u), Math.PI * 3 * u, 0), K32);
   } else if (f >= b.potC[3] && f < b.fling[0]) {
     const l = prog(f, b.lift[0], b.lift[1]), w = f < b.bong + 6 ? 0.1 * Math.sin((f - b.bong) * 2.5) : 0, hd = add(n.j.crown ?? n.at(f, "crown"), HAT), mh = add(n.j.mHandR ?? hd, [0, 0, 8.4]);
-    pot(r, spinF(mixV(hd, mh, sm3(l)), Math.PI + w, 0), K3);
+    pot(r, spinF(mixV(hd, mh, sm3(l)), Math.PI + w, 0), K32);
   } else if (f >= b.fling[0] && f < b.fling[1]) {
     const u = prog(f, b.fling[0], b.fling[1]);
-    pot(r, spinF(arc(add(n.at(b.fling[0], "mHandR"), [0, 0, 8.4]), RIM, 22, u), Math.PI + u * 9, 0), K3 - 1.2 * u);
+    pot(r, spinF(arc(add(n.at(b.fling[0], "mHandR"), [0, 0, 8.4]), RIM, 22, u), Math.PI + u * 9, 0), K32 - 1.2 * u);
   }
 }
 
 // works/ponchik/src/fx.ts
 var INK2 = "#140a24";
-var Q = 1.16;
+var Q = 1.36;
 var ell = (p, x, y, rx, ry, c, a = 1) => {
   if (a <= 0 || rx < 0.4) return;
   p.col(c, a);
@@ -4511,8 +4754,8 @@ var note = (p, x, y, a) => {
 function rug(px2, pl, sx, k, crease, ph) {
   const R = KITCHEN.rug, d = px2.data, [x0] = at2([R.x + sx - R.rx - 2, 0, 0]), [x1] = at2([R.x + sx + R.rx + 2, 0, 0]), [, y0] = at2([0, R.y - R.ry - 1, 0]), [, y1] = at2([0, R.y + R.ry + 1, 0]), A = T.teal, B = T.cream, C = T.red, G = T.brass;
   for (let y = Math.floor(y0); y <= y1; y++) for (let x = Math.max(0, Math.floor(x0)); x <= Math.min(W - 1, x1); x++) {
-    let put2 = function(M2, q) {
-      let c = M2[Math.max(0, Math.min(M2.length - 1, Math.round(q)))];
+    let put2 = function(M3, q) {
+      let c = M3[Math.max(0, Math.min(M3.length - 1, Math.round(q)))];
       if (k > 0) {
         const n = dusk(c, [pl.pos[i * 3], pl.pos[i * 3 + 1], 0], 0, 0, x, y);
         c = [c[0] + (n[0] - c[0]) * k, c[1] + (n[1] - c[1]) * k, c[2] + (n[2] - c[2]) * k];
@@ -5108,11 +5351,11 @@ function puddle(px2, pl, [cx, cy], k, f) {
 }
 
 // works/ponchik/src/monkey.ts
-var K2 = 1.3;
+var K3 = 1.3;
 var at = (n, t, a0, a1) => Array.from({ length: n }, (_, i) => [t + (hash(i, n, Math.round(t * 100)) - 0.5) * 0.05, a0 + (i + 0.5) / n * (a1 - a0)]);
 var beside = (j, Hd, p, off) => {
   if (off || !Hd || !j.body) return p;
-  const z = p[2] + 3 * K2;
+  const z = p[2] + 3 * K3;
   let q = p;
   for (const [o, r, h] of [[j.body, 9.3, 11.5], [Hd.o, 10.4, 9.6]]) {
     const k = (z - o[2]) / h;
@@ -5123,37 +5366,37 @@ var beside = (j, Hd, p, off) => {
   return q;
 };
 function monkey(r, base, A, j, Hd, cx) {
-  const a = (k) => A[k] ?? 0, on = Hd ? sm3(sat(a("mOn"))) : 0, free = F3.yaw(base + a("mYaw"), beside(j, Hd, [a("mX"), a("mY"), a("mZ") + 0.75], a("egg") > 0.5 || a("hidden") > 0.5 || a("sx") > 0.05 || a("clipZ") > 0.01)), seat = Hd ? Hd.at(-1, 0, HEAD[2] - 0.6).turn(a("mYaw") * 0.3).pitch(-HEAD_PITCH * 0.7) : free, Q2 = blend(free, seat, on);
-  const white = a("mFlour") > 0.5, wet = a("mWet") > 0.5, G = white ? T.flour : wet ? T.wetGold : T.gold, MN = white ? T.flour : wet ? T.gold : T.mane, fur = { T: G, fur: 0.55, rim: P("#fff0b0")[0] }, hi = { T: G, low: 0.45, bias: 0.12 }, lo = { T: G, low: 0.45, bias: -0.3 }, mh = { T: MN, low: 0.45, bias: 0.1 }, ml = { T: MN, low: 0.45, bias: -0.3 }, hand2 = white ? { T: T.flour } : M.hand, faceT = white ? T.flour : T.blue;
+  const a = (k) => A[k] ?? 0, on = Hd ? sm3(sat(a("mOn"))) : 0, free = F3.yaw(base + a("mYaw"), beside(j, Hd, [a("mX"), a("mY"), a("mZ") + 0.75], a("egg") > 0.5 || a("hidden") > 0.5 || a("sx") > 0.05 || a("clipZ") > 0.01)), seat = Hd ? Hd.at(-1, 0, HEAD[2] - 0.6).turn(Math.atan2(Math.sin(a("mYaw")), Math.cos(a("mYaw"))) * 0.3).pitch(-HEAD_PITCH * 0.7) : free, Q2 = blend(free, seat, on);
+  const white = a("mFlour") > 0.5, wet = a("mWet") > 0.5, G = white ? T.flour : wet ? T.wetGold : T.gold, MN = white ? T.flour : wet ? T.gold : T.mane, fur = { T: G, fur: 0.55, rim: P("#fff0b0")[0] }, hi = { T: G, low: 0.45, bias: 0.12 }, lo = { T: G, low: 0.45, bias: -0.3 }, mh = { T: MN, low: 0.45, bias: 0.1 }, ml = { T: MN, low: 0.45, bias: -0.3 }, hand3 = white ? { T: T.flour } : M.hand, faceT = white ? T.flour : T.blue;
   const sit = sat(a("mSit") + on), run2 = a("mRun"), rp = a("mGait") * TAU3, hop = run2 > 0.01 ? Math.abs(Math.sin(rp)) * 0.7 * run2 : 0, full = !r.dry && !r.thin;
-  const B = Q2.at(a("mLean") * 0.6 * K2, 0, (3 - sit * 0.7 + a("mJump") + hop) * K2).pitch(a("mPitch") + run2 * 0.7).roll(a("mRoll")).turn(a("mTwist"));
+  const B = Q2.at(a("mLean") * 0.6 * K3, 0, (3 - sit * 0.7 + a("mJump") + hop) * K3).pitch(a("mPitch") + run2 * 0.7).roll(a("mRoll")).turn(a("mTwist"));
   r.tag = "\u043C\u0422\u0435\u043B\u043E";
-  r.hull("\u043C\u0422\u0435\u043B\u043E", B.p(0, 0, -1 * K2), B.p(0, 0, 1.4 * K2), 1.9 * K2, 1.8 * K2);
-  const S4 = lathe(r, B, [[-2.9, 0.9], [-2.4, 1.8], [-1.2, 2.25], [0.4, 2.15], [1.8, 1.8], [2.9, 1]].map(([z, w]) => [z * K2, w * K2]), { ...fur, alt: (q, _p) => {
-    const b = q[1] / (2.2 * K2);
-    return !white && b > 1 && b < 2.15 && q[0] < 5.4 * K2 ? wet ? T.gold : T.cream : null;
+  r.hull("\u043C\u0422\u0435\u043B\u043E", B.p(0, 0, -1 * K3), B.p(0, 0, 1.4 * K3), 1.9 * K3, 1.8 * K3);
+  const S4 = lathe(r, B, [[-2.9, 0.9], [-2.4, 1.8], [-1.2, 2.25], [0.4, 2.15], [1.8, 1.8], [2.9, 1]].map(([z, w]) => [z * K3, w * K3]), { ...fur, alt: (q, _p) => {
+    const b = q[1] / (2.2 * K3);
+    return !white && b > 1 && b < 2.15 && q[0] < 5.4 * K3 ? wet ? T.gold : T.cream : null;
   } }, { n: 18, m: 10, kx: 1.08, cap0: true, cap1: true });
-  locks(r, S4, [...at(8, 0.16, 0, TAU3), ...at(9, 0.36, -2.6, -0.5)], 1 * K2, 0.32 * K2, hi, lo);
+  locks(r, S4, [...at(8, 0.16, 0, TAU3), ...at(9, 0.36, -2.6, -0.5)], 1 * K3, 0.32 * K3, hi, lo);
   if (full && !white) {
     r.tag = "\u0436\u0438\u043B\u0435\u0442";
     const vest = { T: T.teal, alt: (q) => (q[0] * 0.9 - Math.floor(q[0] * 0.9) - 0.5) ** 2 + (q[1] * 0.9 - Math.floor(q[1] * 0.9) - 0.5) ** 2 < 0.035 ? T.brass : null }, V = [];
     for (let i = 0; i <= 5; i++) {
       const t = 0.86 - i * 0.1, op = 0.42 + i * 0.06;
-      V.push(Array.from({ length: 17 }, (_, k) => S4(t, Math.PI / 2 + op + k / 16 * (TAU3 - 2 * op), 0.24 * K2 + (i === 5 ? 0.12 * K2 : 0)).p));
+      V.push(Array.from({ length: 17 }, (_, k) => S4(t, Math.PI / 2 + op + k / 16 * (TAU3 - 2 * op), 0.24 * K3 + (i === 5 ? 0.12 * K3 : 0)).p));
     }
-    sheet(r, V, vest, { ...vest, bias: -0.35 }, (i, k) => [i * 0.95 * K2, k * 0.8 * K2], -1);
-    for (let k = 0; k < 16; k++) r.cap(V[5][k], V[5][k + 1], 0.17 * K2, 0.17 * K2, M.brass);
-    for (const k of [0, 16]) for (let i = 0; i < 5; i++) r.cap(V[i][k], V[i + 1][k], 0.17 * K2, 0.17 * K2, M.brass);
+    sheet(r, V, vest, { ...vest, bias: -0.35 }, (i, k) => [i * 0.95 * K3, k * 0.8 * K3], -1);
+    for (let k = 0; k < 16; k++) r.cap(V[5][k], V[5][k + 1], 0.17 * K3, 0.17 * K3, M.brass);
+    for (const k of [0, 16]) for (let i = 0; i < 5; i++) r.cap(V[i][k], V[i + 1][k], 0.17 * K3, 0.17 * K3, M.brass);
   }
   r.tag = "\u043C\u0413\u0440\u0438\u0432\u0430";
-  const C = B.at(0.1 * K2, 0, 2.3 * K2);
-  r.ell(C, [0, 0, 0], [2 * K2, 2.35 * K2, 1 * K2], { T: MN, fur: 0.5 });
+  const C = B.at(0.1 * K3, 0, 2.3 * K3);
+  r.ell(C, [0, 0, 0], [2 * K3, 2.35 * K3, 1 * K3], { T: MN, fur: 0.5 });
   if (full) for (const [n, el, l, w] of [[17, -0.35, 1.9, 0.62], [15, 0.15, 1.7, 0.6]]) for (let i = 0; i < n; i++) {
-    const g = (i + el) / n * TAU3, d = norm(C.v(Math.cos(g), Math.sin(g) * 1.1, -0.35)), p0 = C.p(Math.cos(g) * 1.7 * K2, Math.sin(g) * 2.05 * K2, el * K2);
-    tuft(r, p0, add(add(p0, d, l * K2 * (0.85 + 0.3 * hash(i, 5))), B.u, -0.55 * K2), w * K2, norm(add(d, B.u, 0.6)), mh, ml);
+    const g = (i + el) / n * TAU3, d = norm(C.v(Math.cos(g), Math.sin(g) * 1.1, -0.35)), p0 = C.p(Math.cos(g) * 1.7 * K3, Math.sin(g) * 2.05 * K3, el * K3);
+    tuft(r, p0, add(add(p0, d, l * K3 * (0.85 + 0.3 * hash(i, 5))), B.u, -0.55 * K3), w * K3, norm(add(d, B.u, 0.6)), mh, ml);
   }
   r.tag = "\u043C\u0425\u0432\u043E\u0441\u0442";
-  const sway = Math.sin(cx.t * TAU3 * 0.75) * 0.35, pts = [B.p(-1.4 * K2, 0.9 * K2, -2 * K2)], N3 = 12, L2 = 12.5 * K2, fw = sat(a("mTailFwd"));
+  const sway = Math.sin(cx.t * TAU3 * 0.75) * 0.35, pts = [B.p(-1.4 * K3, 0.9 * K3, -2 * K3)], N3 = 12, L2 = 12.5 * K3, fw = sat(a("mTailFwd"));
   for (let i = 1; i <= N3; i++) {
     const u = i / N3, th = (-0.2 + u * (2.9 + a("mTail"))) * (1 - fw) + (1.3 + u * 2.7) * fw, side = (1 - fw) * (1 * Math.cos(th) + sway * u) + fw * 0.15;
     pts.push(add(pts[i - 1], norm(B.v(-(0.35 + 0.6 * fw) * Math.cos(th), side, Math.sin(th))), L2 / N3));
@@ -5161,112 +5404,112 @@ function monkey(r, base, A, j, Hd, cx) {
   if (a("mHangTail") < 0.5) {
     for (const p of pts) if (p[2] < 0.8 && B.o[2] > 0.5) p[2] = 0.8;
   }
-  for (let i = 1; i < pts.length; i++) r.hull("\u043C\u0425\u0432\u043E\u0441\u0442", pts[i - 1], pts[i], 0.6 * K2);
+  for (let i = 1; i < pts.length; i++) r.hull("\u043C\u0425\u0432\u043E\u0441\u0442", pts[i - 1], pts[i], 0.6 * K3);
   limb(r, Array.from({ length: 7 }, (_, i) => spline(pts, i / 6)), Array.from({ length: 7 }, (_, i) => {
-    const w = (0.78 - i * 0.03) * K2;
+    const w = (0.78 - i * 0.03) * K3;
     return [w, w, w];
   }), B.s, fur, 10);
   if (full) for (let i = 2; i < pts.length; i++) {
     const ax = norm(sub(pts[i], pts[i - 1]));
     for (let k = 0; k < 3; k++) {
       const n = norm(add(cross(ax, [Math.cos(k * 2.1 + i), Math.sin(k * 2.1 + i), 0.4]), ax, 0.2));
-      tuft(r, add(pts[i], n, 0.5 * K2), add(add(pts[i], n, 0.95 * K2), ax, 0.9 * K2), 0.3 * K2, n, hi, lo);
+      tuft(r, add(pts[i], n, 0.5 * K3), add(add(pts[i], n, 0.95 * K3), ax, 0.9 * K3), 0.3 * K3, n, hi, lo);
     }
   }
   const tp = pts[N3];
   j.mTail = tp;
-  r.ball(tp, 1 * K2, { T: MN, fur: 0.5 });
+  r.ball(tp, 1 * K3, { T: MN, fur: 0.5 });
   if (full) for (let i = 0; i < 14; i++) {
     const z = 1 - 2 * (i + 0.5) / 14, g = i * 2.4, n = [Math.cos(g) * Math.sqrt(1 - z * z), Math.sin(g) * Math.sqrt(1 - z * z), z];
-    tuft(r, add(tp, n, 0.7 * K2), add(tp, n, 1.95 * K2), 0.42 * K2, n, mh, ml);
+    tuft(r, add(tp, n, 0.7 * K3), add(tp, n, 1.95 * K3), 0.42 * K3, n, mh, ml);
   }
-  const H2 = B.at(0.4 * K2, 0, 4.4 * K2).turn(a("mGaze") + (1 - on) * toUs(B, 0.5, 0.7) * Math.max(0, Math.cos(a("mPitch")))).pitch(a("mNod")).roll(a("mTilt"));
+  const H2 = B.at(0.4 * K3, 0, 4.4 * K3).turn(a("mGaze") + (1 - on) * toUs(B, 0.5, 0.7) * Math.max(0, Math.cos(a("mPitch")))).pitch(a("mNod")).roll(a("mTilt"));
   r.tag = "\u043C\u0413\u043E\u043B\u043E\u0432\u0430";
-  r.hull("\u043C\u0413\u043E\u043B\u043E\u0432\u0430", H2.p(0, 0, -0.2 * K2), H2.p(0, 0, 0.3 * K2), 2.1 * K2);
-  const R = [2.35 * K2, 2.6 * K2, 2.45 * K2];
+  r.hull("\u043C\u0413\u043E\u043B\u043E\u0432\u0430", H2.p(0, 0, -0.2 * K3), H2.p(0, 0, 0.3 * K3), 2.1 * K3);
+  const R = [2.35 * K3, 2.6 * K3, 2.45 * K3];
   r.ell(H2, [0, 0, 0], R, fur);
-  const FR = [2.05 * K2, 2.15 * K2, 2.05 * K2], O = H2.at(0.62 * K2, 0, -0.18 * K2);
+  const FR = [2.05 * K3, 2.15 * K3, 2.05 * K3], O = H2.at(0.62 * K3, 0, -0.18 * K3);
   r.ell(O, [0, 0, 0], FR, { T: white ? T.flour : T.cream, alt: (q) => {
     const y = Math.abs(q[1]), e = (y / 0.84) ** 2 + ((q[2] + 0.02) / (0.72 + 0.16 * Math.min(1, y * 3))) ** 2;
     return e < 1 + 0.08 * Math.sin(Math.atan2(q[2], q[1]) * 15) ? faceT : null;
   } });
-  r.ell(H2, [2.1 * K2, 0, -0.95 * K2], [0.75 * K2, 1.12 * K2, 0.78 * K2], { T: faceT, bias: 0.12 });
-  r.ell(H2, [2.62 * K2, 0, -0.08 * K2], [0.42 * K2, 0.5 * K2, 0.36 * K2], { T: faceT, bias: 0.1 });
-  for (const s2 of [-1, 1]) r.dot(H2.p(2.98 * K2, s2 * 0.2 * K2, -0.1 * K2), P("#0c1440")[0], 0, 0.15 * K2, 0.4);
+  r.ell(H2, [2.1 * K3, 0, -0.95 * K3], [0.75 * K3, 1.12 * K3, 0.78 * K3], { T: faceT, bias: 0.12 });
+  r.ell(H2, [2.62 * K3, 0, -0.08 * K3], [0.42 * K3, 0.5 * K3, 0.36 * K3], { T: faceT, bias: 0.1 });
+  for (const s2 of [-1, 1]) r.dot(H2.p(2.98 * K3, s2 * 0.2 * K3, -0.1 * K3), P("#0c1440")[0], 0, 0.15 * K3, 0.4);
   if (full) {
     for (let i = 0; i < 16; i++) {
-      const g = -0.75 + i / 15 * (Math.PI + 1.5), n = norm(H2.v(0.25, Math.cos(g), Math.sin(g))), b = H2.p(0.55 * K2, Math.cos(g) * 2.15 * K2, Math.sin(g) * 2.1 * K2 - 0.1 * K2);
-      tuft(r, b, add(b, n, (1 + 0.5 * hash(i, 9)) * K2), 0.42 * K2, norm(add(H2.f, n, 0.5)), mh, ml);
+      const g = -0.75 + i / 15 * (Math.PI + 1.5), n = norm(H2.v(0.25, Math.cos(g), Math.sin(g))), b = H2.p(0.55 * K3, Math.cos(g) * 2.15 * K3, Math.sin(g) * 2.1 * K3 - 0.1 * K3);
+      tuft(r, b, add(b, n, (1 + 0.5 * hash(i, 9)) * K3), 0.42 * K3, norm(add(H2.f, n, 0.5)), mh, ml);
     }
-    for (const [k, l] of [[-0.9, 1.5], [-0.35, 2.3], [0.2, 2.6], [0.75, 1.7]]) tuft(r, H2.p(0.3 * K2, k * 0.7 * K2, 2.15 * K2), H2.p(0.9 * K2, k * 1.5 * K2, (2.1 + l) * K2), 0.45 * K2, H2.f, mh, ml, 0.5);
+    for (const [k, l] of [[-0.9, 1.5], [-0.35, 2.3], [0.2, 2.6], [0.75, 1.7]]) tuft(r, H2.p(0.3 * K3, k * 0.7 * K3, 2.15 * K3), H2.p(0.9 * K3, k * 1.5 * K3, (2.1 + l) * K3), 0.45 * K3, H2.f, mh, ml, 0.5);
     locks(r, (t, g, o = 0) => {
       const q = onHead(H2, R, g, t);
       return { p: add(q.p, q.n, o), n: q.n, d: H2.u };
-    }, [...at(9, 0.1, 1.7, 4.6), ...at(7, 0.7, 1.7, 4.6)], 1.1 * K2, 0.36 * K2, hi, lo);
+    }, [...at(9, 0.1, 1.7, 4.6), ...at(7, 0.7, 1.7, 4.6)], 1.1 * K3, 0.36 * K3, hi, lo);
   }
   for (const s2 of [-1, 1]) {
     r.tag = "\u043C\u0423\u0445\u043E";
-    const E = H2.at(-0.25 * K2, s2 * 2.55 * K2, 0.35 * K2).turn(s2 * 0.5);
-    r.ell(E, [0, s2 * 0.2 * K2, 0], [0.42 * K2, 0.85 * K2, 1 * K2], { T: G });
-    r.ell(E, [0.24 * K2, s2 * 0.25 * K2, 0], [0.26 * K2, 0.55 * K2, 0.68 * K2], { T: white ? T.flour : T.pink });
+    const E = H2.at(-0.25 * K3, s2 * 2.55 * K3, 0.35 * K3).turn(s2 * 0.5);
+    r.ell(E, [0, s2 * 0.2 * K3, 0], [0.42 * K3, 0.85 * K3, 1 * K3], { T: G });
+    r.ell(E, [0.24 * K3, s2 * 0.25 * K3, 0], [0.26 * K3, 0.55 * K3, 0.68 * K3], { T: white ? T.flour : T.pink });
     r.tag = "\u043C\u0413\u043E\u043B\u043E\u0432\u0430";
-    const E2 = frame(H2.p(2.22 * K2, s2 * 0.86 * K2, 0.52 * K2), H2.v(1, s2 * 0.34, 0.1), H2.u);
-    j["mEye" + (s2 < 0 ? "L" : "R")] = eye(r, E2, 0.8 * K2, 0.98 * K2, { lx: a("mLookX"), ly: a("mLookY"), lid: Math.max(a("mShut"), a("mBlink")), squint: a("mSquint"), pop: a("mPop"), dizzy: a("mDizzy"), spin: cx.spin, lidM: { T: faceT }, iris: M.irisM });
+    const E2 = frame(H2.p(2.22 * K3, s2 * 0.86 * K3, 0.52 * K3), H2.v(1, s2 * 0.34, 0.1), H2.u);
+    j["mEye" + (s2 < 0 ? "L" : "R")] = eye(r, E2, 0.8 * K3, 0.98 * K3, { lx: a("mLookX"), ly: a("mLookY"), lid: Math.max(a("mShut"), a("mBlink")), squint: a("mSquint"), pop: a("mPop"), dizzy: a("mDizzy"), spin: cx.spin, lidM: { T: faceT }, iris: M.irisM });
     const up3 = a("mBrowUp") * 0.5, an = a("mBrowIn"), ck = s2 > 0 ? 0.25 * (1 - an) : 0;
-    curve(r, [H2.p(2.4 * K2, s2 * 0.45 * K2, (1.78 + up3 + ck * 0.6 - an * 0.6) * K2), H2.p(2.35 * K2, s2 * 0.95 * K2, (1.92 + up3 + ck - an * 0.1) * K2), H2.p(2.02 * K2, s2 * 1.45 * K2, (1.74 + up3 + ck + an * 0.2) * K2)], 0.26 * K2, 0.14 * K2, { T: white ? T.flour : P("#4a1408 #7c2c10 #a84c18 #d8802c") });
+    curve(r, [H2.p(2.4 * K3, s2 * 0.45 * K3, (1.78 + up3 + ck * 0.6 - an * 0.6) * K3), H2.p(2.35 * K3, s2 * 0.95 * K3, (1.92 + up3 + ck - an * 0.1) * K3), H2.p(2.02 * K3, s2 * 1.45 * K3, (1.74 + up3 + ck + an * 0.2) * K3)], 0.26 * K3, 0.14 * K3, { T: white ? T.flour : P("#4a1408 #7c2c10 #a84c18 #d8802c") });
   }
   const mo = sat(a("mMouth"));
   if (mo > 0.08) {
-    const O2 = H2.at(2.42 * K2, 0, -1.2 * K2);
-    r.ell(O2, [0, 0, 0], [0.5 * K2, (0.66 + mo * 0.32) * K2, (0.24 + mo * 0.6) * K2], M.mouth);
-    r.ell(O2, [0.2 * K2, 0, (-0.12 - mo * 0.34) * K2], [0.4 * K2, 0.48 * K2, (0.14 + mo * 0.22) * K2], M.tongue);
-    if (mo > 0.35) r.ell(O2, [0.42 * K2, 0, (0.1 + mo * 0.42) * K2], [0.12 * K2, 0.42 * K2, 0.13 * K2], M.tooth);
+    const O2 = H2.at(2.42 * K3, 0, -1.2 * K3);
+    r.ell(O2, [0, 0, 0], [0.5 * K3, (0.66 + mo * 0.32) * K3, (0.24 + mo * 0.6) * K3], M.mouth);
+    r.ell(O2, [0.2 * K3, 0, (-0.12 - mo * 0.34) * K3], [0.4 * K3, 0.48 * K3, (0.14 + mo * 0.22) * K3], M.tongue);
+    if (mo > 0.35) r.ell(O2, [0.42 * K3, 0, (0.1 + mo * 0.42) * K3], [0.12 * K3, 0.42 * K3, 0.13 * K3], M.tooth);
   } else curve(r, Array.from({ length: 7 }, (_, i) => {
     const u = i / 6 - 0.5;
-    return H2.p((2.9 - Math.abs(u) * 0.85) * K2, u * 1.7 * K2, (-1.12 + (a("mSmile") + 0.7) * (u * u * 1.5) + u * a("mSmirk") * 0.5) * K2);
-  }), 0.14 * K2, 0.14 * K2, INKM);
-  if (a("mTongue") > 0.1) r.ell(H2.at(2.85 * K2, 0, (-1.5 - a("mTongue") * 0.4) * K2), [0, 0, 0], [0.3 * K2, 0.42 * K2, 0.6 * K2], M.tongue);
+    return H2.p((2.9 - Math.abs(u) * 0.85) * K3, u * 1.7 * K3, (-1.12 + (a("mSmile") + 0.7) * (u * u * 1.5) + u * a("mSmirk") * 0.5) * K3);
+  }), 0.14 * K3, 0.14 * K3, INKM);
+  if (a("mTongue") > 0.1) r.ell(H2.at(2.85 * K3, 0, (-1.5 - a("mTongue") * 0.4) * K3), [0, 0, 0], [0.3 * K3, 0.42 * K3, 0.6 * K3], M.tongue);
   j.mHead = H2.o;
-  j.mMouth = H2.p(2.6 * K2, 0, -1.1 * K2);
-  j.mCrown = H2.p(0, 0, 2.4 * K2);
+  j.mMouth = H2.p(2.6 * K3, 0, -1.1 * K3);
+  j.mCrown = H2.p(0, 0, 2.4 * K3);
   const stick = a("mStick") > 0.5, sd2 = norm(B.v(0.7 + a("mStickFwd"), 0.1, 0.7 - a("mStickDown"))), lid2 = a("mLid") > 0.5;
   let LF2 = null;
   for (const s2 of [-1, 1]) {
-    const n = s2 < 0 ? "L" : "R", sh2 = B.p(0.3 * K2, s2 * 1.8 * K2, 1.7 * K2), rh = on > 0.5 ? [1.7, s2 * 2.4, -0.4] : [1.2 + Math.sin(rp + (s2 < 0 ? 0 : Math.PI)) * 1.6 * run2, s2 * 2, -1.8 + run2 * 0.4], g = goalAt(A, "mHand" + n, rh) ?? rh, d0 = sub(B.p(g[0] * K2, g[1] * K2, g[2] * K2), sh2), hd = add(sh2, d0, Math.min(1, 4.9 * K2 / Math.max(1e-3, Math.hypot(...d0))));
-    if (hd[2] > -2 && hd[2] < 0.75 * K2) hd[2] = 0.75 * K2;
+    const n = s2 < 0 ? "L" : "R", sh2 = B.p(0.3 * K3, s2 * 1.8 * K3, 1.7 * K3), rh = on > 0.5 ? [1.7, s2 * 2.4, -0.4] : [1.2 + Math.sin(rp + (s2 < 0 ? 0 : Math.PI)) * 1.6 * run2, s2 * 2, -1.8 + run2 * 0.4], g = goalAt(A, "mHand" + n, rh) ?? rh, d0 = sub(B.p(g[0] * K3, g[1] * K3, g[2] * K3), sh2), hd = add(sh2, d0, Math.min(1, 4.9 * K3 / Math.max(1e-3, Math.hypot(...d0))));
+    if (hd[2] > -2 && hd[2] < 0.75 * K3) hd[2] = 0.75 * K3;
     j["mHand" + n] = hd;
-    const el0 = ik(sh2, hd, 2.3 * K2, 2.3 * K2, B.v(-0.5, s2, -0.3)), fo = norm(sub(hd, el0)), back = norm(add(mul(B.u, 0.7), B.v(0.1, s2 * 0.8, 0)));
-    let grip, rad = 0.4 * K2;
+    const el0 = ik(sh2, hd, 2.3 * K3, 2.3 * K3, B.v(-0.5, s2, -0.3)), fo = norm(sub(hd, el0)), back = norm(add(mul(B.u, 0.7), B.v(0.1, s2 * 0.8, 0)));
+    let grip, rad = 0.4 * K3;
     if (stick && s2 > 0) grip = sd2;
     if (lid2 && s2 < 0) {
-      LF2 = frame(add(hd, B.v(0.75 * K2, -0.3 * K2, 0)), B.v(1, -0.4, 0), B.u);
+      LF2 = frame(add(hd, B.v(0.75 * K3, -0.3 * K3, 0)), B.v(1, -0.4, 0), B.u);
       {
-        const zl = 2.75 * K2 * Math.sqrt(Math.max(0, 1 - LF2.f[2] ** 2)) + 0.3;
+        const zl = 2.75 * K3 * Math.sqrt(Math.max(0, 1 - LF2.f[2] ** 2)) + 0.3;
         if (LF2.o[2] < zl && LF2.o[2] > -1) LF2.o[2] = zl;
       }
       grip = LF2.u;
-      rad = 0.24 * K2;
+      rad = 0.24 * K3;
     }
-    const w = add(hd, fo, (grip ? -1 : -0.75) * K2), el = ik(sh2, w, 2.3 * K2, 1.8 * K2, B.v(-0.5, s2, -0.3));
+    const w = add(hd, fo, (grip ? -1 : -0.75) * K3), el = ik(sh2, w, 2.3 * K3, 1.8 * K3, B.v(-0.5, s2, -0.3));
     r.tag = "\u043C\u0420\u0443\u043A\u0430" + (s2 < 0 ? "\u041B" : "\u041F");
-    r.hull(r.tag, sh2, el, 0.7 * K2);
-    r.hull(r.tag, el, hd, 0.65 * K2);
-    const L22 = limb(r, bend2(sh2, el, w), [[0.92, 0.9, 0.9], [0.88, 0.84, 0.84], [0.76, 0.76, 0.76], [0.68, 0.66, 0.66], [0.56, 0.54, 0.54]].map((q) => q.map((v) => v * K2)), back, fur, 10);
-    locks(r, L22, [...at(5, 0.35, 0, TAU3), ...at(5, 0.7, 0, TAU3)], 0.8 * K2, 0.28 * K2, hi, lo, 1);
-    paw(r, grip ? hd : add(w, fo, 0.35 * K2), fo, back, s2, 0.44 * K2, hand2, { grip, rad, spread: 0.3 });
-    const hip = B.p(-0.2 * K2, s2 * 1.25 * K2, -1.9 * K2), ph = rp + (s2 < 0 ? Math.PI : 0), rf = sit > 0.5 ? [2, s2 * 1.6, -2.4] : [0.2 + Math.sin(ph) * 1.8 * run2, s2 * 1.3, -3 + Math.max(0, Math.cos(ph)) * 0.8 * run2], gf = goalAt(A, "mFoot" + n, rf) ?? rf, ft0 = B.p(gf[0] * K2, gf[1] * K2, gf[2] * K2), ft = ft0[2] > -2 && ft0[2] < (0.75 + 0.3 * run2) * K2 ? [ft0[0], ft0[1], (0.75 + 0.3 * run2) * K2] : ft0, kn = ik(hip, ft, 1.9 * K2, 1.9 * K2, B.v(1, s2 * 0.3, 0.4));
-    if (kn[2] > -2 && kn[2] < (0.85 + 0.3 * run2) * K2) kn[2] = (0.85 + 0.3 * run2) * K2;
+    r.hull(r.tag, sh2, el, 0.7 * K3);
+    r.hull(r.tag, el, hd, 0.65 * K3);
+    const L22 = limb(r, bend2(sh2, el, w), [[0.92, 0.9, 0.9], [0.88, 0.84, 0.84], [0.76, 0.76, 0.76], [0.68, 0.66, 0.66], [0.56, 0.54, 0.54]].map((q) => q.map((v) => v * K3)), back, fur, 10);
+    locks(r, L22, [...at(5, 0.35, 0, TAU3), ...at(5, 0.7, 0, TAU3)], 0.8 * K3, 0.28 * K3, hi, lo, 1);
+    paw(r, grip ? hd : add(w, fo, 0.35 * K3), fo, back, s2, 0.44 * K3, hand3, { grip, rad, spread: 0.3 });
+    const hip = B.p(-0.2 * K3, s2 * 1.25 * K3, -1.9 * K3), ph = rp + (s2 < 0 ? Math.PI : 0), rf = sit > 0.5 ? [2, s2 * 1.6, -2.4] : [0.2 + Math.sin(ph) * 1.8 * run2, s2 * 1.3, -3 + Math.max(0, Math.cos(ph)) * 0.8 * run2], gf = goalAt(A, "mFoot" + n, rf) ?? rf, ft0 = B.p(gf[0] * K3, gf[1] * K3, gf[2] * K3), ft = ft0[2] > -2 && ft0[2] < (0.75 + 0.3 * run2) * K3 ? [ft0[0], ft0[1], (0.75 + 0.3 * run2) * K3] : ft0, kn = ik(hip, ft, 1.9 * K3, 1.9 * K3, B.v(1, s2 * 0.3, 0.4));
+    if (kn[2] > -2 && kn[2] < (0.85 + 0.3 * run2) * K3) kn[2] = (0.85 + 0.3 * run2) * K3;
     r.tag = "\u043C\u041D\u043E\u0433\u0430" + (s2 < 0 ? "\u041B" : "\u041F");
-    r.hull(r.tag, hip, kn, 0.75 * K2);
-    r.hull(r.tag, kn, ft, 0.65 * K2);
-    const L3 = limb(r, bend2(hip, kn, ft), [[1.2, 1.1, 1.1], [1.1, 1.02, 1.02], [0.88, 0.86, 0.86], [0.7, 0.68, 0.68], [0.56, 0.54, 0.54]].map((q) => q.map((v) => v * K2)), B.f, fur, 10);
-    locks(r, L3, [...at(5, 0.3, 0, TAU3), ...at(5, 0.62, 0, TAU3)], 0.75 * K2, 0.28 * K2, hi, lo, 1);
-    paw(r, add(ft, B.f, 0.15 * K2), B.v(1, s2 * 0.12, -0.05), B.u, s2, 0.46 * K2, hand2, { spread: 0.25 });
+    r.hull(r.tag, hip, kn, 0.75 * K3);
+    r.hull(r.tag, kn, ft, 0.65 * K3);
+    const L3 = limb(r, bend2(hip, kn, ft), [[1.2, 1.1, 1.1], [1.1, 1.02, 1.02], [0.88, 0.86, 0.86], [0.7, 0.68, 0.68], [0.56, 0.54, 0.54]].map((q) => q.map((v) => v * K3)), B.f, fur, 10);
+    locks(r, L3, [...at(5, 0.3, 0, TAU3), ...at(5, 0.62, 0, TAU3)], 0.75 * K3, 0.28 * K3, hi, lo, 1);
+    paw(r, add(ft, B.f, 0.15 * K3), B.v(1, s2 * 0.12, -0.05), B.u, s2, 0.46 * K3, hand3, { spread: 0.25 });
     j["mFoot" + n] = ft;
   }
   if (stick) {
     r.tag = "\u043C\u041F\u0430\u043B\u043A\u0430";
-    const b0 = add(j.mHandR, sd2, -1.6 * K2), b1 = add(j.mHandR, sd2, 8.2 * K2);
+    const b0 = add(j.mHandR, sd2, -1.6 * K3), b1 = add(j.mHandR, sd2, 8.2 * K3);
     stalk(r, b0, b1, 0.5, [0.16, 0.42, 0.66, 0.86]);
     j.mStickTip = b1;
   }
@@ -5274,15 +5517,15 @@ function monkey(r, base, A, j, Hd, cx) {
     r.tag = "\u043C\u041A\u0440\u044B\u0448\u043A\u0430";
     const q = new F3(LF2.o, LF2.s, LF2.u, LF2.f);
     if (full) {
-      lathe(r, q, [[-0.2, 2.75], [0.1, 2.7], [0.5, 1.9], [0.72, 0.3]].map(([z, w]) => [z * K2, w * K2]), { ...M.basket, alt: (u) => Math.abs(u[1] * 2 % 2 - 1) < 0.24 || u[0] > 1 && u[0] < 1.35 ? [T.basket[0], T.basket[1], T.basket[1], T.basket[2], T.basket[3]] : null }, { n: 20, cap1: true, two: M.node });
-    } else r.ell(LF2, [0, 0, 0], [0.5 * K2, 2.7 * K2, 2.7 * K2], M.basket);
-    r.ball(LF2.p(0.95 * K2, 0, 0), 0.42 * K2, M.red);
-    curve(r, [LF2.p(-0.2 * K2, 0, -1.3 * K2), LF2.p(-0.75 * K2, 0, -0.7 * K2), LF2.p(-0.75 * K2, 0, 0.7 * K2), LF2.p(-0.2 * K2, 0, 1.3 * K2)], 0.22 * K2, 0.22 * K2, M.red);
-    j.mShield = LF2.p(K2, 0, 0);
+      lathe(r, q, [[-0.2, 2.75], [0.1, 2.7], [0.5, 1.9], [0.72, 0.3]].map(([z, w]) => [z * K3, w * K3]), { ...M.basket, alt: (u) => Math.abs(u[1] * 2 % 2 - 1) < 0.24 || u[0] > 1 && u[0] < 1.35 ? [T.basket[0], T.basket[1], T.basket[1], T.basket[2], T.basket[3]] : null }, { n: 20, cap1: true, two: M.node });
+    } else r.ell(LF2, [0, 0, 0], [0.5 * K3, 2.7 * K3, 2.7 * K3], M.basket);
+    r.ball(LF2.p(0.95 * K3, 0, 0), 0.42 * K3, M.red);
+    curve(r, [LF2.p(-0.2 * K3, 0, -1.3 * K3), LF2.p(-0.75 * K3, 0, -0.7 * K3), LF2.p(-0.75 * K3, 0, 0.7 * K3), LF2.p(-0.2 * K3, 0, 1.3 * K3)], 0.22 * K3, 0.22 * K3, M.red);
+    j.mShield = LF2.p(K3, 0, 0);
   }
   if (a("mBun") > 0.5) {
     r.tag = "\u043C\u041F\u0438\u0440\u043E\u0436\u043E\u043A";
-    const q = add(j.mHandR, B.v(0.4 * K2, 0, 1.15 * K2));
+    const q = add(j.mHandR, B.v(0.4 * K3, 0, 1.15 * K3));
     bunAt(r, frame(q, B.f, B.u), 1.55);
     j.mBunAt = q;
   }
@@ -5319,7 +5562,7 @@ function shells(r, base, A, j, Hd) {
   }
   if (a("mShellHat") > 0.5 && j.mHead) {
     r.tag = "\u0441\u043A\u043E\u0440\u043B\u0443\u043F\u0430\u041C";
-    r.ell(new F3(add(j.mHead, [0, 0, 1.4 * K2]), [1, 0, 0], [0, 1, 0], [0, 0, 1]).roll(-0.3), [0, 0, 0], [3.2 * K2, 3.2 * K2, 2.7 * K2], GOLDEGG, (q) => q[2] < 0.12 + teeth(q));
+    r.ell(new F3(add(j.mHead, [0, 0, 1.4 * K3]), [1, 0, 0], [0, 1, 0], [0, 0, 1]).roll(-0.3), [0, 0, 0], [3.2 * K3, 3.2 * K3, 2.7 * K3], GOLDEGG, (q) => q[2] < 0.12 + teeth(q));
   }
   if (a("shellBottom") > 0.5) {
     r.tag = "\u0441\u043A\u043E\u0440\u043B\u0443\u043F\u0430\u041D\u0438\u0437";
@@ -5330,8 +5573,8 @@ function shells(r, base, A, j, Hd) {
 }
 
 // works/ponchik/src/sim.ts
-var ACTS = { \u043F\u0438\u0440\u043E\u0436\u043E\u043A: ["trick"], \u0431\u0430\u043C\u0431\u0443\u043A: ["trick_b"], \u043C\u0451\u0434: ["trick_c"], \u043F\u0440\u044F\u0442\u043A\u0438: ["peek"], \u0441\u043E\u043D: ["tired", "sleep_in", "sleep", "sleep", "sleep_out"], \u043F\u043E\u0435\u0434\u0438\u043D\u043E\u043A: ["phase", "idle-f2", "trick-f2", "happy-f2", "stow", "calm"], \u0442\u0430\u0440\u0430\u043D: ["phase", "idle-f2", "trick_b-f2", "happy-f2", "stow", "calm"], \u0441\u043A\u043E\u0432\u043E\u0440\u043E\u0434\u0430: ["phase", "idle-f2", "trick_c-f2", "happy-f2", "stow", "calm"] };
-var ORDER = [["\u043F\u0438\u0440\u043E\u0436\u043E\u043A", "\u043F\u043E\u0435\u0434\u0438\u043D\u043E\u043A"], ["\u0431\u0430\u043C\u0431\u0443\u043A", "\u0442\u0430\u0440\u0430\u043D"], ["\u043C\u0451\u0434", "\u0441\u043A\u043E\u0432\u043E\u0440\u043E\u0434\u0430"], ["\u043F\u0440\u044F\u0442\u043A\u0438", "\u0441\u043E\u043D"]];
+var ACTS = { \u043F\u0438\u0440\u043E\u0436\u043E\u043A: ["trick"], \u0431\u0430\u043C\u0431\u0443\u043A: ["trick_b"], \u043C\u0451\u0434: ["trick_c"], \u0441\u0430\u0434: ["\u0441\u0430\u0434"], \u0434\u043E\u0437\u043E\u0440: ["phase", "idle-f2", "\u0434\u043E\u0437\u043E\u0440-f2", "happy-f2", "stow", "calm"], \u0441\u043E\u043D: ["tired", "sleep_in", "sleep", "sleep", "sleep_out"], \u043F\u043E\u0435\u0434\u0438\u043D\u043E\u043A: ["phase", "idle-f2", "trick-f2", "happy-f2", "stow", "calm"], \u0442\u0430\u0440\u0430\u043D: ["phase", "idle-f2", "trick_b-f2", "happy-f2", "stow", "calm"], \u0441\u043A\u043E\u0432\u043E\u0440\u043E\u0434\u0430: ["phase", "idle-f2", "trick_c-f2", "happy-f2", "stow", "calm"] };
+var ORDER = [["\u043F\u0438\u0440\u043E\u0436\u043E\u043A", "\u043F\u043E\u0435\u0434\u0438\u043D\u043E\u043A"], ["\u0441\u0430\u0434", "\u0434\u043E\u0437\u043E\u0440"], ["\u0431\u0430\u043C\u0431\u0443\u043A", "\u0442\u0430\u0440\u0430\u043D"], ["\u043C\u0451\u0434", "\u0441\u043A\u043E\u0432\u043E\u0440\u043E\u0434\u0430"], ["\u0441\u043E\u043D"]];
 var SMALL = ["look", "fidget_a", "fidget_b", "happy"];
 var CALM = 12;
 var SEC = { calm: (168 - CALM) / 24 };
@@ -5411,6 +5654,10 @@ var Ponchik = class {
     const q = this.plan(this.rnd() < 0.5 ? "happy" : "fidget_a");
     this.fill(q);
     this.go(q, "\u043A\u0430\u0441\u0430\u043D\u0438\u0435");
+  }
+  /** Где сейчас земля под Пончиком: в саду за окном она ниже пола. */
+  get low() {
+    return (this.bare().A.Z ?? 0) * S;
   }
   get step() {
     return this.q[this.i];
@@ -5550,7 +5797,8 @@ var Ponchik = class {
     const vib = (q.A.vib ?? 0) > 0.05 ? (this.n % 2 ? 1 : -1) * (0.12 + 0.22 * (q.A.vib ?? 0)) : 0, g = this.squash(q.A);
     if (g) mapRig(q.bear, g, 1 + (q.A.sx ?? 0));
     if ((q.A.clipZ ?? 0) > 0.01) q.bear.clipZ = q.A.clipZ;
-    mapRig(q.bear, (p) => [(p[0] + vib) * S, p[1] * S, p[2] * S], S);
+    const low = q.A.Z ?? 0;
+    mapRig(q.bear, (p) => [(p[0] + vib) * S, p[1] * S, (p[2] + low) * S], S);
     for (const r of [q.imp, q.things, q.door]) mapRig(r, (p) => [p[0] * S, p[1] * S, p[2] * S], S);
     return q;
   }
@@ -5789,9 +6037,9 @@ async function main() {
     if (apart > 6) warn.push(`\u0438\u0441\u0445\u043E\u0434\u043D\u0430\u044F \u043F\u043E\u0437\u0430 \u043A\u0430\u0436\u0434\u044B\u0439 \u0440\u0430\u0437 \u0440\u0430\u0437\u043D\u0430\u044F, \u043D\u0430 \u0441\u0442\u044B\u043A\u0435 \u0431\u0443\u0434\u0435\u0442 \u0441\u043A\u0430\u0447\u043E\u043A: \u0434\u043E ${apart.toFixed(0)} (${where})`);
   }
   {
-    const all = takes.flatMap((t) => t.f), by = new Map(all.map((q) => [q.at, q])), K3 = Math.max(1, Math.min(8, cpus().length));
-    await Promise.all(Array.from({ length: K3 }, (_, k) => new Promise((done, fail) => {
-      const mine = all.filter((_2, i) => Math.floor(i / CH) % K3 === k), w = new Worker(fileURLToPath(import.meta.url), { argv: process.argv.slice(2), workerData: { frames: mine.map((q) => q.at), pokes } });
+    const all = takes.flatMap((t) => t.f), by = new Map(all.map((q) => [q.at, q])), K4 = Math.max(1, Math.min(8, cpus().length));
+    await Promise.all(Array.from({ length: K4 }, (_, k) => new Promise((done, fail) => {
+      const mine = all.filter((_2, i) => Math.floor(i / CH) % K4 === k), w = new Worker(fileURLToPath(import.meta.url), { argv: process.argv.slice(2), workerData: { frames: mine.map((q) => q.at), pokes } });
       w.on("error", fail);
       w.on("message", (m) => {
         if ("at" in m) {
@@ -5826,20 +6074,20 @@ async function main() {
       else near2.set(k, [i, use[i]]);
     }
     else for (const i of order) near2.set(-i - 1, [i, use[i]]);
-    const top = [...near2.values()].sort((a, b) => b[1] - a[1]).slice(0, 3e3), id3 = top.map((v) => v[0]), sum = top.map((v) => v[1]), M2 = id3.length, off = new Float64Array(M2).fill(1e6), D2 = new Float32Array(M2 * M2), out = [];
-    for (let i = 0; i < M2; i++) for (let j = 0; j < M2; j++) D2[i * M2 + j] = gap(seen[id3[i]], seen[id3[j]]);
-    while (out.length < Math.min(255, M2)) {
+    const top = [...near2.values()].sort((a, b) => b[1] - a[1]).slice(0, 3e3), id3 = top.map((v) => v[0]), sum = top.map((v) => v[1]), M3 = id3.length, off = new Float64Array(M3).fill(1e6), D2 = new Float32Array(M3 * M3), out = [];
+    for (let i = 0; i < M3; i++) for (let j = 0; j < M3; j++) D2[i * M3 + j] = gap(seen[id3[i]], seen[id3[j]]);
+    while (out.length < Math.min(255, M3)) {
       let b = 0, best = -1;
-      for (let c = 0; c < M2; c++) {
+      for (let c = 0; c < M3; c++) {
         let win = 0;
-        for (let i = 0, k = c * M2; i < M2; i++, k++) if (D2[k] < off[i]) win += (off[i] - D2[k]) * sum[i];
+        for (let i = 0, k = c * M3; i < M3; i++, k++) if (D2[k] < off[i]) win += (off[i] - D2[k]) * sum[i];
         if (win > best) {
           best = win;
           b = c;
         }
       }
       out.push(id3[b]);
-      for (let i = 0; i < M2; i++) off[i] = Math.min(off[i], D2[b * M2 + i]);
+      for (let i = 0; i < M3; i++) off[i] = Math.min(off[i], D2[b * M3 + i]);
     }
     return out;
   };
