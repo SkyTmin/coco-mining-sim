@@ -110,7 +110,7 @@ export function draw(px: Px, prims: Prim[], id: number, outline: RGB, sm: Shadow
       // широкий луч на всю плитку: быстро доходим до поверхности или пропускаем плитку целиком
       const cr = ray(mx, my);
       let near = false;
-      for (let n = 0; n < 40 && nr < fr; n++) {
+      for (let n = 0; n < 200 && nr < fr; n++) {
         const d = map(CAM[0] + cr[0] * nr, CAM[1] + cr[1] * nr, CAM[2] + cr[2] * nr), w = nr * (TS * 0.74 / ZM);
         if (d < w + 0.3) { near = true; break; }
         nr += d - w;
@@ -124,7 +124,7 @@ export function draw(px: Px, prims: Prim[], id: number, outline: RGB, sm: Shadow
           let t = nr;
           const end = fr;
           let hit = false;
-          for (let n = 0; n < 34 && t < end; n++) {
+          for (let n = 0; n < 90 && t < end; n++) {
             const d = map(CAM[0] + r[0] * t, CAM[1] + r[1] * t, CAM[2] + r[2] * t);
             if (d < 0.25) { hit = true; break; }
             t += d * 0.96 + 0.05;

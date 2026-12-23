@@ -4,7 +4,7 @@ from glob import glob
 from PIL import Image, ImageOps
 src, dst, *only = sys.argv[1:]
 sizes = {}
-for i in only or ('astral', 'nadvoe', 'rognit', 'mona', 'kvadrat', 'dotyanulsya', 'murlen', 'shmyg', 'raskat', 'gravis'):
+for i in only or ('astral', 'nadvoe', 'rognit', 'mona', 'kvadrat', 'dotyanulsya', 'murlen', 'shmyg', 'raskat', 'gravis', 'ponchik'):
     # страница считает, что рама лежит на листе 480×520; рама побольше получает поля и ложится в тот же лист целиком
     def fit(im):
         W = max(im.width, -(-im.height * 480 // 520)); H = max(im.height, -(-W * 520 // 480)); a, b = (W - im.width) // 2, (H - im.height) // 2
