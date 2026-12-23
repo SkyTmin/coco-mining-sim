@@ -1,0 +1,46 @@
+// Закат мазками, айсберги гранями, склон с войском, которое давно село ждать. Лёд с зарубками: сколько дней стоим.
+import { H, ray, W } from '../engine/all';
+import { bay, clamp, EYE, fbm, hash, nz, P, pick, sat, type RGB, type Spot, type V3 } from './kit';
+const SKY = P('#3c1a8c #5a2aa8 #8a3cbc #c04cb8 #ee5c9c #ff7a84 #ff9c74 #ffc078 #ffe29a #fff8d0'), SUN = { x: 70, y: 176, r: 36 };
+const FAR = P('#a04cb4 #c868b8 #f08cb0 #ffb8a8'), MID = P('#3a2ca0 #5040c4 #8a5cd4 #d88cd0 #ffc0b4'), ICE = P('#1c1c7c #2a34ac #3c58d4 #5c88ec #8cbcf8 #c8e8ff #ffffff'), SNOW = P('#4038a8 #6058cc #9484e4 #ccb0f0 #ffd8e4 #fff6ee');
+/** Мазок: клетки вдоль потока, у каждой свой сдвиг тона. */
+const stroke = (x: number, y: number, a: number, l: number, w: number) => { const u = x, v = y - x * a + 5 * Math.sin(x / 31 + y / 90) * (a < -0.2 ? 1 : 0.2), j = Math.floor(v / w), i = Math.floor(u / l + hash(j, 5) * 7); return hash(i, j) - 0.5; };
+function sky(x: number, y: number): RGB {
+  const d = Math.hypot(x - SUN.x, y - SUN.y); if (d < SUN.r) return SKY[d < SUN.r - 3 ? 9 : 8];
+  const flow = -0.3, g = (y / 235) * 6.6 + 2.6 * Math.exp(-d / 85), cl = fbm(x / 74 + y / 120, y / 26 - x / 95 + 4), c = cl > 0.52 ? (cl - 0.52) * 9 * (0.4 + (1 - y / 300)) : 0;
+  return pick(SKY, g + c * 1.6 + stroke(x, y, flow, 17, 3.6) * 1.5 + 0.2, x, y, 0.35);
+}
+/** Гранёная гора: хребет и рёбра; грань к солнцу тёплая. */
+const ridge = (x: number, s: number, a: number, n: number) => { let h = 0; for (let k = 0; k < n; k++) { const f = 2 ** k, u = x / s * f + k * 3.7, i = Math.floor(u), t = u - i; h += (hash(i, k + s) + (hash(i + 1, k + s) - hash(i, k + s)) * t - 0.5) * a / f; } return h; };
+function berg(x: number, y: number, top: (x: number) => number, R: RGB[], s: number): RGB | null {
+  const t = top(x); if (y < t) return null; const dy = y - t, xs = x - dy * 0.42 + 7 * (hash(Math.floor(dy / 9), s) - 0.5), sl = top(xs + 3) - top(xs - 3), f = hash(Math.floor((x + dy * 0.55) / s), Math.floor((y - x * 0.3) / (s * 1.3))), lit = sl < 0 ? 1.5 : 0; return pick(R, 0.7 + lit + f * 1.7 - dy * 0.012 + (dy < 2 ? 1 : 0), x, y, 0.3);
+}
+const T1 = (x: number) => 218 - 58 * Math.exp(-(((x - 196) / 60) ** 2)) - 34 * Math.exp(-(((x - 20) / 40) ** 2)) + ridge(x, 44, 26, 4), T2 = (x: number) => 262 - 74 * Math.exp(-(((x - 372) / 74) ** 2)) + 6 * Math.sin(x / 40) + ridge(x + 80, 36, 24, 4);
+/** Склон, по которому тянется войско. */
+const SLOPE = (x: number) => 284 - 0.0 * x - 34 * sat((x - 230) / 160) + 4 * Math.sin(x / 23);
+export function spot(x: number, y: number, r: V3): Spot {
+  const tg = r[2] < -1e-4 ? -EYE[2] / r[2] : 1e9, gy = EYE[1] + r[1] * tg, gx = EYE[0] + r[0] * tg, edge = 21.5 + 2.2 * nz(gx / 7, 1) + 1.4 * Math.sin(gx * 0.7);
+  if (tg < 1e8 && gy > -46 && y > SLOPE(x)) {
+    if (gy < edge) { const n = fbm(gx / 9, gy / 5), cr = Math.abs(nz(gx / 6 + 3, gy / 4) - 0.5) < 0.016 && gy > -10; return [tg, cr ? ICE[2] : pick(SNOW, 2.1 + n * 2.6 + (gy > edge - 1 ? 1.4 : 0) + stroke(x, y, -0.08, 15, 2.6) * 1.1, x, y, 0.4), true]; }
+    // обрыв плиты: грани льда и зарубки
+    const t = (edge - EYE[1]) / r[1], X = EYE[0] + r[0] * t, Z = EYE[2] + r[2] * t, f = hash(Math.floor((X + Z * 0.5) / 3.4), Math.floor((Z - X * 0.24) / 2.6)), v = 1.4 + f * 2.2 + (Z > -0.7 ? 2.4 : 0) + Z * 0.1 + (nz(X / 2, Z / 5) > 0.72 ? 1 : 0); let c = pick(ICE, v, x, y, 0.4); const q = notch(X, Z); if (q) c = q > 0 ? ICE[6] : ICE[0]; return [t, c, true];
+  }
+  const s = SLOPE(x); if (y > s) return [900, pick(SNOW, 1.7 + fbm(x / 22, y / 9) * 2.6 + (y < s + 2 ? 1.6 : 0) + stroke(x, y, -0.18, 14, 2.8) * 0.9, x, y, 0.4), false];
+  const m = berg(x, y, T2, MID, 13); if (m) return [1200, m, false]; const f = berg(x, y, T1, FAR, 15); return [1500, f ?? sky(x, y), false];
+}
+/** Зарубки на льду: пятёрки дней. 1 — вырез, -1 — светлый край. */
+function notch(X: number, Z: number): number { const z = Z + 5.2; for (let k = 0; k < 4; k++) { const x0 = -2 + k * 8.4, n = k < 3 ? 4 : 3; for (let i = 0; i < n; i++) { const d = X - x0 - i * 1.5 - z * 0.05 * ((i % 2) * 2 - 1); if (Math.abs(z) < 2.3) { if (Math.abs(d) < 0.3) return 1; if (d > 0 && d < 0.52) return -1; } } if (k < 3) { const u = X - x0 - 2.25, d = z - u * 0.6; if (Math.abs(u) < 3.5) { if (Math.abs(d) < 0.26) return 1; if (d < 0 && d > -0.5) return -1; } } } return 0; }
+// ——— войско: мелкие пингвины точками ———
+const SP: Record<string, string[]> = {
+  sit: ['...bbb...', '..bbbbb..', '.bwwbwwb.', '.bkwbkwb.', '.bwooowb.', '.bbooobb.', 'bbbwwwbbb', 'bbwwwwwbb', 'bbwwwwwbb', 'bbwwwwwbb', '.bwwwwwb.', '.oowwwoo.', '.ooo.ooo.'],
+  yawn: ['...bbb...', '..bbbbb..', '.bwwbwwb.', '.bbbbbbb.', '.boooobb.', '.bRRRobb.', '.boooobb.', 'bbwwwwbbb', 'bbwwwwwbb', 'bbwwwwwbb', '.bwwwwwb.', '.oowwwoo.', '.ooo.ooo.'],
+  slp: ['..............', '..........bbb.', '..bbbbbbbbbbbb', '.bbbbbbbbbbwwb', 'bbwwwwwwwbbkkb', 'bwwwwwwwwwwooo', 'owwwwwwwwwwbb.', 'oo.bbb........'],
+  flag: ['.....p.......', '.....prrrr...', '.....prrrrrr.', '.....prryrrr.', '.....prrrrrr.', '.....prr.rrr.', '.....p.......', '.bbb.p.......', 'bbbbbp.......', 'wwbwbp.......', 'kwbkbp.......', 'wooobp.......', 'bbbbbbb......', 'bwwwbpb......', 'bwwwwp.......', 'bwwwwp.......', 'bwwwwp.......', '.wwwbp.......', 'oo.oo........'],
+  fish: ['...bbb..........', '..bbbbb.....pp..', '.bwwbwwb..pp..l.', '.bkwbkwb.pp...l.', '.bwooowb.p....l.', '.bbooobbbp....l.', 'bbbwwwbbbb....l.', 'bbwwwwwb......l.', 'bbwwwwwb......l.', 'bbwwwwwb......l.', '.bwwwwwb......l.', '.oowwwoo.....hhh', '.ooo.ooo....hhhh'],
+  snow: ['....y....', '..yyyyy..', '...www...', '..wkwkw..', '..wwoow..', '...www...', '..wwwww..', '.wwwkwww.', '.wwwwwww.', '.wwwkwww.', '..wwwww..'],
+};
+const COL: Record<string, RGB> = { b: [30, 20, 84], w: [255, 240, 232], o: [255, 150, 40], p: [120, 50, 60], r: [232, 48, 64], l: [220, 220, 255], h: [28, 36, 140], k: [16, 8, 48], y: [255, 206, 60], R: [168, 28, 64] };
+export function army(set: (x: number, y: number, c: RGB) => void): void { const put = (k: string, x: number, flip = false, dy = 0) => { const a = SP[k], y0 = Math.round(SLOPE(Math.min(x, 383))) + 9 + dy - a.length; a.forEach((s, j) => [...s].forEach((c, i) => { if (COL[c]) set(x + (flip ? -i : i), y0 + j, COL[c]); })); };
+  put('flag', 377, true, 2); put('sit', 348, false, 4); put('slp', 330, false, 6); put('yawn', 306, false, 12); put('snow', 366, false, 24); put('fish', 338, true, 28); }
+export const frost = (set: (x: number, y: number, c: RGB) => void, on: (x: number, y: number) => boolean): void => { for (let i = 0; i < 74; i++) { const x = Math.floor(hash(i, 1) * W), y = Math.floor(hash(i, 2) * (H - 40)), k = hash(i, 3); if (on(x, y) && k < 0.6) continue; const c: RGB = k > 0.8 ? [255, 255, 255] : [255, 224, 224]; set(x, y, c); if (k > 0.72) { set(x + 1, y, c); set(x + 2, y - 1, c); } } };
+void ray; void clamp; void bay;
