@@ -6,7 +6,7 @@ cd "$(dirname "$0")"; R=$(cd ../.. && pwd); W=$R/works; mkdir -p a live out; ES=
 bundle() { node -e "require('$ES').build({entryPoints:['$1'],bundle:true,platform:'node',format:'esm',target:'node22',outfile:'$2',logLevel:'error',alias:{'@art':'${3:-$W}'}})"; }
 frames() {
   bundle "$W/ramy/src/render.ts" "$W/ramy/dist/render.mjs"
-  for i in astral nadvoe rognit mona kvadrat dotyanulsya murlen shmyg raskat gravis ponchik; do rm -rf "out/$i"; for k in 0 1 2 3; do echo "$i 32 out/$i $k 4"; done; done | xargs -P 3 -L 1 node "$W/ramy/dist/render.mjs"
+  for i in astral nadvoe rognit mona kvadrat dotyanulsya murlen shmyg raskat gravis ponchik zenit; do rm -rf "out/$i"; for k in 0 1 2 3; do echo "$i 32 out/$i $k 4"; done; done | xargs -P 3 -L 1 node "$W/ramy/dist/render.mjs"
   python3 pack.py out a
 }
 people() { bundle "$W/ramy/src/people.ts" "$W/ramy/dist/people.mjs"; node "$W/ramy/dist/people.mjs" a; }
@@ -16,7 +16,7 @@ video() { # семя, с какой секунды, сколько секунд 
   node out/rec_astral.mjs 2 7 90 a/astral.mp4 29 & node out/rec_nadvoe.mjs 4 40 60 a/nadvoe.mp4 32 & node out/rec_mona.mjs 6 7 150 a/mona.mp4 30 & node out/rec_kvadrat.mjs 2 0 115 a/kvadrat.mp4 28 & # квадрат: круг и стук
   wait; trio; cats & # три секретные из старой мастерской
   (cd "$W/rognit" && node tools/build.mjs && node dist/render.mjs life 60 1 "$W/istina/out/rognit.mp4" 2 4) && ffmpeg -y -loglevel error -i out/rognit.mp4 -c:v libx264 -preset slow -tune animation -crf 30 -pix_fmt yuv420p -movflags +faststart a/rognit.mp4 & wait
-  story; for i in astral nadvoe rognit mona kvadrat dotyanulsya murlen shmyg raskat gravis ponchik; do case $i in dotyanulsya) at=106;; murlen) at=36;; shmyg) at=22;; raskat) at=25.6;; gravis) at=0;; ponchik) at=0;; *) at=0;; esac # обложка: лучшая поза, а не первый кадр
+  story; for i in astral nadvoe rognit mona kvadrat dotyanulsya murlen shmyg raskat gravis ponchik zenit; do case $i in dotyanulsya) at=106;; murlen) at=36;; shmyg) at=22;; raskat) at=25.6;; gravis) at=0;; ponchik) at=0;; zenit) at=12;; *) at=0;; esac # обложка: лучшая поза, а не первый кадр
     ffmpeg -y -loglevel error -ss $at -i "a/$i.mp4" -frames:v 1 -vf scale=iw/2:ih/2:flags=neighbor "a/$i.png"; done
 }
 trio() { for i in murlen shmyg raskat; do bundle "$PWD/record.ts" out/rec_$i.mjs "$W/$i"; done
@@ -27,11 +27,11 @@ parts() { # <имя> <семя> <crf> <с какой секунды:скольк
   local i=$1 s=$2 q=$3 n=0; shift 3; bundle "$PWD/record.ts" "out/rec_$i.mjs" "$W/$i";
   for c in "$@"; do echo "$s ${c%:*} ${c#*:} out/p_$i$n.mp4 $q"; n=$((n+1)); done | xargs -P 4 -L 1 node "out/rec_$i.mjs"
   for k in $(seq 0 $(($#-1))); do echo "file p_$i$k.mp4"; done > "out/$i.txt"; ffmpeg -y -loglevel error -f concat -i "out/$i.txt" -c copy -movflags +faststart "a/$i.mp4"; }
-cats() { parts gravis 1 28 12:24 36:16 52:32 84:16 100:28; parts ponchik 1 29 8:16 24:36 60:24 84:16 100:36 136:20 156:36; }
+cats() { parts gravis 1 28 12:24 36:16 52:32 84:16 100:28; parts ponchik 1 29 8:16 24:36 60:24 84:16 100:36 136:20 156:36; parts zenit 1 29 0:16 104:16 120:32 152:16 16:16 32:32 64:8 72:32 168:16; }
 story() { # «Дотянулся» длинный, четыре минуты: круг режем на 12 долей, считаем по четыре, потом склеиваем
   bundle "$PWD/round.ts" out/round.mjs "$W/dotyanulsya"; seq 0 11 | xargs -P 4 -I{} node out/round.mjs 1 {} 12 out/d{}.mp4 32
   for k in $(seq 0 11); do echo "file d$k.mp4"; done > out/d.txt; ffmpeg -y -loglevel error -f concat -i out/d.txt -c copy -movflags +faststart a/dotyanulsya.mp4
 }
 statue() { bundle "$PWD/statue.ts" out/statue.mjs "$W/sfinks"; for i in story tongue stone; do node out/statue.mjs $i a; done; bundle "$PWD/still.ts" out/still.mjs "$W/sfinks"; node out/still.mjs a/x-sfinks.png; }
-live() { for i in astral nadvoe mona kvadrat dotyanulsya sfinks murlen shmyg raskat gravis ponchik; do node "$R/tools/studio/studio.mjs" build $i; done; for i in astral nadvoe rognit mona kvadrat dotyanulsya sfinks murlen shmyg raskat gravis ponchik; do cp "$W/$i/dist/index.html" "live/$i.html"; done; }
+live() { for i in astral nadvoe mona kvadrat dotyanulsya sfinks murlen shmyg raskat gravis ponchik zenit; do node "$R/tools/studio/studio.mjs" build $i; done; for i in astral nadvoe rognit mona kvadrat dotyanulsya sfinks murlen shmyg raskat gravis ponchik zenit; do cp "$W/$i/dist/index.html" "live/$i.html"; done; }
 if [ "${1:-all}" = all ]; then frames; people; things; video; statue; live; else "$@"; fi

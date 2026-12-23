@@ -1,6 +1,6 @@
 // Жизнь Зенита: он хозяин солнечных часов на вершине. Трюки — с солнцем: пьёт свет крыльями, улетает к зениту, зажигает
 // часы зеркалами. Иногда закрывает солнце луной и становится Затмением, а потом отпускает её.
-import { groundAt, H, mapRig, project, rng, solids, W, type V3 } from '../engine/all';
+import { groundAt, H, mapRig, project, rng, solids, W, type Rig, type V3 } from '../engine/all';
 import type { Body, Life } from '../engine/frame';
 import { K, Pen, type FxInput, type XY } from '../engine/pen';
 import type { JointPose } from '../engine/old';
@@ -18,8 +18,20 @@ const FAR = (d: number) => d * K * (1 + 0.9 * Math.min(2, Math.abs(d) / 300) ** 
 interface Step { clip: string; n: number; idle?: number }
 const p01 = (t: number, a: number, b: number) => clamp01((t - a) / (b - a)), ease = (x: number) => x * x * (3 - 2 * x);
 
+/** Сквозь камень ничего не уходит: что опустилось ниже пола, ложится на него. */
+function settle(r: Rig): void {
+  const up = (p: number[], m: number) => { if (p[2] < m) p[2] = m + (p[2] - m) * 0.06; };
+  for (const p of r.prims) {
+    if (p.k === 0) up(p.c as unknown as number[], 1.2);
+    else if (p.k === 1) { up(p.a as unknown as number[], p.r0 * 0.8); up(p.b as unknown as number[], p.r1 * 0.8); }
+    else if (p.k === 2) for (const q of p.pts as unknown as number[][]) up(q, 0.4);
+    else if (p.k === 3) up(p.p as unknown as number[], 0.4);
+    else { up(p.a as unknown as number[], 0.4); up(p.b as unknown as number[], 0.4); }
+  }
+  for (const h of r.hulls) { up(h.a as unknown as number[], h.r0 * 0.8); up(h.b as unknown as number[], h.r1 * 0.8); }
+}
 export class Zenit implements Life, View {
-  T = 0; now = 'восход'; log: string[] = []; shade = SHADE; flash = 0; home = false; leap = false; shift: [number, number] = [0, 0]; heaven: Sky = { ...CALM, lights: [] };
+  T = 0; now = 'восход'; log: string[] = []; shade = SHADE; flash = 0; home = false; leap = false; low = 0; shift: [number, number] = [0, 0]; heaven: Sky = { ...CALM, lights: [] };
   private n = 0; private q: Step[] = []; private i = 0; private f = 0; private from: JointPose | null = null; private rnd: () => number; private bag: string[] = []; private memo = new Map<string, Record<string, XY>>(); private full: Pose | null = null; private cur: { key: string; P: Pose; pts: Record<string, XY> } | null = null;
   constructor(seed: number) { this.rnd = rng(seed); this.q = [{ clip: 'show', n: clips.show.seconds * 24 }]; this.fill(this.q); this.skies(); }
   // ——— расписание ———
@@ -45,7 +57,9 @@ export class Zenit implements Life, View {
   /** Свет, вспышки, удары и луна — числами, до рисования. */
   private skies(): void {
     const s = this.step, c = s.clip, fr = this.f, B = beats, { P } = this.bare(), g = this.pose(c, this.time()), L: Sky['lights'] = []; this.flash = 0; const mute = () => { const p = new Pen(null as never); p.mute = true; return p; }; drakeEffects(this.input(mute(), mute(), mute(), L));
-    this.leap = P.hidden || Math.abs(g.dx ?? 0) + Math.abs(g.dy ?? 0) > 1 || (g.jump ?? 0) > 0.5 || (g.hover ?? 0) > 0.5 || c === 'show' || c === 'happy' || c === 'wake_startled' || c === 'calm' || /-f2$/.test(c) || !!g.pitch;
+    // нырок в лужу ночи: под ним не камень, а дыра в полу
+    this.low = c === 'trick_b-f2' && fr >= B['trick_b-f2'].dive - 2 && fr <= B['trick_b-f2'].burst + 40 ? -9999 : 0;
+    this.leap = P.hidden || c === 'peek' || Math.abs(g.dx ?? 0) + Math.abs(g.dy ?? 0) > 1 || (g.jump ?? 0) > 0.5 || (g.hover ?? 0) > 0.5 || c === 'show' || c === 'happy' || c === 'wake_startled' || c === 'calm' || /-f2$/.test(c) || !!g.pitch;
     const h = this.heaven; h.lights = L.slice(-6); h.out = false; if (c === 'phase') { h.moon = p01(fr, B.phase.moon[0], B.phase.moon[1]); h.dark = p01(fr, B.phase.shadow[0], B.phase.shadow[1]); } else if (c === 'calm') { h.moon = 1 + p01(fr, B.calm.moon[0], B.calm.moon[1]); h.dark = 1 - p01(fr, B.calm.light[0], B.calm.light[1]); h.out = true; if (h.moon >= 2) h.moon = 0; } else if (/-f2$/.test(c)) { h.moon = 1; h.dark = 1; } else { h.moon = 0; h.dark = 0; }
     const hit = (b: number, a: number) => { const q = fr - b; return q >= 0 && q < 6 ? Math.round(a * (1 - q / 6)) * (q % 2 ? -1 : 1) : 0; }; this.shift = [0, c === 'show' ? hit(B.show.land, 3) : c === 'trick' ? hit(B.trick.blaze, 2) : c === 'trick_b' ? hit(B.trick_b.land, 3) : c === 'trick_c' ? hit(B.trick_c.strike, 2) : c === 'trick_b-f2' ? hit(B['trick_b-f2'].burst, 4) : c === 'trick_c-f2' ? hit(B['trick_c-f2'].smash, 3) : 0];
   }
@@ -63,19 +77,19 @@ export class Zenit implements Life, View {
   }
   /** Суставы этого кадра — без тела, дёшево: для шага жизни, эффектов и проверки. */
   private bare() { const key = `${this.i}|${this.f}|${this.now}`; if (this.cur?.key === key) return this.cur; const s = this.step, P = figure(this.sample, s.clip, this.time(), true), at = this.spot(P), pts = this.flat(P, at.pt); for (const n in P.j) P.j[n] = at.pt(P.j[n]); this.full = null; return (this.cur = { key, P, pts }); }
-  private cooked(): Pose { this.bare(); if (this.full) return this.full; const s = this.step, P = figure(this.sample, s.clip, this.time()), at = this.spot(P); mapRig(P.r, at.pt, at.k); return (this.full = P); }
+  private cooked(): Pose { this.bare(); if (this.full) return this.full; const s = this.step, P = figure(this.sample, s.clip, this.time()), at = this.spot(P); mapRig(P.r, at.pt, at.k); if (!this.low) settle(P.r); return (this.full = P); }
   private flat(P: Pose, pt: (p: V3) => V3): Record<string, XY> { const o: Record<string, XY> = {}, up = P.dy < 0 ? FAR(P.dy) / K : 0; for (const n in P.j) { const v = pt(P.j[n]), a = project(v), b = project([v[0], v[1], 0]); o[n] = [a[0] / K, a[1] / K]; o[n + 'Ground'] = [b[0] / K, b[1] / K + (P.hidden ? up : 0)]; } return o; }
   private points(t: number): Record<string, XY> { const s = this.step, key = s.clip + Math.round(t * 240); let v = this.memo.get(key); if (!v) { const P = figure(this.sample, s.clip, t, true); this.memo.set(key, (v = this.flat(P, this.spot(P).pt))); } return v; }
   private input(backdrop: Pen, under: Pen, above: Pen, lights?: Sky['lights']): FxInput {
     const s = this.step, t = this.time(), { pts } = this.bare(), len = s.idle ? 3 : s.n / 24;
-    return { backdrop, under, above, lens: above, light: above, anim: s.clip, t, duration: len, w: W / K, h: H / K, feet: [HOME[0] / K, HOME[1] / K], points: pts, pointAt: (q, n) => { const p = this.points(Math.min(q, len))[n]; if (!p) throw Error('нет точки ' + n); return p; }, light0: (x, y, r, k) => { lights?.push({ x: x * K, y: y * K, r: r * K, k }); }, flash: (k) => { if (lights) this.flash = Math.max(this.flash, Math.min(0.42, k)); } };
+    return { backdrop, under, above, lens: above, light: above, anim: s.clip, t, duration: len, w: W / K, h: H / K, feet: [HOME[0] / K, HOME[1] / K], points: pts, pointAt: (q, n) => { const p = this.points(Math.min(q, len))[n]; if (!p) throw Error('нет точки ' + n); return p; }, light0: (x, y, r, k) => { lights?.push({ x: x * K, y: y * K, r: r * K, k }); }, flash: (k) => { if (lights) this.flash = Math.max(this.flash, Math.min(0.42, k * (s.clip.endsWith('-f2') ? 0.4 : 1))); } };
   }
   effects(p: { backdrop: Pen; under: Pen; above: Pen }): void { drakeEffects(this.input(p.backdrop, p.under, p.above)); }
   scene(): Scene { const P = this.cooked(); return { rig: P.hidden ? null : P.r, form: P.form, heat: P.heat, t: this.T, white: P.flash, over: P.overAll, shadow: P.shadow }; }
   // ——— для проверки ———
-  bodies(): Body[] { this.bare(); const st = this.step, P = figure(this.sample, st.clip, this.time(), false, true), at = this.spot(P); mapRig(P.r, at.pt, at.k); if (P.hidden) return []; return [{ prims: solids(P.r, (t) => ['тело', 'шея', 'голова', 'хвост', 'рукаЛ', 'рукаП', 'кистьЛ', 'кистьП', 'ногаЛ', 'ногаП', 'стопаЛ', 'стопаП', 'крылоЛ', 'крылоП'].includes(t) ? t : null), ink: [5, 6, 22] }]; }
+  bodies(): Body[] { this.bare(); const st = this.step, P = figure(this.sample, st.clip, this.time(), false, true), at = this.spot(P); mapRig(P.r, at.pt, at.k); if (!this.low) settle(P.r); if (P.hidden) return []; return [{ prims: solids(P.r, (t) => ['тело', 'шея', 'голова', 'хвост', 'рукаЛ', 'рукаП', 'кистьЛ', 'кистьП', 'ногаЛ', 'ногаП', 'стопаЛ', 'стопаП', 'крылоЛ', 'крылоП'].includes(t) ? t : null), ink: [5, 6, 22] }]; }
   marks(): Record<string, V3> { const { P } = this.bare(), o: Record<string, V3> = {}; for (const n of ['head', 'body', 'handL', 'handR', 'tailTip']) o[n] = P.j[n] ?? P.j.body; return o; }
-  feet(): V3[] { const { P } = this.bare(); return ['footL', 'footR'].map((n) => { const p = P.j[n] ?? P.j.floor; return [p[0], p[1], this.leap ? 99 : Math.max(0, p[2] - 2.6)] as V3; }); }
+  feet(): V3[] { const c = this.step.clip; const { P } = this.bare(); return ['footL', 'footR'].map((n) => { const p = P.j[n] ?? P.j.floor; return [p[0], p[1], this.leap || c === 'sleep_in' || c === 'sleep_out' ? 99 : Math.max(0, p[2] - 2.6)] as V3; }); }
   back(): void {}
 }
 void ease;

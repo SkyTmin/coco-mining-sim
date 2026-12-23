@@ -81,16 +81,16 @@ function wash(p: Pen, f: FxInput, c: string, a: number) {
 }
 /** A beam of sunlight from a to b: orange edge, gold body, white core, a shiver of heat along it. */
 function beam(p: Pen, a: XY, b: XY, width: number, alpha: number, seed: number) {
-  if (alpha <= 0.02) return;
-  width *= K;
+  if (alpha <= 0.06) return;
+  width *= K * (0.35 + 0.65 * Math.min(1, alpha));
+  alpha = 1;
   const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
     nx = -(b[1] - a[1]) / L,
     ny = (b[0] - a[0]) / L;
   const side = (k: number, w: number): number[] => [a[0] + nx * w * k * 0.6, a[1] + ny * w * k * 0.6, b[0] + nx * w * k, b[1] + ny * w * k];
   for (const [w, c, al] of [
-    [width + 3 * K, C.red, 0.45],
-    [width + 1.5 * K, C.orange, 0.8],
-    [width, C.gold, 0.95],
+    [width + 2.6 * K, C.orange, 1],
+    [width + 1.1 * K, C.gold, 1],
     [Math.max(1, width * 0.45), C.hot, 1],
   ] as const) {
     const l = side(-1, w / 2),
@@ -236,9 +236,9 @@ function flame(p: Pen, at: XY, dir: number, len: number, a: number, seed: number
 function starSpark(p: Pen, at: XY, r: number, a: number, c: string = C.silver) {
   if (a <= 0.02) return;
   p.col(c, Math.min(1, a));
-  star(p, at[0], at[1], r * K, 4, Math.PI / 4);
+  star(p, at[0], at[1], r * 1.6 * K, 4, 0);
   p.col(C.white, Math.min(1, a));
-  p.rect(Math.round(at[0]), Math.round(at[1]), 1, 1);
+  p.rect(Math.round(at[0]) - 1, Math.round(at[1]) - 1, 3, 3);
 }
 /** Cracks on the stone running out from an impact; `heat` 1 white-hot … 0 cold; `reach` lets them run. */
 function cracks(p: Pen, at: XY, n: number, len: number, heat: number, seed: number, reach: number, a = 1) {
@@ -532,7 +532,7 @@ function trickFx(f: FxInput, frame: number) {
     for (let i = 1; i < pts.length; i++) {
       const own = Math.max(0, 1 - (frame - pts[i].born) / 40);
       const heat = Math.max(own, blaze);
-      line(f.under, pts[i - 1].q, pts[i].q, '#3a1636', 0.95 * fade, 2);
+      line(f.under, pts[i - 1].q, pts[i].q, '#7a2c12', fade, 2);
       line(f.under, pts[i - 1].q, pts[i].q, moltenColor(heat), (0.45 + heat) * fade, 1);
       if (heat < 0.2 && i % 5 === 0) {
         f.under.col(C.glassLit, 0.8 * fade * (0.5 + 0.5 * Math.sin(frame * 0.3 + i)));
@@ -607,6 +607,19 @@ function trickFx(f: FxInput, frame: number) {
     }
   }
 }
+/** Полоса огня от левого края до x1: рваные языки, красный край, оранжевое тело, золото и белый жар внутри. k — сколько её осталось. */
+function fireBand(f: FxInput, x1: number, y: number, frame: number, k: number) {
+  if (k <= 0) return;
+  const p = f.backdrop, step = 11 * K;
+  for (const [c, w, l] of [[C.red, 1, 1], [C.orange, 0.78, 0.86], [C.gold, 0.5, 0.66], [C.hot, 0.24, 0.46]] as const) {
+    p.col(c, 1);
+    for (let i = 0, x = -step; x < x1; i++, x += step) {
+      const n = 0.55 + 0.75 * hash(i, 61, frame >> 1), mid2 = Math.sin(i * 0.8 + frame * 0.5) * 3 * K, cut = hash(i, 62) < 1 - k ? 0 : 1;
+      const h = (30 * n + 7) * K * w * Math.min(1, k * 1.3) * cut * Math.min(1, (x1 - x) / (30 * K) + 0.35), L = step * (1.5 + 2.2 * l * n);
+      if (h > 0.8) fillPoly(p, [x + step * 1.1, y + mid2 - h * 0.55, x + step * 1.4, y + mid2, x + step * 1.1, y + mid2 + h * 0.6, x - L * 0.4, y + mid2 + h * 0.36, x - L, y + mid2 - h * (0.9 + 0.7 * hash(i, 63, frame >> 1)), x - L * 0.35, y + mid2 - h * 0.5]);
+    }
+  }
+}
 function trickBFx(f: FxInput, frame: number) {
   const b = beats.trick_b;
   const home = pt(f, 'floor', 0) ?? f.feet;
@@ -625,7 +638,7 @@ function trickBFx(f: FxInput, frame: number) {
     } else q = [SUN.x + (30 - 20 * progress(frame, 80, 90)) * K, SUN.y - (8 + 22 * progress(frame, 80, 90)) * K];
     if (frame < 84) {
       f.backdrop.col('#3a1030', 1);
-      flyer(f.backdrop, q, 1.25 * K * (1 - progress(frame, 78, 84) * 0.6), Math.cos(frame * 0.9) * 0.8 + 0.25);
+      flyer(f.backdrop, q, 1.7 * K * (1 - progress(frame, 78, 84) * 0.6), (Math.cos(frame * 0.9) > -0.2 ? 0.75 + 0.3 * Math.cos(frame * 0.9) : -0.6));
     }
     // Crossing the face of the sun: the sun winks (rays), and his shadow sweeps over the dial at its full size.
     if (frame >= 48 && frame < 62) {
@@ -662,33 +675,21 @@ function trickBFx(f: FxInput, frame: number) {
   if (frame >= b.pass[0] && frame < b.pass[1]) {
     wash(f.above, f, C.orange, 0.16 * (1 - progress(frame, b.pass[0], b.pass[0] + 6)));
     const m = pt(f, 'mouth');
-    if (m) for (let k = 0; k < 3; k++) flame(f.above, add(m, k * 14 * K, k * 2 * K), Math.PI * 0.05, 30, 0.9, frame + k);
-    // the fire trail along his path
-    for (let g = Math.max(b.pass[0], frame - 6); g <= frame; g++) {
-      const q = pt(f, 'body', g);
-      if (!q) continue;
-      const age = frame - g;
-      ellFill(f.above, add(q, (-20 - age * 6) * K, 8 * K), (26 - age * 3) * K, (12 - age * 1.4) * K, age < 2 ? C.gold : age < 4 ? C.orange : C.red, 0.55 * (1 - age / 7));
-    }
-    const tail = pt(f, 'tailTip');
-    if (tail) motes(f.above, tail, frame - b.pass[0], 16, 12, 20, 5, [C.hot, C.gold, C.orange], 10);
+const bd = pt(f, 'body');
+    if (m && bd) fireBand(f, bd[0] - 6 * K, bd[1] - 4 * K, frame, 1);
+    if (m) for (let k = 0; k < 5; k++) flame(f.above, add(m, -k * 5 * K, (2 - k * 1.5) * K), Math.PI + 0.35 + 0.25 * Math.sin(frame + k * 2), 34 - k * 3, 1, frame + k);
   }
-  // After the pass his fire trail hangs across the painting as a band of smoke and breaks into embers drifting down.
-  if (frame >= b.pass[1] - 2 && frame < b.pass[1] + 28) {
-    const path = pt(f, 'body', Math.round((b.pass[0] + b.pass[1]) / 2));
+  // После пролёта полоса огня рвётся на языки, языки — на искры, искры оседают.
+  if (frame >= b.pass[1] - 1 && frame < b.pass[1] + 30) {
+    const path = pt(f, 'body', Math.round((b.pass[0] + b.pass[1]) / 2)), t0 = frame - (b.pass[1] - 1);
     if (path) {
-      const t0 = frame - (b.pass[1] - 2);
-      for (let i = 0; i < 9; i++) {
-        const x = (f.w * (i + 0.5)) / 9;
-        ellFill(f.above, [x, path[1] + (6 - t0 * 0.5 + Math.sin(i * 1.7) * 3) * K], (18 + t0 * 0.4) * K, (5 + t0 * 0.2) * K, C.smokeL, 0.2 * (1 - t0 / 28));
-      }
-      for (let i = 0; i < 26; i++) {
-        const age = t0 - hash(i, 7) * 8;
-        if (age < 0) continue;
-        const x = f.w * hash(i, 3) + Math.sin(age * 0.3 + i) * 3 * K,
-          y = path[1] + ((hash(i, 5) - 0.5) * 22 + age * 1.3 + age * age * 0.02) * K;
-        f.above.col(age < 8 ? C.hot : age < 16 ? C.gold : C.orange, 0.9 * (1 - age / 28));
-        f.above.rect(Math.round(x), Math.round(y), 3, age < 12 ? 3 : 2);
+      fireBand(f, f.w + 20, path[1] - 4 * K, frame, 1 - t0 / 13);
+      for (let i = 0; i < 44; i++) {
+        const age = t0 - 2 - hash(i, 7) * 10;
+        if (age < 0 || age > 20) continue;
+        const x = f.w * hash(i, 3) + Math.sin(age * 0.3 + i) * 3 * K, y = path[1] + ((hash(i, 5) - 0.5) * 22 + age * 1.3 + age * age * 0.04) * K;
+        f.above.col(age < 7 ? C.hot : age < 14 ? C.gold : C.orange, 1);
+        f.above.rect(Math.round(x), Math.round(y), age < 12 ? 3 : 2, age < 12 ? 3 : 2);
       }
     }
   }
@@ -883,12 +884,11 @@ function trickCFx(f: FxInput, frame: number) {
           ny = dir[0];
         const w1 = (3 + 5 * (1 - turnU / 0.35)) * K;
         for (const [s, c, al] of [
-          [1.6, C.red, 0.4],
-          [1.2, C.orange, 0.7],
-          [0.8, C.gold, 0.9],
+          [1.35, C.orange, 1],
+          [1, C.gold, 1],
           [0.35, C.hot, 1],
         ] as const) {
-          f.above.col(c, al * on * pulse);
+          f.above.col(c, on > 0.5 ? 1 : al * on);
           fillPoly(f.above, [Cm[0] + nx * 1.2 * s, Cm[1] + ny * 1.2 * s, end[0] + nx * w1 * s, end[1] + ny * w1 * s, end[0] - nx * w1 * s, end[1] - ny * w1 * s, Cm[0] - nx * 1.2 * s, Cm[1] - ny * 1.2 * s]);
         }
         line(f.above, Cm, end, C.white, on);
@@ -915,11 +915,14 @@ function trickCFx(f: FxInput, frame: number) {
       line(f.above, add(q, -L * 0.5 * K, L * 0.5 * K), add(q, L * 0.5 * K, -L * 0.5 * K), '#f4f6ff', 0.35 * gone);
     }
     const r = (2.4 + 2.4 * progress(frame, b.miss, left)) * K;
-    ellFill(f.above, glass, r + 2 * K, r + 2 * K, '#1a1420', 0.55 * gone);
-    ellFill(f.above, glass, r + 1, r + 1, heat > 0.3 ? C.red : '#2e2430', (heat > 0 ? 0.9 : 0.75) * gone);
-    if (heat > 0) ellFill(f.above, glass, r * 0.75, r * 0.75, moltenColor(heat), Math.min(1, 0.4 + heat) * gone);
+const live = heat > 0 ? 0.55 + 0.45 * heat : 1 - progress(frame, left + 36, left + 52);
+    if (live > 0.02) {
+      ellFill(f.above, glass, (r + 1.6 * K) * live, (r + 1.6 * K) * live, '#8a2f14', 1);
+      ellFill(f.above, glass, (r + 0.4 * K) * live, (r + 0.4 * K) * live, heat > 0.35 ? C.orange : '#c4561c', 1);
+      ellFill(f.above, glass, r * 0.6 * live, r * 0.6 * live, heat > 0.6 ? C.hot : C.gold, 1);
+    }
     if (heat > 0.85) glow(f.above, glass, 10, 10, C.hot, 0.6, 4);
-    if (heat <= 0 && (frame >> 2) % 6 === 0) starSpark(f.above, add(glass, -2, -2), 1.6, 0.7 * gone, C.hot);
+    if (live > 0 && heat <= 0.3 && (frame >> 2) % 6 === 0) starSpark(f.above, add(glass, -2, -2), 1.6, 0.7 * gone, C.hot);
     // smoke curls up off the glass while it burns
     for (let i = 0; i < 4; i++) {
       const start = b.miss + 2 + i * 6;
@@ -1084,7 +1087,7 @@ function stormCloud(f: FxInput, frame: number, c: XY, cover: number, swirl: numb
   if (cover <= 0.01 || tear >= 1) return;
   const p = f.backdrop;
   const W = 120 * K;
-  const N = 18;
+  const N = 26, puffs: [number, number, number, number][] = [];
   for (let i = 0; i < N; i++) {
     const a0 = (i / N) * TAU + hash(i, 50) * 0.4;
     const rr = (0.2 + 0.8 * Math.sqrt(hash(i, 51))) * W * 0.5;
@@ -1092,12 +1095,18 @@ function stormCloud(f: FxInput, frame: number, c: XY, cover: number, swirl: numb
     const out = tear * (1.2 + hash(i, 52)) * W * 0.9;
     const x = c[0] + Math.cos(a) * (rr * (1 - 0.3 * swirl) + out) + Math.sin(frame * 0.05 + i) * 1.5 * K;
     const y = c[1] + Math.sin(a) * (rr * 0.36 * (1 - 0.3 * swirl) + out * 0.4) - tear * 16 * K * hash(i, 53);
-    const r = (11 + 9 * hash(i, 54)) * K * (1 - 0.65 * tear);
+    const r = (9 + 9 * hash(i, 54)) * K * (1 - 0.75 * tear);
     const al = cover * (1 - tear * tear);
-    ellFill(p, [x, y + 3 * K], r * 1.05, r * 0.7, '#100c2c', 0.95 * al);
-    ellFill(p, [x, y], r, r * 0.66, '#2a2052', al);
-    ellFill(p, [x - r * 0.18, y - r * 0.26], r * 0.62, r * 0.32, '#4a3a80', 0.85 * al);
-    oval(p, [x, y], r, r * 0.66, C.violet, 0.4 * al, Math.PI * 1.05, Math.PI * 1.95);
+puffs.push([x, y, r, al]);
+  }
+  puffs.sort((m, n) => m[1] - n[1]);
+  // каждый клуб — шар: тёмный край, тело, свет сверху и тонкий блик со стороны короны
+  for (const [x, y, r, al] of puffs) if (al > 0.5) {
+    ellFill(p, [x, y + 1.5 * K], r * 1.06, r * 0.98, '#120d30', 1);
+    ellFill(p, [x, y], r, r * 0.88, '#2c2160', 1);
+    ellFill(p, [x + r * 0.12, y - r * 0.2], r * 0.74, r * 0.58, '#443488', 1);
+    ellFill(p, [x + r * 0.24, y - r * 0.36], r * 0.42, r * 0.3, '#6a57b8', 1);
+    oval(p, [x, y], r * 0.98, r * 0.86, '#a99cf0', 1, -Math.PI * 0.42, -Math.PI * 0.05);
   }
   // Silver lightning inside while it swirls.
   if (swirl > 0.1 && tear < 0.3)
@@ -1152,12 +1161,12 @@ function trickF2Fx(f: FxInput, frame: number) {
       const r = (14 + 40 * u) * K;
       const a = (1 - burst) * (0.3 + 0.5 * u) * Math.min(1, grow * 1.5);
       const ph = frame * (0.45 + 0.25 * u) + k * 0.9;
-      ellFill(f.backdrop, [x, y], r, r * 0.3, C.corona, 0.09 * a);
+      if (k % 2) ellFill(f.backdrop, [x, y], r, r * 0.3, '#2a1c6e', 0.22 * a);
       for (let d = 0; d < 3; d++) {
         const s0 = (((ph + (d / 3) * TAU) % TAU) + TAU) % TAU;
         // the arc's lower half (sin > 0 on screen) is in front of him
         const front = Math.sin(s0 + 0.7) > 0;
-        oval(front ? f.above : f.backdrop, [x, y], r, r * 0.26, d === 0 ? C.white : C.corona, a * (front ? 0.7 : 1), s0, s0 + 1.4);
+        for (let w = 0; w < (d === 0 ? 2 : 3); w++) oval(front ? f.above : f.backdrop, [x, y + w], r, r * 0.26, d === 0 ? C.white : w ? C.violet : C.corona, a > 0.25 ? 1 : a, s0 + w * 0.12, s0 + 1.7 - w * 0.2);
       }
     }
     // dust sucked up from the floor round his feet
@@ -1170,28 +1179,19 @@ function trickF2Fx(f: FxInput, frame: number) {
       (Math.sin(ang) > 0 ? f.above : f.under).dot(Math.round(q[0]), Math.round(q[1]));
     }
   }
-  // Six whips spiralling round him; the half in front is drawn over him, the half behind under him.
+  // Шесть лент ночи вьются вокруг него лежачей спиралью: у тела широкие, к концу — тонкий белый кончик; ближняя половина над ним, дальняя за ним.
   if (body && frame >= b.whips && frame < b.stop + 8) {
-    const P = gesture(f.anim, f.t);
-    const tw = P.twist ?? 0;
-    const wrap = progress(frame, b.stop, b.stop + 8);
+    const P = gesture(f.anim, f.t), tw = (P.twist ?? 0) + frame * 0.16, wrap = progress(frame, b.stop, b.stop + 8), grow = progress(frame, b.whips, b.whips + 10);
+    const hit = Math.max(0, ...b.lashes.map((g) => 1 - Math.abs(frame - g) / 4));
     for (let i = 0; i < 6; i++) {
-      const base = (i / 6) * TAU + tw;
-      const pts: XY[] = [];
-      const R = (16 + 30 * progress(frame, b.whips, b.whips + 10)) * K * (1 - wrap * 0.7);
-      for (let k = 0; k <= 10; k++) {
-        const u = k / 10,
-          a = base - u * 1.8;
-        const rr = 6 * K + R * u;
-        pts.push([body[0] + Math.cos(a) * rr, body[1] - 6 * K + Math.sin(a) * rr * 0.35 + (floor[1] - body[1] + 4 * K) * u * u * (1 - wrap)]);
-      }
-      for (let k = 1; k < pts.length; k++) {
-        const a = base - (k / 10) * 1.8;
-        const front = Math.sin(a) > 0;
-        const pen = front ? f.above : f.under;
-        line(pen, pts[k - 1], pts[k], C.violet, 0.6, 3);
-        line(pen, pts[k - 1], pts[k], k > 7 ? C.white : C.corona, 0.95, k > 7 ? 1 : 2);
-      }
+      const base = (i / 6) * TAU + tw, low = body[1] + (24 - (i % 3) * 17) * K, R = (22 + 34 * grow + (i % 2) * 8) * K * (1 - wrap * 0.7), N = 16;
+      const at = (k: number): [number, number, number, number] => { const u = k / N, a = base - u * 2.5, rr = R * (0.42 + 0.58 * u); return [body[0] + Math.cos(a) * rr, low + Math.sin(a) * rr * 0.3 - Math.sin(u * 6 + frame * 0.5 + i) * 3 * K * u + (i % 3 ? 0 : hit * 9 * K * u * u), Math.sin(a), (3.4 * Math.sin(Math.min(1, u * 1.6 + 0.12) * Math.PI * 0.5) * (1 - u * u) + 0.5) * K]; };
+      for (const [c, e] of [['#2a1c6e', 1.25], [C.violet, 0.9], [C.corona, 0.5], [C.white, 0.2]] as const)
+        for (let k = 0; k < N; k++) {
+          const A = at(k), B = at(k + 1), pen = A[2] > 0 ? f.above : f.under;
+          pen.col(k > N - 4 && e < 1 ? C.white : c, 1);
+          fillPoly(pen, [A[0], A[1] - A[3] * e, B[0], B[1] - B[3] * e, B[0], B[1] + B[3] * e, A[0], A[1] + A[3] * e]);
+        }
     }
   }
   // The ribbons go home: from the open claws up into the black sun; the corona flares as they arrive.
@@ -1411,7 +1411,7 @@ function trickBF2Fx(f: FxInput, frame: number) {
   // stroke by stroke; the fog clears slowly and takes the drawing with it.
   if (frame >= b.breath) {
     const grow = progress(frame, b.breath, b.breath + 6),
-      clear = 1 - progress(frame, 176, 214);
+      clear = 1 - progress(frame, 162, 188);
     if (clear > 0) {
       // the fog where his breath hits the glass, in front of his jaws; the crescent where his claw draws
       const m = pt(f, 'mouth', b.breath + 2);
@@ -1630,7 +1630,7 @@ function showFx(f: FxInput, frame: number) {
     const q: XY = [SUN.x + (-40 + 80 * u) * K, SUN.y - (4 + 10 * Math.sin(u * Math.PI)) * K];
     if (frame < b.cross[1]) {
       f.backdrop.col('#3a1030', 1);
-      flyer(f.backdrop, q, 2.1 * K * 0.8, Math.cos(frame * 0.8) * 0.8 + 0.25);
+      flyer(f.backdrop, q, 2.1 * K * 0.8, (Math.cos(frame * 0.8) > -0.2 ? 0.75 + 0.3 * Math.cos(frame * 0.8) : -0.6));
     }
     const k = Math.sin(u * Math.PI);
     for (let i = 0; i < 10; i++) {
