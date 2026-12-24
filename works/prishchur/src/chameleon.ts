@@ -1,4 +1,5 @@
 // Прищур: сплющенное с боков тело, гребень, хвост улиткой, варежки по два и три пальца, глаза-башенки сами по себе.
+import { tint } from '../engine/palette';
 import { bone, hide, tuft } from '../engine/body';
 import { project } from '../engine/camera';
 import type { Rig } from '../engine/rig';
@@ -9,8 +10,10 @@ export type Pose = 'x' | 'z' | 'pit' | 'sway' | 'hy' | 'hp' | 'hr' | 'hf' | 'jaw
 /** Краска: 0 своя, 1 как стена со сдвигом ox, 2 полоса номер k на всё тело, 3 настроечная таблица, 4 розовый стыд, 5 белый испуг. */
 export interface Paint { m: 0 | 1 | 2 | 3 | 4 | 5; ox?: number; k?: number; flat?: boolean }
 export interface Out { mouth: V3; tip: V3; nose: V3; eye: V3; top: V3; H: F3 }
-const memo = new Map<string, RGB[]>(), BARS = [[244, 240, 228], [252, 224, 72], [72, 220, 232], [80, 212, 88], [232, 80, 208], [236, 60, 60], [48, 64, 200]] as RGB[];
-const shade = (c: RGB, flat: boolean): RGB[] => { const k = c.join() + flat; let r = memo.get(k); if (!r) { r = flat ? [c, c, c, c] : [[c[0] * 0.5, c[1] * 0.42, c[2] * 0.62 + 20], c, c, [c[0] + (255 - c[0]) * 0.28, c[1] + (255 - c[1]) * 0.25, c[2] + (255 - c[2]) * 0.18], [c[0] + (255 - c[0]) * 0.6, c[1] + (255 - c[1]) * 0.6, c[2] + (255 - c[2]) * 0.5]].map((q) => q.map(Math.round) as unknown as RGB) as RGB[]; memo.set(k, r); } return r; };
+const memo = new Map<string, RGB[]>(), BARS = [tint('кость5'), tint('золото3'), tint('бирюза3.6'), tint('трава3'), tint('пион3'), tint('алый3'), tint('синь2')] as RGB[];
+/** Блик тёмной краски уходит в синий, а не в серый: иначе на горошке хамелеон кажется пыльным. */
+const up = (c: RGB, k: number): RGB => { const to = c[0] + c[1] * 2 < 240 ? tint('синь4') : [255, 255, 255]; return c.map((v, i) => v + (to[i] - v) * k) as unknown as RGB; };
+const shade = (c: RGB, flat: boolean): RGB[] => { const k = c.join() + flat; let r = memo.get(k); if (!r) { r = flat ? [c, c, c, c] : [[c[0] * 0.5, c[1] * 0.42, c[2] * 0.62 + 20], c, c, up(c, 0.26), up(c, 0.6)].map((q) => q.map(Math.round) as unknown as RGB) as RGB[]; memo.set(k, r); } return r; };
 const el2 = (a: V3, b: V3, L: number, dn: V3): V3 => { const d = sub(b, a), l = Math.hypot(...d), u = norm(d), h = Math.sqrt(Math.max(0, L * L - (l / 2) ** 2)), k = dot(u, dn), v = norm(sub(dn, mul(u, k))); return add(add(a, d, 0.5), v, h); };
 export const HOME: [number, number, number, number] = [11, 6, -8, -13]; // куда хватается: перед-ближняя, перед-дальняя, зад-ближняя, зад-дальняя
 export function chameleon(r: Rig, A: Record<Pose, number>, from: Paint, to: Paint, w: number, t: number): Out {

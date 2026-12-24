@@ -26,3 +26,8 @@ export const ton = (f: Family, from: 0 | 1 = 1): RGB[] => FAMILY[f].slice(from, 
 /** Одна ступень: 0 ночь … 5 блик. */
 export const hue = (f: Family, k: number): RGB => FAMILY[f][k];
 export const mixRGB = (a: RGB, b: RGB, t: number): RGB => a.map((v, i) => Math.round(v + (b[i] - v) * t)) as RGB;
+const memo = new Map<string, RGB>();
+/** Цвет словом: 'синь2', 'янтарь3.5' (между ступенями), 'ночь', 'белый'. */
+export const tint = (w: string): RGB => { let c = memo.get(w); if (!c) { const m = /^([а-я]+)([\d.]*)$/.exec(w)!, k = +m[2], f = FAMILY[m[1] as Family]; c = w === 'ночь' ? NIGHT : w === 'белый' ? WHITE : mixRGB(f[Math.floor(k)], f[Math.ceil(k)], k % 1); memo.set(w, c); } return c; };
+/** Своя шкала словами через пробел: tints('ночь синь0 синь1 лазурь3'). */
+export const tints = (s: string): RGB[] => s.split(' ').map(tint);

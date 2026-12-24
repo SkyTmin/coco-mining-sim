@@ -1,4 +1,5 @@
 // «Клёпа»: сорока свила гнездо на голове бронзового генерала и тащит всё, что блестит. Чего хочет: ещё одну блестяшку, последнюю.
+import { tint } from '../engine/palette';
 import type { Px } from '../engine/draw';
 import type { Body, Life, Mode, Painting } from '../engine/frame';
 import { H, project, W } from '../engine/camera';
@@ -82,7 +83,7 @@ class Klepa extends Actor<K> implements Show {
     for (const b of this.bits) { if (b.t < 0) continue; const c = project([b.p[0] * S, b.p[1] * S, b.p[2] * S]), u = b.t / b.l, k = S * c[3], X = Math.round(c[0]), Y = Math.round(c[1]), z = c[2] - 8;
       if (b.k === 1) { const R = Math.round(b.r * k * Math.sin(Math.PI * Math.min(1, u * 1.05))); for (let i = -R; i <= R; i++) { dot(px, X + i, Y, z, [255, 250, 200], 60); dot(px, X, Y + i, z, [255, 250, 200], 60); if (Math.abs(i) < R * 0.4) { dot(px, X + i, Y + i, z, [255, 255, 255], 60); dot(px, X + i, Y - i, z, [255, 255, 255], 60); } } }
       else if (b.k === 2) { if (u > 0.75 && this.n & 1) continue; const w = Math.round(3 * Math.sin(u * 9)); for (let y = -2; y <= 2; y++) for (let x = -3; x <= 3; x++) if (x * x / 9 + y * y / 4.4 <= 1) dot(px, X + w + x, Y + y, z, INK, 60); for (let i = 0; i < 12; i++) { dot(px, X + w + 3, Y - i, z, INK, 60); dot(px, X + w + 2, Y - i, z, INK, 60); } for (let i = 0; i < 5; i++) { dot(px, X + w + 3 + i, Y - 11 + i, z, INK, 60); dot(px, X + w + 3 + i, Y - 10 + i, z, INK, 60); } }
-      else if (b.k === 3) { const d = norm(b.v), L = 8; for (let i = 0; i < L; i++) for (let j = 0; j < 2; j++) dot(px, X + d[0] * i + j, Y - d[2] * i, z, [255, 244, 120], 60); }
+      else if (b.k === 3) { const d = norm(b.v), L = 8; for (let i = 0; i < L; i++) for (let j = 0; j < 2; j++) dot(px, X + d[0] * i + j, Y - d[2] * i, z, tint('золото4'), 60); }
       else if (b.k === 0) { const a = Math.sin(b.t * 6 + b.r * 5) * 0.9, L = b.r * k * 0.95; for (let i = -L; i <= L; i++) { const w = 2.6 * Math.sqrt(1 - (i / L) ** 2); for (let j = -w; j <= w; j++) dot(px, X + Math.cos(a) * i - Math.sin(a) * j, Y + Math.sin(a) * i + Math.cos(a) * j, z, Math.abs(j) < 0.6 ? T.blu[3] : i > 0 ? T.grn[2] : T.vio[2], 60); } }
       else { const R = b.r * k * (0.6 + u); for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) if (x * x + y * y <= R * R && bay(X + Math.floor(x), Y + Math.floor(y)) > u) dot(px, X + x, Y + y, z, x + y < 0 ? T.pat[5] : T.pat[4], 60); } } }
 }

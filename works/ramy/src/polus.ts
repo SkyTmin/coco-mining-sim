@@ -1,8 +1,9 @@
 // Рама «Полюсик»: подкова-магнит размером с картину. Дуга красно-синяя, внизу стальные концы, и к ней слетелось всё железо из ящика.
+import { tint } from '../engine/palette';
 import { hex, hyp, type Prim, type Ramp, type RGB, type V3 } from '../engine/all';
 import { bead, box2, cone, ell, FR, gear, hexa, R, shape, slab, spin } from './kit';
-const RED = R('#8c0c48', '#d01c44', '#ff4038', '#ff7c50', '#ffc49c'), BLU = R('#14148c', '#1c38d0', '#2870ff', '#58b0ff', '#b8ecff'), ST = R('#4c4c98', '#8c94d0', '#c8d4f4', '#f4fcff', '#ffffff'), GD = R('#a05010', '#e0940c', '#ffc820', '#ffec70', '#ffffd8'), MI = R('#087080', '#0ca890', '#28dcac', '#84f8cc', '#e0fff0'), PK = R('#a81070', '#e83090', '#ff68ac', '#ffa8cc', '#ffe4f0'), FI = R('#140c3c', '#241860', '#3c2c8c', '#7060c8', '#b8acf8'), INK = R('#1a1048', '#1a1048', '#1a1048', '#30207c', '#5848b0'), CO = R('#742038', '#c0502c', '#f48c34', '#ffc868', '#fff4c0');
-export const opening = { w: 464, h: 408 }; export const ink: RGB = hex('#1a1048');
+const RED = R('алый1', 'алый2', 'алый3', 'алый3.5', 'алый4'), BLU = R('синь1', 'синь2', 'синь3', 'синь4', 'синь5'), ST = R('камень2', 'камень3.5', 'камень5', 'белый', 'белый'), GD = R('янтарь1', 'золото2', 'золото3', 'золото4', 'золото5'), MI = R('дерево1', 'дерево2', 'дерево3', 'дерево4', 'дерево5'), PK = R('синь2', 'синь3', 'синь4', 'синь5', 'белый'), FI = R('ночь', 'синь0', 'синь1', 'камень3', 'камень4'), INK = R('ночь', 'ночь', 'ночь', 'синь1', 'синь3'), CO = R('янтарь1', 'янтарь2', 'янтарь3', 'янтарь4', 'янтарь5');
+export const opening = { w: 464, h: 408 }; export const ink: RGB = tint('ночь');
 const W = 232, H = 204, IN = box2(W, H, 5), B = 46, TOP = H + 44, BOT = -H - 40, md = (a: number, b: number) => ((a % b) + b) % b;
 /** Подкова: сверху круглая спина, внизу разрыв между концами. */
 const out = (x: number, z: number) => { const w = W + B, r = 150, a = Math.abs(x) - w + r, b = z - TOP + r; return Math.max(b > 0 && a > 0 ? hyp(a, b) - r : Math.max(Math.abs(x) - w, z - TOP), box2(w, TOP - BOT, 56)(x, z - TOP)); };

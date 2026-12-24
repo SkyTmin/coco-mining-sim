@@ -1,4 +1,5 @@
 // «Лунный Плюш»: Луна устала светить, слезла с вышитого неба и легла спать. Не даёт никто.
+import { tint } from '../engine/palette';
 import type { Px } from '../engine/draw';
 import type { Body, Life, Mode, Painting } from '../engine/frame';
 import { H, project, W } from '../engine/camera';
@@ -82,9 +83,9 @@ class Plush extends Actor<K> implements Show {
   over(px: Px): void {
     for (const b of this.bits) { if (b.t < 0) continue; const c = project([b.p[0] * S, b.p[1] * S, b.p[2] * S]), u = b.t / b.l, X = Math.round(c[0]), Y = Math.round(c[1]), z = c[2] - 10;
       if (b.k === 0) { const D = norm(b.v), L = b.r * S * c[3] * (1 - u); for (let i = 0; i < L; i++) for (let j = 0; j < 2; j++) dot(px, X + D[0] * i + j, Y - D[2] * i, z, [255, 252, 200], 90); }
-      else if (b.k === 1) { const R = b.r * S * c[3] * 0.5; for (let y = -R * 1.6; y <= R; y++) for (let x = -R; x <= R; x++) { const w = y < 0 ? R * (1 + y / (R * 1.6)) : Math.sqrt(Math.max(0, R * R - y * y)); if (Math.abs(x) <= w) dot(px, X + x, Y + y, z, x < 0 && y < R * 0.3 ? [220, 255, 248] : [60, 184, 220], 90); } }
-      else if (b.k === 2) { const R = 5 + u * 26, th = 0.75; for (let k = 0; k < 2; k++) for (let a = -th; a <= th; a += 0.5 / R) for (let w = 0; w < 2; w++) if (u < 0.8 || (Math.floor(a * 12) & 1)) dot(px, X - Math.cos(a) * (R - k * 6 + w), Y - Math.sin(a) * (R - k * 6 + w) + 0, z, [255, 226, 120], 200); }
-      else { const R = b.r * S * c[3] * (0.35 + Math.min(1, u * 1.6) * 0.65) * 0.62; if (u > 0.92) continue; for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) { const q = Math.hypot(x, y); if (q > R) continue; if (q > R - 1.5) dot(px, X + x, Y + y, z, [255, 255, 255], 90); else if (Math.hypot(x + R * 0.4, y + R * 0.4) < R * 0.22) dot(px, X + x, Y + y, z, [255, 255, 255], 90); else if (((X + x + Y + y) & 1) === 0) dot(px, X + x, Y + y, z, [208, 232, 255], 90); } } }
+      else if (b.k === 1) { const R = b.r * S * c[3] * 0.5; for (let y = -R * 1.6; y <= R; y++) for (let x = -R; x <= R; x++) { const w = y < 0 ? R * (1 + y / (R * 1.6)) : Math.sqrt(Math.max(0, R * R - y * y)); if (Math.abs(x) <= w) dot(px, X + x, Y + y, z, x < 0 && y < R * 0.3 ? [220, 255, 248] : tint('лазурь3'), 90); } }
+      else if (b.k === 2) { const R = 5 + u * 26, th = 0.75; for (let k = 0; k < 2; k++) for (let a = -th; a <= th; a += 0.5 / R) for (let w = 0; w < 2; w++) if (u < 0.8 || (Math.floor(a * 12) & 1)) dot(px, X - Math.cos(a) * (R - k * 6 + w), Y - Math.sin(a) * (R - k * 6 + w) + 0, z, tint('золото4'), 200); }
+      else { const R = b.r * S * c[3] * (0.35 + Math.min(1, u * 1.6) * 0.65) * 0.62; if (u > 0.92) continue; for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) { const q = Math.hypot(x, y); if (q > R) continue; if (q > R - 1.5) dot(px, X + x, Y + y, z, [255, 255, 255], 90); else if (Math.hypot(x + R * 0.4, y + R * 0.4) < R * 0.22) dot(px, X + x, Y + y, z, [255, 255, 255], 90); else if (((X + x + Y + y) & 1) === 0) dot(px, X + x, Y + y, z, tint('синь5'), 90); } } }
   }
 }
 const BXS = -5;

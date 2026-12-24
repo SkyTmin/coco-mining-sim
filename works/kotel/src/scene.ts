@@ -1,4 +1,5 @@
 // Ночной пляж: полосы неба как на гравюре, бирюзовая вода со светящейся пеной, медузы-фонари на верёвке, лужа у стекла.
+import { tint } from '../engine/palette';
 import { H, project, type Px, W } from '../engine/all';
 import type { Rig } from '../engine/rig';
 import { bone, hide } from '../engine/body';
@@ -6,23 +7,23 @@ import { cube, teacup } from './crab';
 import { add, bay, curve, EYE, F3, fbm, frame, hash, lathe, mix, norm, nz, P, pick, S, sat, smoothLine, step, TAU, type Mat, type RGB, type Spot, type V3 } from './kit';
 import type { Still } from './show';
 import { M, T } from './skin';
-const SKY = P('#0a1c50 #0e2c68 #124880 #1a6c94 #3a94a0 #7cb49c #e8b488 #ff9478 #f46480'), SEA = P('#081c4c #0c3064 #10507c #16788c #2ca89c #6ce0bc #d4ffe4'), SAND = P('#241050 #3a1a68 #542880 #743c94 #9a58a4 #c07cac #e4a8b0'), WARM = P('#3a1258 #641c60 #982c5c #d05048 #f8843c #ffbc58 #ffe898'), POOL = P('#061440 #0a2458 #0e4070 #14648a #26909c #58ccb8 #c4fce0');
+const SKY = P('лазурь0 бирюза0.6 бирюза1 бирюза1.5 бирюза2.2 бирюза3 бирюза4 янтарь5 янтарь4'), SEA = P('лазурь0 бирюза0.6 бирюза1 бирюза2 бирюза3 бирюза4 бирюза5'), SAND = P('дерево0 кость0.6 дерево1.1 кость1.3 дерево1.9 кость2.3 дерево4'), WARM = P('дерево0 дерево1 янтарь1.3 янтарь2 янтарь3 янтарь4 янтарь5'), POOL = P('лазурь0 бирюза0.6 бирюза1 бирюза1.6 бирюза2.5 бирюза4 бирюза5');
 export const ROUND = 4, SHORE = (x: number) => -40 + 5 * Math.sin(x / 15) + 3 * Math.sin(x / 6.3 + 1), PO = { x: 23, y: 37, rx: 25, ry: 12.5 };
 /** Лужа: 0 в середине, 1 на берегу. */
 const pool = (x: number, y: number) => { const a = Math.atan2((y - PO.y) / PO.ry, (x - PO.x) / PO.rx); return Math.hypot((x - PO.x) / PO.rx, (y - PO.y) / PO.ry) / (1 + 0.09 * Math.sin(a * 3 + 1) + 0.05 * Math.sin(a * 7)); };
 const ROPE = smoothLine([[-47, -16, 47], [-31, -15, 41.5], [-12, -14, 41.5], [2, -14, 46.8], [18, -14, 41.6], [34, -15, 41], [48, -16, 47]], 48);
-export const LAMPS = [[-36, 40.4, 0], [-24, 39.0, 1], [-11.5, 39.3, 2], [15, 40.2, 1], [27, 38.4, 0], [39.5, 40.6, 2]].map(([x, z, k]) => ({ p: [x, -14.5, z - 4] as V3, k })), GLOW: RGB[] = [[255, 130, 176], [255, 190, 90], [90, 230, 200]];
+export const LAMPS = [[-36, 40.4, 0], [-24, 39.0, 1], [-11.5, 39.3, 2], [15, 40.2, 1], [27, 38.4, 0], [39.5, 40.6, 2]].map(([x, z, k]) => ({ p: [x, -14.5, z - 4] as V3, k })), GLOW: RGB[] = [tint('коралл4'), tint('янтарь3.6'), tint('бирюза3.6')];
 let LP: { x: number; y: number; k: number }[] | null = null;
 const halo = (x: number, y: number, c: RGB, k = 1): RGB => { LP ??= LAMPS.map((l) => { const q = project([l.p[0] * S, l.p[1] * S, l.p[2] * S]); return { x: q[0], y: q[1], k: l.k }; }); let o = c; for (const l of LP) { const d = Math.hypot(x - l.x, y - l.y) / 44, a = Math.floor(sat(1 - d) * 4 + bay(x, y) * 0.9) / 4 * 0.42 * k; if (a > 0) { const g = GLOW[l.k]; o = [mix(o[0], g[0], a), mix(o[1], g[1], a), mix(o[2], g[2], a)]; } } return o; };
 const cape = (x: number) => 97 - 22 * step(300, 392, x) - 5 * nz(x / 12, 3) * step(290, 330, x);
 export function spot(x: number, y: number, r: V3): Spot {
   const tg = r[2] < -1e-4 ? -EYE[2] / r[2] : 1e9, gx = EYE[0] + r[0] * tg, gy = EYE[1] + r[1] * tg;
   if (tg > 1e8 || gy < -900) { // небо ровными полосами, край полосы волнистый — как мазок по доске
-    const cap = cape(x); if (y > cap && x > 292) return [1400, halo(x, y, pick(P('#0c1444 #14205c #20307c #3a4a9c'), 0.4 + (y - cap < 2 ? 2 : 0) + nz(x / 7, y / 5) * 1.6, x, y, 0.4)), false];
+    const cap = cape(x); if (y > cap && x > 292) return [1400, halo(x, y, pick(P('лазурь0 бирюза0.5 бирюза1 бирюза1.5'), 0.4 + (y - cap < 2 ? 2 : 0) + nz(x / 7, y / 5) * 1.6, x, y, 0.4)), false];
     const mx = Math.hypot(x - 92, y - 34), m2 = Math.hypot(x - 100, y - 30); if (mx < 17 && m2 > 15) return [1500, [255, 246, 214], false];
     const w = 2.4 * Math.sin(x / 34 + 0.6) + 1.6 * Math.sin(x / 13), v = (y + w) / 103; let c = pick(SKY, v * v * 7.4 + v * 1.4, x, y, 0.5); const cl = fbm(x / 60 + 2, y / 9 + x / 200); if (cl > 0.57 && y > 26) c = pick(SKY, v * v * 7.4 + v * 1.4 + (cl > 0.62 ? 1.7 : 0.9), x, y, 0.2);
-    if (hash(x, y) > 0.9965 && y < 70) c = hash(y, x) > 0.5 ? [255, 255, 240] : [150, 210, 224]; if (hash(x >> 1, (y >> 1) + 50) > 0.999 && y < 60) c = [255, 255, 255]; return [1500, halo(x, y, c), false]; }
-  if (gy < SHORE(gx)) return [tg, [8, 28, 76], false];
+    if (hash(x, y) > 0.9965 && y < 70) c = hash(y, x) > 0.5 ? [255, 255, 240] : tint('лазурь4.6'); if (hash(x >> 1, (y >> 1) + 50) > 0.999 && y < 60) c = [255, 255, 255]; return [1500, halo(x, y, c), false]; }
+  if (gy < SHORE(gx)) return [tg, tint('лазурь0'), false];
   const d = pool(gx, gy); if (d < 1) return [tg + (d < 0.94 ? 1 : 0), POOL[1], false];
   // песок: рябь, светлый мокрый край, тёплый круг от чайника
   const heat = Math.exp(-(((gx - 2) / 25) ** 2) - ((gy - 5) / 15) ** 2), rip = Math.sin(gy * 1.1 + 2.5 * nz(gx / 9, gy / 6) + gx * 0.08), n = fbm(gx / 6, gy / 4), wet = sat(1 - (gy - SHORE(gx)) / 9), edge = d < 1.09 ? 1.4 : 0;
@@ -40,7 +41,7 @@ export function live(px: Px, t: number, st: Still): void {
   for (const q of sea) { const X = q.i % W, Y = (q.i / W) | 0, far = q.s - q.y, k = Math.log(1 + far / 9), wob = 0.7 * Math.sin(q.x / (9 + far * 0.25) + 1) + 0.4 * Math.sin(q.x / 5.2 + ph), u = (k * 3.1 + wob * 0.5) * 1.0 + t / ROUND * 2, c = u - Math.floor(u), foam = far < 2.6 + 1.6 * Math.sin(ph) + 0.8 * Math.sin(q.x * 0.9) + 0.6 * nz(q.x, 3), br = c < 0.13 && nz(q.x / (4 + far * 0.2), Math.floor(u)) > 0.4 - 0.2 * Math.exp(-far / 20); let v = 1.2 + 1.5 * (1 - c) - k * 0.12 + 0.5 * nz(q.x / (3 + far * 0.1), q.y / 3); if (br) v = far < 40 ? 6 : 5; else if (c < 0.24) v += 1.1; if (foam) v = nz(q.x * 1.2, q.y * 1.4) > 0.45 ? 6 : 5; const mo = Math.abs(X - 92 - 5 * Math.sin(Y * 0.9 + ph)) < 9 + (Y - 100) * 0.12 && c < 0.5 && far > 20; if (mo) v += 2; put(q.i, halo(X, Y, pick(SEA, v, X, Y, 0.4), 0.8)); }
   for (const q of wet) { const X = q.i % W, Y = (q.i / W) | 0, rim = Math.max(0, (q.d - 0.8) * 5), rp = Math.sin(q.y * 2.2 + 1.2 * Math.sin(q.x * 0.5 + ph) + ph); let c: RGB = pick(POOL, 1.3 + rp * 0.55 + rim * 1.6 + (q.d > 0.97 ? 1.6 : 0), X, Y, 0.45); for (const l of LAMPS) { const dx = q.x - l.p[0] * 0.78 - 0.5 * rp, dy = (q.y - 33 - (l.p[2] - 34) * 0.8) / 3.2; if (Math.abs(dx) < 1.7 * (1 - dy * dy * 0.6) && Math.abs(dy) < 1 && rp > -0.5) c = GLOW[l.k]; } const oc = Math.hypot((q.x - 25) / 8.6, (q.y - 37) / 5), rg = (oc - 1) * 2.4 - t / ROUND; if (oc < 1.9 && oc > 0.8 && rg - Math.floor(rg) < 0.24 && nz(q.x * 0.5, 3) > 0.3) c = POOL[oc < 1.35 ? 6 : 5]; if (hash(X, Y) > 0.994) c = [220, 255, 240]; put(q.i, c); }
   const b = Math.max(0, Math.cos(ph)); // маяк на мысу
-  for (let y = 48; y < 77; y++) { const w = 2.2 + (y - 48) * 0.09; for (let x = Math.round(371 - w); x <= 371 + w; x++) if (!st.set[y * W + x]) px.set(x, y, y < 51 ? [200, 60, 72] : y < 56 ? (b > 0.2 ? [255, 250, 200] : [240, 180, 90]) : ((y - 56) / 5 | 0) % 2 ? [208, 64, 92] : x > 372 ? [150, 160, 210] : [236, 232, 246]); }
+  for (let y = 48; y < 77; y++) { const w = 2.2 + (y - 48) * 0.09; for (let x = Math.round(371 - w); x <= 371 + w; x++) if (!st.set[y * W + x]) px.set(x, y, y < 51 ? tint('алый3') : y < 56 ? (b > 0.2 ? [255, 250, 200] : tint('янтарь4')) : ((y - 56) / 5 | 0) % 2 ? tint('алый3') : x > 372 ? tint('камень4') : tint('камень5')); }
   if (b > 0.15) for (let x = 0; x < W; x++) { const dx = x - 371, h = Math.abs(dx) * 0.075 + 0.6; if (Math.abs(dx) < 4) continue; for (let y = Math.max(0, Math.ceil(53 - h - dx * 0.05)); y <= 53 + h - dx * 0.05 && y < 97; y++) { const i = y * W + x; if (st.set[i] || (x > 300 && y > cape(x))) continue; if (bay(x, y) < b * 0.62 * (1 - Math.abs(dx) / 420)) { const o = i * 4; for (let c = 0; c < 3; c++) px.data[o + c] = mix(px.data[o + c], [255, 246, 200][c], 0.42); } } }
 }
 const up = (x: number, y: number, z: number) => new F3([x, y, z], [0, 1, 0], [-1, 0, 0], [0, 0, 1]);

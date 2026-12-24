@@ -1,4 +1,5 @@
 // Комната вышита крестиком по канве: малиновые обои, окно с холмом и волками. Где была Луна, нитки спороты, видна голая канва.
+import { tint } from '../engine/palette';
 import { H, type Px, W } from '../engine/all';
 import type { Rig } from '../engine/rig';
 import { box, curve, F3, fbm, hash, lathe, P, pick, smoothLine, TAU, type RGB, type Spot, type V3 } from './kit';
@@ -7,8 +8,8 @@ import { BED, BX } from './moon';
 import type { Still } from './show';
 import { M, T } from './skin';
 export const ROUND = 4;
-const Q = 4, WALL = P('#5c0c50 #741054 #8c165c #a82064 #d83c70 #ff8484'), LINEN = P('#c89cb0 #ecd4c4 #fff0dc'), SKY = P('#140c48 #1c1468 #2c2090 #4838b4 #7c58d0'), HILL = P('#0c3c50 #0c5c5c #189070 #58c884'), WLF: RGB = [28, 14, 60];
-const GN: RGB[] = [[36, 124, 128], [72, 184, 148]], PE: RGB[] = [[240, 148, 96], [255, 212, 120]];
+const Q = 4, WALL = P('фиалка0.7 фиалка1 фиалка1.3 фиалка1.8 фиалка3 фиалка4'), LINEN = P('фиалка4 кость4 кость5'), SKY = P('синь0 синь0.5 синь1 синь1.6 синь2.4'), HILL = P('бирюза0 бирюза1 бирюза2 бирюза3'), WLF: RGB = tint('ночь');
+const GN: RGB[] = [tint('бирюза1.6'), tint('бирюза2.5')], PE: RGB[] = [tint('фиалка3.5'), tint('янтарь4')];
 const MOTIF = ['.......a.......', '......aba......', '......aba......', '...c..aba..c...', '..ccc..a..ccc..', '.ccdcc.e.ccdcc.', '..ccc.eee.ccc..', '...c.eefee.c...', '..e.eeffeee.e..', '.eee.efffe.eee.', 'eefee.efe.eefee', '.eee.efffe.eee.', '..e.eeffeee.e..', '...c.eefee.c...', '..ccc.eee.ccc..', '.ccdcc.e.ccdcc.', '..ccc..a..ccc..', '...c..aba..c...', '......aba......', '......aba......', '.......a.......', '...............'];
 const KEY: Record<string, number> = { a: 4, b: 5, c: 4, d: 5, e: 3, f: 5 };
 const WIN = { x: 16, y: 22, w: 13, h: 24 }, HOLE = { x: 17, y: 13, r: 5.4 };

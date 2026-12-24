@@ -1,4 +1,5 @@
 // «Котёл»: злой краб живёт в чайнике, кипит, но чай наливает всем. Чего он хочет: чтобы допили и ушли. И чтобы пришли завтра.
+import { tint } from '../engine/palette';
 import type { Px } from '../engine/draw';
 import type { Body, Life, Mode, Painting } from '../engine/frame';
 import { H, project, W } from '../engine/camera';
@@ -10,7 +11,7 @@ import { add, bay, F3, S, sat, TAU, type RGB, type V3 } from './kit';
 import { live, props, ROUND, spot } from './scene';
 import { bodiesOf, compose, scenery, thin, type Set, type Show } from './show';
 import { INK, T } from './skin';
-const SHADE: RGB = [0.5, 0.42, 0.72], SET: Set = { spot, rig: props, ink: INK, shade: SHADE, live }, O: V3 = [4, 0, 19];
+const SHADE: RGB = [0.42, 0.52, 0.62], SET: Set = { spot, rig: props, ink: INK, shade: SHADE, live }, O: V3 = [4, 0, 19];
 type K = Pose | 'sip' | 'mood' | 'blow' | 'pour';
 const DEF: Record<K, readonly [number, number, number]> = {
   kroll: [0.12, 8, 0.6], kpitch: [0, 9, 0.6], kx: [0, 10, 0.6], kz: [0, 13, 0.55], duck: [0, 15, 0.8], lid: [0, 16, 0.4], lidr: [0, 15, 0.4], eye: [1, 14, 0.7], eye2: [1, 14, 0.7], lx: [0.3, 24, 0.9], ly: [0, 24, 0.9], shut: [0.34, 22, 0.9], low: [0.13, 20, 0.9], ang: [0.42, 14, 0.8],
@@ -76,7 +77,7 @@ class Kotel extends Actor<K> implements Show {
   }
 }
 const dot = (px: Px, x: number, y: number, z: number, c: RGB, sl = 14) => { x = Math.floor(x); y = Math.floor(y); if (x >= 0 && y >= 0 && x < W && y < H && z < px.z[y * W + x] + sl) px.set(x, y, c); };
-function heart(px: Px, X: number, Y: number, r: number, u: number): void { if (r < 1) return; for (let y = -r * 2; y <= r * 2; y++) for (let x = -r * 2; x <= r * 2; x++) { const a = x / (r * 1.25), b = -y / (r * 1.25), v = (a * a + b * b - 1) ** 3 - a * a * b * b * b; if (v > 0 || (u > 0.7 && bay(x + 64, y + 64) < (u - 0.7) * 3.3)) continue; dot(px, X + x, Y + y, 0, a < -0.3 && b > 0.35 ? [255, 236, 220] : a + b < -0.6 ? [208, 40, 96] : [255, 92, 124]); } }
+function heart(px: Px, X: number, Y: number, r: number, u: number): void { if (r < 1) return; for (let y = -r * 2; y <= r * 2; y++) for (let x = -r * 2; x <= r * 2; x++) { const a = x / (r * 1.25), b = -y / (r * 1.25), v = (a * a + b * b - 1) ** 3 - a * a * b * b * b; if (v > 0 || (u > 0.7 && bay(x + 64, y + 64) < (u - 0.7) * 3.3)) continue; dot(px, X + x, Y + y, 0, a < -0.3 && b > 0.35 ? [255, 236, 220] : a + b < -0.6 ? tint('алый2') : tint('алый3.6')); } }
 void F3;
 const joined: [string, string][] = [['рукаЛ', 'клешняЛ'], ['рукаП', 'клешняП'], ['клешняЛ', 'чашка'], ['чайник', 'носик'], ...[0, 1, 2, 3, 4, 5].flatMap((i) => [['чайник', 'нога' + i], ['рукаЛ', 'нога' + i], ['рукаП', 'нога' + i], ...[0, 1, 2, 3, 4, 5].map((j) => ['нога' + i, 'нога' + j])] as [string, string][]), ['чайник', 'рукаЛ'], ['чайник', 'рукаП'], ['звезда', 'чашка']];
 export default { title: 'Котёл', create: (seed: number) => new Kotel(seed), joined, loop: { sec: ROUND, n: 1, paint: (px: Px, t: number) => scenery(SET, px, t) }, compose: (s: Life, px: Px, m?: Mode, q?: Px[]) => compose(SET, ROUND, s as Kotel, px, m, q) } satisfies Painting;

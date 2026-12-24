@@ -1,4 +1,5 @@
 // Магазин обоев: пять полос с рулонов под потолком, жердь-вешалка на стойках, ведро клея, корзина рулонов, стремянка.
+import { tint } from '../engine/palette';
 import { H, project, type Px, W } from '../engine/all';
 import type { Rig } from '../engine/rig';
 import { bone, hide } from '../engine/body';
@@ -7,7 +8,7 @@ import type { Still } from './show';
 import { M, PZ, T } from './skin';
 import { C, EDGE, ink, strip } from './wall';
 export const ROUND = 4;
-const FL = P('#3c1848 #5c2858 #f0c89c #ffe4bc #c89080'), PAP = P('#e8dcc8 #fff8e4'), DK = P('#200c3c #38185c');
+const FL = P('синь0.4 синь1 кость4 кость5 синь4'), PAP = P('кость4 кость5'), DK = P('ночь синь0');
 /** Где кончается каждая полоса: свисают по-разному. */
 const END = [330, 318, 334, 312, 326];
 const BACK = -15;
@@ -17,7 +18,7 @@ export function spot(x: number, y: number, r: V3): Spot {
   const t = (BACK - EYE[1]) / r[1], i = strip(x), u = x - EDGE[i], w = EDGE[i + 1] - EDGE[i], e = END[i] + 3 * Math.sin(u / 11 + i);
   if (y > 344) { const d = 1 + (y - 344) / 26, gx = Math.floor((x - W / 2) / (30 * d) + 40), gy = Math.floor(Math.log2(d) * 3.2); return [t, y < 346 ? DK[0] : (gx + gy) & 1 ? FL[(x + y) % 7 ? 2 : 3] : FL[1], false]; }
   if (y > e) return [t, y > e && y < e + 5 ? DK[0] : y > 336 ? FL[0] : DK[1], false];
-  if (y > e - 13) { const v = (e - y) / 13; return [t - 2, v < 0.1 ? [120, 92, 120] : v < 0.75 ? PAP[(x + i) % 9 < 1 ? 0 : 1] : [168, 140, 160], false]; } // завиток изнанкой наружу
+  if (y > e - 13) { const v = (e - y) / 13; return [t - 2, v < 0.1 ? tint('кость2') : v < 0.75 ? PAP[(x + i) % 9 < 1 ? 0 : 1] : tint('кость3'), false]; } // завиток изнанкой наружу
   if (u < 2 && i) return [t, DK[0], false]; if (u >= w - 2 && i < 4) return [t, PAP[0], false];
   if (y < 22) { const k = Math.abs(y - 10) / 12; if (k > 1) return [t, DK[0], false]; const c = C[ink(i, x, Math.asin(Math.max(-1, Math.min(1, (y - 10) / 12))) * 13 + 200)]; const q = k > 0.8 ? 0.55 : y < 7 ? 1.18 : 1; return [t - 3, [Math.min(255, c[0] * q), Math.min(255, c[1] * q), Math.min(255, c[2] * q)], false]; } if (y < 28) return [t, DK[0], false];
   { const a = x - FLW[0], b = y - FLW[1], d = Math.hypot(a, b), k = 6.4 + 2.6 * Math.cos(Math.atan2(b, a) * 5); if (d < k + 1.4) return [t, d < 2.6 ? C[3] : d < k ? C[2] : [255, 248, 228], false]; } // цветок-наклейка, похожий на муху только издалека
@@ -34,7 +35,7 @@ export function props(r: Rig): void {
 /** По кругу: ценники качаются на верёвочках, в луче кружит пыль. */
 export function live(px: Px, t: number, st: Still): void {
   const d = new Uint32Array(px.data.buffer, px.data.byteOffset, W * H), u = (t / ROUND) * Math.PI * 2, put = (x: number, y: number, c: RGB) => { x = Math.round(x); y = Math.round(y); const i = y * W + x; if (x >= 0 && y >= 0 && x < W && y < H && !st.set[i]) d[i] = 0xff000000 | (c[2] << 16) | (c[1] << 8) | c[0]; };
-  for (let i = 0; i < 5; i++) { const x0 = EDGE[i] + 20 + (i & 1) * 34, a = 0.12 * Math.sin(u + i * 1.3), c = Math.cos(a), s = Math.sin(a), q = (x: number, y: number, k: RGB) => put(x0 + x * c - y * s, 27 + x * s + y * c, k); for (let y = 0; y < 12; y++) q(0, y, PAP[1]); for (let y = 10; y < 32; y += 0.7) for (let x = -9; x <= 9; x += 0.7) { if (y < 15 && Math.abs(x) > y - 8) continue; const e = Math.abs(x) > 8 || y > 30.5 || (y < 15 && Math.abs(x) > y - 9.4); q(x, y, e ? DK[0] : Math.hypot(x, y - 14) < 1.5 ? DK[0] : (y > 18 && y < 26 && ((i + 1) & 1 ? Math.abs(Math.abs(x + 3) - 0) < 1 : Math.abs(Math.hypot((x + 3) * 1.4, y - 22) - 3) < 1)) || (y > 18 && y < 26 && Math.abs(Math.hypot((x - 3) * 1.3, y - 22) - 3) < 1) ? [200, 32, 72] : PAP[1]); } }
+  for (let i = 0; i < 5; i++) { const x0 = EDGE[i] + 20 + (i & 1) * 34, a = 0.12 * Math.sin(u + i * 1.3), c = Math.cos(a), s = Math.sin(a), q = (x: number, y: number, k: RGB) => put(x0 + x * c - y * s, 27 + x * s + y * c, k); for (let y = 0; y < 12; y++) q(0, y, PAP[1]); for (let y = 10; y < 32; y += 0.7) for (let x = -9; x <= 9; x += 0.7) { if (y < 15 && Math.abs(x) > y - 8) continue; const e = Math.abs(x) > 8 || y > 30.5 || (y < 15 && Math.abs(x) > y - 9.4); q(x, y, e ? DK[0] : Math.hypot(x, y - 14) < 1.5 ? DK[0] : (y > 18 && y < 26 && ((i + 1) & 1 ? Math.abs(Math.abs(x + 3) - 0) < 1 : Math.abs(Math.hypot((x + 3) * 1.4, y - 22) - 3) < 1)) || (y > 18 && y < 26 && Math.abs(Math.hypot((x - 3) * 1.3, y - 22) - 3) < 1) ? tint('алый2.5') : PAP[1]); } }
   for (let i = 0; i < 16; i++) { const v = (hash(i, 1) + t / ROUND) % 1, x = hash(i, 2) * W + 14 * Math.sin(v * 6.28 + i), y = 40 + ((hash(i, 3) * 260 + v * 26) % 270), k = Math.sin(v * Math.PI); if (k > 0.35) put(x, y, FL[3]); }
   void pick;
 }

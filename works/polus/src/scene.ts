@@ -5,7 +5,7 @@ import { curve, EYE, F3, hash, lathe, nz, P, pick, sat, smoothLine, TAU, type RG
 import type { Still } from './show';
 import { M, T } from './skin';
 export const ROUND = 4, WALL = -40, LAMP: V3 = [-41, -24, 27];
-const YE = P('#f0a000 #ffc008 #ffd21c #ffe044'), LN = P('#f08410 #ffffff'), PA = P('#d8d0f8 #f0ecff #fffdf4 #ffffff'), GR = P('#d4f0fc #7cccf0'), RL = P('#0c8c84 #14b49c #30d8b0');
+const YE = P('золото3.4 золото3.8 золото4 золото4.3'), LN = P('янтарь3 белый'), PA = P('камень5 кость5 белый белый'), GR = P('лазурь5 лазурь4'), RL = P('дерево2 дерево3 дерево4');
 const PZ = 57, PX = 37, PR = 11.5;
 /** Поле двух полюсов на стене: [номер линии с дробью, расстояние до линии, сколько пройдено вдоль]. */
 function field(X: number, Z: number): [number, number] { const a = Math.atan2(Z - PZ, X + PX), b = Math.atan2(Z - PZ, X - PX), r1 = Math.hypot(X + PX, Z - PZ), r2 = Math.hypot(X - PX, Z - PZ), N = 22, q = ((((a - b) / TAU) * N) % 1 + 1) % 1, g = (2 * PX) / (r1 * r2), d = (Math.min(q, 1 - q) / N) * TAU / g; return [d, Math.log(r1 / r2) * 1.7]; }

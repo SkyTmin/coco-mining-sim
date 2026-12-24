@@ -1,10 +1,11 @@
 // Рама «Прищура»: четыре рулона обоев. В рулонах прячется его родня: хамелеоны закрашены в узор, видны только глаза.
 // Они открываются по очереди и косятся на картину. Семья умеет лучше.
+import { tint } from '../engine/palette';
 import { at, hex, hyp, type Prim, type RGB, type V3 } from '../engine/all';
 import { band, box2, cone, ell, FR, R, shape, slab, spin } from './kit';
-const C = '#14606c #1c8080 #f07868 #ffd090 #682464 #8c3478 #b04c88 #1c2468 #30409c #f4e4b8 #7c1c40 #a82c48 #1c5850 #e8b040 #2c0c38 #c86418 #e88c28 #fcc048 #5c2424'.split(' ').map(hex), m = (a: number, b: number) => ((a % b) + b) % b;
-const BR = R('#78341c', '#b86c1c', '#f0ac30', '#ffe070', '#fffcd0'), WD = R('#4c1c40', '#843c48', '#bc6c50', '#e8a068', '#fcd49c'), PAP = R('#a890a8', '#e8dcc8', '#fff8e4', '#ffffff', '#ffffff'), INK = R('#1c0a34', '#1c0a34', '#2c1450', '#44246c', '#5c3c88'), RED = R('#600c38', '#a01c40', '#e03c48', '#ff7c68', '#ffc8b0'), ST = R('#403c80', '#7070b0', '#a8b0dc', '#e0ecfc', '#ffffff'), GR = R('#0c5c50', '#189c58', '#68d840', '#c4f848', '#f8ffb0'), FUR = R('#a86030', '#e09c50', '#fcd080', '#fff0b8', '#ffffff'), GLS = R('#208868', '#48c878', '#98f090', '#d8ffb8', '#ffffff');
-export const opening = { w: 448, h: 384 }; export const ink: RGB = hex('#1c0a34');
+const C = 'синь1 синь1.5 янтарь3.6 янтарь5 синь2.6 синь3.1 синь3.7 синь0.2 синь0.8 кость5 алый1 алый2 синь1 янтарь4 ночь янтарь2 янтарь3 янтарь4 алый1'.split(' ').map(tint), m = (a: number, b: number) => ((a % b) + b) % b;
+const BR = R('янтарь1', 'золото2', 'золото3', 'золото4', 'золото5'), WD = R('дерево1', 'дерево2', 'дерево3', 'дерево4', 'дерево5'), PAP = R('дерево4', 'кость4', 'кость5', 'белый', 'белый'), INK = R('ночь', 'ночь', 'синь0', 'синь1', 'синь2'), RED = R('алый1', 'алый2', 'алый3', 'алый4', 'алый5'), ST = R('камень1', 'камень3', 'камень4', 'камень5', 'белый'), GR = R('трава1', 'трава2', 'трава3', 'трава4', 'трава5'), FUR = R('янтарь2', 'янтарь3', 'янтарь4', 'янтарь5', 'белый'), GLS = R('бирюза2', 'бирюза3', 'бирюза4', 'бирюза5', 'белый');
+export const opening = { w: 448, h: 384 }; export const ink: RGB = tint('ночь');
 const W = 224, H = 192, F = box2(W, H, 2);
 /** Узоры: 0 цветы, 1 полоска, 2 горох, 4 зигзаг. */
 const pat = (i: number, x: number, y: number): RGB => {
@@ -19,7 +20,7 @@ export function prims(t: number): Prim[] {
   const T = t * Math.PI * 2, o: Prim[] = [], Rr = 25;
   o.push(band(F, -3, 8, 6, BR));
   // рулоны: два стоят, два лежат
-  const roll = (a: V3, b: V3, i: number) => { const v = Math.abs(a[0] - b[0]) < 1, M = R(...['#1c0a34', '#604080', '#a080b0', '#d8c0d8', '#ffffff']); o.push(cone(a, b, Rr, Rr, M, 0, (q) => { const c = v ? q[0] - a[0] : q[2] - a[2], u = Math.asin(Math.max(-1, Math.min(1, c / Rr))) * Rr, w = c / Rr, s = v ? -w * 0.9 + 0.35 : w * 0.95 + 0.1; return lit(v ? pat(i, u + 200, 400 - q[2]) : pat(i, q[0] + 400, 200 - u), s); }));
+  const roll = (a: V3, b: V3, i: number) => { const v = Math.abs(a[0] - b[0]) < 1, M = R(...['ночь', 'камень2', 'камень3', 'камень5', 'белый']); o.push(cone(a, b, Rr, Rr, M, 0, (q) => { const c = v ? q[0] - a[0] : q[2] - a[2], u = Math.asin(Math.max(-1, Math.min(1, c / Rr))) * Rr, w = c / Rr, s = v ? -w * 0.9 + 0.35 : w * 0.95 + 0.1; return lit(v ? pat(i, u + 200, 400 - q[2]) : pat(i, q[0] + 400, 200 - u), s); }));
     for (const [p, d] of [[a, -1], [b, 1]] as [V3, number][]) { const e: V3 = v ? [p[0], p[1], p[2] + d * (Rr - 5)] : [p[0] + d * (Rr - 5), p[1], p[2]]; const f = shape(e, FR, 40, (q, x, z) => { const ax = v ? z : x, rr = hyp(v ? x : z, q); return Math.max(rr - Rr - 1.5, Math.abs(ax) - 7); }, PAP, (q) => (m(Math.floor((v ? q[2] : q[1]) + 7), 3) === 0 ? PAP[1] : null)); o.push(f, cone(e, v ? [e[0], e[1], e[2] + d * 15] : [e[0] + d * 15, e[1], e[2]], 11, 9, BR)); } };
   roll([-W - 28, 10, -H + 6], [-W - 28, 10, H + 10], 0); roll([W + 28, 10, -H + 6], [W + 28, 10, H + 10], 4); roll([-W - 14, 22, H + 30], [W + 14, 22, H + 30], 1); roll([-W - 26, 22, -H - 30], [W + 26, 22, -H - 30], 2);
   // хвост нижнего рулона свисает волной

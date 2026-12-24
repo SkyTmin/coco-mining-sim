@@ -1,4 +1,5 @@
 // «Маршал»: он велел идти вперёд. Морж спит. Войско село ждать. Чего он хочет: чтобы хоть кто-нибудь послушался.
+import { tint } from '../engine/palette';
 import type { Px } from '../engine/draw';
 import type { Body, Life, Mode, Painting } from '../engine/frame';
 import { H, project, W } from '../engine/camera';
@@ -10,7 +11,7 @@ import { army, snow, spot } from './scene';
 import { bodiesOf, compose, scenery, thin, type Set, type Show, type Still } from './show';
 import { INK } from './skin';
 import { carpet, walrus, type WPose } from './walrus';
-const SHADE: RGB = [0.62, 0.5, 0.86], ROUND = 4;
+const SHADE: RGB = [0.52, 0.66, 0.84], ROUND = 4;
 const SET: Set = { spot, ink: INK, shade: SHADE, live: (px, t, st) => snow((x, y, c) => { if (st.z[y * W + x] > 0) px.set(x, y, c); }, t, false) };
 type K = Pose | WPose | 'bub' | 'cheer';
 const REST = { hf: 8.2, hs: 9.9, hu: 5.4, af: 0.47, as: 0.66, au: 0.6 };
@@ -91,7 +92,7 @@ class Marshal extends Actor<K> implements Show {
   under(px: Px, st: Still): void { army((x, y, c) => { if (x >= 0 && x < W && y >= 0 && st.z[y * W + x] > 100) px.set(x, y, c); }, 6 * Math.max(0, this.p.cheer), this.p.cheer > 0.3, this.T % ROUND); }
   over(px: Px): void {
     const b = this.p.bub; if (b > 0.05) bubble(px, this.nose, 3.3 * b * (0.8 + 0.2 * Math.sin((this.T * TAU) / ROUND)));
-    for (const q of this.puffs) { if (q.t < 0) continue; const c = project([q.p[0] * S, q.p[1] * S, q.p[2] * S]), u = q.t / q.l, r = q.r * S * c[3] * (q.k === 'пар' ? 0.6 + u * 1.3 : 1 - u * 0.6), C: RGB[] = q.k === 'капля' ? [[214, 240, 255], [255, 255, 255]] : q.k === 'снег' ? [[204, 176, 240], [255, 246, 238]] : [[204, 150, 226], [255, 236, 240]]; disc(px, c[0], c[1], r, (x, y, d) => (q.k === 'пар' && u > 0.5 && B8[(x & 3) + (y & 3) * 4] < (u - 0.5) * 32 ? null : d > 0.55 && x > c[0] ? C[0] : C[1])); }
+    for (const q of this.puffs) { if (q.t < 0) continue; const c = project([q.p[0] * S, q.p[1] * S, q.p[2] * S]), u = q.t / q.l, r = q.r * S * c[3] * (q.k === 'пар' ? 0.6 + u * 1.3 : 1 - u * 0.6), C: RGB[] = q.k === 'капля' ? [tint('лазурь5'), [255, 255, 255]] : q.k === 'снег' ? [tint('синь4.5'), [255, 246, 238]] : [tint('лазурь4'), tint('белый')]; disc(px, c[0], c[1], r, (x, y, d) => (q.k === 'пар' && u > 0.5 && B8[(x & 3) + (y & 3) * 4] < (u - 0.5) * 32 ? null : d > 0.55 && x > c[0] ? C[0] : C[1])); }
     if (this.glint) { const c = project([this.m.medal[0] * S, this.m.medal[1] * S, this.m.medal[2] * S]), l = 13 * Math.sin((this.glint / 0.6) * Math.PI); for (let i = -Math.round(l); i <= l; i++) { const f = 1 - Math.abs(i) / (l + 1); for (const [x, y] of [[i, 0], [0, i]]) { px.set(Math.round(c[0]) + x, Math.round(c[1]) + y, [255, 255, 255]); if (f > 0.7) for (const [a, e] of [[1, 1], [-1, -1], [1, -1], [-1, 1]]) px.set(Math.round(c[0]) + x + a, Math.round(c[1]) + y + e, [255, 248, 192]); } } }
     snow((x, y, c) => px.set(x, y, c), this.T % ROUND, true);
   }
@@ -104,7 +105,7 @@ function disc(px: Px, X: number, Y: number, r: number, f: (x: number, y: number,
 /** Пузырь из носа: тонкая плёнка, сквозь неё всё видно. */
 function bubble(px: Px, n: V3, R: number): void {
   const c = project([(n[0] - 0.4 - R * 0.9) * S, (n[1] + 1) * S, (n[2] + R * 0.5) * S]), r = R * S * c[3]; if (r < 1) return;
-  disc(px, c[0], c[1], r, (x, y, d) => { const u = (x + 0.5 - c[0]) / r, v = (y + 0.5 - c[1]) / r, g = Math.hypot(u + 0.42, v + 0.42), i = (y * W + x) * 4; if (d > 0.9) return [214, 240, 255]; if (g < 0.17) return [255, 255, 255]; if (d > 0.78 && u + v > 0.5) return [255, 176, 214]; const D = px.data; return [D[i] * 0.68 + 54, D[i + 1] * 0.68 + 68, D[i + 2] * 0.68 + 82]; });
+  disc(px, c[0], c[1], r, (x, y, d) => { const u = (x + 0.5 - c[0]) / r, v = (y + 0.5 - c[1]) / r, g = Math.hypot(u + 0.42, v + 0.42), i = (y * W + x) * 4; if (d > 0.9) return tint('лазурь5'); if (g < 0.17) return [255, 255, 255]; if (d > 0.78 && u + v > 0.5) return tint('лазурь4.5'); const D = px.data; return [D[i] * 0.68 + 54, D[i + 1] * 0.68 + 68, D[i + 2] * 0.68 + 82]; });
 }
 void frame;
 const joined: [string, string][] = [['тело', 'голова'], ['тело', 'рукаП'], ['тело', 'рукаЛ'], ['тело', 'сапог0'], ['тело', 'сапог1'], ['рукаП', 'кистьП'], ['кистьП', 'рыба'], ['морж', 'морда'], ['морж', 'ласт'], ['морда', 'земля'], ['морж', 'сапог0'], ['морж', 'сапог1'], ['голова', 'рыба']];

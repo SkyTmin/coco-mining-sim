@@ -10,7 +10,7 @@ import { magnet, type Out, type Pose } from './magnet';
 import { lamp, live, props, ROUND, spot, WALL } from './scene';
 import { bodiesOf, compose, scenery, thin, type Set, type Show, type Still } from './show';
 import { INK, T } from './skin';
-const SHADE: RGB = [0.7, 0.6, 0.94], SET: Set = { spot, rig: props, ink: INK, shade: SHADE, live }, UP = Math.PI / 2, HY = 4;
+const SHADE: RGB = [0.72, 0.72, 0.9], SET: Set = { spot, rig: props, ink: INK, shade: SHADE, live }, UP = Math.PI / 2, HY = 4;
 type GK = 'gx' | 'gy' | 'gz' | 'ghd' | 'glean' | 'gsq' | 'gex' | 'gey' | 'glid' | 'gbrow' | 'gjaw' | 'gsmile' | 'glz' | 'grz' | 'glaf' | 'glas' | 'glau' | 'graf' | 'gras' | 'grau' | 'gsway';
 type K = Pose | GPose | GK | 'pull';
 type D = readonly [number, number, number];
@@ -104,7 +104,7 @@ class Polus extends Actor<K> implements Show {
     for (const b of this.bits) { if (b.t < 0) continue; const c = project([b.p[0] * S, b.p[1] * S, b.p[2] * S]), u = b.t / b.l, X = Math.round(c[0]), Y = Math.round(c[1]), z = c[2] - 8, R = b.r * S * c[3] * 0.62;
       if (b.k === 0) { const ca = Math.cos(b.a), sa = Math.sin(b.a); for (let i = -2; i <= 2; i++) dot(px, X + Math.round(ca * i), Y + Math.round(sa * i), z, T.fil[i < 0 ? 1 : 2], 30); }
       else if (b.k === 1) { const Q = Math.max(2, R * (1 - u * 0.5) * 1.5); for (let y = -Q; y <= Q; y++) for (let x = -Q; x <= Q; x++) { const m = Math.abs(x) * Math.abs(y); if (m < Q * 0.7 && Math.abs(x) + Math.abs(y) < Q * 1.1) dot(px, X + x, Y + y, z, m < 1 ? [255, 255, 255] : T.red[2], 90); } }
-      else if (b.k === 2) { const Q = Math.max(2, R * Math.min(1, u * 6) * 1.25), sx = Math.round(Math.sin(u * 9) * 3); for (let y = -Q - 1; y <= Q + 1; y++) for (let x = -Q - 1; x <= Q + 1; x++) { const a = x / Q, e = -y / Q * 1.05 + 0.1, f = (a * a + e * e - 0.62) ** 3 - a * a * e * e * e; if (f < 0) dot(px, X + x + sx, Y + y, z, a < -0.25 && e > 0.25 ? T.pink[4] : T.pink[2], 90); else if (f < 0.12) dot(px, X + x + sx, Y + y, z, INK, 90); } }
+      else if (b.k === 2) { const Q = Math.max(2, R * Math.min(1, u * 6) * 1.25), sx = Math.round(Math.sin(u * 9) * 3); for (let y = -Q - 1; y <= Q + 1; y++) for (let x = -Q - 1; x <= Q + 1; x++) { const a = x / Q, e = -y / Q * 1.05 + 0.1, f = (a * a + e * e - 0.62) ** 3 - a * a * e * e * e; if (f < 0) dot(px, X + x + sx, Y + y, z, a < -0.25 && e > 0.25 ? T.chk[3] : T.red[2], 90); else if (f < 0.12) dot(px, X + x + sx, Y + y, z, INK, 90); } }
       else { const Q = R * (1.4 + u); for (let i = -14; i <= 14; i++) { const a = (i / 14) * 0.95, x = Math.cos(a) * Q * b.a - Q * 0.4 * b.a, y = Math.sin(a) * Q * 1.3; for (let w = 0; w < 3; w++) dot(px, X + x + w * b.a, Y + y, z, w === 1 ? [255, 255, 255] : T.blu[2], 90); } } }
   }
 }

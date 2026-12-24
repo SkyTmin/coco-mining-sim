@@ -1,8 +1,9 @@
+import { tint } from '../engine/palette';
 import { P, type Mat, type RGB } from './kit';
-export const INK: RGB = [26, 16, 72];
+export const INK: RGB = tint('ночь');
 export const T = {
-  red: P('#8c0c48 #d01c44 #ff4038 #ff7c50 #ffc49c'), blu: P('#14148c #1c38d0 #2870ff #58b0ff #b8ecff'), stl: P('#4c4c98 #8c94d0 #c8d4f4 #f4fcff #ffffff'), wht: P('#a4a4e8 #dcdcff #ffffff #ffffff #ffffff'), arm: P('#1a1048 #2c1c70 #48309c #7058c8 #a890f0'), fil: P('#140c3c #241860 #3c2c8c #7060c8 #b8acf8'), fil2: P('#241860 #3c2c8c #5c4cb4 #9c8ce8 #e0dcff'), iris: P('#0c1440 #141c60 #1c2880 #1c2880'), lip: P('#7c0838 #c0184c #f04470 #ff90a0'), chk: P('#f0386c #ff5c74 #ff8c84 #ffb8a0'),
-  cop: P('#742038 #c0502c #f48c34 #ffc868 #fff4c0'), gold: P('#a05010 #e0940c #ffc820 #ffec70 #ffffd8'), mint: P('#087080 #0ca890 #28dcac #84f8cc #e0fff0'), cream: P('#e0b098 #fce4b8 #fffcec #ffffff #ffffff'), bulb: P('#c0b0f0 #e4dcff #fcfaff #ffffff #ffffff'), lit: P('#ffd040 #fff080 #ffffc8 #ffffff #ffffff'), pink: P('#a81070 #e83090 #ff68ac #ffa8cc #ffe4f0'), yel: P('#d88c00 #ffc400 #ffe030 #fff480 #ffffe0'),
+  red: P('алый1 алый2 алый3 алый3.5 алый4'), blu: P('синь1 синь2 синь3 синь4 синь5'), stl: P('камень2 камень3.5 камень5 белый белый'), wht: P('камень4 камень5 белый белый белый'), arm: P('ночь синь0 синь1 синь2 синь4'), fil: P('ночь синь0 синь1 камень3 камень4'), fil2: P('синь0 синь1 камень2 камень4 камень5'), iris: P('ночь синь0 синь1 синь1'), lip: P('алый1 алый2 алый3 алый4'), chk: P('алый3 алый3.5 алый4 алый4.5'),
+  cop: P('янтарь1 янтарь2 янтарь3 янтарь4 янтарь5'), gold: P('янтарь1 золото2 золото3 золото4 золото5'), mint: P('дерево1 дерево2 дерево3 дерево4 дерево5'), cream: P('кость3 кость4 кость5 белый белый'), bulb: P('камень4 камень5 белый белый белый'), lit: P('золото3 золото4 золото5 белый белый'), pink: P('синь2 синь3 синь4 синь5 белый'), yel: P('янтарь2.6 золото2.7 золото3.3 золото4 золото5'),
 };
 const m = (t: RGB[], o: Partial<Mat> = {}): Mat => ({ T: t, ...o }), W: RGB = [255, 255, 255];
 export const M = { ink: m([INK, INK, INK, INK]), red: m(T.red, { spec: true }), blu: m(T.blu, { spec: true }), stl: m(T.stl, { spec: true }), wht: m(T.wht), arm: m(T.arm, { spec: true }), fil: m(T.fil), fil2: m(T.fil2), iris: m(T.iris), lip: m(T.lip), chk: m(T.chk), cop: m(T.cop, { spec: true }), gold: m(T.gold, { spec: true }), mint: m(T.mint, { spec: true }), cream: m(T.cream), bulb: m(T.bulb, { spec: true }), lit: m(T.lit, { glow: 0.9 }), pink: m(T.pink, { spec: true }), yel: m(T.yel), pure: m([W, W, W, W]) };

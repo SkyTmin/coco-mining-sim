@@ -1,6 +1,7 @@
 // Из чего собирают рамы. Оси предмета на стене: f — к зрителю, s — вправо, u — вверх.
+import { tint } from '../engine/palette';
 import { clamp, cone, ell, hex, hyp, shape, type Dec, type M3, type Prim, type Ramp, type V3 } from '../engine/all';
-export const R = (...h: string[]): Ramp => h.map(hex);
+export const R = (...h: string[]): Ramp => h.map((c) => (c[0] === '#' ? hex(c) : tint(c)));
 export const FR: M3 = { f: [0, 1, 0], s: [1, 0, 0], u: [0, 0, 1] };
 /** Предмет, повёрнутый на стене на угол a (против часовой). */
 export const spin = (a: number, tip = 0): M3 => { const c = Math.cos(a), s = Math.sin(a), ct = Math.cos(tip), st = Math.sin(tip); return { f: [-s * st, ct, c * st], s: [c, 0, s], u: [-s * ct, -st, c * ct] }; };

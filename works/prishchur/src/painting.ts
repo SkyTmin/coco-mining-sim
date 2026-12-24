@@ -1,4 +1,5 @@
 // «Прищур»: хамелеон играет с мухой в прятки в магазине обоев. Чего хочет: чтобы его хоть раз не нашли.
+import { tint } from '../engine/palette';
 import type { Px } from '../engine/draw';
 import type { Body, Life, Mode, Painting } from '../engine/frame';
 import { H, project, W } from '../engine/camera';
@@ -11,7 +12,7 @@ import { live, props, ROUND, spot } from './scene';
 import { bodiesOf, compose, scenery, thin, type Set, type Show } from './show';
 import { INK, PZ, T } from './skin';
 import { C } from './wall';
-const SHADE: RGB = [0.62, 0.52, 0.78], SET: Set = { spot, rig: props, ink: INK, shade: SHADE, live };
+const SHADE: RGB = [0.56, 0.56, 0.78], SET: Set = { spot, rig: props, ink: INK, shade: SHADE, live };
 type K = Pose | BPose;
 type D = readonly [number, number, number];
 const DEF: Record<K, D> = {
@@ -74,12 +75,12 @@ class Prishchur extends Actor<K> implements Show {
   bodies(): Body[] { const r = thin(), g = thin(); this.build(r, g); return bodiesOf([r, g], INK, (t) => (/лупа|цветок|язык/.test(t) ? null : t)); }
   marks(): Record<string, V3> { const s = (v: V3): V3 => [v[0] * S, v[1] * S, v[2] * S]; return { голова: s(this.q.H.o), муха: s(this.fc.c) }; }
   over(px: Px): void {
-    if (this.hole) { const c = project([35.5 * S, -14 * S, 66 * S]), X = Math.round(c[0]), Y = Math.round(c[1]); for (let y = -9; y <= 9; y++) for (let x = -9; x <= 9; x++) { const d = Math.hypot(x, y), g = Math.atan2(this.hole === 2 ? -y : y, x) + (this.hole === 2 ? 0.4 : 0), e = 6.4 + 2.6 * Math.cos(g * 5); if (d < e && !px.obj[(Y + y) * W + X + x]) px.set(X + x, Y + y, this.hole === 1 ? (d > e - 1.2 ? [200, 180, 200] : [255, 248, 228]) : d < 2.6 ? C[3] : C[2]); } }
+    if (this.hole) { const c = project([35.5 * S, -14 * S, 66 * S]), X = Math.round(c[0]), Y = Math.round(c[1]); for (let y = -9; y <= 9; y++) for (let x = -9; x <= 9; x++) { const d = Math.hypot(x, y), g = Math.atan2(this.hole === 2 ? -y : y, x) + (this.hole === 2 ? 0.4 : 0), e = 6.4 + 2.6 * Math.cos(g * 5); if (d < e && !px.obj[(Y + y) * W + X + x]) px.set(X + x, Y + y, this.hole === 1 ? (d > e - 1.2 ? tint('кость4') : [255, 248, 228]) : d < 2.6 ? C[3] : C[2]); } }
     for (const b of this.bits) { if (b.t < 0) continue; const c = project([b.p[0] * S, b.p[1] * S, b.p[2] * S]), u = b.t / b.l, X = Math.round(c[0]), Y = Math.round(c[1]), z = c[2] - 30;
-      if (b.k === 0) { const D = norm(b.v), L = b.r * S * c[3] * (1 - u); for (let i = 0; i < L; i++) for (let j = 0; j < 2; j++) dot(px, X + D[0] * i + j, Y - D[2] * i, z, [255, 244, 160], 90); }
-      else if (b.k === 1) { const k = u < 0.12 ? 3 : 4, g = GL[b.s!]; for (let p = 0; p < 2; p++) for (let j = 0; j < 5; j++) for (let i = 0; i < 3; i++) if (g[j * 3 + i] === '1') for (let y = p ? 0 : -2; y < (p ? k : k + 2); y++) for (let x = p ? 0 : -2; x < (p ? k : k + 2); x++) dot(px, X + (i - 1.5) * k + x, Y + (j - 2.5) * k + y, z, p ? (b.s === '!' ? [255, 84, 120] : [255, 240, 150]) : INK, 90); }
-      else if (b.k === 2) { const R = b.r * S * c[3] * (0.5 + u * 0.8); for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) if (x * x + y * y <= R * R && ((Math.floor(X + x) + Math.floor(Y + y)) & 1) >= (u > 0.5 ? 1 : 0)) dot(px, X + x, Y + y, z, x + y < 0 ? [255, 255, 255] : [220, 212, 236], 90); } }
-    if (this.dizzy) { const e = add(this.q.H.o, [-2, 0, 13]); for (let i = 0; i < 5; i++) { const a = this.T * 5 + i * 1.257, c = project([(e[0] + Math.cos(a) * 9) * S, (e[1] + Math.sin(a) * 5) * S, (e[2] + Math.sin(a) * 1.4) * S]), X = Math.round(c[0]), Y = Math.round(c[1]); for (let y = -5; y <= 5; y++) for (let x = -5; x <= 5; x++) { const d = Math.hypot(x, y), g = Math.atan2(y, x), q = 3 + 2 * Math.cos(g * 5 + 1.57); if (d < q + 1.3) dot(px, X + x, Y + y, c[2] - 20, d < q ? [255, 236, 96] : INK, 60); } } } }
+      if (b.k === 0) { const D = norm(b.v), L = b.r * S * c[3] * (1 - u); for (let i = 0; i < L; i++) for (let j = 0; j < 2; j++) dot(px, X + D[0] * i + j, Y - D[2] * i, z, tint('золото4.4'), 90); }
+      else if (b.k === 1) { const k = u < 0.12 ? 3 : 4, g = GL[b.s!]; for (let p = 0; p < 2; p++) for (let j = 0; j < 5; j++) for (let i = 0; i < 3; i++) if (g[j * 3 + i] === '1') for (let y = p ? 0 : -2; y < (p ? k : k + 2); y++) for (let x = p ? 0 : -2; x < (p ? k : k + 2); x++) dot(px, X + (i - 1.5) * k + x, Y + (j - 2.5) * k + y, z, p ? (b.s === '!' ? tint('алый3') : tint('золото4.4')) : INK, 90); }
+      else if (b.k === 2) { const R = b.r * S * c[3] * (0.5 + u * 0.8); for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) if (x * x + y * y <= R * R && ((Math.floor(X + x) + Math.floor(Y + y)) & 1) >= (u > 0.5 ? 1 : 0)) dot(px, X + x, Y + y, z, x + y < 0 ? [255, 255, 255] : tint('камень5'), 90); } }
+    if (this.dizzy) { const e = add(this.q.H.o, [-2, 0, 13]); for (let i = 0; i < 5; i++) { const a = this.T * 5 + i * 1.257, c = project([(e[0] + Math.cos(a) * 9) * S, (e[1] + Math.sin(a) * 5) * S, (e[2] + Math.sin(a) * 1.4) * S]), X = Math.round(c[0]), Y = Math.round(c[1]); for (let y = -5; y <= 5; y++) for (let x = -5; x <= 5; x++) { const d = Math.hypot(x, y), g = Math.atan2(y, x), q = 3 + 2 * Math.cos(g * 5 + 1.57); if (d < q + 1.3) dot(px, X + x, Y + y, c[2] - 20, d < q ? tint('золото4') : INK, 60); } } } }
 }
 const dot = (px: Px, x: number, y: number, z: number, c: RGB, sl = 14) => { x = Math.floor(x); y = Math.floor(y); if (x >= 0 && y >= 0 && x < W && y < H && z < px.z[y * W + x] + sl) px.set(x, y, c); };
 const joined: [string, string][] = [['голова', 'тело'], ['хвост', 'тело'], ['лапа0', 'тело'], ['лапа1', 'тело'], ['лапа2', 'тело'], ['лапа3', 'тело'], ['лапа0', 'лапа1'], ['лапа2', 'лапа3'], ['хвост', 'лапа3'], ['хвост', 'лапа2']];

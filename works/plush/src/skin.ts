@@ -1,10 +1,11 @@
+import { tint } from '../engine/palette';
 import { hash, P, type Mat, type RGB, type V3 } from './kit';
-export const INK: RGB = [48, 10, 62];
+export const INK: RGB = tint('ночь');
 export const T = {
-  moon: P('#9c78c8 #dcb4cc #ffe6a8 #fff8cc #ffffff'), crat: P('#7048ac #a474c4 #dc9cb8 #f8c0a0 #ffd8a8'), lid: P('#7450ac #a47cc8 #d8a8cc #f4ccc4'), bag: P('#6c48a8 #9068c0 #b484cc #d0a4d4'),
-  cap: P('#0c4c60 #0c8c84 #24c8a0 #8cf0bc #e8ffe0'), crm: P('#b48cc0 #e8d0d8 #fff8ec #ffffff #ffffff'), quilt: P('#100c50 #1c1c84 #2c38bc #4c68e4 #98b4ff'), gold: P('#a84c18 #e8941c #ffcc30 #fff07c #ffffe0'), coral: P('#a01c50 #e44858 #ff7c60 #ffb48c #ffe8c8'),
-  mint: P('#0c4858 #14807c #38bc98 #88e8b0 #e0ffd8'), wood: P('#5c1c34 #a04028 #dc7c30 #ffb854 #ffe8a0'), sheep: P('#8068b8 #c0b0e4 #f4ecff #ffffff #ffffff'), blk: P('#180c30 #2c1848 #482c68 #705090'), grey: P('#28204c #4c4480 #7c78b4 #b0b4dc #ecf0ff'),
-  water: P('#0c6ca8 #1ca0cc #54d8dc #b0fcec #ffffff'), fish: P('#b82c14 #f8641c #ff9c30 #ffdc6c #fffcc8'), suit: P('#6c70b0 #b8c0e4 #f4f8ff #ffffff #ffffff'), visor: P('#5c1c70 #c43c74 #ff8c50 #ffd870 #ffffe0'), pink: P('#b43c7c #f06c94 #ff9cac #ffc8c4 #ffece0'), tick: P('#a88cc4 #e4d0d8 #fff4e4 #ffffff #ffffff'), tkb: P('#7c3c88 #b85c98 #e884a4 #f8a8b0 #ffd0c8'),
+  moon: P('фиалка3.6 кость4 золото4.4 золото5 белый'), crat: P('янтарь2 янтарь3 янтарь4 янтарь4.5 янтарь5'), lid: P('фиалка2 фиалка3 фиалка4 фиалка4.6'), bag: P('фиалка2 фиалка3 фиалка3.6 фиалка4'),
+  cap: P('бирюза1 бирюза2 бирюза3 бирюза4 бирюза5'), crm: P('фиалка4 кость4 кость5 белый белый'), quilt: P('фиалка0 фиалка1 фиалка2 фиалка3 фиалка4'), gold: P('янтарь1 золото2 золото3 золото4 золото5'), coral: P('коралл1 коралл2 коралл3 коралл4 коралл5'),
+  mint: P('бирюза1 бирюза2 бирюза3 бирюза4 бирюза5'), wood: P('дерево1 янтарь1.6 янтарь2.6 янтарь3.6 янтарь5'), sheep: P('фиалка3 фиалка4 фиалка5 белый белый'), blk: P('ночь фиалка0 фиалка1 фиалка2'), grey: P('синь0 камень2 камень3 камень4 камень5'),
+  water: P('бирюза2 бирюза3 бирюза4 бирюза5 белый'), fish: P('коралл2 коралл3 янтарь3 янтарь4 янтарь5'), suit: P('камень3 камень4 камень5 белый белый'), visor: P('фиалка1 пион2 коралл3 янтарь4 золото5'), pink: P('коралл2 коралл3 коралл4 коралл4.6 коралл5'), tick: P('кость3 кость4 кость5 белый белый'), tkb: P('фиалка2 фиалка3 фиалка4 фиалка4.5 фиалка5'),
 };
 const m = (t: RGB[], o: Partial<Mat> = {}): Mat => ({ T: t, ...o });
 export const M = { ink: m([INK, INK, INK, INK]), crm: m(T.crm), gold: m(T.gold, { spec: true }), coral: m(T.coral), mint: m(T.mint, { spec: true }), wood: m(T.wood, { spec: true }), blk: m(T.blk), grey: m(T.grey), sheep: m(T.sheep, { grain: 0.9 }), water: m(T.water, { spec: true }), fish: m(T.fish, { spec: true }), suit: m(T.suit, { spec: true }), visor: m(T.visor, { spec: true }), pink: m(T.pink), lid: m(T.lid), bag: m(T.bag), cap: m(T.cap), plush: m(T.moon, { fur: 0.9, grain: 1.1 }), wht: m([[255, 255, 255], [255, 255, 255], [255, 255, 255], [255, 255, 255]]) };
