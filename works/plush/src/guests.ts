@@ -1,0 +1,50 @@
+// Кто не даёт спать: овца, волк из часов, рыбка со своим приливом, космонавт.
+import { bone, hide, hoop } from '../engine/body';
+import type { Rig } from '../engine/rig';
+import { add, box, curve, F3, frame, lathe, mix, norm, sat, smoothLine, TAU, type V3 } from './kit';
+import { ball, type Out } from './moon';
+import { M, T } from './skin';
+export type GPose = 'sx' | 'sy' | 'sz' | 'spin' | 'sdoze' | 'sleg' | 'sf' | 'wo' | 'wu' | 'wj' | 'door' | 'td' | 'fz' | 'aa' | 'ae' | 'ah' | 'aon' | 'aw';
+export const CLK: V3 = [30.5, -27, 50], GL: V3 = [34, 4, 19.4];
+export function sheep(r: Rig, A: Record<GPose, number>, t: number): V3 {
+  r.skin = 3000; const c: V3 = [A.sx, A.sy, A.sz]; if (Math.abs(A.sx) > 54) return c; const dz = sat(A.sdoze), B = frame(c, [-1 + A.sf * 0.8, 0.35 + A.sf, 0], [0, 0, 1]).pitch(A.spin), pf = 1 + dz * 0.05 * Math.sin((t * TAU) / 2); r.tag = 'овца'; r.hull('овца', B.p(-2, 0, 0), B.p(2, 0, 0), 4.4);
+  r.ell(B, [0, 0, 0], [6.0, 4.7, 4.6 * pf], M.sheep); for (let i = 0; i < 20; i++) { const u = i / 20, a = i * 2.4, z = 1 - u * 1.75, q = Math.sqrt(Math.max(0, 1 - z * z)); r.ball(B.p(Math.cos(a) * q * 5.4, Math.sin(a) * q * 4.3, z * 4.1 * pf), 2.0, M.sheep); }
+  const H = B.at(6.8, 0, 2.6 - dz * 3.4).pitch(0.35 + dz * 0.3); r.ell(H, [0.6, 0, 0], [3.0, 2.1, 2.3], M.blk); r.ell(H, [2.6, 0, -0.7], [1.5, 1.6, 1.4], M.blk); for (let i = 0; i < 5; i++) r.ball(H.p(-0.8, (i - 2) * 1.1, 2.1 + (i % 2) * 0.6), 1.3, M.sheep);
+  for (const s of [-1, 1]) { r.cap(H.p(-0.6, s * 1.9, 0.8), H.p(-1.3, s * 4.6, 0.1 - dz), 0.9, 0.6, M.blk); if (dz > 0.5) curve(r, [H.p(1.6, s * 2.0, 0.2), H.p(2.1, s * 2.05, -0.3), H.p(2.6, s * 1.9, 0.2)], 0.22, 0.22, M.wht); else { r.ell(H, [1.6, s * 1.5, 0.8], [0.9, 0.9, 1.1], M.wht); r.ball(H.p(2.4, s * 1.8, 0.8), 0.48, M.ink); } }
+  for (const f of [-1, 1]) for (const s of [-1, 1]) { const a = f * A.sleg * 0.9; if (dz < 0.6) { const b = B.p(f * 3.2, s * 2.4, -3.4), e = B.p(f * 3.2 + Math.sin(a) * 4.6, s * 2.4, -3.4 - Math.cos(a) * 4.6); r.cap(b, e, 1.0, 0.8, M.blk); } } if (dz > 0.6) for (const s of [-1, 1]) r.cap(B.p(4.4, s * 2.8, -3.8), B.p(7.6, s * 3.0, -4.2), 1.0, 0.8, M.blk);
+  r.ball(B.p(-6.6, 0, 1), 1.7, M.sheep); return H.p(4.2, 0, -0.4);
+}
+/** Волк из часов на складной руке. */
+export function wolf(r: Rig, A: Record<GPose, number>, t: number): V3 {
+  r.skin = 3200; const c = CLK, w = sat(A.wo), d = sat(A.door); r.tag = 'часы'; const dc: V3 = [c[0] - 3.4, c[1] + 3.6, c[2] + 5.4]; for (const s of [-1, 1]) { const a = d * 2.0, b: V3 = [c[0] + s * 3.6, c[1] + 3.7, 0], e: V3 = [b[0] - s * Math.cos(a) * 3.6, b[1] + Math.sin(a) * 3.6, 0]; r.poly([[b[0], b[1], c[2] + 2], [e[0], e[1], c[2] + 2], [e[0], e[1], c[2] + 8.6], [b[0], b[1], c[2] + 8.6]], M.mint, 0, undefined, M.mint); } void dc;
+  const p = Math.sin((t * TAU) / 1) * 0.35, pv: V3 = [c[0], c[1] + 2, c[2] - 6], e = add(pv, [Math.sin(p) * 9, 0, -Math.cos(p) * 9]); r.cap(pv, e, 0.35, 0.35, M.gold); r.ell(F3.yaw(Math.PI / 2, e), [0, 0, 0], [0.7, 2.0, 2.0], M.gold);
+  const H0: V3 = [c[0] - w * 3, c[1] + 1 + w * 13, c[2] + 4.6]; if (w < 0.06) return H0; r.tag = 'волк'; const N = 5; for (let i = 0; i < N; i++) { const a: V3 = [mix(c[0], H0[0], i / N), mix(c[1] + 3, H0[1] - 2, i / N), c[2] + 4.2], b: V3 = [mix(c[0], H0[0], (i + 1) / N), mix(c[1] + 3, H0[1] - 2, (i + 1) / N), c[2] + 4.2]; r.cap(add(a, [0, 0, 1.6]), add(b, [0, 0, -1.6]), 0.4, 0.4, M.gold); r.cap(add(a, [0, 0, -1.6]), add(b, [0, 0, 1.6]), 0.4, 0.4, M.gold); }
+  const F = frame(H0, [-0.8, 0.75, 0.05], [0, 0, 1]).pitch(-A.wu * 1.0), k = 0.6 + 0.65 * w; r.hull('волк', F.p(-1, 0, 0), F.p(4, 0, 0), 2.4); r.ell(F, [0, 0, 0], [3.8 * k, 3.7 * k, 3.7 * k], M.grey); for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU; r.spike(F.p(-0.6, Math.cos(a) * 2.6, Math.sin(a) * 2.6), F.v(-0.7, Math.cos(a), Math.sin(a)), 3.4, 1.4, i & 1 ? M.grey : M.crm, 4); }
+  const J = F.at(2.6, 0, -0.7), j = sat(A.wj) * 0.7; r.cap(J.p(0, 0, 0.4), J.pitch(-j * 0.35).p(5.0, 0, 0.3), 1.9, 1.2, M.grey); r.cap(J.p(0, 0, -0.9), J.pitch(j).p(4.2, 0, -0.9), 1.4, 0.9, M.crm); r.ball(J.pitch(-j * 0.35).p(6.0, 0, 0.9), 0.95, M.ink); if (j > 0.15) r.cap(J.p(1, 0, -0.5), J.pitch(j * 0.8).p(3.6, 0, -0.1), 0.8, 0.7, M.coral);
+  for (const s of [-1, 1]) { r.spike(F.p(-0.4, s * 2.0, 2.6), F.v(-0.1, s * 0.35, 1), 4.0, 1.5, M.grey, 4); r.ell(F, [2.6, s * 1.7, 1.3], [0.9, 0.9, A.wu > 0.5 ? 0.35 : 1.0], M.gold); if (A.wu <= 0.5) r.ball(F.p(3.4, s * 1.8, 1.3), 0.42, M.ink); }
+  return J.pitch(-j * 0.35).p(7, 0, 0);
+}
+/** Стакан: вода тянется к луне, рыбка едет вместе с водой. */
+export function glass(r: Rig, A: Record<GPose, number>, t: number, m: Out): { fish: V3; tip: V3 } {
+  r.skin = 3400; const g = GL, td = Math.max(0, A.td), dir: V3 = norm([m.c[0] + 13 - g[0], 5, 9]), top = 6.8 + 0.25 * Math.sin((t * TAU) / 2), Q = smoothLine([[g[0], g[1], g[2] + 0.6], [g[0], g[1], g[2] + 4], add([g[0], g[1], g[2] + top], [dir[0], 0, 0], td * 2.4), add([g[0], g[1], g[2] + top], [dir[0] * td * 9, td * 2, td * 8.5 + 0.1]), add([g[0], g[1], g[2] + top], [dir[0] * td * 15, td * 3, td * 9.5 + 0.2])], 16); r.tag = 'вода';
+  hide(r, bone(Q, Q.map((_, i) => { const k = i / 16, w = k < 0.5 ? 3.9 : mix(3.9, td > 0.05 ? 2.1 : 3.9, (k - 0.5) * 2); return [w, w, w] as [number, number, number]; }), [0, 1, 0]), { n: 18, m: 30, cap0: true, cap1: true, mat: { ...M.water, alt: (q) => (Math.sin(q[0] * 1.1 - t * TAU * 1 + Math.sin(q[1] * 0.9)) > 0.86 ? [T.water[2], T.water[3], T.water[4], T.water[4]] : null) } }); if (td > 0.1) for (let i = 0; i < 3; i++) r.ball(add(Q[16], [dir[0] * (1.5 + i * 2.0 * td), 0.6, 1.0 + Math.sin(t * TAU + i * 2) * 1.4]), 1.5 - i * 0.35, M.water);
+  // само стекло: ободки и два блика
+  r.tag = 'стекло'; hoop(r, [g[0], g[1], g[2] + 0.3], [1, 0, 0], [0, 1, 0], 4.3, 0.4, () => M.crm, 18); if (td < 0.25) hoop(r, [g[0], g[1], g[2] + 9.8], [1, 0, 0], [0, 1, 0], 4.7, 0.34, () => M.crm, 20); else hoop(r, [g[0], g[1], g[2] + 9.8], [1, 0, 0], [0, 1, 0], 4.7, 0.34, () => M.crm, 20); for (const x of [-4.5, 4.5]) r.cap([g[0] + x * 0.95, g[1] + 0.8, g[2] + 0.4], [g[0] + x * 1.03, g[1] + 0.8, g[2] + 9.8], 0.3, 0.3, M.crm); r.cap([g[0] - 2.6, g[1] + 3.8, g[2] + 5], [g[0] - 2.7, g[1] + 3.9, g[2] + 8.4], 0.36, 0.36, M.wht);
+  // рыбка
+  const u = sat(0.26 + td * 0.6 + A.fz * 0.1), k = u * 16, i = Math.min(15, Math.floor(k)), q = Q[i], n = Q[i + 1], a = (t * TAU) / 4, sw = td < 0.15 ? 1 : 0, c: V3 = [mix(q[0], n[0], k - i) + Math.sin(a) * 1.3 * sw, mix(q[1], n[1], k - i) + (td > 0.4 ? 2.4 : 4.4), mix(q[2], n[2], k - i) + A.fz], hd: V3 = sw ? [Math.cos(a) > 0 ? 1 : -1, 0.5, 0] : [dir[0], 0.5, 0.6 * (1 - td)], F = frame(c, hd, [0, 0, 1]); r.tag = 'рыбка'; r.ell(F, [0, 0, 0], [2.3, 1.1, 1.6], M.fish); const wg = Math.sin(t * TAU * 2) * 0.6; r.poly([F.p(-1.8, 0, 0), F.p(-4.0, wg, 1.7), F.p(-3.3, wg * 0.6, 0), F.p(-4.0, wg, -1.7)], M.fish, 0, undefined, M.fish); r.poly([F.p(0.6, 0, 1.3), F.p(-0.8, 0, 2.6), F.p(-1.4, 0, 1.0)], M.fish, 0, undefined, M.fish); for (const s of [-1, 1]) { r.ell(F, [1.2, s * 0.8, 0.4], [0.55, 0.5, 0.65], M.wht); r.ball(F.p(1.5, s * 1.15, 0.4), 0.33, M.ink); }
+  return { fish: c, tip: Q[16] };
+}
+/** Космонавт: скачет по Луне, как положено, медленно и высоко. aa — в сторону, ae — вверх по шару. */
+export function astro(r: Rig, A: Record<GPose, number>, t: number, m: Out): V3 {
+  const p = ball(m.F, A.aa, A.ae, A.ah + 3.0, m.Rx, m.Rz); if (A.aon < 0.05) return p; r.skin = 3600; const n = norm(add(p, m.c, -1)), k = sat(A.aon) * 1.2, F = frame(p, norm([-0.25, 1, 0]), n).scale(k), sw = sat(A.ah / 3); r.tag = 'космонавт'; r.hull('космонавт', F.p(0, 0, 0), F.p(0, 0, 4), 1.6 * k);
+  r.ell(F, [0, 0, 1.6], [1.6, 1.8, 2.1], M.fish); r.ell(F, [1.5, 0, 1.9], [0.4, 0.9, 0.7], M.crm); r.ell(F, [-1.7, 0, 2.0], [1.0, 1.6, 2.0], M.grey); r.ell(F, [0.1, 0, 5.2], [2.3, 2.3, 2.2], M.suit); r.ell(F, [1.0, 0, 5.2], [1.6, 1.8, 1.5], M.visor); r.ell(F, [2.5, 0.7, 5.9], [0.25, 0.4, 0.4], M.wht); r.cap(F.p(-1.6, 1.2, 4), F.p(-1.8, 1.4, 8), 0.2, 0.15, M.gold); r.ball(F.p(-1.8, 1.4, 8.2), 0.5, M.coral);
+  for (const s of [-1, 1]) { r.cap(F.p(0, s * 0.9, 0.2), F.p(0.6 * s * sw, s * 1.2, -1.9 + sw * 0.5), 0.9, 1.0, M.fish); r.ell(F, [0.6 * s * sw + 0.3, s * 1.2, -2.0 + sw * 0.5], [1.2, 0.95, 0.6], M.grey); const up = s < 0 ? sat(A.aw) : 0; r.cap(F.p(0, s * 1.6, 2.8), F.p(0.8, s * (2.9 + up * 0.4), 1.4 + up * 4.4 + (up > 0.5 ? Math.sin(t * TAU * 2) * 0.5 : 0)), 0.75, 0.8, M.fish); }
+  return p;
+}
+/** Стоит в сцене: тумбочка и корпус часов. */
+export function stuff(r: Rig): void {
+  r.skin = 6000; const c = CLK, B = new F3(c, [0, 1, 0], [-1, 0, 0], [0, 0, 1]), pl: typeof M.wood = { T: T.wood, spec: true, alt: (q) => (Math.abs((q[0] / 3.4) % 1) < 0.1 ? [T.wood[0], T.wood[0], T.wood[1], T.wood[2], T.wood[3]] : null) };
+  r.tag = 'часы'; box(r, B, [-4, -7, -7], [3, 7, 10], pl); r.poly([[c[0] - 3.6, c[1] + 3.2, c[2] + 2], [c[0] + 3.6, c[1] + 3.2, c[2] + 2], [c[0] + 3.6, c[1] + 3.2, c[2] + 8.6], [c[0] - 3.6, c[1] + 3.2, c[2] + 8.6]], M.ink, 0.3); for (const s of [-1, 1]) for (let i = 0; i < 5; i++) { const a: V3 = [c[0] + s * (10.5 - i * 2.2), c[1] + 0.5, c[2] + 7.6 + i * 2.1]; r.ell(F3.yaw(Math.PI / 2, a).roll(s * 0.72), [0, 0, 0], [4.6, 2.0, 1.5], M.coral); } r.ball([c[0], c[1] + 1, c[2] + 18.4], 1.7, M.gold);
+  { const D = F3.yaw(Math.PI / 2, [c[0], c[1] + 3.2, c[2] - 2.6]); r.ell(D, [0, 0, 0], [0.8, 4.4, 4.2], M.crm); hoop(r, D.p(0.5, 0, 0), D.s, D.u, 4.3, 0.55, () => M.gold, 20); for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU; r.ball(D.p(0.8, Math.cos(a) * 3.2, Math.sin(a) * 3.1), i % 3 ? 0.3 : 0.5, M.ink); } r.cap(D.p(1, 0, 0), D.p(1, 1.4, 1.6), 0.35, 0.25, M.ink); r.cap(D.p(1, 0, 0), D.p(1, -0.4, 2.8), 0.3, 0.22, M.ink); }
+  r.tag = 'тумба'; const N = new F3([34.5, 3, 0], [0, 1, 0], [-1, 0, 0], [0, 0, 1]); box(r, N, [-7, -9, -20], [7, 9, 17.6], pl); lathe(r, new F3([34.5, 3, 17.4], [0, 1, 0], [1, 0, 0], [0, 0, 1]), [[0, 9.6], [0.6, 10.6], [1.5, 10.6], [2.0, 9.6]], M.mint, { n: 28, m: 8, cap1: true, kx: 1 }); for (const z of [9, -2]) { r.cap([28, 10.2, z + 4], [41, 10.2, z + 4], 0.35, 0.35, M.gold); r.ball([34.5, 11, z], 1.4, M.gold); }
+}
