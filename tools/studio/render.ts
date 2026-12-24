@@ -4,13 +4,14 @@ import { H, W } from '@art/engine/camera';
 import { Px } from '@art/engine/draw';
 import { compose as usual, lens, type Life, type Painting } from '@art/engine/frame';
 import painting from '@art/src/painting';
+import { measure } from './color';
 
 const art: Painting = painting, make = art.compose ?? usual, compose = (l: Life, p: Px) => { make(l, p); lens(p, l); }, [cmd, ...a] = process.argv.slice(2), px = new Px(), s = art.create(+a[1]);
 const raw = (w: number, h: number) => ['-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${w}x${h}`];
 const until = (t: number) => { while (s.T < t) s.tick(); };
 const png = (w: number, h: number, k: number, out: string, input: Buffer) => { const r = spawnSync('ffmpeg', [...raw(w, h), '-i', '-', '-vf', `scale=${w * k}:${h * k}:flags=neighbor`, out], { input }); if (r.status) throw new Error('ffmpeg: ' + r.stderr); };
 if (cmd === 'log') { until(+a[0]); console.log(s.log.join(' | ')); }
-else if (cmd === 'still') { until(+a[0]); s.tick(); compose(s, px); png(W, H, 3, a[2], Buffer.from(px.data)); console.log(s.now, a[2]); }
+else if (cmd === 'still') { until(+a[0]); s.tick(); compose(s, px); png(W, H, 3, a[2], Buffer.from(px.data)); console.log(s.now, a[2]); console.log(measure(px.data).text); }
 else if (cmd === 'sheet') {
   if (Number.isNaN(+a[0])) { until(3); if (!s.start) throw new Error('у картины нет start(): листом можно смотреть только с секунды'); s.start(a[0]); } else until(+a[0]);
   const step = +a[3], n = +a[4], cols = Math.min(5, n), rows = Math.ceil(n / cols), out = Buffer.alloc(cols * W * rows * H * 4);

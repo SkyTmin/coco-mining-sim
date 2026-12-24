@@ -47,3 +47,5 @@ export function build(px: Px, spot: (x: number, y: number, r: V3) => Spot, rigs:
 export { add, clamp, cross, dot, F3, len, mix, mul, norm, sub, type Mat, type RGB, type Tones, type V3 };
 /** Камера в единицах лепки. */
 export const EYE: V3 = [CAM[0] / S, CAM[1] / S, CAM[2] / S];
+/** Точёное тело вокруг вертикали F. */
+export const hide2 = (r: Rig, F: F3, prof: [number, number][], m: Mat, n = 24) => lathe(r, F, prof, m, { n, m: 18, cap1: true, bump: (u, a) => 0.05 * Math.sin(a * 8 + u * 3) });
