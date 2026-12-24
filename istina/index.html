@@ -150,18 +150,19 @@ const ART={
  zenit:{name:'Зенит',sub:'дракон при солнечных часах',art:[80,120,320,279.3],wall:'coral',tip:500,wide:1},
  gravis:{name:'Гравис',sub:'роняет вещи вверх',art:[77.1,137.5,325.8,244.4],wall:'sand',tip:500,wide:1},
  marshal:{name:'Маршал',sub:'командует тем, кто спит',art:[88.9,89.7,302.2,339.8],wall:'plum',t:0,tip:8,long:1},
- kotel:{name:'Котёл',sub:'злится, но наливает всем',art:[66.6,120.7,346.8,278.6],wall:'coral',t:0,tip:8,wide:1},
+ kotel:{name:'Котёл',sub:'злится, но наливает всем',art:[66.6,120.7,346.8,278.6],wall:'plum',t:0,tip:8,wide:1},
  klubok:{name:'Клубок',sub:'вяжет шею до весны',art:[87.5,118.5,304.9,282.2],wall:'teal',t:0,tip:8,wide:1},
- klepa:{name:'Клёпа',sub:'украла табличку от этой картины',art:[87.1,88.6,305.7,342.1],wall:'teal',t:0,tip:6,long:1},
+ klepa:{name:'Клёпа',sub:'украла табличку от этой картины',art:[87.1,88.6,305.7,342.1],wall:'coral',t:0,tip:6,long:1},
  pluh:{name:'Плюх',sub:'обедает на собственном пузе',art:[81.9,118.5,316.2,282.2],wall:'sand',t:0,tip:8,wide:1},
- prishchur:{name:'Прищур',sub:'хоть раз бы не нашли',art:[86.4,128.1,307.2,263.1],wall:'plum',t:0,tip:8,wide:1},
+ prishchur:{name:'Прищур',sub:'хоть раз бы не нашли',art:[86.4,128.1,307.2,263.1],wall:'coral',t:0,tip:8,wide:1},
  fyu:{name:'Фью',sub:'ветер, собранный из чужих вещей',art:[116.6,132.0,246.9,256.0],wall:'teal',t:0,tip:8,wide:1},
- plush:{name:'Лунный Плюш',sub:'Луна, которая не может уснуть',art:[66.6,105.2,346.8,309.5],wall:'plum',t:0,tip:8},
+ plush:{name:'Лунный Плюш',sub:'Луна, которая не может уснуть',art:[66.6,105.2,346.8,309.5],wall:'teal',t:0,tip:8},
  skolzik:{name:'Скользик',sub:'мыло, которое катает произвольную',art:[54.4,101.6,371.2,316.8],wall:'teal',t:0,tip:8},
  bulk:{name:'Бульк',sub:'рыбка вышла погулять на сушу',art:[72.0,102.7,336.0,314.7],wall:'sand',t:0,tip:8},
  polus:{name:'Полюсик',sub:'карманный магнит, который хотел обниматься',art:[66.0,107.1,348.0,305.7],wall:'teal',t:0,tip:8},
  strazh:{name:'Ежевичный страж',sub:'Не трогай ягоды',art:[60.0,107.1,360.0,305.7],wall:'plum',t:0,tip:8},
  baran:{name:'Грозовой баран',sub:'Боднул гром. Гром ответил',art:[66.4,112.5,346.5,294.3],wall:'plum',t:0,tip:8},
+ ten:{name:'Тень больше хозяина',sub:'бумажная птичка и дракон, который у неё вместо тени',art:[80.0,124.0,320.0,272.0],wall:'plum',t:0,tip:8},
  sfinks:{name:'Сфинкс Носокрад',sub:'не подходи близко',wall:'teal',tip:500,thing:1,stat:1}};
 // обычные экспонаты: t — редкость. Живые картины — самая высокая, четвёртая
 const TIER=[{n:'Обычная',m:'обычных',c:'#cdb9dc'},{n:'Редкая',m:'редких',c:'#4fb8ff'},{n:'Легендарная',m:'легендарных',c:'#ffc637'},{n:'Живая картина',m:'живых',c:'#ff6aa6'},{n:'Секретная',m:'секретных',c:'#8dff5a'}];
@@ -172,7 +173,7 @@ HERE({shlem:['Шлем модника',38],rex:['Череп тираннозав
 for(const i of['rognit'])ART[i].t=3;
 // вид экспоната: по нему фильтрует галерея
 const KIND={pic:'Картины',bone:'Кости',bust:'Статуи',find:'Находки'};
-for(const[k,l]of Object.entries({pic:'astral nadvoe rognit mona kvadrat dotyanulsya murlen shmyg raskat gravis ponchik zenit marshal kotel klubok klepa pluh prishchur fyu plush skolzik bulk polus strazh baran ogurets shtorm',bone:'kost ammonit zub rex',bust:'sfinks byust koshka',find:'gorshok shlem meteorit'}))for(const i of l.split(' '))if(ART[i])ART[i].kind=k;
+for(const[k,l]of Object.entries({pic:'astral nadvoe rognit mona kvadrat dotyanulsya murlen shmyg raskat gravis ponchik zenit marshal kotel klubok klepa pluh prishchur fyu plush skolzik bulk polus strazh baran ten ogurets shtorm',bone:'kost ammonit zub rex',bust:'sfinks byust koshka',find:'gorshok shlem meteorit'}))for(const i of l.split(' '))if(ART[i])ART[i].kind=k;
 // секретные: редчайший исход Апгрейда
 for(const i of['mona','kvadrat','sfinks','astral','nadvoe','dotyanulsya','murlen','shmyg','raskat','gravis','ponchik','zenit'])ART[i].t=4;
 // за сколько уходит на торгах примерно: от этого считаются кошельки соперников
