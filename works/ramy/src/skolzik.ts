@@ -1,0 +1,31 @@
+// Рама «Скользик»: кафельный борт, медная труба кругом с вентилями, сверху два душа-прожектора,
+// а внизу трибуна: утята, которые пускают волну.
+import { hex, hyp, type Prim, type Ramp, type RGB, type V3 } from '../engine/all';
+import { bead, box2, cone, ell, FR, R, shape, slab, spin } from './kit';
+const GLD = R('#8c3410', '#d87c14', '#ffc42c', '#fff080', '#ffffe0'), CU = R('#701c30', '#b83c28', '#f07838', '#ffb870', '#fff0c8'), DK = R('#a84c08', '#f09c10', '#ffd42c', '#fff480', '#ffffe0'), BK = R('#8c1c10', '#d43c14', '#ff7c30', '#ffb878', '#ffe8c8'), INK = R('#160c42', '#160c42', '#160c42', '#2c2068', '#504498'), WHT = R('#ffffff', '#ffffff', '#ffffff', '#ffffff', '#ffffff'), FOAM = R('#84a8e4', '#c8e0fc', '#ffffff', '#ffffff', '#ffffff'), RED = R('#700c30', '#b01440', '#f03c58', '#ff8c98', '#ffd8dc');
+const TIL: Ramp[] = [R('#0c5c90', '#1088a8', '#20b8bc', '#5cdcd0', '#d0fff0'), R('#8098d8', '#b0ccf0', '#e4f4ff', '#ffffff', '#ffffff'), R('#a01878', '#dc3c90', '#ff80b8', '#ffb8d4', '#fff0f8')];
+export const opening = { w: 464, h: 396 }; export const ink: RGB = hex('#160c42');
+const W = 232, H = 198, F = box2(W, H, 4), md = (a: number, b: number) => ((a % b) + b) % b;
+export function prims(t: number): Prim[] {
+  const T = t * Math.PI * 2, o: Prim[] = [];
+  const tile = (q: V3): RGB | null => { const x = q[1] + 1000, z = q[2] + 1000, n = 15.5, u = md(x, n), v = md(z, n), e = Math.min(u, v, n - u, n - v), k = (Math.floor(x / n) + Math.floor(z / n)) & 1, m = md(Math.floor(x / n) * 7 + Math.floor(z / n) * 3, 11) === 0 ? 2 : k; if (e < 0.9) return INK[2]; const P = TIL[m]; return e < 2.4 ? (v > n / 2 && v > u - 2 ? P[3] : u > n / 2 ? P[1] : P[2]) : u + v < 11 && u + v > 8 ? P[3] : P[2]; };
+  o.push(slab([0, -3, 0], FR, 360, (a, z) => { const d = F(a, z); return Math.max(d - 34, 1 - d); }, 7, TIL[0], tile, 1.6), bead(F, 1.4, 3.4, 5, GLD), shape([0, 0, 0], FR, 390, (q, x, z) => (hyp(F(x, z) - 34, q - 4) - 3.4) * 0.8, GLD));
+  // медная труба с муфтами и вентилями
+  o.push(bead(F, 18, 6.2, 9, CU));
+  const nut = (x: number, z: number, vert: boolean) => { const S2 = spin(vert ? 0 : Math.PI / 2); for (const k of [-8, 8]) o.push(cone(vert ? [x, 9, z + k - 3] : [x + k - 3, 9, z], vert ? [x, 9, z + k + 3] : [x + k + 3, 9, z], 9, 9, GLD)); void S2; };
+  for (const x of [-120, 120]) nut(x, H + 18, false); for (const s of [-1, 1]) for (const z of [-96, 96]) nut(s * (W + 18), z, true);
+  for (const s of [-1, 1]) { const c: V3 = [s * (W + 18), 22, 0]; nut(c[0], 0, true); const M = spin(s * Math.sin(T) * 0.5); o.push(cone([c[0], 9, 0], [c[0], 24, 0], 4.4, 3.4, GLD)); o.push(shape([c[0], 25, 0], M, 24, (f, x, z) => { const r = hyp(x, z), a = Math.atan2(z, x), rim = hyp(r - 17 - 1.2 * Math.cos(a * 5), f) - 3.6, sp = Math.max(hyp(Math.sin((a * 5) / 2) * r * 0.42, f) - 2, r - 17), hub = hyp(r, f * 0.8) - 5.5; return Math.min(rim, sp, hub) * 0.8; }, RED), ell([c[0], 30, 0], FR, [2, 3.6, 3.6], GLD)); }
+  // два душа-прожектора и капли
+  for (const s of [-1, 1]) { const x = s * 176, z = H + 18; o.push(cone([x, 9, z], [x, 26, z + 20], 5.4, 5.4, CU), cone([x, 26, z + 20], [x - s * 8, 44, z + 12], 5.4, 5.4, CU), ell([x, 26, z + 20], FR, [6.4, 6.4, 6.4], GLD), cone([x - s * 8, 44, z + 12], [x - s * 14, 48, z - 4], 5, 17, GLD), slab([x - s * 14, 52, z - 5], spin(s * 0.16), 26, (a, b) => hyp(a, b * 1.12) - 21, 5, GLD, (q) => { const d = hyp(q[1], q[2] * 1.12); if (d > 17) return null; if (d > 15.6) return INK[2]; const k = d < 2.6 ? 0 : d < 9.6 ? 1 : 2, n = k * 6, a = Math.atan2(q[2] * 1.12, q[1]), g = k ? (Math.round((a / 6.2832) * n) / n) * 6.2832 : 0, R2 = k * 6; return hyp(q[1] - Math.cos(g) * R2, q[2] * 1.12 - Math.sin(g) * R2) < 1.7 ? INK[2] : q[1] * 0.4 + q[2] > 6 ? FOAM[3] : FOAM[1]; }, 2)); for (let i = 0; i < 3; i++) { const u = md(t * 2 + i / 3 + (s > 0 ? 0.17 : 0), 1), zz = z - 10 - u * u * 62; o.push(ell([x - s * 16 + (i - 1) * 9, 50, zz], FR, [2, 2, 2.4 + u * 3], TIL[0])); } }
+  // мыльная пена на углах
+  for (const s of [-1, 1]) for (const [a, b, r] of [[0, 0, 15], [-15, 6, 11], [13, -13, 12], [-28, 2, 8], [17, -29, 8], [6, 14, 9]] as const) o.push(ell([s * (W + 20 + a), 12 + r * 0.3, H + 24 + b + 0.8 * Math.sin(T + a)], FR, [r * 0.8, r, r], FOAM));
+  // табличка
+  o.push(slab([0, 15, H + 20], FR, 60, (a, z) => Math.max(Math.abs(a) - 52, Math.abs(z) - 17, (Math.abs(a) + Math.abs(z) - 60) * 0.71), 4, R('#0c0a40', '#141058', '#1c1c78', '#2c3498', '#4454b8'), (q) => { const x = q[1], z = q[2]; if (Math.max(Math.abs(x) - 48, Math.abs(z) - 13, (Math.abs(x) + Math.abs(z) - 55) * 0.71) > -1.6) return GLD[2]; for (const k of [-1, 0, 1]) { const u = x - k * 28, a = Math.atan2(u, z), r = hyp(u, z), e = 7.4 * (0.66 + 0.34 * Math.cos(a * 5)) + 1.6; if (r < e) return md(t * 3 + (1 - k) / 3, 3) < 1 ? GLD[4] : k ? GLD[2] : GLD[3]; } return null; }, 1.4));
+  // трибуна с утятами: волна идёт слева направо
+  const Z = -H - 24; o.push(slab([0, 14, Z - 22], FR, 360, box2(W + 34, 12, 5), 9, TIL[2], (q) => { const u = md(q[1] + 1000, 24); return Math.abs(q[2]) > 8.6 ? GLD[2] : hyp(u - 12, q[2]) < 4.6 ? FOAM[2] : hyp(u - 12, q[2]) < 5.8 ? INK[2] : null; }, 2));
+  const N = 11; for (let i = 0; i < N; i++) { const x = (i - (N - 1) / 2) * 45, w = md(t * 2 - i / N, 1), up = w < 0.3 ? Math.sin((w / 0.3) * Math.PI) : 0, z = Z - 6 + up * 13, sw = Math.sin(T + i) * 1.2, big = i % 3 === 1 ? 1.1 : 0.94, y = 12, hx = -x * 0.012;
+    o.push(ell([x, y, z], FR, [13 * big, 16 * big, 13 * big], DK), ell([x + sw + hx, y + 2, z + 18 * big], FR, [11 * big, 11.6 * big, 10.8 * big], DK), cone([x + sw + hx, y + 2, z + 28 * big], [x + sw + 3, y, z + 33 * big], 1.8, 1, DK), cone([x + sw + hx, y, z + 28 * big], [x + sw - 3, y, z + 32 * big], 1.6, 1, DK));
+    for (const s of [-1, 1]) { const a = 0.35 + up * 2.0, b: V3 = [x + s * 13 * big, y + 3, z + 4]; o.push(cone(b, [b[0] + s * Math.sin(a) * 13, y + 5, b[2] - Math.cos(a) * 13], 5.4, 3, DK)); o.push(ell([x + sw + hx + s * 4.8, y + 11.6 * big, z + 20.5 * big], FR, [1.8, 3, 3.6], WHT), ell([x + sw + hx + s * 4.4, y + 13 * big, z + 21.4 * big], FR, [1.3, 1.7, 2.2], INK)); }
+    o.push(ell([x + sw + hx, y + 13.4 * big, z + 15.4 * big], FR, [4.6, 5.4, 2 + up * 1.4], BK)); if (i % 4 === 2) o.push(cone([x + sw, y + 2, z + 24], [x + sw, y + 2, z + 29], 9.6, 9, TIL[2]), ell([x + sw, y + 2, z + 34 * big], FR, [4, 4, 4], FOAM)); }
+  return o;
+}
