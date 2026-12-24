@@ -1,0 +1,33 @@
+// Кот: большой, рыжий, лежит на машине и смотрит море по телевизору. Шея у него жидкая: голова стекает к самому стеклу.
+import { add, curve, eye, F3, frame, mix, sat, spline, TAU, type V3 } from './kit';
+import { hide, type Sec } from '../engine/body';
+import type { Rig } from '../engine/rig';
+import { M } from './skin';
+import { TOP } from './scene';
+export interface CPose { hx: number; hy: number; hz: number; hyaw: number; hp: number; hr: number; lid: number; ex: number; ey: number; pup: number; ears: number; jaw: number; px: number; pz: number; py: number; claw: number; tail: number; curl: number; breath: number; brow: number }
+export interface COut { head: V3; paw: V3; nose: V3; HF: F3 }
+export function cat(r: Rig, A: CPose, t: number): COut {
+  r.skin = 1000; const br = 0.35 * Math.sin((t * TAU) / 4) + A.breath, Y = -20, z0 = TOP;
+  // туловище батоном
+  const K: Sec[] = ([[37, 3, 4, 4], [35, 9, 9, 7], [29, 12.5, 14, 9], [20, 13, 15.6, 9.5], [9, 12, 13.8, 9], [-2, 11.5, 13, 9], [-10, 10.4, 12.4, 9], [-16, 7.5, 10, 8], [-18.5, 3, 5, 4]] as const).map(([x, w, a, b]) => ({ c: [x, Y, z0 + 9.4] as V3, s: [0, 1, 0] as V3, f: [0, 0, 1] as V3, w: w + br * 0.4, a: a + br, b }));
+  r.tag = 'кот'; hide(r, K, { n: 30, m: 40, mat: (u, a) => { const up = Math.sin(a), k = (u * 9.5 + Math.cos(a) * 0.35) % 1; return up < -0.45 ? M.chin : k < 0.36 && up > -0.2 ? M.tab : M.cat; }, cap0: true, cap1: true }); r.hull('кот', [30, Y, z0 + 11], [-10, Y, z0 + 10], 11, 9);
+  r.ell(new F3([27, Y + 9, z0 + 7.6], [0, 1, 0], [1, 0, 0], [0, 0, 1]), [0, 0, 0], [6.6, 10.5, 7.6], M.cat); for (const [x, w] of [[22, 0.9], [27, 1.2], [32, 0.8]]) curve(r, [[x, Y + 14.6, z0 + 10.5], [x + 1, Y + 15.4, z0 + 7], [x + 0.4, Y + 14, z0 + 3]], w, 0.3, M.tab); r.ell(new F3([18, Y + 15, z0 + 2.2], [0, 1, 0], [1, 0, 0], [0, 0, 1]), [0, 0, 0], [3.4, 6, 2.4], M.chin);
+  // хвост свисает справа и думает своё
+  { const s = A.tail + 0.16 * Math.sin((t * TAU) / 4), c = A.curl + 0.2 * Math.sin((t * TAU) / 2 + 1), Q: V3[] = [[34, Y + 2, z0 + 7], [43, Y + 9, z0 + 6], [50, 3.6, z0 + 0.5], [51.4 + s * 5, 5.4, z0 - 14], [51 + s * 12, 6, z0 - 27], [50 + s * 17 - c * 5, 6.6, z0 - 36 + Math.abs(s) * 4], [45 + s * 18 - c * 9, 7.4, z0 - 36 + Math.abs(s) * 5 + c * 4]], n = 26; r.tag = 'хвост'; for (let i = 0; i < n; i++) { const u = i / n; r.cap(spline(Q, u), spline(Q, (i + 1) / n), mix(4.2, 3.4, u), mix(4.2, 3.4, u + 1 / n), i > n - 4 ? M.chin : i % 5 < 2 ? M.tab : M.cat); } }
+  // голова и шея
+  const HF = F3.yaw(Math.PI / 2 + A.hyaw, [A.hx, A.hy, A.hz]).pitch(A.hp).roll(A.hr), h = (a: number, b: number, c: number) => HF.p(a, b, c), drop = sat((z0 + 12 - A.hz) / 14); r.tag = 'шея';
+  { const Q: V3[] = [[-8, Y + 2, z0 + 9], [mix(-9, A.hx, 0.4), mix(-9, -1, drop), z0 + 10.6], [mix(-10, A.hx, 0.75), mix(-6, 6.4, drop), mix(z0 + 11, z0 + 3, drop)], h(-5, 0, 0.6)], n = 14; for (let i = 0; i < n; i++) r.cap(spline(Q, i / n), spline(Q, (i + 1) / n), mix(10, 7.6, i / n), mix(10, 7.6, (i + 1) / n), i % 4 === 2 ? M.tab : M.cat); }
+  r.tag = 'голова'; const band = (q: V3) => q[2] > 0.25 && q[0] > -0.2 && (Math.abs(q[1]) < 0.07 || Math.abs(Math.abs(q[1]) - 0.24) < 0.06) && q[2] < 0.97; r.ell(HF, [0, 0, 0], [9.4, 12, 9.8], { ...M.cat, pat: (q, l) => (band(q) || (Math.abs(q[1]) > 0.74 && Math.abs(q[2] + 0.12 - Math.abs(q[1]) * 0.2) < 0.055) || (Math.abs(q[1]) > 0.7 && Math.abs(q[2] + 0.36) < 0.05) ? M.tab.T[l > 0.68 ? 4 : l > 0.2 ? 3 : l > -0.28 ? 2 : 1] : null) }); r.hull('голова', h(-1, -2.4, 0), h(-1, 2.4, 0), 8.4, 8.4);
+  for (const s of [-1, 1]) { r.ell(HF, [3.4, s * 6.8, -3.4], [5.4, 5.4, 4.6], M.cat); // щёки, уши
+    const e = A.ears + (s > 0 ? 0.12 * Math.max(0, Math.sin((t * TAU) / 2) - 0.8) * 5 : 0), a = h(0.6, s * 2.6, 8.6), b = h(-1, s * 10.4, 4.4), top = h(1.6 - e * 4, s * (9.8 + e * 5), 17.6 - e * 7), bk = h(-5, s * 7, 6.6), g = (P: V3[], m: typeof M.cat, k = 0) => r.poly(s > 0 ? P : [...P].reverse(), m, k), inn = (p: V3, k: number): V3 => { const c = add(add(mul3(a, 0.36), mul3(b, 0.36)), mul3(top, 0.28)); return [mix(c[0], p[0], k), mix(c[1], p[1], k), mix(c[2], p[2], k)]; }; g([a, b, top], M.cat); g([b, a, top], M.cat); g([b, bk, top], M.tab); g([bk, a, top], M.tab); for (const d of [0, 1]) { const P = [inn(a, 0.7), inn(b, 0.7), inn(top, 0.74)].map((p) => add(p, HF.f, 0.35)); r.poly(d ? P : P.reverse(), M.pink, 0.5); } }
+  r.tag = 'морда'; for (const s of [-1, 1]) r.ell(HF, [8.2, s * 2.7, -3.6], [3.4, 3.5, 2.9], M.chin); r.ell(HF, [6.6, 0, -5.6 - A.jaw * 2.6], [3.6, 3.4, 2.4], M.chin); if (A.jaw > 0.08) r.ell(HF, [8, 0, -5.2 - A.jaw * 1.2], [2.6, 2.5, 0.8 + 2.1 * A.jaw], M.throat); if (A.jaw > 0.3) for (const s of [-1, 1]) r.poly([h(10.7, s * 1.9 - 0.5, -5), h(10.7, s * 1.9 + 0.5, -5), h(10.6, s * 1.9, -7.2)], M.wht, 1);
+  r.ell(HF, [11.2, 0, -1.7], [1, 1.7, 1.1], M.pink); r.cap(h(11.3, 0, -2.6), h(11, 0, -4), 0.28, 0.28, M.ink);
+  for (const s of [-1, 1]) for (const [a, b] of [[0.5, 0.2], [-0.4, 0], [-1.4, -0.35]]) r.line(h(10, s * 4.4, -3.4 + a), h(9, s * 14.5, -3.2 + a * 2.4 + b * 3), M.chin.T[4], 0, 0.6, 1);
+  // глаза следят за лодкой, зрачок узкий, а на охоте во весь глаз
+  for (const s of [-1, 1]) { const E = frame(h(6.9, s * 4.9, 1.9), HF.v(0.86, s * 0.42, 0.06), HF.u); eye(r, E, 3.2, 3.4, { lx: A.ex, ly: A.ey, lid: sat(A.lid), low: sat(A.lid * 0.3), slant: -s * A.brow * 0.35, white: M.eye, iris: M.eye, pupil: M.eye, skin: M.cat, ink: M.ink, pk: 0.9 }); if (A.lid < 0.85) { const I = E.at(0, A.ex * 1.25, A.ey * 1.2), pw = mix(0.75, 2.4, A.pup), c = 3.4 * (1 - 2 * sat(A.lid)); r.ell(I, [1.55, 0, 0], [0.75, pw, 2.6], M.ink, (q) => q[2] * 2.6 + A.ey * 1.2 > c); r.ball(I.p(2.15, 0.9, 1.1), 0.62, { T: M.wht.T.slice(3).concat(M.wht.T.slice(3)), glow: 0.5 }); } }
+  // лапы свисают через край; одна умеет охотиться
+  r.tag = 'лапа'; const arm = (sh: V3, w: V3) => { const el: V3 = [mix(sh[0], w[0], 0.35), Math.max(1.8, mix(sh[1], w[1], 0.7)), Math.max(w[2] + 2, z0 + 3.6)]; const Q = [sh, el, w]; for (let i = 0; i < 9; i++) r.cap(spline(Q, i / 9), spline(Q, (i + 1) / 9), mix(4.6, 3.3, i / 9), mix(4.6, 3.3, (i + 1) / 9), i % 3 === 1 ? M.tab : M.cat); const F = new F3(add(w, [0, 0.6, -1]), [0, 1, 0], [1, 0, 0], [0, 0, 1]); r.ell(F, [0, 0, 0], [3.8, 4.3, 3.6], M.chin); for (const b of [-1.5, 1.5]) r.cap(F.p(3.5, b, 0.4), F.p(3.2, b, -2.6), 0.22, 0.22, M.ink); if (A.claw > 0.2 && w[2] < z0 - 9.5) for (const b of [-2.6, 0, 2.6]) r.cap(F.p(2.6, b, -2.8), F.p(3.4, b * 1.1, -4.8 - A.claw), 0.5, 0.12, M.wht); };
+  arm([-2, -9, z0 + 6], [-6, 4.2, z0 - 8.4]); const w: V3 = [A.px, A.py, A.pz]; arm([-16, -9, z0 + 6], w);
+  return { head: HF.o, paw: w, nose: h(12, 0, -2), HF };
+}
+const mul3 = (a: V3, k: number): V3 => [a[0] * k, a[1] * k, a[2] * k];

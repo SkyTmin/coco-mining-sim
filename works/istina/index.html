@@ -164,6 +164,7 @@ const ART={
  baran:{name:'Грозовой баран',sub:'Боднул гром. Гром ответил',art:[66.4,112.5,346.5,294.3],wall:'plum',t:0,tip:8},
  ten:{name:'Тень больше хозяина',sub:'бумажная птичка и дракон, который у неё вместо тени',art:[80.0,124.0,320.0,272.0],wall:'plum',t:0,tip:8},
  smalta:{name:'Жар-птица на остановке',sub:'птица из мозаики вышла из стены и ждёт автобус',art:[80.0,136.6,320.0,246.2],wall:'teal',t:0,tip:8},
+ stirka:{name:'Шторм на сорок градусов',sub:'носок без пары ищет вторую половину в стиральной машине',art:[90.8,98.2,298.4,323.1],wall:'plum',t:0,tip:8},
  sfinks:{name:'Сфинкс Носокрад',sub:'не подходи близко',wall:'teal',tip:500,thing:1,stat:1}};
 // обычные экспонаты: t — редкость. Живые картины — самая высокая, четвёртая
 const TIER=[{n:'Обычная',m:'обычных',c:'#cdb9dc'},{n:'Редкая',m:'редких',c:'#4fb8ff'},{n:'Легендарная',m:'легендарных',c:'#ffc637'},{n:'Живая картина',m:'живых',c:'#ff6aa6'},{n:'Секретная',m:'секретных',c:'#8dff5a'}];
@@ -174,7 +175,7 @@ HERE({shlem:['Шлем модника',38],rex:['Череп тираннозав
 for(const i of['rognit'])ART[i].t=3;
 // вид экспоната: по нему фильтрует галерея
 const KIND={pic:'Картины',bone:'Кости',bust:'Статуи',find:'Находки'};
-for(const[k,l]of Object.entries({pic:'astral nadvoe rognit mona kvadrat dotyanulsya murlen shmyg raskat gravis ponchik zenit marshal kotel klubok klepa pluh prishchur fyu plush skolzik bulk polus strazh baran ten smalta ogurets shtorm',bone:'kost ammonit zub rex',bust:'sfinks byust koshka',find:'gorshok shlem meteorit'}))for(const i of l.split(' '))if(ART[i])ART[i].kind=k;
+for(const[k,l]of Object.entries({pic:'astral nadvoe rognit mona kvadrat dotyanulsya murlen shmyg raskat gravis ponchik zenit marshal kotel klubok klepa pluh prishchur fyu plush skolzik bulk polus strazh baran ten smalta stirka ogurets shtorm',bone:'kost ammonit zub rex',bust:'sfinks byust koshka',find:'gorshok shlem meteorit'}))for(const i of l.split(' '))if(ART[i])ART[i].kind=k;
 // секретные: редчайший исход Апгрейда
 for(const i of['mona','kvadrat','sfinks','astral','nadvoe','dotyanulsya','murlen','shmyg','raskat','gravis','ponchik','zenit'])ART[i].t=4;
 // за сколько уходит на торгах примерно: от этого считаются кошельки соперников

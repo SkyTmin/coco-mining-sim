@@ -3,7 +3,7 @@
 # build.sh frames | people | things | video | statue | live | all
 set -euo pipefail
 cd "$(dirname "$0")"; R=$(cd ../.. && pwd); W=$R/works; mkdir -p a live out; ES="$R/tools/studio/node_modules/esbuild"
-COMMON="marshal kotel klubok klepa pluh prishchur fyu plush skolzik bulk polus strazh baran ten smalta" # обычные живые картины: новую дописать сюда и строкой в commons()
+COMMON="marshal kotel klubok klepa pluh prishchur fyu plush skolzik bulk polus strazh baran ten smalta stirka" # обычные живые картины: новую дописать сюда и строкой в commons()
 PICS="astral nadvoe rognit mona kvadrat dotyanulsya murlen shmyg raskat gravis ponchik zenit $COMMON"
 bundle() { node -e "require('$ES').build({entryPoints:['$1'],bundle:true,platform:'node',format:'esm',target:'node22',outfile:'$2',logLevel:'error',alias:{'@art':'${3:-$W}'}})"; }
 frames() {
@@ -20,7 +20,7 @@ video() { # семя, с какой секунды, сколько секунд 
   (cd "$W/rognit" && node tools/build.mjs && node dist/render.mjs life 60 1 "$W/istina/out/rognit.mp4" 2 4) && ffmpeg -y -loglevel error -i out/rognit.mp4 -c:v libx264 -preset slow -tune animation -crf 30 -pix_fmt yuv420p -movflags +faststart a/rognit.mp4 & wait
   story; commons $COMMON; covers $PICS
 }
-covers() { for i in "$@"; do case $i in dotyanulsya) at=106;; murlen) at=34;; shmyg) at=22;; raskat) at=38;; gravis) at=19.8;; ponchik) at=18;; zenit) at=41;; marshal) at=0;; kotel) at=2.2;; klubok) at=4;; klepa) at=0;; pluh) at=4;; prishchur) at=20;; fyu) at=4;; plush) at=0.5;; skolzik) at=0.5;; bulk) at=0.5;; polus) at=0.5;; strazh) at=0.5;; baran) at=0.6;; ten) at=0.5;; smalta) at=0.5;; fyu) at=1;; plush) at=0.5;; skolzik) at=0.5;; bulk) at=0.5;; polus) at=0.5;; strazh) at=0.5;; baran) at=0.6;; ten) at=0.5;; smalta) at=0.5;; *) at=0;; esac # обложка: лучшая поза, а не первый кадр
+covers() { for i in "$@"; do case $i in dotyanulsya) at=106;; murlen) at=34;; shmyg) at=22;; raskat) at=38;; gravis) at=19.8;; ponchik) at=18;; zenit) at=41;; marshal) at=0;; kotel) at=2.2;; klubok) at=4;; klepa) at=0;; pluh) at=4;; prishchur) at=20;; fyu) at=4;; plush) at=0.5;; skolzik) at=0.5;; bulk) at=0.5;; polus) at=0.5;; strazh) at=0.5;; baran) at=0.6;; ten) at=0.5;; smalta) at=0.5;; stirka) at=0.5;; fyu) at=1;; plush) at=0.5;; skolzik) at=0.5;; bulk) at=0.5;; polus) at=0.5;; strazh) at=0.5;; baran) at=0.6;; ten) at=0.5;; smalta) at=0.5;; stirka) at=0.5;; *) at=0;; esac # обложка: лучшая поза, а не первый кадр
     ffmpeg -y -loglevel error -ss $at -i "a/$i.mp4" -frames:v 1 -vf scale=iw/2:ih/2:flags=neighbor "a/$i.png"; done; }
 trio() { # каждый ролик от исходной позы до исходной и со всеми номерами
   parts murlen 1 33 8:24 32:20 52:24 76:40
@@ -47,6 +47,7 @@ commons() { for i in "$@"; do case $i in
   baran) parts baran 1 31 16:16 32:16 0:16 148:16 64:20;;
   ten) parts ten 1 31 72:16 12:16 0:12 28:12 88:12;;
   smalta) parts smalta 1 31 36:16 72:12 0:20 84:12 20:16;;
+  stirka) parts stirka 1 31 16:20 36:16 0:16 52:12 64:12 292:4;;
 esac; done; }
 story() { # «Дотянулся» длинный, четыре минуты: круг режем на 12 долей, считаем по четыре, потом склеиваем
   bundle "$PWD/round.ts" out/round.mjs "$W/dotyanulsya"; seq 0 11 | xargs -P 4 -I{} node out/round.mjs 1 {} 12 out/d{}.mp4 32
