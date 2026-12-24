@@ -3,7 +3,7 @@
 # build.sh frames | people | things | video | statue | live | all
 set -euo pipefail
 cd "$(dirname "$0")"; R=$(cd ../.. && pwd); W=$R/works; mkdir -p a live out; ES="$R/tools/studio/node_modules/esbuild"
-COMMON="marshal kotel klubok klepa pluh prishchur" # обычные живые картины: новую дописать сюда и строкой в commons()
+COMMON="marshal kotel klubok klepa pluh prishchur fyu" # обычные живые картины: новую дописать сюда и строкой в commons()
 PICS="astral nadvoe rognit mona kvadrat dotyanulsya murlen shmyg raskat gravis ponchik zenit $COMMON"
 bundle() { node -e "require('$ES').build({entryPoints:['$1'],bundle:true,platform:'node',format:'esm',target:'node22',outfile:'$2',logLevel:'error',alias:{'@art':'${3:-$W}'}})"; }
 frames() {
@@ -20,7 +20,7 @@ video() { # семя, с какой секунды, сколько секунд 
   (cd "$W/rognit" && node tools/build.mjs && node dist/render.mjs life 60 1 "$W/istina/out/rognit.mp4" 2 4) && ffmpeg -y -loglevel error -i out/rognit.mp4 -c:v libx264 -preset slow -tune animation -crf 30 -pix_fmt yuv420p -movflags +faststart a/rognit.mp4 & wait
   story; commons $COMMON; covers $PICS
 }
-covers() { for i in "$@"; do case $i in dotyanulsya) at=106;; murlen) at=34;; shmyg) at=22;; raskat) at=38;; gravis) at=19.8;; ponchik) at=18;; zenit) at=41;; marshal) at=0;; kotel) at=2.2;; klubok) at=4;; klepa) at=0;; pluh) at=4;; prishchur) at=71;; *) at=0;; esac # обложка: лучшая поза, а не первый кадр
+covers() { for i in "$@"; do case $i in dotyanulsya) at=106;; murlen) at=34;; shmyg) at=22;; raskat) at=38;; gravis) at=19.8;; ponchik) at=18;; zenit) at=41;; marshal) at=0;; kotel) at=2.2;; klubok) at=4;; klepa) at=0;; pluh) at=4;; prishchur) at=20;; fyu) at=4;; fyu) at=1;; *) at=0;; esac # обложка: лучшая поза, а не первый кадр
     ffmpeg -y -loglevel error -ss $at -i "a/$i.mp4" -frames:v 1 -vf scale=iw/2:ih/2:flags=neighbor "a/$i.png"; done; }
 trio() { # каждый ролик от исходной позы до исходной и со всеми номерами
   parts murlen 1 33 8:24 32:20 52:24 76:40
@@ -38,6 +38,7 @@ commons() { for i in "$@"; do case $i in
   klepa) parts klepa 1 31 24:12 0:8 8:16 36:8 52:12;;
   pluh) parts pluh 1 31 32:8 40:16 8:12 68:16 20:12 0:8;;
   prishchur) parts prishchur 1 31 68:16 12:12 24:12 36:12 48:8;;
+  fyu) parts fyu 1 31 72:16 24:12 12:12 48:12 36:12;;
 esac; done; }
 story() { # «Дотянулся» длинный, четыре минуты: круг режем на 12 долей, считаем по четыре, потом склеиваем
   bundle "$PWD/round.ts" out/round.mjs "$W/dotyanulsya"; seq 0 11 | xargs -P 4 -I{} node out/round.mjs 1 {} 12 out/d{}.mp4 32
