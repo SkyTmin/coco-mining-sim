@@ -159,6 +159,7 @@ const ART={
  plush:{name:'Лунный Плюш',sub:'Луна, которая не может уснуть',art:[66.6,105.2,346.8,309.5],wall:'plum',t:0,tip:8},
  skolzik:{name:'Скользик',sub:'мыло, которое катает произвольную',art:[54.4,101.6,371.2,316.8],wall:'teal',t:0,tip:8},
  bulk:{name:'Бульк',sub:'рыбка вышла погулять на сушу',art:[72.0,102.7,336.0,314.7],wall:'sand',t:0,tip:8},
+ polus:{name:'Полюсик',sub:'карманный магнит, который хотел обниматься',art:[66.0,107.1,348.0,305.7],wall:'teal',t:0,tip:8},
  sfinks:{name:'Сфинкс Носокрад',sub:'не подходи близко',wall:'teal',tip:500,thing:1,stat:1}};
 // обычные экспонаты: t — редкость. Живые картины — самая высокая, четвёртая
 const TIER=[{n:'Обычная',m:'обычных',c:'#cdb9dc'},{n:'Редкая',m:'редких',c:'#4fb8ff'},{n:'Легендарная',m:'легендарных',c:'#ffc637'},{n:'Живая картина',m:'живых',c:'#ff6aa6'},{n:'Секретная',m:'секретных',c:'#8dff5a'}];
@@ -169,7 +170,7 @@ HERE({shlem:['Шлем модника',38],rex:['Череп тираннозав
 for(const i of['rognit'])ART[i].t=3;
 // вид экспоната: по нему фильтрует галерея
 const KIND={pic:'Картины',bone:'Кости',bust:'Статуи',find:'Находки'};
-for(const[k,l]of Object.entries({pic:'astral nadvoe rognit mona kvadrat dotyanulsya murlen shmyg raskat gravis ponchik zenit marshal kotel klubok klepa pluh prishchur fyu plush skolzik bulk ogurets shtorm',bone:'kost ammonit zub rex',bust:'sfinks byust koshka',find:'gorshok shlem meteorit'}))for(const i of l.split(' '))if(ART[i])ART[i].kind=k;
+for(const[k,l]of Object.entries({pic:'astral nadvoe rognit mona kvadrat dotyanulsya murlen shmyg raskat gravis ponchik zenit marshal kotel klubok klepa pluh prishchur fyu plush skolzik bulk polus ogurets shtorm',bone:'kost ammonit zub rex',bust:'sfinks byust koshka',find:'gorshok shlem meteorit'}))for(const i of l.split(' '))if(ART[i])ART[i].kind=k;
 // секретные: редчайший исход Апгрейда
 for(const i of['mona','kvadrat','sfinks','astral','nadvoe','dotyanulsya','murlen','shmyg','raskat','gravis','ponchik','zenit'])ART[i].t=4;
 // за сколько уходит на торгах примерно: от этого считаются кошельки соперников
