@@ -1,9 +1,8 @@
 // Закат мазками, айсберги гранями, склон с войском, которое давно село ждать. Лёд с зарубками: сколько дней стоим.
-import { tint } from '../engine/palette';
 import { H, ray, W } from '../engine/all';
 import { bay, clamp, EYE, fbm, hash, nz, P, pick, sat, type RGB, type Spot, type V3 } from './kit';
-const SKY = P('лазурь2 лазурь2.6 лазурь3.2 лазурь3.7 лазурь4 лазурь4.5 лазурь5 кость5 золото5 белый'), SUN = { x: 70, y: 176, r: 36 };
-const FAR = P('лазурь3.6 лазурь4 лазурь4.5 лазурь5'), MID = P('лазурь2 лазурь3 лазурь3.6 лазурь4.2 лазурь5'), ICE = P('лазурь0.6 лазурь1 лазурь2 лазурь3 лазурь4 лазурь5 белый'), SNOW = P('лазурь3.2 лазурь3.8 лазурь4.4 лазурь5 камень5 белый');
+const SKY = P('#3c1a8c #5a2aa8 #8a3cbc #c04cb8 #ee5c9c #ff7a84 #ff9c74 #ffc078 #ffe29a #fff8d0'), SUN = { x: 70, y: 176, r: 36 };
+const FAR = P('#a04cb4 #c868b8 #f08cb0 #ffb8a8'), MID = P('#3a2ca0 #5040c4 #8a5cd4 #d88cd0 #ffc0b4'), ICE = P('#1c1c7c #2a34ac #3c58d4 #5c88ec #8cbcf8 #c8e8ff #ffffff'), SNOW = P('#4038a8 #6058cc #9484e4 #ccb0f0 #ffd8e4 #fff6ee');
 /** Мазок: клетки вдоль потока, у каждой свой сдвиг тона. */
 const stroke = (x: number, y: number, a: number, l: number, w: number) => { const u = x, v = y - x * a + 5 * Math.sin(x / 31 + y / 90) * (a < -0.2 ? 1 : 0.2), j = Math.floor(v / w), i = Math.floor(u / l + hash(j, 5) * 7); return hash(i, j) - 0.5; };
 function sky(x: number, y: number): RGB {
@@ -40,10 +39,10 @@ const SP: Record<string, string[]> = {
   fish: ['...bbb..........', '..bbbbb.....pp..', '.bwwbwwb..pp..l.', '.bkwbkwb.pp...l.', '.bwooowb.p....l.', '.bbooobbbp....l.', 'bbbwwwbbbb....l.', 'bbwwwwwb......l.', 'bbwwwwwb......l.', 'bbwwwwwb......l.', '.bwwwwwb......l.', '.oowwwoo.....hhh', '.ooo.ooo....hhhh'],
   snow: ['....y....', '..yyyyy..', '...www...', '..wkwkw..', '..wwoow..', '...www...', '..wwwww..', '.wwwkwww.', '.wwwwwww.', '.wwwkwww.', '..wwwww..'],
 };
-const COL: Record<string, RGB> = { b: tint('синь0.5'), w: [255, 240, 232], o: tint('янтарь3'), p: tint('дерево2'), r: tint('алый3'), l: tint('синь5'), h: tint('синь1'), k: [16, 8, 48], y: tint('золото3'), R: tint('алый2') };
+const COL: Record<string, RGB> = { b: [30, 20, 84], w: [255, 240, 232], o: [255, 150, 40], p: [120, 50, 60], r: [232, 48, 64], l: [220, 220, 255], h: [28, 36, 140], k: [16, 8, 48], y: [255, 206, 60], R: [168, 28, 64] };
 /** hop — на сколько точек подпрыгнули от радости, awake — все проснулись. */
 export function army(set: (x: number, y: number, c: RGB) => void, hop: number, awake: boolean, t: number): void { let n = 0; const put = (k0: string, x: number, flip = false, dy = 0) => { n++; const k = awake && (k0 === 'slp' || k0 === 'yawn') ? 'sit' : k0 === 'yawn' && t % 4 > 1.2 ? 'sit' : k0, a = SP[k], y0 = Math.round(SLOPE(Math.min(x, 383))) + 9 + dy - a.length - (k === 'snow' ? 0 : Math.round(hop * Math.abs(Math.sin(t * 9 + n * 1.3)))); a.forEach((s, j) => [...s].forEach((c, i) => { if (COL[c]) set(x + (flip ? -i : i), y0 + j, COL[c]); })); };
   put('flag', 377, true, 2); put('sit', 348, false, 4); put('slp', 330, false, 6); put('yawn', 306, false, 12); put('snow', 366, false, 24); put('fish', 338, true, 28); }
 /** Снег: каждая снежинка за круг пролетает весь холст, поэтому на стыке круга ничего не прыгает. */
-export function snow(set: (x: number, y: number, c: RGB) => void, t: number, near: boolean): void { for (let i = near ? 0 : 26; i < (near ? 26 : 110); i++) { const k = hash(i, 3), sp = near || k > 0.5 ? 1 : 1, u = (hash(i, 1) + (t / 4) * sp) % 1, v = (hash(i, 2) + (t / 4)) % 1, x = Math.floor(u * (W + 12)) - 6, y = Math.floor(v * H + 5 * Math.sin(t * Math.PI + i)), c: RGB = k > 0.6 ? [255, 255, 255] : tint('лазурь5'); if (y < 0 || y >= H) continue; const P = (a: number, b: number) => { if (a >= 0 && a < W && b >= 0 && b < H) set(a, b, c); }; P(x, y); if (near) { P(x + 1, y); P(x, y + 1); P(x + 1, y + 1); } else if (k > 0.72) { P(x + 1, y); P(x + 2, y + 1); } } }
+export function snow(set: (x: number, y: number, c: RGB) => void, t: number, near: boolean): void { for (let i = near ? 0 : 26; i < (near ? 26 : 110); i++) { const k = hash(i, 3), sp = near || k > 0.5 ? 1 : 1, u = (hash(i, 1) + (t / 4) * sp) % 1, v = (hash(i, 2) + (t / 4)) % 1, x = Math.floor(u * (W + 12)) - 6, y = Math.floor(v * H + 5 * Math.sin(t * Math.PI + i)), c: RGB = k > 0.6 ? [255, 255, 255] : [255, 224, 224]; if (y < 0 || y >= H) continue; const P = (a: number, b: number) => { if (a >= 0 && a < W && b >= 0 && b < H) set(a, b, c); }; P(x, y); if (near) { P(x + 1, y); P(x, y + 1); P(x + 1, y + 1); } else if (k > 0.72) { P(x + 1, y); P(x + 2, y + 1); } } }
 void ray; void clamp; void bay;

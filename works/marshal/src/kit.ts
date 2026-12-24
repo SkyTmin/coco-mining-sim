@@ -1,10 +1,9 @@
 // Помощники лепки этой картины: точёные тела, гнутые прутья, глаз, шум, сборка кадра.
-import { tint } from '../engine/palette';
 import { add, CAM, clamp, cross, dot, H, hex, len, mapRig, mix, norm, paintRig, Px, RAY, Rig, Shade, sub, W, type RGB, type V3 } from '../engine/all';
 import { hide, mul, spline, type Sec, type Skin } from '../engine/body';
 import { F3, type Mat, type Tones } from '../engine/rig';
 export const TAU = Math.PI * 2;
-export const P = (s: string): RGB[] => s.split(' ').map((h) => (h[0] === '#' ? hex(h) : tint(h)));
+export const P = (s: string): RGB[] => s.split(' ').map(hex);
 export const sat = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v), sm = (x: number) => x * x * (3 - 2 * x), step = (a: number, b: number, x: number) => sm(sat((x - a) / (b - a)));
 export const hash = (a: number, b = 0) => { const v = Math.sin(a * 127.1 + b * 311.7 + 17.3) * 43758.5453; return v - Math.floor(v); };
 export const nz = (x: number, y: number) => { const i = Math.floor(x), j = Math.floor(y), u = sm(x - i), v = sm(y - j); return mix(mix(hash(i, j), hash(i + 1, j), u), mix(hash(i, j + 1), hash(i + 1, j + 1), u), v); };
